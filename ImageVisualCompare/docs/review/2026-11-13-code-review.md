@@ -91,11 +91,11 @@ numbers are those of 2026-11-13; a task finds its lines again by the names the e
 | CR-015 | 3 | slip | to measure | A right click on a scrollbar thumb opens WPF's own menu: light, English, a page of one pixel | fixed 0f23b15f, 08fda5b1 |
 | CR-016 | 3 | some setups | to measure | The theme has no focus visual: a black dotted line on dark buttons and over the image | fixed 54f50342, 08fda5b1, 3843ee8f |
 | CR-017 | 3 | rare | confirmed | The canvas is the probes' and is never checked against what was decoded | fixed 1c167267, 08fda5b1 |
-| CR-018 | 3 | rare | confirmed | A long message gets the system's light scrollbar in the dark dialog | open |
-| CR-019 | 3 | some files | owner | The Romanian status text of a padded pair does not say it was padded | open |
-| CR-020 | 4 | common | confirmed | A divider drag jumps the line to the pointer on the first move | open |
-| CR-021 | 4 | common | owner | The folder of image A is forgotten when B's dialog is cancelled | open |
-| CR-022 | 4 | slip | to measure | An image decoded before the load failed is not released | open |
+| CR-018 | 3 | rare | confirmed | A long message gets the system's light scrollbar in the dark dialog | fixed 7d644e41 |
+| CR-019 | 3 | some files | owner | The Romanian status text of a padded pair does not say it was padded | fixed 1b437b9b |
+| CR-020 | 4 | common | confirmed | A divider drag jumps the line to the pointer on the first move | fixed 4081ff6a |
+| CR-021 | 4 | common | owner | The folder of image A is forgotten when B's dialog is cancelled | fixed 8ed652d9 |
+| CR-022 | 4 | slip | to measure | An image decoded before the load failed is not released | fixed d326beaf |
 | CR-023 | 4 | slip | owner | An option typed almost right is taken for a path, in silence | open |
 | CR-024 | 4 | rare | to measure | `About` is the one action not held back during a load | open |
 | CR-025 | 4 | common | to measure | A FITS or float TIFF decode writes a `WriteableBitmap` on a pool thread | open |
@@ -660,7 +660,18 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
 
 ### CR-018. A long message gets the system's light scrollbar in the dark dialog
 
-- **Severity 3, rare, confirmed.** Status: open.
+- **Severity 3, rare, confirmed.** Status: fixed 7d644e41: an implicit `ScrollBar` style of
+  `Theme.xaml`, built on the thin vertical one with a trigger for a horizontal bar, gives every
+  scrollbar without a style of its own the surface's thin bar, so a long message scrolls behind it
+  (R-062). Found while fixing it, and fixed in the same commit by the owner's choice of 2026-11-21,
+  of three (every bar at 9 as meant; every bar at 17; the dialog now and the surface's width later):
+  the surface's two bars were 17 DIPs across, not the 9 of ADR 0019, since WPF's own style, under
+  the theme's, sets a minimum of 17 that beat the theme's width (`MinWidth` 17 from the default
+  style, read on the elements), and the two overlapped by 7 DIPs in the bottom-right corner. The two
+  thin styles now clear the minimum and the bars are 9 (R-043, ADR 0064). Rendered off the desktop
+  and looked at: the dialog's content with 60 lines, its bar thin and dark, and the surface at 100 %
+  with both bars 9 DIPs across and apart. Not done: the dialog shown on screen, which would take the
+  focus from the owner's foreground application.
 - **Where:** `src/ImageVisualCompare.Wpf/MessageDialog.xaml:19` (a `ScrollViewer` with
   `MaxHeight="440"`); `src/ImageVisualCompare.Wpf/Theme.xaml:175-217` (the only `ScrollBar`
   styles are the two keyed thin ones).
@@ -671,7 +682,12 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
 
 ### CR-019. The Romanian status text of a padded pair does not say it was padded
 
-- **Severity 3, some files, owner.** Status: open.
+- **Severity 3, some files, owner.** Status: fixed 1b437b9b, by the owner's choice of 2026-11-21, of
+  three (`completată la 5938 × 3888`; `pânză 5938 × 3888, completată`; the wording kept):
+  `UiText.PaddedCanvas` reads `completată la <canvas>` in Romanian (R-050, ADR 0065). The test that
+  pinned the old wording, `UiTextTests.R101_TheDialogs_InRomanian`, was changed with the
+  requirement, before the code; the README's sentence on the Romanian bar quoted the old wording and
+  was changed with it. The wiki manual is English and quotes the English bar.
 - **Where:** `src/ImageVisualCompare.Core/UiText.cs:230` (`PaddedCanvas`); the caller
   `src/ImageVisualCompare.Wpf/MainWindow.xaml.cs:553-554`.
 - **What happens.** English: `5938 × 3888 padded`. Romanian: `pânză 5938 × 3888`, which names
@@ -685,7 +701,15 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
 
 ### CR-020. A divider drag jumps the line to the pointer on the first move
 
-- **Severity 4, common, confirmed.** Status: open.
+- **Severity 4, common, confirmed.** Status: fixed 4081ff6a, by the owner's choice of 2026-11-21, of
+  three (the distance kept; the distance shrunk in proportion on the way, so that the line reaches
+  the edge with the pointer; the jump kept): `DividerModel.BeginDrag` keeps the press's distance
+  from the line and `DragTo` takes it off at each move, `CompareView` calling the first on the press
+  and the second on each move (R-032, ADR 0066); the case of the entry now gives 1001. What the
+  owner accepted with it: on a maximised window a line grabbed on the side of the edge it is dragged
+  to stops up to 13 DIPs short of that edge, and the arrows take it the rest of the way. The stale
+  comment of CR-028 ("a mode button") was in the lines changed and went with it. Not done: a real
+  drag on screen, which needs the owner's mouse; the arithmetic is Core's, with its tests.
 - **Where:** `src/ImageVisualCompare.Core/DividerModel.cs:71-74` (`MoveTo`), `:131-142`
   (`HitTest`); `src/ImageVisualCompare.Wpf/Controls/CompareView.xaml.cs:321-325`, `:347-351`.
 - **The case.** The line at x = 1000 on a surface 2000 DIPs wide. A press at (1012, 500), on the
@@ -699,7 +723,12 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
 
 ### CR-021. The folder of image A is forgotten when B's dialog is cancelled
 
-- **Severity 4, common, owner.** Status: open.
+- **Severity 4, common, owner.** Status: fixed 8ed652d9, by the owner's choice of 2026-11-21, of two
+  (Y, as R-001 says; X, with R-001 worded for a cancelled B): `IFileDialogService.PickImagePair`
+  takes a `beforeChosen` callback, which `FileDialogService` calls with A's file as soon as A is
+  chosen, before B's dialog, and `OpenPairAsync` keeps that file's folder for the next open (R-001,
+  ADR 0067). The four fakes of the tests gained the parameter. Not done: the real dialogs on screen,
+  which need the owner's mouse; a test drives the flow with a fake that calls the callback.
 - **Where:** `src/ImageVisualCompare.Wpf/MainWindow.xaml.cs:295-313`;
   `src/ImageVisualCompare.Wpf/Services/FileDialogService.cs:61-73`.
 - **The case.** A pair open from folder `X`. `Ctrl+O`, image A picked in folder `Y`, B's dialog
@@ -711,7 +740,26 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
 
 ### CR-022. An image decoded before the load failed is not released
 
-- **Severity 4, slip, to measure.** Status: open.
+- **Severity 4, slip, to measure.** Status: fixed d326beaf; measured on 2026-11-21 and as described,
+  but for one thing: the image is freed at the next decode, not never. On the loader, without the
+  window, with 5938 × 3888 PNGs (88 MiB each as Bgra32): after A decoded and B failed the process
+  held 100.0 to 104.1 MiB of private memory, against 10.2 to 11.3 before the load, the same 3 s
+  later; the next pair, decoded with no release, came to 189.0 to 190.3 MiB against 188.8 to 188.9
+  for it alone, WPF's own collections during that decode freeing A. A damaged PNG could not make B
+  fail: WIC reads a PNG cut in half, one with a byte changed in an `IDAT`, one with an `IDAT`
+  overwritten and one with half its `IDAT`s dropped, all without an error; B failed instead by a
+  header of 40000 × 30000, the padding answered yes, and by a loader that throws at its decode.
+  `ImagePairLoadResult.FailedAfterDecoding` says whether a decode had begun, and
+  `MainWindow.ShowFailure` releases after the message when it is set (R-005). Where the release runs
+  was measured: on the dispatcher after the load's await it frees A, 10 times of 10; inline as the
+  load completes, after an await with `ConfigureAwait(false)`, nothing, 7 of 7, so the loader does
+  not release itself. Run with the real window, never shown, on the real WIC codec and those files:
+  the process held 130 MiB at the message and still 130 after the open ended without the release, 40
+  with it (two runs each), and the log reads `memory: what the failed load decoded is released; the
+  process held 130.1 MiB, now 40.0 MiB`. `MainWindow` gained two delegates, `ShowMessage` and
+  `ReleaseImageBuffers`, as `OpenAddress` is, so that its tests reach the three failure branches; a
+  failed open, change and switch each release once, after the message, and a failed probe releases
+  nothing.
 - **Where:** `src/ImageVisualCompare.Wpf/Imaging/ImagePairLoader.cs:179-185`, `:275-286` (the
   first image decoded, the second throws); `src/ImageVisualCompare.Wpf/MainWindow.xaml.cs:237-242`,
   `:329-334`, `:405-410` (the three failure branches), `:527-544`
@@ -824,8 +872,8 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
   never reads `_lookups`.
 - `UiText.cs:96`: "shortest first to go when trimmed" describes nothing the code or R-054 does.
 - `CompareView.xaml.cs:319-320`: "without first having to aim at a mode button"; there is no
-  such button. `:515-518`: "clicking it"; the thin bars have no track to click. (This one done
-  with CR-015, 0f23b15f.)
+  such button (done with CR-020, 4081ff6a). `:515-518`: "clicking it"; the thin bars have no
+  track to click. (This one done with CR-015, 0f23b15f.)
   `:688-703`: `UpdateScrollBars` says setting a bar raises no `Scroll` event, and guards against
   one with `_updatingScrollBars`; one of the two is not needed.
 - `WicImageLoader.cs:395-401`: "for one read from start to end", while `LoadFloat` passes over
