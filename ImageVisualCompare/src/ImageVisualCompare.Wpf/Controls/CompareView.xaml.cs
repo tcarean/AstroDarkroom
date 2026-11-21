@@ -384,10 +384,12 @@ public partial class CompareView : UserControl
 
         Point position = e.GetPosition(this);
 
-        // Grabbing the divider takes precedence over panning, so the line can be adjusted
-        // without first having to aim at a mode button.
+        // Grabbing the divider takes precedence over panning: a press within reach of the line
+        // moves the line, never the image under it. The press's distance from the line is kept,
+        // so the first move does not jump the line onto the pointer (R-032).
         if (Divider.HitTest(position.X, position.Y, ActualWidth, ActualHeight))
         {
+            Divider.BeginDrag(position.X, ActualWidth);
             _draggingDivider = true;
             Cursor = Cursors.SizeWE;
         }
@@ -430,7 +432,7 @@ public partial class CompareView : UserControl
 
         if (_draggingDivider)
         {
-            Divider.MoveTo(position.X, ActualWidth);
+            Divider.DragTo(position.X, ActualWidth);
             Sync();
             return;
         }

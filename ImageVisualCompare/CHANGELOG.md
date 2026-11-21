@@ -87,6 +87,28 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- A message too long for its dialog scrolls behind the dark thin bar of the image, not behind
+  Windows' light one with an arrow at each end. The scrollbars over the image are 9 pixels
+  across, as they were meant to be: Windows' own minimum made them 17, which hid 8 more pixels
+  of the image at the right and at the bottom, and the two overlapped in the corner (R-062,
+  R-043, ADR 0064).
+- In the Romanian interface the status bar says that a pair of two sizes was padded:
+  `completată la 5938 × 3888`, where it read `pânză 5938 × 3888`, which named the canvas and
+  not the padding (R-050, ADR 0065).
+- Dragging the line no longer makes it jump onto the pointer at the first move: a press up to
+  13 pixels beside it, on its handle, moved it by those 13 pixels before it followed the mouse.
+  It now moves by as much as the pointer does. Dragged to the outer edge of the desktop, where
+  the pointer cannot go further (a window maximised on a single screen, say), a line grabbed on
+  that side now stops up to 14 pixels short of the edge, where it came within a pixel of it
+  before; the arrow keys take it the rest of the way (R-032, ADR 0066).
+- After `Open…` with image A chosen in another folder and B's window cancelled, the next
+  `Open…` starts in A's folder, as for any image A chosen last. It went back to the folder of
+  the pair on screen (R-001, ADR 0067).
+- An open, a change of one image or a switch of mode that failed after an image had been decoded
+  gives that image's memory back as soon as its message is closed. The memory stayed taken, 88
+  MB for a 23-megapixel image, until the next image was decoded: through the file windows that
+  follow a failed open, and for as long as the pair stayed on screen after a failed change or
+  switch (R-005).
 - On a narrow window the status bar keeps the coordinates and the two pixel values whole and
   shortens the pair's line with `…` instead. The bar was cut from the right: on a window 960
   wide with a padded pair, B's value was not shown at all and A's had lost its third number,

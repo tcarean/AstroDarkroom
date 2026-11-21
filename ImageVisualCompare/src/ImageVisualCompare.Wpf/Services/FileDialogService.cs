@@ -29,8 +29,13 @@ public interface IFileDialogService
     /// The folder the first dialog opens in; null, an empty string or a folder that is gone
     /// leaves the choice to Windows.
     /// </param>
+    /// <param name="beforeChosen">
+    /// Told image A's file as soon as it is chosen, before B's dialog opens, so that the caller
+    /// learns A's folder even when B's dialog is then cancelled (R-001, ADR 0067); null when
+    /// nobody asks.
+    /// </param>
     /// <returns>The two files, or null if the user cancels either dialog.</returns>
-    ImagePairSelection? PickImagePair(string? initialDirectory = null);
+    ImagePairSelection? PickImagePair(string? initialDirectory = null, Action<string>? beforeChosen = null);
 
     /// <summary>Asks for one image, the one a change replaces (R-065).</summary>
     /// <param name="side">The image asked for, which titles the dialog as R-001 does.</param>
@@ -56,13 +61,15 @@ public sealed record ImagePairSelection(string BeforePath, string AfterPath);
 public sealed class FileDialogService : IFileDialogService
 {
     /// <inheritdoc/>
-    public ImagePairSelection? PickImagePair(string? initialDirectory = null)
+    public ImagePairSelection? PickImagePair(string? initialDirectory = null, Action<string>? beforeChosen = null)
     {
         string? before = PickImage(ImageSide.A, initialDirectory);
         if (before is null)
         {
             return null;
         }
+
+        beforeChosen?.Invoke(before);
 
         // The second image almost always sits beside the first, so start there rather than
         // making the user navigate the same path twice.

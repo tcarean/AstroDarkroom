@@ -201,42 +201,61 @@
         </Setter>
     </Style>
 
+    <!-- The two ways a thin bar lies, keyed so that the two styles below and the implicit one
+         after them draw the same bar. -->
+    <ControlTemplate x:Key="ThinVerticalScrollBarTemplate" TargetType="ScrollBar">
+        <Track x:Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True">
+            <Track.Thumb>
+                <Thumb Style="{StaticResource ThinScrollThumb}" />
+            </Track.Thumb>
+        </Track>
+    </ControlTemplate>
+
+    <ControlTemplate x:Key="ThinHorizontalScrollBarTemplate" TargetType="ScrollBar">
+        <Track x:Name="PART_Track" Orientation="Horizontal" IsDirectionReversed="False">
+            <Track.Thumb>
+                <Thumb Style="{StaticResource ThinScrollThumb}" />
+            </Track.Thumb>
+        </Track>
+    </ControlTemplate>
+
     <!-- No context menu on either bar (R-043, ADR 0061). A scrollbar whose ContextMenu nothing
          has set is given WPF's own as it is about to open: light, in English, and stepping by
          the bar's SmallChange and LargeChange, which nothing sets here. A value from a style,
-         null included, is a value set, so the right click opens nothing. -->
+         null included, is a value set, so the right click opens nothing.
+         The minimum is cleared too (R-043, ADR 0064): WPF's own style for a scrollbar, which
+         lies under this one, sets a minimum of 17 DIPs across, and a minimum beats a width, so
+         until 2026-11-21 the bars were 17 across, not 9. -->
     <Style x:Key="ThinVerticalScrollBar" TargetType="ScrollBar">
         <Setter Property="Width" Value="9" />
+        <Setter Property="MinWidth" Value="0" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="ContextMenu" Value="{x:Null}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ScrollBar">
-                    <Track x:Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True">
-                        <Track.Thumb>
-                            <Thumb Style="{StaticResource ThinScrollThumb}" />
-                        </Track.Thumb>
-                    </Track>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Template" Value="{StaticResource ThinVerticalScrollBarTemplate}" />
     </Style>
 
     <Style x:Key="ThinHorizontalScrollBar" TargetType="ScrollBar">
         <Setter Property="Height" Value="9" />
+        <Setter Property="MinHeight" Value="0" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="ContextMenu" Value="{x:Null}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ScrollBar">
-                    <Track x:Name="PART_Track" Orientation="Horizontal" IsDirectionReversed="False">
-                        <Track.Thumb>
-                            <Thumb Style="{StaticResource ThinScrollThumb}" />
-                        </Track.Thumb>
-                    </Track>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Template" Value="{StaticResource ThinHorizontalScrollBarTemplate}" />
+    </Style>
+
+    <!-- Every other scrollbar gets the thin bar too (R-062): WPF's own is light, 17 DIPs wide
+         and has an arrow at each end, in a window that is dark whatever the system theme (ADR
+         0018). The one there is now is the bar a ScrollViewer makes for a message too long for
+         the dialog. The surface's two name their style above; any other takes this one, which
+         lies the way the scrollbar does. -->
+    <Style TargetType="ScrollBar" BasedOn="{StaticResource ThinVerticalScrollBar}">
+        <Style.Triggers>
+            <Trigger Property="Orientation" Value="Horizontal">
+                <Setter Property="Width" Value="Auto" />
+                <Setter Property="Height" Value="9" />
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="Template" Value="{StaticResource ThinHorizontalScrollBarTemplate}" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- The About window's pieces (ADR 0045): FlatCheck's, under FlatCheck's names, in this

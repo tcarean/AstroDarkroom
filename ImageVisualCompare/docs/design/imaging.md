@@ -270,6 +270,24 @@ height throws an `IOException` whose message is `UiText.FileChangedOnDisk`; it l
 Only the size is compared: it is what the canvas, the backdrops and the padding question rest
 on.
 
+**A failure after a decode leaves an image nothing holds.** A load that fails once a decode has
+begun, at a decode that throws or at `EnsureSize`, drops the images it decoded, whole or in
+part, and their memory is outside the managed heap, so it comes back only when a collection
+runs the finalisers (ADR 0016). Measured on 2026-11-21 on the loader, without the window, with
+5938 × 3888 PNGs (88 MiB each as Bgra32): after A decoded and B failed the process held 100.0 to
+104.1 MiB of private memory, against 10.2 to 11.3 before the load, and the same 3 s later; the
+next pair, decoded with no release, came to 189.0 to 190.3 MiB against 188.8 to 188.9 for it
+alone, WPF's own collections during that decode freeing A. Each method keeps a flag, set as its
+first decode begins, which `Failed` puts in the result (`ImagePairLoadResult.FailedAfterDecoding`),
+and the window releases on it (`shell.md`). Where the release runs matters: on the dispatcher,
+after the load's await, it brought the process back to 11.1 to 11.5 MiB, 10 times out of 10;
+run inline as the load completed, after an await with `ConfigureAwait(false)`, it freed nothing,
+7 times out of 7, since the completed load's own frame still held A, which is why the loader
+does not release itself. To make B fail at its decode the measurement used a PNG whose header
+says 40000 × 30000, with the padding answered yes, and a loader that throws at B's decode: WIC's
+PNG decoder reads a PNG cut in half, one with a byte changed in an `IDAT` chunk, one with an
+`IDAT` overwritten and one with half its `IDAT` chunks dropped, all without an error.
+
 ## In the diagnostic log
 
 The loaders write what a bug report needs about a file (ADR 0043): `ImagePairLoader` the load's

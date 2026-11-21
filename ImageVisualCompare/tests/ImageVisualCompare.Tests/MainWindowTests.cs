@@ -419,6 +419,186 @@ public class MainWindowTests
     }
 
     /// <summary>
+    /// CR-021 of the review of 2026-11-13. The window learnt the folder of image A only from a
+    /// pair whose two dialogs were both answered, so an A picked in another folder and then a
+    /// cancelled B left the next open in the old pair's folder, where R-001 says the A chosen
+    /// last counts (ADR 0067).
+    /// </summary>
+    [Fact]
+    public async Task R001_AnImageAChosen_ThenBCancelled_IsWhereTheNextOpenStarts()
+    {
+        var dialogs = new CancelledBDialogs();
+        MainWindow window = null!;
+        await WpfThread.RunAsync(() =>
+        {
+            window = new MainWindow(dialogs, new ImagePairLoader(new ModeLoader(shownAsStored: true)));
+            window.OpenButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        });
+        await WaitForPairAsync(window);
+
+        // Both later opens end at their dialogs, before any await, within the click.
+        await WpfThread.RunAsync(() =>
+        {
+            window.OpenButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            window.OpenButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert.Equal(("a.png", "b.png"), (window.BeforeName.Text, window.AfterName.Text));
+        });
+
+        Assert.Equal([null, @"C:\pair", @"C:\other"], dialogs.FoldersAsked);
+    }
+
+    /// <summary>
+    /// The first open picks the pair in <c>C:\pair</c>; the second picks A in <c>C:\other</c>,
+    /// says so as the real dialogs do, and is cancelled at B's dialog; any later open is
+    /// cancelled at A's. Keeps the folder each open's first dialog was to open in.
+    /// </summary>
+    private sealed class CancelledBDialogs : IFileDialogService
+    {
+        public List<string?> FoldersAsked { get; } = [];
+
+        public ImagePairSelection? PickImagePair(string? initialDirectory = null, Action<string>? beforeChosen = null)
+        {
+            FoldersAsked.Add(initialDirectory);
+            switch (FoldersAsked.Count)
+            {
+                case 1:
+                    beforeChosen?.Invoke(@"C:\pair\a.png");
+                    return new ImagePairSelection(@"C:\pair\a.png", @"C:\pair\b.png");
+                case 2:
+                    beforeChosen?.Invoke(@"C:\other\x.png");
+                    return null;
+                default:
+                    return null;
+            }
+        }
+
+        public string? PickImage(ImageSide side, string? initialDirectory = null) => null;
+    }
+
+    /// <summary>
+    /// CR-022 of the review of 2026-11-13. An image decoded before a load failed was held by
+    /// nothing, and the window released memory only when a new pair replaced one: measured on
+    /// 2026-11-21, a 5938 x 3888 A kept 88 MiB through the message and the dialogs after a failed
+    /// open, and after a failed change or switch for as long as the pair stayed on screen, until
+    /// the next decode. The window now gives it back once the message is closed.
+    /// </summary>
+    [Theory]
+    [InlineData("an open", "bad.png")]
+    [InlineData("a change of B", "bad.png")]
+    [InlineData("a switch to Histogram", "b.png")]
+    public async Task R005_AFailedLoad_GivesBackWhatItDecoded_AfterTheMessage(string load, string failed)
+    {
+        var events = new List<string>();
+        string? message = null;
+        MainWindow window = null!;
+        await WpfThread.RunAsync(() =>
+        {
+            var dialogs = new OnePairDialogs(load == "an open" ? "bad.png" : "b.png");
+            window = new MainWindow(dialogs, new ImagePairLoader(new DecodeFailingLoader()))
+            {
+                ShowMessage = (title, text) =>
+                {
+                    events.Add("message");
+                    message = title + ": " + text;
+                },
+                ReleaseImageBuffers = () => events.Add("release"),
+            };
+            window.OpenButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        });
+
+        if (load != "an open")
+        {
+            await WaitForPairAsync(window);
+            Task failing = null!;
+            await WpfThread.RunAsync(() => failing = load == "a change of B"
+                ? window.ChangeImageAsync(ImageSide.B, "the test")
+                : window.ToggleModeAsync(DisplayMode.Histogram));
+            await failing;
+
+            // The pair on screen stays, in its mode.
+            await WpfThread.RunAsync(() =>
+            {
+                Assert.Equal(("a.png", "b.png"), (window.BeforeName.Text, window.AfterName.Text));
+                Assert.False(window.HistogramButton.IsChecked);
+            });
+        }
+        else
+        {
+            // The open shows the message, releases in the same turn of the dispatcher, then asks
+            // the dialogs again, which cancel, and the window closes.
+            await WaitUntilAsync(window, _ => events.Count > 0, "the message was shown");
+        }
+
+        Assert.Equal(["message", "release"], events);
+        Assert.Equal(
+            $"Cannot compare these files: Could not read {failed}.{Environment.NewLine}The pixels are damaged.",
+            message);
+    }
+
+    /// <summary>
+    /// CR-022: a load that fails before any decode, here at a probe, has decoded nothing, and
+    /// the window forces no collection for it.
+    /// </summary>
+    [Fact]
+    public async Task R005_ALoadThatFailsBeforeAnyDecode_ReleasesNothing()
+    {
+        var events = new List<string>();
+        MainWindow window = null!;
+        await WpfThread.RunAsync(() =>
+        {
+            window = new MainWindow(new OnePairDialogs("missing.png"), new ImagePairLoader(new DecodeFailingLoader()))
+            {
+                ShowMessage = (_, _) => events.Add("message"),
+                ReleaseImageBuffers = () => events.Add("release"),
+            };
+            window.OpenButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        });
+        await WaitUntilAsync(window, _ => events.Count > 0, "the message was shown");
+
+        Assert.Equal(["message"], events);
+    }
+
+    /// <summary>
+    /// Picks <c>a.png</c> and the file named, both in <c>C:\pair</c>, at the first open and
+    /// cancels every later one; picks <c>bad.png</c> for any change of one image.
+    /// </summary>
+    private sealed class OnePairDialogs(string after) : IFileDialogService
+    {
+        private int _asked;
+
+        public ImagePairSelection? PickImagePair(string? initialDirectory = null, Action<string>? beforeChosen = null) =>
+            _asked++ == 0 ? new ImagePairSelection(@"C:\pair\a.png", @"C:\pair\" + after) : null;
+
+        public string? PickImage(ImageSide side, string? initialDirectory = null) => @"C:\pair\bad.png";
+    }
+
+    /// <summary>
+    /// Probes every file as an 8 x 8 image shown as stored and decodes it so at once, but fails
+    /// the probe of <c>missing.png</c>, the decode of <c>bad.png</c>, and that of <c>b.png</c>
+    /// in any mode but linear.
+    /// </summary>
+    private sealed class DecodeFailingLoader : IImageLoader
+    {
+        public ImageInfo Probe(string path) => System.IO.Path.GetFileName(path) == "missing.png"
+            ? throw new System.IO.FileNotFoundException("The file is not there.", path)
+            : new ImageInfo(path, 8, 8, 32, ColorChannels.Rgb, IsFloat: true, ShownAsStored: true);
+
+        public Task<LoadedImage> LoadAsync(
+            string path, DisplayMode mode = DisplayMode.Linear, CancellationToken cancellationToken = default)
+        {
+            string name = System.IO.Path.GetFileName(path);
+            if (name == "bad.png" || (name == "b.png" && mode != DisplayMode.Linear))
+            {
+                return Task.FromException<LoadedImage>(new System.IO.IOException("The pixels are damaged."));
+            }
+
+            var bitmap = BitmapSource.Create(8, 8, 96, 96, PixelFormats.Bgra32, null, new byte[8 * 8 * 4], 32);
+            bitmap.Freeze();
+            return Task.FromResult(new LoadedImage(Probe(path), bitmap, mode));
+        }
+    }
+
+    /// <summary>
     /// Picks the same pair whenever it is asked, and for one image <c>c.png</c>, in another
     /// folder for A; counts the asking and keeps the folders asked for; with
     /// <see cref="CancelsTheChange"/> the dialog for one image is cancelled.
@@ -437,7 +617,7 @@ public class MainWindowTests
 
         public bool CancelsTheChange { get; init; }
 
-        public ImagePairSelection? PickImagePair(string? initialDirectory = null)
+        public ImagePairSelection? PickImagePair(string? initialDirectory = null, Action<string>? beforeChosen = null)
         {
             Asked++;
             PairDirectoryAsked = initialDirectory;

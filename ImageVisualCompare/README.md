@@ -291,7 +291,7 @@ components written by others.
 
 In the Romanian interface the same bar reads `A RGB pe 16 biți` (or `gri float pe 32 de biți`,
 `RGB float pe 32 de biți (0..65535)`) and `memorie .NET 2 MB, proces 560 MB`, and a padded pair
-starts with `pânză 5938 × 3888`.
+starts with `completată la 5938 × 3888`.
 
 ## Memory and speed
 
@@ -301,7 +301,8 @@ status bar settles at about 570 MB for such a pair; going through the zoom level
 raise it, so it is not a leak. While another pair opens, the pair on screen stays, so for a
 moment both are in memory; once the new pair is on screen, the old one is released, and from
 then on only one is held. The same holds for a switch between linear, histogram and false
-colours.
+colours. An open, a change or a switch that fails after one image was already decoded gives that
+image's memory back once its message is closed.
 
 Decoding two 16-bit files of 100 to 130 MB takes a few seconds.
 

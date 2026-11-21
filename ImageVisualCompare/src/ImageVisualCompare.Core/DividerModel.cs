@@ -37,6 +37,9 @@ public sealed class DividerModel
 
     private double _position = 0.5;
 
+    // How far right of the line the press of the drag landed, in DIPs; negative to its left.
+    private double _grabDistance;
+
     /// <summary>Position as a fraction of the viewport width, 0 at the left edge and 1 at the right.</summary>
     public double Position
     {
@@ -59,7 +62,10 @@ public sealed class DividerModel
     /// <summary>Puts the line back in the middle, as for a newly opened pair.</summary>
     public void Reset() => _position = 0.5;
 
-    /// <summary>Moves the line to a screen position, used while dragging.</summary>
+    /// <summary>
+    /// Moves the line to a screen position; a drag goes through <see cref="DragTo"/>, which
+    /// first takes off the press's distance from the line.
+    /// </summary>
     /// <param name="screenX">
     /// Where the pointer is, in device-independent pixels from the surface's left edge; a
     /// position past either edge puts the line on that edge.
@@ -72,6 +78,28 @@ public sealed class DividerModel
     {
         Position = viewportWidth > 0 ? screenX / viewportWidth : 0.5;
     }
+
+    /// <summary>
+    /// Starts a drag of the line at a press that <see cref="HitTest"/> accepted, which can land
+    /// up to 13 DIPs from the line: keeps that distance, so that <see cref="DragTo"/> moves the
+    /// line by the pointer's travel rather than onto the pointer (R-032, ADR 0066).
+    /// </summary>
+    /// <param name="screenX">The press, in device-independent pixels from the surface's left edge.</param>
+    /// <param name="viewportWidth">The surface's width, in device-independent pixels.</param>
+    public void BeginDrag(double screenX, double viewportWidth) => _grabDistance = screenX - ScreenX(viewportWidth);
+
+    /// <summary>
+    /// Moves the line during a drag begun by <see cref="BeginDrag"/>: to the pointer less the
+    /// distance kept at the press, and no further than an edge, as <see cref="MoveTo"/> goes.
+    /// The distance is kept to the end, so when the pointer cannot pass the screen's edge, a
+    /// line grabbed on that edge's side stops that far short of it (ADR 0066).
+    /// </summary>
+    /// <param name="screenX">
+    /// Where the pointer is, in device-independent pixels from the surface's left edge; past
+    /// either edge while the drag holds the mouse.
+    /// </param>
+    /// <param name="viewportWidth">The surface's width, in device-independent pixels.</param>
+    public void DragTo(double screenX, double viewportWidth) => MoveTo(screenX - _grabDistance, viewportWidth);
 
     /// <summary>Shifts the line by a screen-space amount, used by the arrow keys.</summary>
     /// <param name="screenDelta">

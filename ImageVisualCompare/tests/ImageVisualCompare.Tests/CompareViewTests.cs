@@ -342,6 +342,42 @@ public class CompareViewTests
     }
 
     /// <summary>
+    /// Found while fixing CR-018 of the review of 2026-11-13: the two thin styles set 9 DIPs
+    /// across, but WPF's own style for a scrollbar, which lies under a style of the theme, sets a
+    /// minimum of 17, and the minimum won. Each bar was 17 DIPs across, hiding 17 of the image
+    /// where ADR 0019 counts 9, and the two overlapped by 7 in the bottom-right corner.
+    /// </summary>
+    [Fact]
+    public async Task R043_TheTwoBars_AreNineDipsAcross_AndMeetWithoutOverlapping()
+    {
+        Rect vertical = default;
+        Rect horizontal = default;
+
+        await WpfThread.RunAsync(() =>
+        {
+            var view = new CompareView();
+            view.Measure(new Size(SurfaceWidth, SurfaceHeight));
+            view.Arrange(new Rect(0, 0, SurfaceWidth, SurfaceHeight));
+            view.UpdateLayout();
+            view.SetPair(CodedPair(1854, 800));
+            view.ZoomToActualSize();
+            view.UpdateLayout();
+
+            Rect Box(ScrollBar bar) => new(bar.TranslatePoint(new Point(0, 0), view), new Size(bar.ActualWidth, bar.ActualHeight));
+            vertical = Box(view.VerticalBar);
+            horizontal = Box(view.HorizontalBar);
+        });
+
+        Assert.Equal(9, vertical.Width, 3);
+        Assert.Equal(9, horizontal.Height, 3);
+
+        // 3 DIPs from the right and the bottom edges, as the surface's XAML places them.
+        Assert.Equal(SurfaceWidth - 3, vertical.Right, 3);
+        Assert.Equal(SurfaceHeight - 3, horizontal.Bottom, 3);
+        Assert.False(vertical.IntersectsWith(horizontal), $"{vertical} and {horizontal} overlap");
+    }
+
+    /// <summary>
     /// The colour that carries a pixel's coordinates: red x mod 256, green y mod 256 and blue
     /// x / 256 in the low four bits and y / 256 in the high four.
     /// </summary>

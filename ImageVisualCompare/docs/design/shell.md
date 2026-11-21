@@ -61,6 +61,15 @@ Both ways in, `OnPreviewKeyDown` and the button's `Click`, go through it. `MainW
 clicks the button twice on the WPF test thread, with dialogs and a loader of its own given
 through the internal constructor (ADR 0032).
 
+A failed open, change or switch shows its message through `ShowFailure`, which then, when the
+load had begun to decode (`ImagePairLoadResult.FailedAfterDecoding`), calls
+`ReleaseImageBuffers`: the image decoded before the failure is held by nothing, and its memory
+would otherwise wait for the next decode (R-005, measured in `imaging.md`). The release runs
+after the message, by when the load's frames on the thread that decoded are surely gone.
+`ShowMessage` and `ReleaseImageBuffers` are delegates, `MessageDialog.Show` over the window and
+`MemoryHousekeeping.ReleaseImageBuffers`, so that a test, whose window is never shown and can own
+no dialog, replaces the one and counts the other, as `OpenAddress` stands for the browser.
+
 A switch of display mode (ADR 0040) is the same kind of load and goes through the same field:
 `ToggleModeAsync`, reached from the two `ToggleButton`s of the toolbar and from `H` and `F` in
 `OnPreviewKeyDown`, returns at once while `_opening` is set, with no pair shown, or on a pair
@@ -101,7 +110,9 @@ so the content stays the string the tests read and UI Automation names the butto
 template's `ContentPresenter` takes the style's `Padding` as its margin, in `ToolToggleButton`
 too, which no template did before. A cancelled dialog, a declined padding or a failure (the R-005
 dialog, no second file dialog) leave the pair as it was. A change of A moves `_lastDirectory`, so
-`Open…` follows the image A chosen last (R-001). `LoadWithOverlayAsync` takes the load as a
+`Open…` follows the image A chosen last (R-001); so does an A chosen in `Open…`'s first dialog
+whose B is then cancelled, which `IFileDialogService.PickImagePair` tells the window through its
+`beforeChosen` callback as soon as A is chosen (ADR 0067). `LoadWithOverlayAsync` takes the load as a
 function of the overlay's progress, the one place the overlay goes up and down for an open, a
 switch and a change alike. `MainWindowTests` changes B and A with dialogs that pick `c.png` for one
 image, and reads the names, the title, the divider and the other image's `Source`, the same bitmap
@@ -167,7 +178,13 @@ Enter itself and `Close` stays lit, a link not being something WPF knows to take
 shortcuts. About's `ComponentList` is not focusable: WPF makes an `ItemsControl` a tab stop,
 and it had WPF's rectangle. The `ScrollViewer` around the dialog's message is no tab stop, but
 a click on the message gives it the focus, so `MessageDialog.xaml` sets its `FocusVisualStyle`
-to null and leaves it focusable, for the keys to scroll a long message. `ThemeFocusTests` set the two read-only
+to null and leaves it focusable, for the keys to scroll a long message. A message taller than its
+440 DIPs scrolls behind the theme's thin bar, which `Theme.xaml` gives every scrollbar without a
+style of its own (R-062, ADR 0064, `rendering.md`); `MessageDialogTests` lays the dialog's
+content out with 60 lines and reads the bar. The wheel scrolls the message on the bar's strip
+beside the thumb too, which the thin bar does not draw: a `ScrollViewer` takes a hit anywhere
+inside its bounds, background or not, and a test raises the wheel where the hit lands.
+`ThemeFocusTests` set the two read-only
 properties through their keys, since no window of a test has the keyboard, and read the border
 and the decoration back; one of them walks the three windows' own trees, without the parts
 the controls' templates add, and finds nothing focusable but the window itself that kept a

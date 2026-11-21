@@ -259,7 +259,7 @@ public class ThemeFocusTests
     /// <summary>Dialogs that are never asked: the window is built, not loaded.</summary>
     private sealed class NoDialogs : IFileDialogService
     {
-        public ImagePairSelection? PickImagePair(string? initialDirectory = null) => null;
+        public ImagePairSelection? PickImagePair(string? initialDirectory = null, Action<string>? beforeChosen = null) => null;
 
         public string? PickImage(ImageSide side, string? initialDirectory = null) => null;
     }

@@ -12,7 +12,7 @@
 > `src/ImageVisualCompare.Wpf/Controls/MinimapView.xaml.cs`,
 > `src/ImageVisualCompare.Core/MinimapGeometry.cs`,
 > `src/ImageVisualCompare.Wpf/app.manifest`,
-> `src/ImageVisualCompare.Wpf/Theme.xaml` (the two thin scrollbar styles),
+> `src/ImageVisualCompare.Wpf/Theme.xaml` (the scrollbar styles),
 > and, for its two bars' layout rounding, `src/ImageVisualCompare.Wpf/MainWindow.xaml`.
 > A change to the code this describes means this note is updated in the same task, or
 > deleted with the decision it explains.
@@ -175,4 +175,23 @@ back is in `shell.md`.
 they set `ContextMenu` to null, so a right click opens nothing: WPF gives a `ScrollBar` its own
 menu, light and in English, wherever that property is still at its default (ADR 0061).
 `CompareView.OnScrollBarMoved` therefore hears of a thumb's drag only. The bars' `SmallChange`
-and `LargeChange` are WPF's, 0.1 and 1 image pixel, and nothing reaches them.
+and `LargeChange` are WPF's, 0.1 and 1 image pixel, and nothing reaches them. The two styles
+also set the minimum across to 0 (ADR 0064): WPF's own style for a scrollbar lies under any
+style of the theme and sets a minimum of 17 DIPs, the system's scrollbar width, which beat the
+styles' 9 until 2026-11-21, so the bars were 17 across and overlapped in the corner.
+`CompareViewTests.R043_TheTwoBars_...` reads their boxes after a layout. The two templates are
+keyed, and the implicit `ScrollBar` style, built on the vertical style with a trigger for a
+horizontal bar, gives the same bar to every scrollbar without a style of its own: today the one
+a `ScrollViewer` shows for a message too long for `MessageDialog` (`shell.md`).
+
+**A drag moves the line by the pointer's travel.** `DividerModel.HitTest` takes a press up to 8
+DIPs from the line and 13 on the handle (R-032), and `CompareView.OnMouseLeftButtonDown` hands
+such a press to `DividerModel.BeginDrag`, which keeps its distance from the line; each move of the
+drag goes to `DragTo`, which takes that distance off before `MoveTo`. Until 2026-11-21 the moves
+went to `MoveTo` itself and the line jumped onto the pointer, 13 DIPs for a press on the handle
+12 right of the line and a move of one (CR-020). The distance holds to the end of the drag (ADR
+0066): the drag holds the mouse, so a pointer past the surface's edge still puts the line on the
+edge, but where that edge lies on the outer edge of the desktop the pointer stops on its last
+pixel, and a line grabbed on that side stops that far short of where the pointer stops, up to
+14 DIPs at the right edge; the arrow keys go on.
+`DividerModelTests.R032_ADrag...` pin both.

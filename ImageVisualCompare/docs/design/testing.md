@@ -120,8 +120,12 @@ also with the toolbar made half a pixel taller, in the pixels of the system's sc
 one a window without a handle is laid out at; a change of display scale it can only stand in for,
 by calling `OnDpiChanged` itself. `UiTextTests` builds the
 main window in Romanian there and reads its toolbar and hint; it and the other Romanian tests run
-alone, in a collection with parallelisation off (`language.md`). `MessageDialog`, `DarkTitleBar`,
-`FileDialogService` and `MemoryHousekeeping.ReleaseImageBuffers` have no test, nor has the main
+alone, in a collection with parallelisation off (`language.md`). `MessageDialogTests` builds the dialog
+through its private constructor, never shown, and lays its content out to read the bar of a long
+message (R-062); `MainWindowTests` replaces the window's `ShowMessage` and `ReleaseImageBuffers`
+delegates, since a window never shown can own no dialog, and reads that a failed open, change or
+switch releases after its message (R-005). `DarkTitleBar`, `FileDialogService` and
+`MemoryHousekeeping.ReleaseImageBuffers` itself have no test, nor has the main
 window's message about an unknown `--lang` (a modal dialog, checked by launching); the start-up
 that sets the language and keeps that value, `App.ApplyCommandLine`, has one. Of the diagnostic
 log, `Program.Main`, `LogSetup.Apply` and `LogSetup.Close` with their real file and their hooks,
