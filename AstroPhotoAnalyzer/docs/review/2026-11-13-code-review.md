@@ -91,11 +91,11 @@ entry gives. Paths are relative to the project folder.
 | CR-013 | 2 | crafted | confirmed | A settings file with a broken escape stops the window at every start | fixed a89cd4f0 |
 | CR-014 | 3 | common | confirmed | "Save the report..." never becomes enabled | fixed a0814fa8 |
 | CR-015 | 3 | common | owner | One report says "no visible steps" in section 1 and warns of banding in section 5 | fixed da3c1fc0 |
-| CR-016 | 3 | common | confirmed | One of something is written as a plural, and the tab's star counts are not the report's | open |
-| CR-017 | 3 | common | owner | "shrinks by ~0.82 times" says the opposite of the factor | open |
-| CR-018 | 3 | common | confirmed | Three texts predate the files the tool now writes | open |
-| CR-019 | 3 | common | owner | "Real detail across the width" shows a count of stars with the unit px | open |
-| CR-020 | 3 | common | confirmed | A section heading reads "1 .  Title", an About component "Name  -  role" | open |
+| CR-016 | 3 | common | confirmed | One of something is written as a plural, and the tab's star counts are not the report's | fixed f4392ede |
+| CR-017 | 3 | common | owner | "shrinks by ~0.82 times" says the opposite of the factor | fixed 2098a184 |
+| CR-018 | 3 | common | confirmed | Three texts predate the files the tool now writes | fixed 09e7f601 |
+| CR-019 | 3 | common | owner | "Real detail across the width" shows a count of stars with the unit px | fixed b19e02ba |
+| CR-020 | 3 | common | confirmed | A section heading reads "1 .  Title", an About component "Name  -  role" | fixed 95e40330 |
 | CR-021 | 3 | common | confirmed | In the tab, the tooltip of `Original` promises a key only the full screen has | open |
 | CR-022 | 3 | common | confirmed | A disabled check box looks enabled | fixed 24933a57 |
 | CR-023 | 3 | common | owner | Every FITS gets the "no colour profile" caution, and its profile is never looked for | open |
@@ -527,7 +527,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
   report and by the tab.
 - Test: `RomanianCountsTakeDeWhereTheLanguageDoes` has no case for 1.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed f4392ede (ADR 0119, R-189; one helper for a count with its noun, `Fmt.Count`; also the two places found beside the entry, the FITS reader's note and Appendix D's Romanian `stele: 1 masurate`, the owner's answer of 2026-11-21)
 
 ### CR-017 "shrinks by ~0.82 times" says the opposite of the factor
 
@@ -540,7 +540,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
   pinned by the golden and by `R095_TheDenoiseFigureAfterTheReStretchSaysWhether...`: the owner
   sees the proposal first.
 - Evidence: owner.
-- Status: open
+- Status: fixed 2098a184 (ADR 0120; in percent, both ways, with the words of the curves tab, the owner's answer of 2026-11-21)
 
 ### CR-018 Three texts predate the files the tool now writes
 
@@ -555,7 +555,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
   for the owner to approve.
 - Test: none on the wording.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 09e7f601 (ADR 0121; the first screen's wording is the owner's choice of 2026-11-21; the suite's own notices, `AstroDarkroom/THIRD-PARTY-NOTICES.md`, give Unicolour's role without the tab too and were not touched)
 
 ### CR-019 "Real detail across the width" shows a count of stars with the unit px
 
@@ -568,7 +568,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
 - Should: no "px", or "stars"; whether "px" was meant as "effective pixels" is the owner's to
   say.
 - Evidence: owner.
-- Status: open
+- Status: fixed b19e02ba (ADR 0122; stars, the owner's answer of 2026-11-21, through `ReportWriter.StarsAcross`)
 
 ### CR-020 A section heading reads "1 .  Title", an About component "Name  -  role"
 
@@ -582,7 +582,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
 - Should: `1. Title`, `Name - role`.
 - Test: none reads these inlines.
 - Evidence: confirmed (one look at the Raport tab shows it).
-- Status: open
+- Status: fixed 95e40330 (the runs of the two templates on one line; seen in the rendered Raport tab and About window)
 
 ### CR-021 In the tab, the tooltip of `Original` promises a key only the full screen has
 
@@ -1457,6 +1457,10 @@ History). Not from the dust move: the paper fit is not touched by that branch.
   exact, and it keeps the figures of 2026-11-14. (2026-11-17: V-016 was re-recorded with the
   fit's own target, ADR 0109, and three runs of that day gave the same figures; the cache this
   finding names is unchanged, so the finding stays open.)
+- Seen again on 2026-11-21, on the branch that fixed CR-016 to CR-020, which touches no code of
+  the fit: three runs of one build gave `gamutfit.recipe.left` 8.0039, 8.0039 and 8.0061 against
+  the 8.0017 recorded, and `gamutfit.Exacta.lostP99` 4.9248, 4.9248 and 4.925 against 4.9248. So
+  two more figures move from run to run than the title counts, both inside the tolerance.
 - Test: V-016 passes inside its tolerance of 0.01 either way.
 - Evidence: confirmed (two runs; the cause was not looked for).
 - Status: open
