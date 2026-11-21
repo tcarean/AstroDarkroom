@@ -789,6 +789,38 @@ public class SoftProofTabTests
             tab.Clear();
         });
 
+    [Fact]
+    public void R163_EachBoxsTooltipSaysItsKeyIsTheFullScreens()
+        => _sta.Invoke(() =>
+        {
+            // The keys G and O act in the full-screen window only; a tooltip that says just
+            // "Tasta O." promises a key the tab does not have (CR-021).
+            static string TipOf(SoftProofControls controls, string content)
+            {
+                var boxes = new List<System.Windows.Controls.CheckBox>();
+                Collect(controls, boxes);
+                return (string)boxes.Single(b => (string)b.Content == content).ToolTip;
+            }
+
+            static void Collect(DependencyObject d, List<System.Windows.Controls.CheckBox> into)
+            {
+                if (d is System.Windows.Controls.CheckBox box) into.Add(box);
+                foreach (object child in LogicalTreeHelper.GetChildren(d))
+                    if (child is DependencyObject o) Collect(o, into);
+            }
+
+            var tab = new SoftProofTabViewModel();
+            var romanian = new SoftProofControls { DataContext = tab };
+            Assert.EndsWith(" Pe ecran intreg: tasta G.", TipOf(romanian, "Culorile pe care hartia nu le poate reda"));
+            Assert.EndsWith("nimic cu rosu. Pe ecran intreg: tasta O.", TipOf(romanian, "Originalul"));
+            using (Tr.Use(UiLanguage.English))
+            {
+                var english = new SoftProofControls { DataContext = tab };
+                Assert.EndsWith(" In full screen: key G.", TipOf(english, "Colours the paper cannot reproduce"));
+                Assert.EndsWith("painted red over it. In full screen: key O.", TipOf(english, "Original"));
+            }
+        });
+
     static void Layout(FrameworkElement el)
     {
         el.Measure(new Size(1400, 860));

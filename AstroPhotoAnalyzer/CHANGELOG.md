@@ -296,6 +296,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- On the Soft proof tab, the tooltip of `Original` says `In full screen: key O.`, as the box
+  beside it says of G; it said `Key O.`, a key the tab itself does not take (CR-021 of the
+  code review of 2026-11-13, R-163).
 - A section heading of the Report tab reads `1. The format to send` and a component in About
   `Name - role`; they read `1 .  The format to send`, with a space before the full stop and
   two after it, and `Name  -  role` (CR-020 of the code review of 2026-11-13, R-112, R-119).
