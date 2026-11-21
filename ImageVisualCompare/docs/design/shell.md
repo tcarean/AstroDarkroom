@@ -101,7 +101,9 @@ so the content stays the string the tests read and UI Automation names the butto
 template's `ContentPresenter` takes the style's `Padding` as its margin, in `ToolToggleButton`
 too, which no template did before. A cancelled dialog, a declined padding or a failure (the R-005
 dialog, no second file dialog) leave the pair as it was. A change of A moves `_lastDirectory`, so
-`Open…` follows the image A chosen last (R-001). `LoadWithOverlayAsync` takes the load as a
+`Open…` follows the image A chosen last (R-001); so does an A chosen in `Open…`'s first dialog
+whose B is then cancelled, which `IFileDialogService.PickImagePair` tells the window through its
+`beforeChosen` callback as soon as A is chosen (ADR 0067). `LoadWithOverlayAsync` takes the load as a
 function of the overlay's progress, the one place the overlay goes up and down for an open, a
 switch and a change alike. `MainWindowTests` changes B and A with dialogs that pick `c.png` for one
 image, and reads the names, the title, the divider and the other image's `Source`, the same bitmap

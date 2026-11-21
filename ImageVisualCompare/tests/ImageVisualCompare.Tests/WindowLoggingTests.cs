@@ -240,7 +240,7 @@ public class WindowLoggingTests
     {
         private int _asked;
 
-        public ImagePairSelection? PickImagePair(string? initialDirectory = null) =>
+        public ImagePairSelection? PickImagePair(string? initialDirectory = null, Action<string>? beforeChosen = null) =>
             _asked < answers.Length ? answers[_asked++] : null;
 
         public string? PickImage(ImageSide side, string? initialDirectory = null) => null;

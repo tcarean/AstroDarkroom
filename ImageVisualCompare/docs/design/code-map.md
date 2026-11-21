@@ -92,7 +92,8 @@
     process memory readout.
   - `Services/ExternalLink.cs` — opens an address in the system's browser, for About's links and
     Help's manual; a refusal is only logged. See `shell.md`.
-  - `Services/FileDialogService.cs` — the two open dialogs of a pair, the one dialog of a
+  - `Services/FileDialogService.cs` — the two open dialogs of a pair, which tell the caller
+    image A's file as soon as it is chosen (`beforeChosen`, R-001), the one dialog of a
     change (`PickImage`, titled for its side) and the file filter. These are the Windows common
     dialogs and follow the *system* theme, which is the one place the palette is not ours to
     choose. See ADR 0018.

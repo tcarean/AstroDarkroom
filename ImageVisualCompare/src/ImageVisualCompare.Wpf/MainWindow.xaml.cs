@@ -376,7 +376,10 @@ public partial class MainWindow : Window
 
             while (true)
             {
-                ImagePairSelection? selection = fromCommandLine ?? _dialogs.PickImagePair(_lastDirectory);
+                // The dialogs say image A's file as soon as it is chosen: its folder is where the
+                // next open starts even if B's dialog is then cancelled (R-001, ADR 0067).
+                ImagePairSelection? selection = fromCommandLine
+                    ?? _dialogs.PickImagePair(_lastDirectory, before => _lastDirectory = Path.GetDirectoryName(before));
                 Log.Info(fromCommandLine is not null ? "the pair of the command line is opened"
                     : selection is not null ? "the dialogs chose A=" + selection.BeforePath + " B=" + selection.AfterPath
                     : "the dialogs were cancelled; " + (_pair is null ? "no pair is shown, so the window closes" : "the pair on screen stays"));
@@ -394,6 +397,7 @@ public partial class MainWindow : Window
                     return;
                 }
 
+                // For the command line's pair; the dialogs' A has set the same folder already.
                 _lastDirectory = Path.GetDirectoryName(selection.BeforePath);
 
                 // The mode in use holds for the next pair when that pair allows it (R-113); the

@@ -98,6 +98,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 - Dragging the line no longer makes it jump onto the pointer at the first move: a press up to
   13 pixels beside it, on its handle, moved it by those 13 pixels before it followed the mouse.
   It now moves by as much as the pointer does (R-032, ADR 0066).
+- After `Open…` with image A chosen in another folder and B's window cancelled, the next
+  `Open…` starts in A's folder, as for any image A chosen last. It went back to the folder of
+  the pair on screen (R-001, ADR 0067).
 - On a narrow window the status bar keeps the coordinates and the two pixel values whole and
   shortens the pair's line with `…` instead. The bar was cut from the right: on a window 960
   wide with a padded pair, B's value was not shown at all and A's had lost its third number,

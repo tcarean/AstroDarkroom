@@ -419,6 +419,63 @@ public class MainWindowTests
     }
 
     /// <summary>
+    /// CR-021 of the review of 2026-11-13. The window learnt the folder of image A only from a
+    /// pair whose two dialogs were both answered, so an A picked in another folder and then a
+    /// cancelled B left the next open in the old pair's folder, where R-001 says the A chosen
+    /// last counts (ADR 0067).
+    /// </summary>
+    [Fact]
+    public async Task R001_AnImageAChosen_ThenBCancelled_IsWhereTheNextOpenStarts()
+    {
+        var dialogs = new CancelledBDialogs();
+        MainWindow window = null!;
+        await WpfThread.RunAsync(() =>
+        {
+            window = new MainWindow(dialogs, new ImagePairLoader(new ModeLoader(shownAsStored: true)));
+            window.OpenButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        });
+        await WaitForPairAsync(window);
+
+        // Both later opens end at their dialogs, before any await, within the click.
+        await WpfThread.RunAsync(() =>
+        {
+            window.OpenButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            window.OpenButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert.Equal(("a.png", "b.png"), (window.BeforeName.Text, window.AfterName.Text));
+        });
+
+        Assert.Equal([null, @"C:\pair", @"C:\other"], dialogs.FoldersAsked);
+    }
+
+    /// <summary>
+    /// The first open picks the pair in <c>C:\pair</c>; the second picks A in <c>C:\other</c>,
+    /// says so as the real dialogs do, and is cancelled at B's dialog; any later open is
+    /// cancelled at A's. Keeps the folder each open's first dialog was to open in.
+    /// </summary>
+    private sealed class CancelledBDialogs : IFileDialogService
+    {
+        public List<string?> FoldersAsked { get; } = [];
+
+        public ImagePairSelection? PickImagePair(string? initialDirectory = null, Action<string>? beforeChosen = null)
+        {
+            FoldersAsked.Add(initialDirectory);
+            switch (FoldersAsked.Count)
+            {
+                case 1:
+                    beforeChosen?.Invoke(@"C:\pair\a.png");
+                    return new ImagePairSelection(@"C:\pair\a.png", @"C:\pair\b.png");
+                case 2:
+                    beforeChosen?.Invoke(@"C:\other\x.png");
+                    return null;
+                default:
+                    return null;
+            }
+        }
+
+        public string? PickImage(ImageSide side, string? initialDirectory = null) => null;
+    }
+
+    /// <summary>
     /// Picks the same pair whenever it is asked, and for one image <c>c.png</c>, in another
     /// folder for A; counts the asking and keeps the folders asked for; with
     /// <see cref="CancelsTheChange"/> the dialog for one image is cancelled.
@@ -437,7 +494,7 @@ public class MainWindowTests
 
         public bool CancelsTheChange { get; init; }
 
-        public ImagePairSelection? PickImagePair(string? initialDirectory = null)
+        public ImagePairSelection? PickImagePair(string? initialDirectory = null, Action<string>? beforeChosen = null)
         {
             Asked++;
             PairDirectoryAsked = initialDirectory;
