@@ -237,6 +237,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- A negative sky correlation that stops the `--light` series verdict is no longer marked `<- above
+  the threshold of 0.70` with the reason `moves together with the sky`: the mark reads `<- below
+  the threshold of -0.70`, the reason `moves opposite to the sky`, and the End to end tab's line
+  under the figure names both directions (R-032, R-105, the review's CR-022).
 - `--light` on a folder with one frame, and the End to end tab, no longer print `NaN points <-
   above the threshold of 2.00` and the reason `the frames differ too much from each other`: the
   line and the reason say the error of the mean `cannot be computed from one frame` (R-032, the

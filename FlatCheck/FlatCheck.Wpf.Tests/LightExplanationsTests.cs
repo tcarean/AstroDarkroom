@@ -86,6 +86,23 @@ public class LightExplanationsTests
     }
 
     /// <summary>
+    /// The correlation stops the verdict on both sides, and the note used to name only the
+    /// positive one (the review of 2026-11-13, CR-022).
+    /// </summary>
+    [Fact]
+    public void R105_TheCorrelationNoteNamesBothDirections()
+    {
+        string high = Th.LightSeriesSkyCorr.ToString("F2"), low = (-Th.LightSeriesSkyCorr).ToString("F2");
+
+        using (Ui.Use(UiLanguage.English))
+            Assert.Contains($"When they move together (above {high}) or opposite to each other (below {low}), what is measured is the sky, not the flat,",
+                            new LightTabViewModel().CorrelationNote);
+        using (Ui.Use(UiLanguage.Romanian))
+            Assert.Contains($"Daca se misca impreuna (peste {high}) sau invers una fata de alta (sub {low}), ce masuram e cerul, nu flat-ul,",
+                            new LightTabViewModel().CorrelationNote);
+    }
+
+    /// <summary>
     /// The sign convention of the map is the one the figures use: blue corners are corners that
     /// stayed darker, the flat corrected too little, which is the positive sign.
     /// </summary>

@@ -89,9 +89,7 @@ namespace FlatCheck
 
             if (r.CorrApplies)
                 w.WriteLine(T($"    correlation w. sky grad.  : {r.SkyCorr,7:F2}", $"    corelatie cu grad. de cer : {r.SkyCorr,7:F2}")
-                          + (Failed(r, "corelatie")
-                              ? T($"          <- above the threshold of {Th.LightSeriesSkyCorr:F2}", $"          <- peste pragul de {Th.LightSeriesSkyCorr:F2}")
-                              : ""));
+                          + (Failed(r, "corelatie") ? "          " + CorrelationMark(r) : ""));
             else
                 w.WriteLine(T("    correlation w. sky grad.  : ", "    corelatie cu grad. de cer : ") + CorrelationValue(r));
 
@@ -175,12 +173,12 @@ namespace FlatCheck
             "corelatie" => Ui.Current == UiLanguage.Romanian
                 ? new[]
                 {
-                    $"cifra radiala se misca odata cu cerul (corelatie {r.SkyCorr:F2}, pe un cer care",
+                    $"cifra radiala se misca {(r.SkyCorr < 0 ? "invers fata de cer" : "odata cu cerul")} (corelatie {r.SkyCorr:F2}, pe un cer care",
                     $"s-a schimbat cu {r.SkySpan:F0} puncte): ce se masoara e cerul, nu flat-ul.",
                 }
                 : new[]
                 {
-                    $"the radial figure moves together with the sky (correlation {r.SkyCorr:F2}, on a sky",
+                    $"the radial figure moves {(r.SkyCorr < 0 ? "opposite to the sky" : "together with the sky")} (correlation {r.SkyCorr:F2}, on a sky",
                     $"that changed by {r.SkySpan:F0} points): what is measured is the sky, not the flat.",
                 },
             _ => new[] { reason + "." },
@@ -195,6 +193,19 @@ namespace FlatCheck
             T("what changes from one frame to the next comes from the sky.",
               "ce se schimba de la un cadru la altul vine din cer."),
         };
+
+        /// <summary>
+        /// The mark beside a correlation that failed its condition. The condition is on the
+        /// absolute value, so the mark names the side the figure fell on: a negative one is
+        /// below minus the threshold, not "above" it (the review of 2026-11-13, CR-022).
+        /// </summary>
+        /// <param name="r">The combined series, with "corelatie" among its reasons.</param>
+        /// <returns>"&lt;- above the threshold of 0.70", or "&lt;- below the threshold of -0.70"
+        /// for a negative correlation.</returns>
+        static string CorrelationMark(LightSeriesResult r)
+            => r.SkyCorr < 0
+                ? T($"<- below the threshold of {-Th.LightSeriesSkyCorr:F2}", $"<- sub pragul de {-Th.LightSeriesSkyCorr:F2}")
+                : T($"<- above the threshold of {Th.LightSeriesSkyCorr:F2}", $"<- peste pragul de {Th.LightSeriesSkyCorr:F2}");
 
         /// <summary>Whether a condition failed.</summary>
         /// <param name="r">The combined series.</param>

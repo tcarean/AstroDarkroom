@@ -91,6 +91,11 @@ default pattern that excludes registered frames). Two mechanics it does not spel
   ("cannot be computed from one frame") in place of the figure, for the console's line, which
   then carries no mark, and for the window's figure, and `ReasonLines` has a `"sem"` branch of
   its own for an error that is not a number.
+- The correlation's condition is on `Math.Abs`, so the words follow the sign:
+  `LightSeriesReport.CorrelationMark` writes `<- below the threshold of -0.70` for a negative
+  figure, and the `"corelatie"` reason says the radial figure moves `opposite to the sky`. A
+  correlation of `NaN` while the sky moved (every frame with the very same radial figure) keeps
+  the positive side's words; no real series gives it.
 - The ordinal sort (`StringComparer.Ordinal`, what Python `sorted()` did) was chosen so the
   cross-check of the day could not report a difference that did not exist;
   `parity_light_series_*.txt` pin the order now (ADR 0047).

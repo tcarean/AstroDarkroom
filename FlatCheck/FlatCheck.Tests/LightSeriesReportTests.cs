@@ -135,7 +135,10 @@ public class LightSeriesReportTests
         Assert.Contains("VERDICT: NEDETERMINAT", text);
         Assert.Contains("Media NU se poate citi ca eroare de flat", text);
         Assert.Contains("eroarea mediei", text);
-        Assert.Contains("se misca odata cu cerul", text);
+        // On these figures the radial component rises while the sky gradient falls, a negative
+        // correlation: until CR-022 (the review of 2026-11-13) the reason said "se misca odata
+        // cu cerul" whatever the sign, and this line pinned those words.
+        Assert.Contains("se misca invers fata de cer", text);
         // and says what is left to judge the flat on, on such data
         Assert.Contains("testele de structura", text);
     }
@@ -220,6 +223,63 @@ public class LightSeriesReportTests
 
         Assert.Contains("corelatie cu grad. de cer : nu se aplica", text);
         Assert.Contains("gradientul variaza doar", text);
+    }
+
+    /// <summary>
+    /// The correlation fails on its absolute value, and the words used to be those of the
+    /// positive side whatever the sign: -0.94 "above the threshold of 0.70", a figure that
+    /// "moves together with the sky" (the review of 2026-11-13, CR-022).
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R032_ANegativeSkyCorrelationIsSaidAsNegative(bool english)
+    {
+        using var _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        // the radial figure falls while the sky gradient rises, in steps small enough for the
+        // error of the mean to pass
+        var frames = Enumerable.Range(0, 10)
+            .Select(i => Frame($"f{i}.fit", 0.5 - i * 0.01, 10.0 + i * 5.0)).ToList();
+        LightSeriesResult r = LightSeriesAnalyzer.Combine(frames);
+        string low = (-Th.LightSeriesSkyCorr).ToString("F2");
+        string high = Th.LightSeriesSkyCorr.ToString("F2");
+
+        string text = Summary(frames);
+
+        Assert.True(r.SkyCorr < -0.9, $"the fixture's correlation is {r.SkyCorr}");
+        Assert.Equal(new[] { "corelatie" }, r.Reasons);
+        Assert.Contains(english ? $"{r.SkyCorr,7:F2}          <- below the threshold of {low}" + Environment.NewLine
+                                : $"{r.SkyCorr,7:F2}          <- sub pragul de {low}" + Environment.NewLine, text);
+        Assert.DoesNotContain(english ? $"above the threshold of {high}" : $"peste pragul de {high}", text);
+        string reason = english
+            ? $"the radial figure moves opposite to the sky (correlation {r.SkyCorr:F2}, on a sky"
+            : $"cifra radiala se misca invers fata de cer (corelatie {r.SkyCorr:F2}, pe un cer care";
+        Assert.Contains(reason, text);
+        Assert.DoesNotContain(english ? "moves together" : "odata cu cerul", text);
+        // the window's reasons are the same words
+        Assert.StartsWith(char.ToUpperInvariant(reason[0]) + reason.Substring(1), LightSeriesReport.ReasonsText(r));
+    }
+
+    /// <summary>The positive side keeps its words, the ones the goldens print.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R032_APositiveSkyCorrelationKeepsItsWords(bool english)
+    {
+        using var _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        var frames = Enumerable.Range(0, 10)
+            .Select(i => Frame($"f{i}.fit", 0.5 + i * 0.01, 10.0 + i * 5.0)).ToList();
+        LightSeriesResult r = LightSeriesAnalyzer.Combine(frames);
+        string high = Th.LightSeriesSkyCorr.ToString("F2");
+
+        string text = Summary(frames);
+
+        Assert.True(r.SkyCorr > 0.9, $"the fixture's correlation is {r.SkyCorr}");
+        Assert.Contains(english ? $"{r.SkyCorr,7:F2}          <- above the threshold of {high}" + Environment.NewLine
+                                : $"{r.SkyCorr,7:F2}          <- peste pragul de {high}" + Environment.NewLine, text);
+        Assert.Contains(english ? "the radial figure moves together with the sky (correlation"
+                                : "cifra radiala se misca odata cu cerul (corelatie", text);
+        Assert.DoesNotContain(english ? "opposite" : "invers", text);
     }
 
     [Fact]
