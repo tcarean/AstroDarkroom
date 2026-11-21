@@ -296,6 +296,32 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- A section heading of the Report tab reads `1. The format to send` and a component in About
+  `Name - role`; they read `1 .  The format to send`, with a space before the full stop and
+  two after it, and `Name  -  role` (CR-020 of the code review of 2026-11-13, R-112, R-119).
+- On the Resolution tab, `Real detail across the width` shows a count of stars, `~1500 stars`,
+  as its description and the report say; it showed the same figure with `px` (CR-019 of the
+  code review of 2026-11-13, R-115, ADR 0122).
+- The first screen no longer says the tool "writes no file to send to the lab", which dated
+  from before the files of the Curves Editing, Colours for paper and Crop with aspect ratio
+  tabs: it says `it writes a new file only when you ask for one, and never changes the image
+  you open`. In About, in the README and in the notices, the role of Wacton.Unicolour names
+  the Colours for paper tab too (CR-018 of the code review of 2026-11-13, R-110, R-122, ADR
+  0121).
+- In section 5 of the report, how the noise changes after the recommended re-stretch is given
+  in percent, `the noise drops by 18 %` or `grows by 36 %`, as under a suggested curve. It was
+  a factor in both directions, and `shrinks by ~0.82 times` (`scade de ~0.82 ori`) read as a
+  division by 0.82, so as more noise (CR-017 of the code review of 2026-11-13, R-095, ADR
+  0120).
+- One of something is written in the singular, in both languages: `only 1 star measured`
+  (`doar 1 stea masurata`) on a starless frame that measured one, `only 1 small area of smooth
+  sky`, `in the only small area of smooth sky`, `1 value no longer fits`, and the FITS
+  reader's `1 value outside [0, 1] was clipped on reading`, where each said `1 stars`, `1
+  small areas`, `1 values`. In Romanian the Resolution tab's zones show `1 stea` and `64 de
+  stele`, as the report does, where they showed `1 stele` and `64 stele`; the note of a TIFF
+  read through a conversion says `32 de biti pe esantion` and the map window's list of clouds
+  `(50 de dale)`, each without its `de` before (CR-016 of the code review of 2026-11-13, R-189,
+  ADR 0119).
 - One report no longer says "no visible steps appear in the sky" in section 1 and warns of
   banding in section 5. When section 1 measured the flat areas and found no visible steps,
   section 5 now says `Denoise is stronger than print needs: the noise left is under the

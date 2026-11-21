@@ -112,8 +112,12 @@ namespace AstroPhotoAnalyzer
                 string share = Fmt.Strong(Fmt.F2(flat) + " %"), limit = Fmt.Strong(Fmt.F2(Thresholds.PlateauFlatFrameWarnPct) + " %");
                 string steps = Tr.Pick($"at {Fmt.F0(size.Dpi)} dpi, flat areas, with no change of tone, wider than {Fmt.F1(Thresholds.PlateauVisibleMm)} mm cover {share} of the frame (threshold {limit})",
                     $"la {Fmt.F0(size.Dpi)} dpi, zonele plate, fara nicio trecere de ton, mai late de {Fmt.F1(Thresholds.PlateauVisibleMm)} mm acopera {share} din cadru (prag {limit})");
-                string where = Tr.Pick($"; in the {Fmt.Int(q.PlateauTiles)} small areas of smooth sky ({Fmt.Pct(q.PlateauFramePct)} of the frame) a flat area is on average {Fmt.F1(q.PlateauPx)} px = {Fmt.F2(q.PlateauMmAt(size.Dpi))} mm, and the noise left there is {Fmt.F2(q.PlateauSigmaLsb)} levels",
-                    $"; in cele {Fmt.RoCount(Fmt.Int(q.PlateauTiles))}zone mici de cer neted ({Fmt.Pct(q.PlateauFramePct)} din cadru), o zona plata are in medie {Fmt.F1(q.PlateauPx)} px = {Fmt.F2(q.PlateauMmAt(size.Dpi))} mm, iar zgomotul ramas acolo e de {Fmt.F2(q.PlateauSigmaLsb)} niveluri");
+                // One tile takes its own words (R-189): "the 1 small areas" and "cele 1 zone" are no language.
+                string tiles = q.PlateauTiles == 1
+                    ? Tr.Pick("the only small area of smooth sky", "singura zona mica de cer neted")
+                    : Tr.Pick($"the {Fmt.Int(q.PlateauTiles)} small areas of smooth sky", $"cele {Fmt.RoCount(Fmt.Int(q.PlateauTiles))}zone mici de cer neted");
+                string where = Tr.Pick($"; in {tiles} ({Fmt.Pct(q.PlateauFramePct)} of the frame) a flat area is on average {Fmt.F1(q.PlateauPx)} px = {Fmt.F2(q.PlateauMmAt(size.Dpi))} mm, and the noise left there is {Fmt.F2(q.PlateauSigmaLsb)} levels",
+                    $"; in {tiles} ({Fmt.Pct(q.PlateauFramePct)} din cadru), o zona plata are in medie {Fmt.F1(q.PlateauPx)} px = {Fmt.F2(q.PlateauMmAt(size.Dpi))} mm, iar zgomotul ramas acolo e de {Fmt.F2(q.PlateauSigmaLsb)} niveluri");
                 if (q.PlateauVisibleAt(size.Dpi))
                     o.Add(new Recommendation(Topic.Format, Verdict.Attention,
                         Tr.Pick("At 8 bits visible steps may appear in the sky (banding): send the file at 16 bits if the lab takes it, or add a little noise at the export (dither).", "Pe 8 biti pot aparea trepte vizibile in cer (banding): trimite fisierul pe 16 biti daca laboratorul il primeste, sau adauga putin zgomot la export (dither)."),
@@ -421,21 +425,22 @@ namespace AstroPhotoAnalyzer
                 string threshold = ps.DistanceIsExplicit
                     ? Tr.Pick($"the threshold is {Fmt.F0(ps.FallbackDpi)} dpi = 25.4 / ({acuity} mm/m x {Fmt.F1(row.ViewingDistanceM)} m), by how finely the eye sees from {Fmt.F1(row.ViewingDistanceM)} m", $"pragul e {Fmt.F0(ps.FallbackDpi)} dpi = 25.4 / ({acuity} mm/m x {Fmt.F1(row.ViewingDistanceM)} m), dupa cat de fin vede ochiul de la {Fmt.F1(row.ViewingDistanceM)} m")
                     : Tr.Pick($"the threshold is {Fmt.F0(ps.FallbackDpi)} dpi (convention: pixels of {Fmt.F2(25.4 / ps.FallbackDpi)} mm, which no longer show from {Fmt.F2(25.4 / ps.FallbackDpi / Thresholds.AcuityMmAt1m)} m)", $"pragul e {Fmt.F0(ps.FallbackDpi)} dpi (conventie: pixeli de {Fmt.F2(25.4 / ps.FallbackDpi)} mm, care nu se mai vad de la {Fmt.F2(25.4 / ps.FallbackDpi / Thresholds.AcuityMmAt1m)} m)");
+                string measured = Fmt.Count(st.Count, "star measured", "stars measured", "stea masurata", "stele masurate");
                 o.Add(new Recommendation(Topic.Size, Verdict.Attention,
                     Tr.Pick($"Without stars it cannot be measured how much detail the image holds; it is only checked that the pixels do not show: {rule}, and {reach}. It is a limit of the file, not of the detail (a soft nebula may look fine even larger), so no size is recommended."
                             + (ps.DistanceIsExplicit ? "" : " Give the viewing distance, so that the threshold is the one for your distance, not the convention."),
                             $"Fara stele nu se poate masura cat detaliu are imaginea; se verifica doar sa nu se vada pixelii: {rule}, si {reach}. E o limita a fisierului, nu a detaliului (o nebuloasa moale poate arata bine si mai mare), asa ca nu se recomanda o marime."
                             + (ps.DistanceIsExplicit ? "" : " Da distanta de privire, ca pragul sa fie cel pentru distanta ta, nu conventia.")),
-                    Tr.Pick($"only {Fmt.Int(st.Count)} stars measured, {Fmt.F1(st.DensityPerMp)} per megapixel (at least {Thresholds.StarMinCount} are needed, and {Fmt.F0(Thresholds.StarMinPerMegapixel)} per megapixel); at {Fmt.F0(row.WidthCm)} cm a pixel is {Fmt.F2(row.PitchMm)} mm and no longer shows from {Fmt.F2(row.PixelDistanceM)} m; {threshold}",
-                            $"doar {Fmt.RoCount(Fmt.Int(st.Count))}stele masurate, {Fmt.F1(st.DensityPerMp)} pe megapixel (e nevoie de cel putin {Thresholds.StarMinCount}, si de {Fmt.F0(Thresholds.StarMinPerMegapixel)} pe megapixel); la {Fmt.F0(row.WidthCm)} cm un pixel are {Fmt.F2(row.PitchMm)} mm si nu se mai vede de la {Fmt.F2(row.PixelDistanceM)} m; {threshold}")));
+                    Tr.Pick($"only {measured}, {Fmt.F1(st.DensityPerMp)} per megapixel (at least {Thresholds.StarMinCount} are needed, and {Fmt.F0(Thresholds.StarMinPerMegapixel)} per megapixel); at {Fmt.F0(row.WidthCm)} cm a pixel is {Fmt.F2(row.PitchMm)} mm and no longer shows from {Fmt.F2(row.PixelDistanceM)} m; {threshold}",
+                            $"doar {measured}, {Fmt.F1(st.DensityPerMp)} pe megapixel (e nevoie de cel putin {Thresholds.StarMinCount}, si de {Fmt.F0(Thresholds.StarMinPerMegapixel)} pe megapixel); la {Fmt.F0(row.WidthCm)} cm un pixel are {Fmt.F2(row.PitchMm)} mm si nu se mai vede de la {Fmt.F2(row.PixelDistanceM)} m; {threshold}")));
             }
             else
             {
                 // The stars' figures the two branches share: their width, how many fit side by
                 // side across the frame, and how large one is on paper at the reference row.
                 string stars = Tr.Pick(
-                    $"the stars' width (FWHM) is {Fmt.F2(st.FwhmMedian)} px (a quarter of the stars under {Fmt.F2(st.FwhmQ1)}, a quarter over {Fmt.F2(st.FwhmQ3)}; {Fmt.Int(st.Count)} stars), so ~{Fmt.F0(ps.EffectiveDetailPx)} stars fit side by side across the width; at {Fmt.F0(row.WidthCm)} cm a star is {Fmt.F2(row.StarMm)} mm",
-                    $"latimea stelelor (FWHM) e {Fmt.F2(st.FwhmMedian)} px (un sfert din stele sub {Fmt.F2(st.FwhmQ1)}, un sfert peste {Fmt.F2(st.FwhmQ3)}; {Fmt.RoCount(Fmt.Int(st.Count))}stele), deci pe latime incap ~{Fmt.RoCount(Fmt.F0(ps.EffectiveDetailPx))}stele una langa alta; la {Fmt.F0(row.WidthCm)} cm o stea are {Fmt.F2(row.StarMm)} mm");
+                    $"the stars' width (FWHM) is {Fmt.F2(st.FwhmMedian)} px (a quarter of the stars under {Fmt.F2(st.FwhmQ1)}, a quarter over {Fmt.F2(st.FwhmQ3)}; {Fmt.Int(st.Count)} stars), so {ReportWriter.StarsAcross(ps)} fit side by side across the width; at {Fmt.F0(row.WidthCm)} cm a star is {Fmt.F2(row.StarMm)} mm",
+                    $"latimea stelelor (FWHM) e {Fmt.F2(st.FwhmMedian)} px (un sfert din stele sub {Fmt.F2(st.FwhmQ1)}, un sfert peste {Fmt.F2(st.FwhmQ3)}; {Fmt.RoCount(Fmt.Int(st.Count))}stele), deci pe latime incap {ReportWriter.StarsAcross(ps)} una langa alta; la {Fmt.F0(row.WidthCm)} cm o stea are {Fmt.F2(row.StarMm)} mm");
                 if (ps.DistanceIsExplicit)
                 {
                     string evidence = stars + Tr.Pick($" and looks like a point from {Fmt.F2(row.MinDistanceM)} m; the given distance {Fmt.F1(row.ViewingDistanceM)} m",
@@ -498,9 +503,10 @@ namespace AstroPhotoAnalyzer
             NoiseResult n = r.Noise;
             if (n.Insufficient)
             {
+                string smooth = ReportWriter.SmoothAreas(n.SmoothTiles);
                 o.Add(new Recommendation(Topic.Denoise, Verdict.Attention,
                     Tr.Pick("Too little smooth sky to measure the noise left.", "Prea putin cer neted ca sa se poata masura zgomotul ramas."),
-                    Tr.Pick($"only {Fmt.Int(n.SmoothTiles)} small areas of smooth sky of {Fmt.Int(n.Candidates)} tried (at least {Thresholds.NoiseMinTiles} are needed)", $"doar {Fmt.RoCount(Fmt.Int(n.SmoothTiles))}zone mici de cer neted din {Fmt.Int(n.Candidates)} incercate (e nevoie de cel putin {Thresholds.NoiseMinTiles})")));
+                    Tr.Pick($"only {smooth} of {Fmt.Int(n.Candidates)} tried (at least {Thresholds.NoiseMinTiles} are needed)", $"doar {smooth} din {Fmt.Int(n.Candidates)} incercate (e nevoie de cel putin {Thresholds.NoiseMinTiles})")));
                 return;
             }
 
@@ -513,7 +519,10 @@ namespace AstroPhotoAnalyzer
                 // the background rises (or falls: the recommendation goes both ways, ADR 0025).
                 double bg = r.Simulation.BackgroundMeasured;
                 double slope = row.Gamma * Math.Pow(bg, row.Gamma - 1);
-                after = Tr.Pick($"; after you redo the stretch to {Fmt.Level(row.Target)}, the noise {(slope >= 1 ? "grows" : "shrinks")} by ~{Fmt.F2(slope)} times (how steeply the curve climbs at the background), to ~{Fmt.F2(n.SigmaMedianLsb * slope)} levels", $"; dupa ce refaci stretch-ul la {Fmt.Level(row.Target)}, zgomotul {(slope >= 1 ? "creste" : "scade")} de ~{Fmt.F2(slope)} ori (cat de tare urca curba in dreptul fundalului), la ~{Fmt.F2(n.SigmaMedianLsb * slope)} niveluri");
+                // In percent, the words a suggested curve's evidence uses for the same thing
+                // (R-143): as a factor, "shrinks by ~0.82 times" read as a division (ADR 0120).
+                string change = CurveTexts.GrowsOrDrops((slope - 1) * 100);
+                after = Tr.Pick($"; after you redo the stretch to {Fmt.Level(row.Target)}, the noise {change} (how steeply the curve climbs at the background), to ~{Fmt.F2(n.SigmaMedianLsb * slope)} levels", $"; dupa ce refaci stretch-ul la {Fmt.Level(row.Target)}, zgomotul {change} (cat de tare urca curba in dreptul fundalului), la ~{Fmt.F2(n.SigmaMedianLsb * slope)} niveluri");
             }
             // The share of the smooth tiles under the banding sigma is always told: an AI denoiser
             // can leave the median where it should be and still wipe a tail of tiles, where the

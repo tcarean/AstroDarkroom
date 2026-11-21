@@ -261,7 +261,7 @@ namespace AstroPhotoAnalyzer
             progress?.Report(Tr.Pick("stars", "stele"));
             res.Stars = StarAnalyzer.Analyze(r);
             clock.Lap("stars");
-            Figures("stars", res.Stars, "Name");
+            Figures("stars", res.Stars, "Name", "NameAfterIn");
             res.Size = PrintSizeAnalyzer.Analyze(res.Crop.W, res.Crop.H, res.Stars.FwhmMedian, p);
             clock.Lap("size");
             Figures("size", res.Size);

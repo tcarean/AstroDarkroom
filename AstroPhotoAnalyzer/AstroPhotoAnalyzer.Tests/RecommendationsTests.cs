@@ -462,6 +462,101 @@ public class RecommendationsTests
     public void RomanianCountsTakeDeWhereTheLanguageDoes(string shown, string expected)
         => Assert.Equal(expected, Fmt.RoCount(shown));
 
+    /// <summary>
+    /// CR-016: a count stood before a fixed plural ("only 1 stars measured", "doar 1 stele
+    /// masurate"). The words for one and for more come with the count, the Romanian "de" where
+    /// the language wants it, so a participle beside the noun agrees too.
+    /// </summary>
+    [Theory]
+    [InlineData(0, "0 stars measured", "0 stele masurate")]
+    [InlineData(1, "1 star measured", "1 stea masurata")]
+    [InlineData(5, "5 stars measured", "5 stele masurate")]
+    [InlineData(20, "20 stars measured", "20 de stele masurate")]
+    [InlineData(101, "101 stars measured", "101 stele masurate")]
+    [InlineData(1000, "1000 stars measured", "1000 de stele masurate")]
+    public void R189_ACountTakesTheWordsForOneOrForMore(long n, string english, string romanian)
+    {
+        static string Stars(long n) => Fmt.Count(n, "star measured", "stars measured", "stea masurata", "stele masurate");
+
+        Assert.Equal(romanian, Stars(n));
+        using (Tr.Use(UiLanguage.English))
+            Assert.Equal(english, Stars(n));
+    }
+
+    /// <summary>
+    /// CR-016: the report's sentences that can meet a count of one: the stars of a starless
+    /// frame (the two starless validation images measure exactly one), the smooth sky of the
+    /// noise and of the flat areas, and the appendices that repeat them.
+    /// </summary>
+    [Fact]
+    public void R189_OneOfSomethingIsWrittenInTheSingularInTheReport()
+    {
+        var a = Run(Scenes.DarkSky(), new Parameters { TargetAspect = 50.0 / 35.0, ViewingDistanceM = 1.5 });
+        Assert.True(a.Quantization.PlateauKnown);
+        IReadOnlyList<Star> stars = a.Stars.Stars;
+        Assert.True(stars.Count >= 5);
+        a.Stars = a.Stars with { Stars = stars.Take(1).ToList() };
+        a.Noise = a.Noise with { SmoothTiles = 1 };
+        a.Quantization = a.Quantization with { PlateauTiles = 1 };
+        static string Evidence(AnalysisResult r) => string.Join("\n", Recommendations.Build(r).Select(x => x.Because));
+        static string Body(AnalysisResult r)
+        {
+            var w = new StringWriter();
+            ReportWriter.WriteBody(r, w);
+            return w.ToString();
+        }
+
+        string evidence = Evidence(a), body = Body(a);
+        Assert.Contains("doar 1 stea masurata, ", evidence);
+        Assert.Contains("; in singura zona mica de cer neted (", evidence);
+        Assert.Contains("doar 1 zona mica de cer neted din ", evidence);
+        Assert.Contains("  stele: 1 masurata, ", body);
+        Assert.Contains(", in 1 zona mica de cer neted din ", body);
+        using (Tr.Use(UiLanguage.English))
+        {
+            evidence = Evidence(a);
+            body = Body(a);
+            Assert.Contains("only 1 star measured, ", evidence);
+            Assert.Contains("; in the only small area of smooth sky (", evidence);
+            Assert.Contains("only 1 small area of smooth sky of ", evidence);
+            Assert.Contains("  stars: 1 measured, ", body);
+            Assert.Contains(", in 1 small area of smooth sky of ", body);
+        }
+
+        // More than one keeps the plural, with its article in section 1.
+        a.Stars = a.Stars with { Stars = stars.Take(5).ToList() };
+        a.Noise = a.Noise with { SmoothTiles = 2 };
+        a.Quantization = a.Quantization with { PlateauTiles = 2 };
+        evidence = Evidence(a);
+        body = Body(a);
+        Assert.Contains("doar 5 stele masurate, ", evidence);
+        Assert.Contains("; in cele 2 zone mici de cer neted (", evidence);
+        Assert.Contains("doar 2 zone mici de cer neted din ", evidence);
+        Assert.Contains("  stele: 5 masurate, ", body);
+        Assert.Contains(", in 2 zone mici de cer neted din ", body);
+        using (Tr.Use(UiLanguage.English))
+        {
+            Assert.Contains("only 5 stars measured, ", Evidence(a));
+            Assert.Contains("; in the 2 small areas of smooth sky (", Evidence(a));
+        }
+    }
+
+    /// <summary>
+    /// CR-016: the refusal of a curve's save counts the values the source FITS cannot hold; one
+    /// value takes its own verb and its own pronoun.
+    /// </summary>
+    [Fact]
+    public void R189_TheSaveRefusalOfOneValueIsInTheSingular()
+    {
+        Assert.StartsWith("1 valoare nu mai incape in formatul FITS-ului sursa (BITPIX 16, BZERO 32768): curba o ridica peste valoarea maxima pe care o poate tine. ", CurveTexts.ValuesDoNotFit(1, 16, 32768));
+        Assert.StartsWith("25 de valori nu mai incap in formatul FITS-ului sursa (BITPIX 16, BZERO 32768): curba le ridica peste valoarea maxima pe care o poate tine. ", CurveTexts.ValuesDoNotFit(25, 16, 32768));
+        using (Tr.Use(UiLanguage.English))
+        {
+            Assert.StartsWith("1 value no longer fits the format of the source FITS (BITPIX 16, BZERO 32768): the curve lifts it over the largest value it can hold. ", CurveTexts.ValuesDoNotFit(1, 16, 32768));
+            Assert.StartsWith("25 values no longer fit the format of the source FITS (BITPIX 16, BZERO 32768): the curve lifts them over the largest value it can hold. ", CurveTexts.ValuesDoNotFit(25, 16, 32768));
+        }
+    }
+
     [Fact]
     public void R002_TheExitCodeFollowsTheVerdict()
     {

@@ -495,10 +495,10 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
         <DockPanel Margin="0,0,0,10">
           <ContentControl DockPanel.Dock="Right" Content="{Binding VerdictLabel}"
                           ContentTemplate="{StaticResource VerdictChip}" />
+          <!-- The runs on one line: a line break between two runs is kept as a space, and
+               the heading read "1 .  Title". -->
           <TextBlock FontSize="14" FontWeight="SemiBold">
-            <Run Text="{Binding Number, Mode=OneWay}" />
-            <Run Text=". " />
-            <Run Text="{Binding Title, Mode=OneWay}" />
+            <Run Text="{Binding Number, Mode=OneWay}" /><Run Text=". " /><Run Text="{Binding Title, Mode=OneWay}" />
           </TextBlock>
         </DockPanel>
         <ItemsControl ItemsSource="{Binding Recommendations}"
@@ -577,10 +577,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
   <!-- A third-party component in "Despre". -->
   <DataTemplate x:Key="ComponentRowTemplate">
     <StackPanel Margin="0,0,0,10">
+      <!-- The runs on one line, as in SectionTemplate: on three lines the row read "Name  -  role". -->
       <TextBlock TextWrapping="Wrap">
-        <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" />
-        <Run Text=" - " Foreground="{StaticResource FaintBr}" />
-        <Run Text="{Binding Role, Mode=OneWay}" Foreground="{StaticResource MutedBr}" FontSize="12" />
+        <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" - " Foreground="{StaticResource FaintBr}" /><Run Text="{Binding Role, Mode=OneWay}" Foreground="{StaticResource MutedBr}" FontSize="12" />
       </TextBlock>
       <TextBlock Style="{StaticResource Faint}" Margin="0,2,0,0" Text="{Binding Licence}" />
       <TextBlock Style="{StaticResource Faint}" Text="{Binding Copyright}" />

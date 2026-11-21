@@ -72,10 +72,14 @@ namespace AstroPhotoAnalyzer
         /// The message, which says nothing was saved and how to save a 32-bit source.
         /// </returns>
         internal static string ValuesDoNotFit(long count, int bitpix, double bzero)
-            => Tr.Pick($"{Fmt.Int(count)} values no longer fit the format of the source FITS (BITPIX {bitpix}, BZERO {Fmt.F0(bzero)}): the curve lifts them over the largest value it can hold. "
-                       + "Nothing was saved. Save the source from Siril as 32 bits and analyse that one.",
-                       $"{Fmt.RoCount(Fmt.Int(count))}valori nu mai incap in formatul FITS-ului sursa (BITPIX {bitpix}, BZERO {Fmt.F0(bzero)}): curba le ridica peste valoarea maxima pe care o poate tine. "
-                       + "Nu s-a salvat nimic. Salveaza sursa din Siril pe 32 de biti si analizeaz-o pe aceea.");
+        {
+            // One value takes its own verb and its own pronoun (R-189).
+            string fit = Fmt.Count(count, "value no longer fits", "values no longer fit", "valoare nu mai incape", "valori nu mai incap");
+            return Tr.Pick($"{fit} the format of the source FITS (BITPIX {bitpix}, BZERO {Fmt.F0(bzero)}): the curve lifts {(count == 1 ? "it" : "them")} over the largest value it can hold. "
+                           + "Nothing was saved. Save the source from Siril as 32 bits and analyse that one.",
+                           $"{fit} in formatul FITS-ului sursa (BITPIX {bitpix}, BZERO {Fmt.F0(bzero)}): curba {(count == 1 ? "o" : "le")} ridica peste valoarea maxima pe care o poate tine. "
+                           + "Nu s-a salvat nimic. Salveaza sursa din Siril pe 32 de biti si analizeaz-o pe aceea.");
+        }
 
         /// <summary>
         /// What the curve window says above the table (R-147): how to redo the curve in Siril.
@@ -189,7 +193,7 @@ namespace AstroPhotoAnalyzer
         /// <summary>A change in percent as words: "grows by 26 %" or "drops by 14 %".</summary>
         /// <param name="pct">The change, in percent; under half a percent either way reads as a growth of 0.</param>
         /// <returns>The words, with the figure at no decimals.</returns>
-        static string GrowsOrDrops(double pct)
+        internal static string GrowsOrDrops(double pct)
             => pct > -0.5
                 ? Tr.Pick($"grows by {Fmt.F0(Math.Abs(pct))} %", $"creste cu {Fmt.F0(Math.Abs(pct))} %")
                 : Tr.Pick($"drops by {Fmt.F0(-pct)} %", $"scade cu {Fmt.F0(-pct)} %");

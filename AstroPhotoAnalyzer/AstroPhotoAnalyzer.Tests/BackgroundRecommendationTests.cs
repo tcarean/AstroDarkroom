@@ -131,17 +131,39 @@ public class BackgroundRecommendationTests
         Assert.Contains("accepta ca norii cei mai intunecati sa iasa negri (vezi Anexa B) sau alege alta hartie", rec.Text);
     }
 
+    /// <summary>
+    /// CR-017: the change was a factor in both directions, "zgomotul scade de ~0.82 ori", which
+    /// reads as a division by 0.82, so as more noise. It is a percentage, as under a suggested
+    /// curve (R-143): the part the factor adds to one, or takes from it.
+    /// </summary>
     [Fact]
     public void R095_TheDenoiseFigureAfterTheReStretchSaysWhetherTheNoiseGrowsOrShrinks()
     {
+        static double Slope(AnalysisResult r) => r.Simulation.Recommended.Gamma * Math.Pow(r.Simulation.BackgroundMeasured, r.Simulation.Recommended.Gamma - 1);
+        static string Because(AnalysisResult r) => Recommendations.Build(r).Single(x => x.Topic == Topic.Denoise).Because;
+
         var dark = AnalysisRun.Execute(Scenes.DarkSky(), "memorie", Scenes.OnBuiltForPaper());
-        Recommendation up = dark.Recommendations.Single(x => x.Topic == Topic.Denoise);
-        Assert.Contains("dupa ce refaci stretch-ul la 0.1", up.Because);
-        Assert.Contains("zgomotul creste de ~", up.Because);
+        double grows = Slope(dark);
+        Assert.True(grows > 1.01);
+        string up = Because(dark);
+        Assert.Contains("dupa ce refaci stretch-ul la 0.1", up);
+        Assert.Contains($"zgomotul creste cu {Fmt.F0((grows - 1) * 100)} % (cat de tare urca curba in dreptul fundalului), la ~{Fmt.F2(dark.Noise.SigmaMedianLsb * grows)} niveluri", up);
+        Assert.DoesNotContain(" ori ", up);
 
         var bright = AnalysisRun.Execute(Scenes.CleanSky(), "memorie", Scenes.OnBuiltForPaper());
-        Recommendation down = bright.Recommendations.Single(x => x.Topic == Topic.Denoise);
-        Assert.Contains("dupa ce refaci stretch-ul la 0.1", down.Because);
-        Assert.Contains("zgomotul scade de ~", down.Because);
+        double drops = Slope(bright);
+        Assert.True(drops < 0.99);
+        string down = Because(bright);
+        Assert.Contains("dupa ce refaci stretch-ul la 0.1", down);
+        Assert.Contains($"zgomotul scade cu {Fmt.F0((1 - drops) * 100)} % (cat de tare urca curba in dreptul fundalului), la ~{Fmt.F2(bright.Noise.SigmaMedianLsb * drops)} niveluri", down);
+        Assert.DoesNotContain(" ori ", down);
+
+        using (Tr.Use(UiLanguage.English))
+        {
+            Assert.Contains($"the noise grows by {Fmt.F0((grows - 1) * 100)} % (how steeply the curve climbs at the background), to ~", Because(dark));
+            Assert.Contains($"the noise drops by {Fmt.F0((1 - drops) * 100)} % (how steeply the curve climbs at the background), to ~", Because(bright));
+            Assert.DoesNotContain(" times ", Because(dark));
+            Assert.DoesNotContain(" times ", Because(bright));
+        }
     }
 }

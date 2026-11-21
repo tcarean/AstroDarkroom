@@ -90,7 +90,7 @@ delegate is left out; a value of a type from another assembly than the record's 
 or Unicolour object) is its type's name in angle brackets; a list of at most 24 items is written
 whole, a longer one as `[first, ..., last] (n items)`; a record held by the record is written in
 parentheses, six deep at most; a getter that throws is `?`. The names in `skip` are left out at
-every depth: `AnalysisRun` skips the texts a record stores in the user's language (`Name` of the
+every depth: `AnalysisRun` skips the texts a record stores in the user's language (`Name` and `NameAfterIn` of the
 regions, `Axis` of the crop, `Compression` and `ReaderNote` of the file, on the loaded line
 already) and `DmaxProfileNote` of the parameters, so the figures read the same in both
 languages.

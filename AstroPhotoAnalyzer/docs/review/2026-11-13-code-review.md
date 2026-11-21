@@ -91,11 +91,11 @@ entry gives. Paths are relative to the project folder.
 | CR-013 | 2 | crafted | confirmed | A settings file with a broken escape stops the window at every start | fixed a89cd4f0 |
 | CR-014 | 3 | common | confirmed | "Save the report..." never becomes enabled | fixed a0814fa8 |
 | CR-015 | 3 | common | owner | One report says "no visible steps" in section 1 and warns of banding in section 5 | fixed da3c1fc0 |
-| CR-016 | 3 | common | confirmed | One of something is written as a plural, and the tab's star counts are not the report's | open |
-| CR-017 | 3 | common | owner | "shrinks by ~0.82 times" says the opposite of the factor | open |
-| CR-018 | 3 | common | confirmed | Three texts predate the files the tool now writes | open |
-| CR-019 | 3 | common | owner | "Real detail across the width" shows a count of stars with the unit px | open |
-| CR-020 | 3 | common | confirmed | A section heading reads "1 .  Title", an About component "Name  -  role" | open |
+| CR-016 | 3 | common | confirmed | One of something is written as a plural, and the tab's star counts are not the report's | fixed f4392ede |
+| CR-017 | 3 | common | owner | "shrinks by ~0.82 times" says the opposite of the factor | fixed 2098a184 |
+| CR-018 | 3 | common | confirmed | Three texts predate the files the tool now writes | fixed 09e7f601 |
+| CR-019 | 3 | common | owner | "Real detail across the width" shows a count of stars with the unit px | fixed b19e02ba |
+| CR-020 | 3 | common | confirmed | A section heading reads "1 .  Title", an About component "Name  -  role" | fixed 95e40330 |
 | CR-021 | 3 | common | confirmed | In the tab, the tooltip of `Original` promises a key only the full screen has | open |
 | CR-022 | 3 | common | confirmed | A disabled check box looks enabled | fixed 24933a57 |
 | CR-023 | 3 | common | owner | Every FITS gets the "no colour profile" caution, and its profile is never looked for | open |
@@ -158,6 +158,7 @@ entry gives. Paths are relative to the project folder.
 | CR-080 | 4 | some setups | to measure | At a tone the paper fit's target cannot reach, the landing is coarser and the soft knees step back | open |
 | CR-081 | 4 | rare | to measure | A table's heap is not counted when its HDU is skipped | open |
 | CR-082 | 4 | common | to measure | The paper fit works out every pixel's colour and paper limit again for each of its three variants, on the whole image | open |
+| CR-083 | 3 | rare | confirmed | Three more counts are written as a plural for one: the bits of a 1-bit file, the levels used | open |
 
 9 entries of severity 1, 4 of severity 2, 39 of severity 3, 15 of severity 4; 45 confirmed, 14
 to measure, 8 for the owner. (As counted on 2026-11-13; CR-068 and CR-069 were added on 2026-11-14, CR-070 to
@@ -165,7 +166,8 @@ CR-074 on 2026-11-16 with the dust move of the suggested curves (ADR 0101), CR-0
 on 2026-11-16 by the reviews of the fixes of CR-006 to CR-010, CR-078 on 2026-11-17 by the
 review of the fixes of CR-075 and CR-076, CR-079 on 2026-11-17 by the fix of CR-078, CR-080
 on 2026-11-17 by the reviews of the paper fit's target (ADR 0109), CR-081 on 2026-11-20 by the
-fix of CR-012, CR-082 on 2026-11-21 with the whole image in the two paper tabs (ADR 0118), and the
+fix of CR-012, CR-082 on 2026-11-21 with the whole image in the two paper tabs (ADR 0118), CR-083 on
+2026-11-21 by the review of the fixes of CR-016 to CR-020, and the
 Status column says what has been closed since.) After the entries: what the owner may want to
 look at though no rule is broken, then the cleanup list (dead code, duplicates, work done twice).
 
@@ -527,7 +529,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
   report and by the tab.
 - Test: `RomanianCountsTakeDeWhereTheLanguageDoes` has no case for 1.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed f4392ede (ADR 0119, R-189; one helper for a count with its noun, `Fmt.Count`; also the two places found beside the entry, the FITS reader's note and Appendix D's Romanian `stele: 1 masurate`, the owner's answer of 2026-11-21; after the review of the branch, also the "de" of the TIFF reader's notes and of the map window's list of clouds, and the rest of the family left as CR-083)
 
 ### CR-017 "shrinks by ~0.82 times" says the opposite of the factor
 
@@ -540,7 +542,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
   pinned by the golden and by `R095_TheDenoiseFigureAfterTheReStretchSaysWhether...`: the owner
   sees the proposal first.
 - Evidence: owner.
-- Status: open
+- Status: fixed 2098a184 (ADR 0120; in percent, both ways, with the words of the curves tab, the owner's answer of 2026-11-21)
 
 ### CR-018 Three texts predate the files the tool now writes
 
@@ -555,7 +557,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
   for the owner to approve.
 - Test: none on the wording.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 09e7f601 (ADR 0121; the first screen's wording is the owner's choice of 2026-11-21; the suite's own notices, `AstroDarkroom/THIRD-PARTY-NOTICES.md`, give Unicolour's role without the tab too and were not touched)
 
 ### CR-019 "Real detail across the width" shows a count of stars with the unit px
 
@@ -568,7 +570,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
 - Should: no "px", or "stars"; whether "px" was meant as "effective pixels" is the owner's to
   say.
 - Evidence: owner.
-- Status: open
+- Status: fixed b19e02ba (ADR 0122; stars, the owner's answer of 2026-11-21, through `ReportWriter.StarsAcross`)
 
 ### CR-020 A section heading reads "1 .  Title", an About component "Name  -  role"
 
@@ -582,7 +584,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
 - Should: `1. Title`, `Name - role`.
 - Test: none reads these inlines.
 - Evidence: confirmed (one look at the Raport tab shows it).
-- Status: open
+- Status: fixed 95e40330 (the runs of the two templates on one line; seen in the rendered Raport tab and About window)
 
 ### CR-021 In the tab, the tooltip of `Original` promises a key only the full screen has
 
@@ -1129,6 +1131,31 @@ Added on 2026-11-16, by the review of the fix of CR-008 (ADR 0105).
 - Evidence: owner.
 - Status: fixed bf88b340 (ADR 0108; the wording the owner approved on 2026-11-16)
 
+### CR-083 Three more counts are written as a plural for one: the bits of a 1-bit file, the levels used
+
+Added on 2026-11-21, by the review of the fixes of CR-016 to CR-020. Older than those fixes: the
+family of CR-016, in places that entry does not name and that need unusual input (the owner's
+choice of that day was to fix the two an ordinary run meets and to list these).
+
+- Where: `Input/ImageSharpReader.cs` (`DepthNote`) and `Report/CropTexts.cs`
+  (`TiffDepthRefused`); `Report/Recommendations.cs` (`Format`, the evidence of the line for a
+  file that is already 8 bits or less); `Report/ReportWriter.cs` (`AppendixExport`, the
+  shadows-lifted line) and `AstroPhotoAnalyzer.Wpf/ViewModels/ResultTabs.cs` (the same figures
+  on the Export tab).
+- What happens: the count is interpolated before a fixed plural, or before a fixed participle.
+- Case (read, not run): a bilevel TIFF gives the note `a TIFF with 1 bits per sample, read
+  through ImageSharp's conversion` (`TIFF cu 1 biti pe esantion`) and, in the crop tab, `A TIFF
+  with 1 bits per sample cannot be cropped without loss`; a 1-bit PNG gives `the file has 1 bits
+  on each channel` (`fisierul are 1 biti pe fiecare canal`); a frame whose lifted shadows land
+  on a single level gives `1 used / 0 missing` in English, which reads, and `1 folosite / 0
+  lipsa` in Romanian (the missing ones are counted between the first and the last level used).
+- Should: `1 bit`, `1 folosit`, through `Fmt.Count` (R-189) or by hand where its shape does not
+  fit; the wording shown to the owner first.
+- Test: none; `R189_TheTiffNotesTakeDeWhereTheCountDoes` covers 12, 32 and the pages.
+- Evidence: confirmed (by reading; whether ImageSharp 3.1.11 reports a bilevel TIFF's depth as 1
+  was not run).
+- Status: open
+
 ## Severity 4: robustness and cleanliness
 
 ### CR-053 Four theme defects: tab headers, the report's corner, the progress bar, the focus
@@ -1457,6 +1484,10 @@ History). Not from the dust move: the paper fit is not touched by that branch.
   exact, and it keeps the figures of 2026-11-14. (2026-11-17: V-016 was re-recorded with the
   fit's own target, ADR 0109, and three runs of that day gave the same figures; the cache this
   finding names is unchanged, so the finding stays open.)
+- Seen again on 2026-11-21, on the branch that fixed CR-016 to CR-020, which touches no code of
+  the fit: three runs of one build gave `gamutfit.recipe.left` 8.0039, 8.0039 and 8.0061 against
+  the 8.0017 recorded, and `gamutfit.Exacta.lostP99` 4.9248, 4.9248 and 4.925 against 4.9248. So
+  two more figures move from run to run than the title counts, both inside the tolerance.
 - Test: V-016 passes inside its tolerance of 0.01 either way.
 - Evidence: confirmed (two runs; the cause was not looked for).
 - Status: open

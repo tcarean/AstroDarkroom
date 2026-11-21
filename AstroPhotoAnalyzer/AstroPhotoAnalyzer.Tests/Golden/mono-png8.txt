@@ -27,7 +27,7 @@ VERDICT: ATENTIE
 
 5. Denoise pentru versiunea de print  [OK]
    - Zgomotul ramas e exact cat trebuie pentru print.
-     fiindca: zgomotul ramas in cer e de 1.05 niveluri (sigma; valoarea din mijloc pe 123 de zone mici de cer neted; in cele mai netede 10 % sub 1.03, cel mai mic 1.02); 0.0 % din zone sunt sub 0.5 niveluri, unde zgomotul nu mai ascunde treptele; tinta pentru print: 0.8-1.5 niveluri; dupa ce refaci stretch-ul la 0.15, zgomotul scade de ~0.82 ori (cat de tare urca curba in dreptul fundalului), la ~0.86 niveluri
+     fiindca: zgomotul ramas in cer e de 1.05 niveluri (sigma; valoarea din mijloc pe 123 de zone mici de cer neted; in cele mai netede 10 % sub 1.03, cel mai mic 1.02); 0.0 % din zone sunt sub 0.5 niveluri, unde zgomotul nu mai ascunde treptele; tinta pentru print: 0.8-1.5 niveluri; dupa ce refaci stretch-ul la 0.15, zgomotul scade cu 18 % (cat de tare urca curba in dreptul fundalului), la ~0.86 niveluri
 
 6. Avertismente  [ATENTIE]
    ! Fisierul nu are profil de culoare (ICC): laboratorul va presupune sRGB. Exporta cu profilul sRGB inclus in fisier, ca sa nu presupuna nimeni nimic.

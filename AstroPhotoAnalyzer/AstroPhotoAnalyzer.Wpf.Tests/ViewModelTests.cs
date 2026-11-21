@@ -154,6 +154,59 @@ public class ViewModelTests
     }
 
     /// <summary>
+    /// CR-019: the row "Real detail across the width" showed "~167 px" over a description that
+    /// says it is how many stars fit side by side; the report gives the same figure as stars.
+    /// The row shows the report's own words.
+    /// </summary>
+    [Theory]
+    [InlineData(false, @"^~\d+ (de )?stele$")]
+    [InlineData(true, @"^~\d+ stars$")]
+    public void R115_TheRealDetailRowCountsStarsNotPixels(bool english, string shape)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        AnalysisResult result = Result(Scenes.DarkSky());
+        Assert.True(result.Size.FwhmKnown);
+        var vm = new ResolutionTabViewModel(); vm.Populate(result);
+
+        string value = Assert.Single(vm.Rows, r => r.Label == Tr.Pick("Real detail across the width", "Detaliu real pe latime")).Value;
+
+        Assert.Matches(shape, value);
+        Assert.Equal(ReportWriter.StarsAcross(result.Size), value);
+        var report = new System.IO.StringWriter();
+        ReportWriter.WriteBody(result, report);
+        Assert.Contains(Tr.Pick(value + " fit side by side across the width", "pe latime incap " + value + " una langa alta"), report.ToString());
+    }
+
+    /// <summary>
+    /// CR-016: the Rezolutie tab wrote a zone's stars itself, "1 stele" and "64 stele" where the
+    /// report behind the same tab says "1 stea" and "64 de stele", and the Export tab's row said
+    /// "in 1 small areas". Both take the core's count with its noun, singular for one.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R189_TheTabsCountOneInTheSingularAsTheReportDoes(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        AnalysisResult result = Result(Scenes.DarkSky());
+        StarRegion[] regions = result.Stars.Regions.ToArray();
+        regions[1] = regions[1] with { Count = 1 };
+        regions[2] = regions[2] with { Count = 64 };
+        result.Stars = result.Stars with { Regions = regions };
+        Assert.True(result.Quantization.PlateauKnown);
+        result.Quantization = result.Quantization with { PlateauTiles = 1 };
+        var res = new ResolutionTabViewModel(); res.Populate(result);
+        var export = new ExportTabViewModel(); export.Populate(result);
+
+        Assert.Equal(Tr.Pick("1 star", "1 stea"),
+            Assert.Single(res.Rows, r => r.Label == Tr.Pick("Star width (FWHM) in the upper-left corner", "Latimea stelelor (FWHM) in coltul stanga-sus")).Note);
+        Assert.Equal(Tr.Pick("64 stars", "64 de stele"),
+            Assert.Single(res.Rows, r => r.Label == Tr.Pick("Star width (FWHM) in the upper-right corner", "Latimea stelelor (FWHM) in coltul dreapta-sus")).Note);
+        Assert.Contains(res.Rows, r => r.Label == Tr.Pick("Star width (FWHM) in the centre", "Latimea stelelor (FWHM) in centru"));
+        Assert.Contains(export.Rows, r => r.Note != null && r.Note.StartsWith(Tr.Pick("in 1 small area of smooth sky, ", "in 1 zona mica de cer neted, ")));
+    }
+
+    /// <summary>
     /// R-115 (ADR 0071): the Rezolutie tab's texts are in plain words, in both languages. The
     /// rows' names, notes and descriptions, the size table's legend (with and without stars)
     /// and the dpi scale name the stars' width as "latimea stelelor (FWHM)" and use none of the

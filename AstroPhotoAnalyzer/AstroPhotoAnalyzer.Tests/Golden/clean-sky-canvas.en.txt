@@ -27,7 +27,7 @@ VERDICT: CAUTION
 
 5. Denoise for the print version  [OK]
    - The noise left is exactly what print needs.
-     because: the noise left in the sky is 1.00 levels (sigma; the middle value over 37 small areas of smooth sky; in the smoothest 10 % under 0.99, the lowest 0.97); 0.0 % of the areas are under 0.5 levels, where the noise no longer hides the steps; the target for print: 0.8-1.5 levels; after you redo the stretch to 0.20, the noise shrinks by ~0.93 times (how steeply the curve climbs at the background), to ~0.93 levels
+     because: the noise left in the sky is 1.00 levels (sigma; the middle value over 37 small areas of smooth sky; in the smoothest 10 % under 0.99, the lowest 0.97); 0.0 % of the areas are under 0.5 levels, where the noise no longer hides the steps; the target for print: 0.8-1.5 levels; after you redo the stretch to 0.20, the noise drops by 7 % (how steeply the curve climbs at the background), to ~0.93 levels
 
 6. Warnings  [OK]
    (nothing to report)

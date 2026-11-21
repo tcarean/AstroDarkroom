@@ -151,5 +151,23 @@ namespace AstroPhotoAnalyzer
             long lastTwo = n % 100;
             return shown + (n != 0 && (lastTwo == 0 || lastTwo >= 20) ? " de " : " ");
         }
+
+        /// <summary>
+        /// A count with its noun in the language in use, singular for one (R-189): "1 star
+        /// measured", "5 stars measured"; "1 stea masurata", "5 stele masurate", "64 de stele
+        /// masurate". The words that must agree with the noun (a participle, a verb) are given
+        /// with it, in both forms.
+        /// </summary>
+        /// <param name="n">The count, zero or more.</param>
+        /// <param name="one">The English words after the figure 1: "star measured".</param>
+        /// <param name="many">The English words after zero or a figure over 1: "stars measured".</param>
+        /// <param name="roOne">The Romanian words after the figure 1: "stea masurata".</param>
+        /// <param name="roMany">
+        /// The Romanian words after zero or a figure over 1, without the "de" that
+        /// <see cref="RoCount"/> adds where the count takes it: "stele masurate".
+        /// </param>
+        /// <returns>The figure, a space and the words for that count.</returns>
+        internal static string Count(long n, string one, string many, string roOne, string roMany)
+            => Tr.Pick(Int(n) + " " + (n == 1 ? one : many), n == 1 ? Int(n) + " " + roOne : RoCount(Int(n)) + roMany);
     }
 }

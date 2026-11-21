@@ -57,6 +57,31 @@ public class AutomationTreeTests
     }
 
     /// <summary>
+    /// CR-018: the first screen said the tool "writes no file to send to the lab", from before
+    /// the curve's FITS, the paper fit's FITS or TIFF and the crop. It says what is true of
+    /// all three: a new file only on request, the opened image never changed.
+    /// </summary>
+    [Theory]
+    [InlineData(true, "An already stretched TIFF, PNG or FITS - what you would export from Siril for print. The tool measures and recommends; it writes a new file only when you ask for one, and never changes the image you open.")]
+    [InlineData(false, "TIFF, PNG sau FITS deja stretch-uit - ce ai exporta din Siril pentru print. Unealta masoara si recomanda; scrie un fisier nou doar cand i-l ceri, iar imaginea deschisa nu o modifica niciodata.")]
+    public void R110_TheFirstScreenSaysAFileIsWrittenOnlyOnRequest(bool english, string expected)
+    {
+        _sta.Invoke(() =>
+        {
+            using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+            var window = new MainWindow { DataContext = new MainViewModel() };
+            try
+            {
+                Assert.Equal(expected, ((TextBlock)window.FindName("PlaceholderText")).Text);
+            }
+            finally
+            {
+                window.DataContext = null;
+            }
+        });
+    }
+
+    /// <summary>
     /// CR-009: the placeholder's "Open image..." button, visible while a run lasts, had no
     /// IsEnabled; the busy overlay stops the mouse and not the keyboard, so Space on the button
     /// that kept the focus opened the dialog again during the run. Both buttons follow the run.

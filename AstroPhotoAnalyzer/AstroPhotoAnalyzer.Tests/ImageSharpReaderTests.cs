@@ -254,6 +254,25 @@ public class ImageSharpReaderTests
         Assert.Equal("TIFF cu 2 pagini; s-a citit prima", r.Source.Note);
     }
 
+    /// <summary>
+    /// CR-016's family, found by the review of its fix: the TIFF reader's two notes wrote a
+    /// Romanian count without the "de" it takes from 20 on, "TIFF cu 32 biti pe esantion", where
+    /// the crop tab says "32 de biti" of the same file.
+    /// </summary>
+    [Fact]
+    public void R189_TheTiffNotesTakeDeWhereTheCountDoes()
+    {
+        Assert.Equal("TIFF cu 32 de biti pe esantion, citit prin conversia ImageSharp", ImageSharpReader.DepthNote(32));
+        Assert.Equal("TIFF cu 12 biti pe esantion, citit prin conversia ImageSharp", ImageSharpReader.DepthNote(12));
+        Assert.Equal("TIFF cu 2 pagini; s-a citit prima", ImageSharpReader.PagesNote(2));
+        Assert.Equal("TIFF cu 20 de pagini; s-a citit prima", ImageSharpReader.PagesNote(20));
+        using (Tr.Use(UiLanguage.English))
+        {
+            Assert.Equal("a TIFF with 32 bits per sample, read through ImageSharp's conversion", ImageSharpReader.DepthNote(32));
+            Assert.Equal("a TIFF with 20 pages; the first was read", ImageSharpReader.PagesNote(20));
+        }
+    }
+
     [Fact]
     public void AFileThatIsNotAnImageIsAnError()
     {

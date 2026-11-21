@@ -31,7 +31,7 @@ VERDICT: PROBLEM
 
 5. Denoise for the print version  [CAUTION]
    ! Denoise is too strong for print: too little noise is left to hide the steps between levels (banding). For the print version, a weaker denoise keeps the sky's texture and the faint stars.
-     because: the noise left in the sky is 0.30 levels (sigma; the middle value over 38 small areas of smooth sky; in the smoothest 10 % under 0.30, the lowest 0.29); 100.0 % of the areas are under 0.5 levels, where the noise no longer hides the steps; the target for print: 0.8-1.5 levels; after you redo the stretch to 0.16, the noise grows by ~1.36 times (how steeply the curve climbs at the background), to ~0.41 levels
+     because: the noise left in the sky is 0.30 levels (sigma; the middle value over 38 small areas of smooth sky; in the smoothest 10 % under 0.30, the lowest 0.29); 100.0 % of the areas are under 0.5 levels, where the noise no longer hides the steps; the target for print: 0.8-1.5 levels; after you redo the stretch to 0.16, the noise grows by 36 % (how steeply the curve climbs at the background), to ~0.41 levels
 
 6. Warnings  [CAUTION]
    ! The file has no colour profile (ICC): the lab will assume sRGB. Export with the sRGB profile included in the file, so that nobody assumes anything.

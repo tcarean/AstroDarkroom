@@ -185,7 +185,7 @@ namespace AstroPhotoAnalyzer
         /// <summary>A count of clouds with its noun: "1 cloud", "9 clouds"; "1 nor", "9 nori", "20 de nori".</summary>
         /// <param name="n">How many clouds; zero or more.</param>
         /// <returns>The count and the noun, in the language in use.</returns>
-        static string Clouds(int n) => Tr.Pick(n == 1 ? "1 cloud" : $"{Fmt.Int(n)} clouds", n == 1 ? "1 nor" : Fmt.RoCount(Fmt.Int(n)) + "nori");
+        static string Clouds(int n) => Fmt.Count(n, "cloud", "clouds", "nor", "nori");
 
         /// <summary>
         /// Appendix B: the simulation's table from the measured level, its footer, the definition
@@ -502,15 +502,35 @@ namespace AstroPhotoAnalyzer
             string steps = !q.PlateauKnown || reference == null ? "" : Tr.Pick(
                 $"; at {Fmt.F0(reference.Dpi)} dpi, flat areas wider than {Fmt.F1(Thresholds.PlateauVisibleMm)} mm on {Fmt.F2(q.PlateauVisibleFramePctAt(reference.Dpi))} % of the frame",
                 $"; la {Fmt.F0(reference.Dpi)} dpi, zone plate mai late de {Fmt.F1(Thresholds.PlateauVisibleMm)} mm pe {Fmt.F2(q.PlateauVisibleFramePctAt(reference.Dpi))} % din cadru");
+            string smooth = SmoothAreas(q.PlateauTiles);
             w.WriteLine(q.PlateauKnown
-                ? Tr.Pick($"  flat areas on the sky taken to 8 bits: on average {Fmt.F1(q.PlateauPx)} px, in {Fmt.Int(q.PlateauTiles)} small areas of smooth sky of {Fmt.Int(q.PlateauPositions)} places tried ({Fmt.Pct(q.PlateauFramePct)} of the frame, noise left {Fmt.F2(q.PlateauSigmaLsb)} levels){steps}", $"  zone plate pe cerul trecut pe 8 biti: in medie {Fmt.F1(q.PlateauPx)} px, in {Fmt.RoCount(Fmt.Int(q.PlateauTiles))}zone mici de cer neted din {Fmt.RoCount(Fmt.Int(q.PlateauPositions))}locuri incercate ({Fmt.Pct(q.PlateauFramePct)} din cadru, zgomot ramas {Fmt.F2(q.PlateauSigmaLsb)} niveluri){steps}")
+                ? Tr.Pick($"  flat areas on the sky taken to 8 bits: on average {Fmt.F1(q.PlateauPx)} px, in {smooth} of {Fmt.Int(q.PlateauPositions)} places tried ({Fmt.Pct(q.PlateauFramePct)} of the frame, noise left {Fmt.F2(q.PlateauSigmaLsb)} levels){steps}", $"  zone plate pe cerul trecut pe 8 biti: in medie {Fmt.F1(q.PlateauPx)} px, in {smooth} din {Fmt.RoCount(Fmt.Int(q.PlateauPositions))}locuri incercate ({Fmt.Pct(q.PlateauFramePct)} din cadru, zgomot ramas {Fmt.F2(q.PlateauSigmaLsb)} niveluri){steps}")
                 : Tr.Pick($"  flat areas: no smooth sky found ({Fmt.Int(q.PlateauTiles)} of {Fmt.Int(q.PlateauPositions)} places tried)", $"  zone plate: nu s-a gasit cer neted ({Fmt.Int(q.PlateauTiles)} din {Fmt.RoCount(Fmt.Int(q.PlateauPositions))}locuri incercate)"));
         }
+
+        /// <summary>
+        /// A count of the small areas of smooth sky with its noun: "1 small area of smooth sky",
+        /// "11 small areas of smooth sky"; "1 zona mica de cer neted", "64 de zone mici de cer
+        /// neted". The one text for section 5, Appendix C and the Export tab's row.
+        /// </summary>
+        /// <param name="n">How many areas; zero or more.</param>
+        /// <returns>The count and the noun, in the language in use.</returns>
+        internal static string SmoothAreas(int n) => Fmt.Count(n, "small area of smooth sky", "small areas of smooth sky", "zona mica de cer neted", "zone mici de cer neted");
 
         /// <summary>A count of stars with its noun: "1 star", "9 stars"; "1 stea", "9 stele", "64 de stele".</summary>
         /// <param name="n">How many stars; zero or more.</param>
         /// <returns>The count and the noun, in the language in use.</returns>
-        static string Stars(int n) => Tr.Pick(n == 1 ? "1 star" : $"{Fmt.Int(n)} stars", n == 1 ? "1 stea" : Fmt.RoCount(Fmt.Int(n)) + "stele");
+        internal static string Stars(int n) => Fmt.Count(n, "star", "stars", "stea", "stele");
+
+        /// <summary>
+        /// How many stars fit side by side across the width, as a text: "~1500 stars", "~1500 de
+        /// stele". The one wording of the figure, for section 4, Appendix D and the Rezolutie
+        /// tab's row, which showed it with "px" (ADR 0122).
+        /// </summary>
+        /// <param name="ps">The print sizes, with the stars' width known.</param>
+        /// <returns>The figure at no decimals after "~", and the noun; "~n/a ..." when the width is not known.</returns>
+        internal static string StarsAcross(PrintSizeResult ps)
+            => Tr.Pick($"~{Fmt.F0(ps.EffectiveDetailPx)} stars", $"~{Fmt.RoCount(Fmt.F0(ps.EffectiveDetailPx))}stele");
 
         /// <summary>
         /// Appendix D: the stars and their FWHM (or that too few were measured), the regions with
@@ -525,9 +545,9 @@ namespace AstroPhotoAnalyzer
             w.WriteLine();
             w.WriteLine(Tr.Pick("Appendix D. Resolution and size", "Anexa D. Rezolutie si marime"));
             w.WriteLine(s.Insufficient
-                ? Tr.Pick($"  stars: {s.Count} measured, {Fmt.F1(s.DensityPerMp)} per megapixel - too few to measure the stars' width (FWHM)", $"  stele: {s.Count} masurate, {Fmt.F1(s.DensityPerMp)} pe megapixel - prea putine ca sa masuram latimea stelelor (FWHM)")
-                : Tr.Pick($"  stars: {s.Count} measured; the stars' width (FWHM) {Fmt.F2(s.FwhmMedian)} px (a quarter under {Fmt.F2(s.FwhmQ1)}, a quarter over {Fmt.F2(s.FwhmQ3)}); ~{Fmt.F0(ps.EffectiveDetailPx)} stars fit side by side across the width",
-                          $"  stele: {s.Count} masurate; latimea stelelor (FWHM) {Fmt.F2(s.FwhmMedian)} px (un sfert sub {Fmt.F2(s.FwhmQ1)}, un sfert peste {Fmt.F2(s.FwhmQ3)}); pe latime incap ~{Fmt.RoCount(Fmt.F0(ps.EffectiveDetailPx))}stele una langa alta"));
+                ? Tr.Pick($"  stars: {s.Count} measured, {Fmt.F1(s.DensityPerMp)} per megapixel - too few to measure the stars' width (FWHM)", $"  stele: {s.Count} {(s.Count == 1 ? "masurata" : "masurate")}, {Fmt.F1(s.DensityPerMp)} pe megapixel - prea putine ca sa masuram latimea stelelor (FWHM)")
+                : Tr.Pick($"  stars: {s.Count} measured; the stars' width (FWHM) {Fmt.F2(s.FwhmMedian)} px (a quarter under {Fmt.F2(s.FwhmQ1)}, a quarter over {Fmt.F2(s.FwhmQ3)}); {StarsAcross(ps)} fit side by side across the width",
+                          $"  stele: {s.Count} masurate; latimea stelelor (FWHM) {Fmt.F2(s.FwhmMedian)} px (un sfert sub {Fmt.F2(s.FwhmQ1)}, un sfert peste {Fmt.F2(s.FwhmQ3)}); pe latime incap {StarsAcross(ps)} una langa alta"));
             w.WriteLine(Tr.Pick("  the stars' width by zone: ", "  latimea stelelor pe zone: ") + string.Join("; ", s.Regions.Select(x => $"{x.Name} {(x.Known ? Fmt.F2(x.FwhmMedian) + " px" : "n/a")} ({Stars(x.Count)})"))
                 + (double.IsNaN(s.CornerToCenterRatio) ? "" : Tr.Pick("; weakest corner / centre ", "; cel mai slab colt / centru ") + Fmt.F2(s.CornerToCenterRatio)));
             w.WriteLine(Tr.Pick($"  sizes for {Fmt.Dim(ps.PixelW, ps.PixelH)} px{(r.Crop.Needed ? " (after the crop)" : "")}:",
