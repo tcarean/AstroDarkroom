@@ -91,9 +91,9 @@ numbers are those of 2026-11-13; a task finds its lines again by the names the e
 | CR-015 | 3 | slip | to measure | A right click on a scrollbar thumb opens WPF's own menu: light, English, a page of one pixel | fixed 0f23b15f, 08fda5b1 |
 | CR-016 | 3 | some setups | to measure | The theme has no focus visual: a black dotted line on dark buttons and over the image | fixed 54f50342, 08fda5b1, 3843ee8f |
 | CR-017 | 3 | rare | confirmed | The canvas is the probes' and is never checked against what was decoded | fixed 1c167267, 08fda5b1 |
-| CR-018 | 3 | rare | confirmed | A long message gets the system's light scrollbar in the dark dialog | fixed 7d644e41 |
+| CR-018 | 3 | rare | confirmed | A long message gets the system's light scrollbar in the dark dialog | fixed 7d644e41, 03613ee5 |
 | CR-019 | 3 | some files | owner | The Romanian status text of a padded pair does not say it was padded | fixed 1b437b9b |
-| CR-020 | 4 | common | confirmed | A divider drag jumps the line to the pointer on the first move | fixed 4081ff6a, 664609d3 |
+| CR-020 | 4 | common | confirmed | A divider drag jumps the line to the pointer on the first move | fixed 4081ff6a, 664609d3, 03613ee5 |
 | CR-021 | 4 | common | owner | The folder of image A is forgotten when B's dialog is cancelled | fixed 8ed652d9, 664609d3 |
 | CR-022 | 4 | slip | to measure | An image decoded before the load failed is not released | fixed d326beaf, 664609d3 |
 | CR-023 | 4 | slip | owner | An option typed almost right is taken for a path, in silence | open |
@@ -671,7 +671,11 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
   thin styles now clear the minimum and the bars are 9 (R-043, ADR 0064). Rendered off the desktop
   and looked at: the dialog's content with 60 lines, its bar thin and dark, and the surface at 100 %
   with both bars 9 DIPs across and apart. Not done: the dialog shown on screen, which would take the
-  focus from the owner's foreground application.
+  focus from the owner's foreground application. After the branch's second review, 03613ee5: it
+  asked whether the wheel still scrolls a long message on the bar's strip beside the thumb, which
+  the thin bar does not draw. It does: a `ScrollViewer` takes a hit anywhere inside its bounds,
+  background or not, seen in a hit test of the laid-out dialog; a test now pins it (R-062), and a
+  transparent background tried on the dialog's `ScrollViewer`, which changed nothing, was not kept.
 - **Where:** `src/ImageVisualCompare.Wpf/MessageDialog.xaml:19` (a `ScrollViewer` with
   `MaxHeight="440"`); `src/ImageVisualCompare.Wpf/Theme.xaml:175-217` (the only `ScrollBar`
   styles are the two keyed thin ones).
@@ -715,7 +719,10 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
   way round (grabbed on the edge's side the line would run faster, 5 times in its example, not
   slower), and R-032, the ADR, `rendering.md` and the summary of `DragTo` gave the cost at the edge
   without its condition, a line grabbed on that edge's side, and with `→` alone; the CHANGELOG now
-  gives the cost too.
+  gives the cost too. After the branch's second review, 03613ee5: the cost at the edge holds where
+  the surface's edge lies on the outer edge of the desktop, not on any maximised window (one
+  maximised on a middle screen lets the pointer pass to the next), and it is up to 14 DIPs at the
+  right edge, where the pointer's last position is itself one short of the edge.
 - **Where:** `src/ImageVisualCompare.Core/DividerModel.cs:71-74` (`MoveTo`), `:131-142`
   (`HitTest`); `src/ImageVisualCompare.Wpf/Controls/CompareView.xaml.cs:321-325`, `:347-351`.
 - **The case.** The line at x = 1000 on a surface 2000 DIPs wide. A press at (1012, 500), on the
