@@ -359,6 +359,13 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   cell such as `10/10 de la 100`. The headers are now built with the rows' widths in both
   languages, and a long cell widens its column for every row (R-095; CR-018 of the review of
   2026-11-13).
+- The lines across a chart did not stand at the values written beside them: five lines stood at
+  equal parts of an axis whose ends are not round, and each label was rounded on its own, so a
+  line at 1.644 read `1.6` and the limit drawn at 1.60 sat under it; on the bar charts the line
+  at 5.4 px read `5`, and on a float FITS three lines read `0.010`. The lines now stand at round
+  values, at most six of them, 1, 2 or 5 times a power of ten apart, and each label is its
+  line's value: `1.1 1.2 1.3 1.4 1.5 1.6`, `0 2 4 6 8 10` (R-096; CR-026 of the review of
+  2026-11-13).
 
 ### Internal
 

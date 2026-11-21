@@ -324,4 +324,50 @@ public class WindowSmokeTests
     [InlineData(1.62, 0.16, "1.6")]
     public void R092_AChartTickThatRoundsToZeroHasNoMinus(double value, double step, string expected)
         => Assert.Equal(expected, ChartElement.Num(value, step));
+
+    /// <summary>
+    /// A chart's gridlines stand at the values their labels say (R-096, CR-026): at most six of
+    /// them, inside the axis, a step of 1, 2 or 5 times a power of ten apart, each label its
+    /// line's value when read back, and no two labels alike. The three axes are the ones the
+    /// review measured: an elongation chart with its 8 % of padding, whose line at 1.644 read
+    /// `1.6`; the steps' bar chart, whose line at 5.4 read `5`; and the background of a float
+    /// FITS, where three lines read `0.010`.
+    /// </summary>
+    [Theory]
+    [InlineData(1.006, 1.644, "1.1 1.2 1.3 1.4 1.5 1.6")]
+    [InlineData(0.0, 10.8, "0 2 4 6 8 10")]
+    [InlineData(0.00992, 0.01108, "0.0100 0.0102 0.0104 0.0106 0.0108 0.0110")]
+    [InlineData(1900.0, 2140.0, "1900 1950 2000 2050 2100")]
+    [InlineData(-0.3, 0.4, "-0.2 0.0 0.2 0.4")]
+    [InlineData(2.0, 3.0, "2.0 2.2 2.4 2.6 2.8 3.0")]
+    public void R096_AChartsGridlinesStandAtTheValuesTheirLabelsSay(double min, double max, string expected)
+    {
+        (double step, IReadOnlyList<double> lines) = ChartElement.Ticks(min, max);
+        List<string> labels = lines.Select(v => ChartElement.Num(v, step)).ToList();
+
+        Assert.Equal(expected, string.Join(" ", labels));
+        Assert.InRange(lines.Count, 2, 6);
+        Assert.Equal(labels.Count, labels.Distinct().Count());
+        double mantissa = step / Math.Pow(10, Math.Floor(Math.Log10(step) + 1e-9));
+        Assert.True(Math.Round(mantissa, 6) is 1.0 or 2.0 or 5.0, $"the step {step:R} is not 1, 2 or 5 times a power of ten");
+        for (int i = 0; i < lines.Count; i++)
+        {
+            Assert.InRange(lines[i], min - 1e-9, max + 1e-9);
+            double read = double.Parse(labels[i], System.Globalization.CultureInfo.InvariantCulture);
+            Assert.True(Math.Abs(read - lines[i]) <= 1e-9 * Math.Max(1, Math.Abs(lines[i])), $"the line at {lines[i]:R} is labelled {labels[i]}");
+        }
+    }
+
+    /// <summary>
+    /// An axis with no length, or with an end that is not a number, has no gridline rather than
+    /// an endless search for a step (R-096); the chart itself never asks for one, since it
+    /// widens such an axis first.
+    /// </summary>
+    [Theory]
+    [InlineData(1.0, 1.0)]
+    [InlineData(2.0, 1.0)]
+    [InlineData(double.NaN, 1.0)]
+    [InlineData(0.0, double.PositiveInfinity)]
+    public void R096_AnAxisWithoutALengthHasNoGridline(double min, double max)
+        => Assert.Empty(ChartElement.Ticks(min, max).Lines);
 }

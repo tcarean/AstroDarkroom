@@ -184,7 +184,22 @@ positions on a 10 px grid (50 px once the span passes 400 px), equal scales on b
 point coloured by its class, joined
 to the next and numbered, a `Ring` point drawn as a hollow circle in the same colour. Both
 redraw when `Points` changes (the dependency properties call
-`InvalidateVisual`) and draw nothing under a minimum size. `SeriesChart` keeps its last
+`InvalidateVisual`) and draw nothing under a minimum size.
+
+The value axis of a `SeriesChart` runs from the smallest value or guide to the largest, with
+8 % of that length added above and, for a line chart without a set minimum, below, so its ends
+are not round. Its gridlines are therefore not parts of the axis but the round values that lie
+on it (R-096): `ChartElement.Ticks(min, max)` tries the steps 1, 2 and 5 times a power of ten in
+ascending order, from two powers of ten under the axis's length, and takes the first that
+leaves at most six multiples of itself between the ends. A step under 1 is written as a
+division by a power of ten, and so is each line's value, so that the line at 0.0102 is the
+double nearest it. `ChartElement.Num` then writes a label with the decimals of the step's first
+digit, which is every digit a multiple of that step has: the label read back is the line's
+value. An axis without a length, with an end that is not finite, or a million million times
+shorter than its distance from zero gets no line; `OnRender` widens a flat series to a length
+of 1 before it asks.
+
+`SeriesChart` keeps its last
 layout (`_xMin`, `_xMax`, `_plotW`, the points drawn) and owns one `ToolTip` placed at the
 mouse: on `OnMouseMove` it finds the point whose slot holds the cursor (`PointAt`) and, when
 that point changes, closes the tip and reopens it with the point's `Tip` (none for a point
