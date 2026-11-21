@@ -502,11 +502,20 @@ namespace AstroPhotoAnalyzer
             string steps = !q.PlateauKnown || reference == null ? "" : Tr.Pick(
                 $"; at {Fmt.F0(reference.Dpi)} dpi, flat areas wider than {Fmt.F1(Thresholds.PlateauVisibleMm)} mm on {Fmt.F2(q.PlateauVisibleFramePctAt(reference.Dpi))} % of the frame",
                 $"; la {Fmt.F0(reference.Dpi)} dpi, zone plate mai late de {Fmt.F1(Thresholds.PlateauVisibleMm)} mm pe {Fmt.F2(q.PlateauVisibleFramePctAt(reference.Dpi))} % din cadru");
-            string smooth = Fmt.Count(q.PlateauTiles, "small area of smooth sky", "small areas of smooth sky", "zona mica de cer neted", "zone mici de cer neted");
+            string smooth = SmoothAreas(q.PlateauTiles);
             w.WriteLine(q.PlateauKnown
                 ? Tr.Pick($"  flat areas on the sky taken to 8 bits: on average {Fmt.F1(q.PlateauPx)} px, in {smooth} of {Fmt.Int(q.PlateauPositions)} places tried ({Fmt.Pct(q.PlateauFramePct)} of the frame, noise left {Fmt.F2(q.PlateauSigmaLsb)} levels){steps}", $"  zone plate pe cerul trecut pe 8 biti: in medie {Fmt.F1(q.PlateauPx)} px, in {smooth} din {Fmt.RoCount(Fmt.Int(q.PlateauPositions))}locuri incercate ({Fmt.Pct(q.PlateauFramePct)} din cadru, zgomot ramas {Fmt.F2(q.PlateauSigmaLsb)} niveluri){steps}")
                 : Tr.Pick($"  flat areas: no smooth sky found ({Fmt.Int(q.PlateauTiles)} of {Fmt.Int(q.PlateauPositions)} places tried)", $"  zone plate: nu s-a gasit cer neted ({Fmt.Int(q.PlateauTiles)} din {Fmt.RoCount(Fmt.Int(q.PlateauPositions))}locuri incercate)"));
         }
+
+        /// <summary>
+        /// A count of the small areas of smooth sky with its noun: "1 small area of smooth sky",
+        /// "11 small areas of smooth sky"; "1 zona mica de cer neted", "64 de zone mici de cer
+        /// neted". The one text for section 5, Appendix C and the Export tab's row.
+        /// </summary>
+        /// <param name="n">How many areas; zero or more.</param>
+        /// <returns>The count and the noun, in the language in use.</returns>
+        internal static string SmoothAreas(int n) => Fmt.Count(n, "small area of smooth sky", "small areas of smooth sky", "zona mica de cer neted", "zone mici de cer neted");
 
         /// <summary>A count of stars with its noun: "1 star", "9 stars"; "1 stea", "9 stele", "64 de stele".</summary>
         /// <param name="n">How many stars; zero or more.</param>

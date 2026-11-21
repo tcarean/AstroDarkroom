@@ -204,10 +204,10 @@ namespace AstroPhotoAnalyzer
                         f.Note = Tr.Pick("a palette TIFF: the colours are indexed, not measured directly", "TIFF cu paleta: culorile sunt indexate, nu masurate direct");
                     int pages = ImagePages(info);
                     if (pages > 1)
-                        f.Note = Tr.Pick($"a TIFF with {pages} pages; the first was read", $"TIFF cu {pages} pagini; s-a citit prima");
+                        f.Note = PagesNote(pages);
                 }
                 if (f.Bits != 8 && f.Bits != 16)
-                    f.Note = Tr.Pick($"a TIFF with {f.Bits} bits per sample, read through ImageSharp's conversion", $"TIFF cu {f.Bits} biti pe esantion, citit prin conversia ImageSharp");
+                    f.Note = DepthNote(f.Bits);
             }
             else if (f.Format == "JPEG")
             {
@@ -221,6 +221,18 @@ namespace AstroPhotoAnalyzer
             }
             return f;
         }
+
+        /// <summary>The note of a TIFF with more than one page, of which the first is read.</summary>
+        /// <param name="pages">How many pages the file holds; over 1.</param>
+        /// <returns>The note in the language in use, the Romanian count with its "de" (R-189).</returns>
+        internal static string PagesNote(int pages)
+            => Tr.Pick($"a TIFF with {Fmt.Int(pages)} pages; the first was read", $"TIFF cu {Fmt.RoCount(Fmt.Int(pages))}pagini; s-a citit prima");
+
+        /// <summary>The note of a TIFF whose depth is neither 8 nor 16 bits, which ImageSharp converts.</summary>
+        /// <param name="bits">The file's bits per sample.</param>
+        /// <returns>The note in the language in use, the Romanian count with its "de" (R-189).</returns>
+        internal static string DepthNote(int bits)
+            => Tr.Pick($"a TIFF with {Fmt.Int(bits)} bits per sample, read through ImageSharp's conversion", $"TIFF cu {Fmt.RoCount(Fmt.Int(bits))}biti pe esantion, citit prin conversia ImageSharp");
 
         /// <summary>
         /// How many of a TIFF's directories hold an image: those that state an image width, a

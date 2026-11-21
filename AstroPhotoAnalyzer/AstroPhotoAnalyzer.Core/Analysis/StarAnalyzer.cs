@@ -112,7 +112,8 @@ namespace AstroPhotoAnalyzer
         internal bool SoftCorners => !double.IsNaN(CornerToCenterRatio) && CornerToCenterRatio > Thresholds.CornerSoftRatio;
 
         /// <summary>
-        /// How many pixels of real detail the image has across its width: W / FWHM.
+        /// How many stars fit side by side across the image's width, W / FWHM: a count of star
+        /// widths, the image's real detail, not a number of pixels, whatever the name says (ADR 0122).
         /// </summary>
         /// <param name="w">The width, in pixels.</param>
         /// <returns>The width divided by the median FWHM; NaN with too few stars.</returns>

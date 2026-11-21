@@ -167,7 +167,7 @@ namespace AstroPhotoAnalyzer.Wpf
                 return new CloudLayer
                 {
                     Name = c.Name,
-                    Caption = Tr.Pick($"{c.Name}  L* {Fmt.F1(c.Lstar)}  target {ReportWriter.TargetText(c.ExactTarget)}  ({Fmt.Int(c.Patches)} patches)", $"{c.Name}  L* {Fmt.F1(c.Lstar)}  tinta {ReportWriter.TargetText(c.ExactTarget)}  ({Fmt.Int(c.Patches)} dale)"),
+                    Caption = Tr.Pick($"{c.Name}  L* {Fmt.F1(c.Lstar)}  target {ReportWriter.TargetText(c.ExactTarget)}  ({Fmt.Int(c.Patches)} patches)", $"{c.Name}  L* {Fmt.F1(c.Lstar)}  tinta {ReportWriter.TargetText(c.ExactTarget)}  ({Fmt.RoCount(Fmt.Int(c.Patches))}dale)"),
                     CentreX = cloud.CentreX / stride,
                     CentreY = cloud.CentreY / stride,
                     Radius = cloud.RadiusPx / stride,

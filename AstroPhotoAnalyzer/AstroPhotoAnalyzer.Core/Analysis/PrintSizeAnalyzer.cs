@@ -95,6 +95,11 @@ namespace AstroPhotoAnalyzer
         internal int PixelH { get; init; }
         internal double FwhmPx { get; init; }
         internal bool FwhmKnown => !double.IsNaN(FwhmPx);
+        /// <summary>
+        /// How many stars fit side by side across the width, PixelW / FwhmPx: a count of star
+        /// widths, not a number of pixels, whatever the name says (ADR 0122); NaN when the
+        /// stars' width is not known.
+        /// </summary>
         internal double EffectiveDetailPx => FwhmKnown ? PixelW / FwhmPx : double.NaN;
 
         internal bool DistanceIsExplicit { get; init; }

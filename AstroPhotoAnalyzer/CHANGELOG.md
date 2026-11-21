@@ -318,8 +318,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   sky`, `in the only small area of smooth sky`, `1 value no longer fits`, and the FITS
   reader's `1 value outside [0, 1] was clipped on reading`, where each said `1 stars`, `1
   small areas`, `1 values`. In Romanian the Resolution tab's zones show `1 stea` and `64 de
-  stele`, as the report does, where they showed `1 stele` and `64 stele` (CR-016 of the code
-  review of 2026-11-13, R-189, ADR 0119).
+  stele`, as the report does, where they showed `1 stele` and `64 stele`; the note of a TIFF
+  read through a conversion says `32 de biti pe esantion` and the map window's list of clouds
+  `(50 de dale)`, each without its `de` before (CR-016 of the code review of 2026-11-13, R-189,
+  ADR 0119).
 - One report no longer says "no visible steps appear in the sky" in section 1 and warns of
   banding in section 5. When section 1 measured the flat areas and found no visible steps,
   section 5 now says `Denoise is stronger than print needs: the noise left is under the

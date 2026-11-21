@@ -711,7 +711,7 @@ namespace AstroPhotoAnalyzer.Wpf
                 + "n/a cand nu se gaseste cer neted. Cat din cadru acopera zonele masurate si zgomotul ramas in ele spun unde s-a masurat: dupa un "
                 + "denoise AI, singurele zone destul de netede pot fi cateva petice sterse de denoise, in timp ce sectiunea de zgomot, masurata altfel, "
                 + "pe alte zone, poate spune ca cerul e bine; cele doua vorbesc despre locuri diferite.");
-            string smooth = Fmt.Count(q.PlateauTiles, "small area of smooth sky", "small areas of smooth sky", "zona mica de cer neted", "zone mici de cer neted");
+            string smooth = ReportWriter.SmoothAreas(q.PlateauTiles);
             rows.Add(q.PlateauKnown
                 ? Row(Tr.Pick("Flat areas on the sky taken to 8 bits", "Zone plate pe cerul trecut pe 8 biti"), $"{Fmt.F1(q.PlateauPx)} px",
                     Tr.Pick($"in {smooth}, {Fmt.Pct(q.PlateauFramePct)} of the frame, noise left {Fmt.F2(q.PlateauSigmaLsb)} levels",

@@ -31,6 +31,8 @@ the same words, so the tab cannot say the figure another way than the report.
 ## Consequences
 
 - The report's text does not change, so no golden moves.
-- The member keeps its name, `EffectiveDetailPx`; it is internal and its summary says what it
-  holds.
+- The two members keep their name, `EffectiveDetailPx` (`PrintSizeResult`'s and
+  `StarResult`'s); they are internal, and their summaries say they hold a count of star widths,
+  not of pixels (written after the review of the branch, which found one without a summary and
+  the other saying "pixels of real detail").
 - Guard: `R115_TheRealDetailRowCountsStarsNotPixels`.

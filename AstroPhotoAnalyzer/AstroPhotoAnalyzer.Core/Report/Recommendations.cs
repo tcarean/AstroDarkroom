@@ -503,7 +503,7 @@ namespace AstroPhotoAnalyzer
             NoiseResult n = r.Noise;
             if (n.Insufficient)
             {
-                string smooth = Fmt.Count(n.SmoothTiles, "small area of smooth sky", "small areas of smooth sky", "zona mica de cer neted", "zone mici de cer neted");
+                string smooth = ReportWriter.SmoothAreas(n.SmoothTiles);
                 o.Add(new Recommendation(Topic.Denoise, Verdict.Attention,
                     Tr.Pick("Too little smooth sky to measure the noise left.", "Prea putin cer neted ca sa se poata masura zgomotul ramas."),
                     Tr.Pick($"only {smooth} of {Fmt.Int(n.Candidates)} tried (at least {Thresholds.NoiseMinTiles} are needed)", $"doar {smooth} din {Fmt.Int(n.Candidates)} incercate (e nevoie de cel putin {Thresholds.NoiseMinTiles})")));

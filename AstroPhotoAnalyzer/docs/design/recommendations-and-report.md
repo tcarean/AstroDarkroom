@@ -19,8 +19,13 @@ wants from 20 on and at every hundred ("64 de stele", "16 stele", "419 zone"); t
 never call it. A count that can be one goes through `Fmt.Count`, which takes the words for one
 and for more in both languages, so that a participle or a verb beside the noun agrees ("1 stea
 masurata", "5 stele masurate"), and calls `Fmt.RoCount` for the plural (R-189, ADR 0119);
-`ReportWriter`'s `Clouds` and `Stars` are two such counts, and the Rezolutie tab shows `Stars`
-on its zone rows. Verdicts are monotone `Ok < Attention < Problem`; a section's verdict is its
+`ReportWriter`'s `Clouds`, `Stars` and `SmoothAreas` are three such counts, and the window
+shows `Stars` on the Rezolutie tab's zone rows and `SmoothAreas` on the Export tab's row. Two
+places write their one by hand, because the helper's shape does not fit: section 1 names its
+tiles with an article ("in the only small area", "in singura zona mica"), and Appendix D's
+Romanian line has the figure between the noun and its participle ("stele: 1 masurata"). The
+counts still written without the helper that can be one on unusual input are CR-083 of the
+review list. Verdicts are monotone `Ok < Attention < Problem`; a section's verdict is its
 maximum, the overall verdict the maximum of all. Topics in decision order: Format,
 Background, Colour, Size, Denoise, Warnings.
 

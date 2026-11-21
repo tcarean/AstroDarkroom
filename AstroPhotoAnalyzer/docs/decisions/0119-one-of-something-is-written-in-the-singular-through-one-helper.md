@@ -38,6 +38,15 @@ the entry and the two found beside it.
    prints, and the zone's name after "in" from the core (`StarRegion.NameAfterIn`: `the
    upper-left corner`, `coltul stanga-sus`), written beside `Name` where the zones are defined.
    The labels on screen do not change.
+6. Added on 2026-11-21 after the review of the branch, which found five more counts of the
+   family. The owner's choice, of three: the two an ordinary Romanian run meets take their
+   "de" now, neither of which can be one: the TIFF reader's notes (`TIFF cu 32 de biti pe
+   esantion, citit prin conversia ImageSharp`, where the crop tab already said `32 de biti` of
+   the same file; `TIFF cu 20 de pagini`) and the map window's list of clouds (`(50 de dale)`).
+   The three that need a file of one bit or a frame of one level stay as they are and are
+   entry CR-083 of the review list.
+7. The smooth areas have one text, `ReportWriter.SmoothAreas`, as the stars have, so the Export
+   tab's view-model holds no copy of the four words.
 
 ## Alternatives rejected
 
@@ -56,10 +65,12 @@ the entry and the two found beside it.
   taiate`; its expected text is the new one, an intended change of the output.
 - The counts that cannot be one are left as they are (the smooth tiles of a noise that was
   measured, at least `NoiseMinTiles`; the stars of a frame that has enough; the places tried, a
-  constant).
+  constant). Three that can be one on unusual input are left too, as CR-083: the bits of a
+  1-bit TIFF or PNG, and the levels used after the shadows are lifted.
 - `NameAfterIn` is a text in the user's language held by a record, so the diagnostic log leaves
   it out beside `Name` (ADR 0069).
 - Guards: `R189_ACountTakesTheWordsForOneOrForMore`,
   `R189_OneOfSomethingIsWrittenInTheSingularInTheReport`,
   `R189_TheSaveRefusalOfOneValueIsInTheSingular`, `R189_TheClippedValuesNoteAgreesWithItsCount`,
-  `R189_TheTabsCountOneInTheSingularAsTheReportDoes`.
+  `R189_TheTabsCountOneInTheSingularAsTheReportDoes`, `R189_TheTiffNotesTakeDeWhereTheCountDoes`,
+  and the captions' rule in `R130_TheMapCarriesTheFiveLayersTheCloudsAndTheirCaptions`.

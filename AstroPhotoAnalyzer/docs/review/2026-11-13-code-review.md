@@ -158,6 +158,7 @@ entry gives. Paths are relative to the project folder.
 | CR-080 | 4 | some setups | to measure | At a tone the paper fit's target cannot reach, the landing is coarser and the soft knees step back | open |
 | CR-081 | 4 | rare | to measure | A table's heap is not counted when its HDU is skipped | open |
 | CR-082 | 4 | common | to measure | The paper fit works out every pixel's colour and paper limit again for each of its three variants, on the whole image | open |
+| CR-083 | 3 | rare | confirmed | Three more counts are written as a plural for one: the bits of a 1-bit file, the levels used | open |
 
 9 entries of severity 1, 4 of severity 2, 39 of severity 3, 15 of severity 4; 45 confirmed, 14
 to measure, 8 for the owner. (As counted on 2026-11-13; CR-068 and CR-069 were added on 2026-11-14, CR-070 to
@@ -165,7 +166,8 @@ CR-074 on 2026-11-16 with the dust move of the suggested curves (ADR 0101), CR-0
 on 2026-11-16 by the reviews of the fixes of CR-006 to CR-010, CR-078 on 2026-11-17 by the
 review of the fixes of CR-075 and CR-076, CR-079 on 2026-11-17 by the fix of CR-078, CR-080
 on 2026-11-17 by the reviews of the paper fit's target (ADR 0109), CR-081 on 2026-11-20 by the
-fix of CR-012, CR-082 on 2026-11-21 with the whole image in the two paper tabs (ADR 0118), and the
+fix of CR-012, CR-082 on 2026-11-21 with the whole image in the two paper tabs (ADR 0118), CR-083 on
+2026-11-21 by the review of the fixes of CR-016 to CR-020, and the
 Status column says what has been closed since.) After the entries: what the owner may want to
 look at though no rule is broken, then the cleanup list (dead code, duplicates, work done twice).
 
@@ -527,7 +529,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
   report and by the tab.
 - Test: `RomanianCountsTakeDeWhereTheLanguageDoes` has no case for 1.
 - Evidence: confirmed.
-- Status: fixed f4392ede (ADR 0119, R-189; one helper for a count with its noun, `Fmt.Count`; also the two places found beside the entry, the FITS reader's note and Appendix D's Romanian `stele: 1 masurate`, the owner's answer of 2026-11-21)
+- Status: fixed f4392ede (ADR 0119, R-189; one helper for a count with its noun, `Fmt.Count`; also the two places found beside the entry, the FITS reader's note and Appendix D's Romanian `stele: 1 masurate`, the owner's answer of 2026-11-21; after the review of the branch, also the "de" of the TIFF reader's notes and of the map window's list of clouds, and the rest of the family left as CR-083)
 
 ### CR-017 "shrinks by ~0.82 times" says the opposite of the factor
 
@@ -1128,6 +1130,31 @@ Added on 2026-11-16, by the review of the fix of CR-008 (ADR 0105).
   for both. The owner's call on the wording.
 - Evidence: owner.
 - Status: fixed bf88b340 (ADR 0108; the wording the owner approved on 2026-11-16)
+
+### CR-083 Three more counts are written as a plural for one: the bits of a 1-bit file, the levels used
+
+Added on 2026-11-21, by the review of the fixes of CR-016 to CR-020. Older than those fixes: the
+family of CR-016, in places that entry does not name and that need unusual input (the owner's
+choice of that day was to fix the two an ordinary run meets and to list these).
+
+- Where: `Input/ImageSharpReader.cs` (`DepthNote`) and `Report/CropTexts.cs`
+  (`TiffDepthRefused`); `Report/Recommendations.cs` (`Format`, the evidence of the line for a
+  file that is already 8 bits or less); `Report/ReportWriter.cs` (`AppendixQuantization`, the
+  shadows-lifted line) and `AstroPhotoAnalyzer.Wpf/ViewModels/ResultTabs.cs` (the same figures
+  on the Export tab).
+- What happens: the count is interpolated before a fixed plural, or before a fixed participle.
+- Case (read, not run): a bilevel TIFF gives the note `a TIFF with 1 bits per sample, read
+  through ImageSharp's conversion` (`TIFF cu 1 biti pe esantion`) and, in the crop tab, `a TIFF
+  with 1 bits per sample cannot be cropped without loss`; a 1-bit PNG gives `the file has 1 bits
+  on each channel` (`fisierul are 1 biti pe fiecare canal`); a frame whose lifted shadows land
+  on a single level gives `1 used / 112 missing` in English, which reads, and `1 folosite / 112
+  lipsa` in Romanian.
+- Should: `1 bit`, `1 folosit`, through `Fmt.Count` (R-189) or by hand where its shape does not
+  fit; the wording shown to the owner first.
+- Test: none; `R189_TheTiffNotesTakeDeWhereTheCountDoes` covers 12, 32 and the pages.
+- Evidence: confirmed (by reading; whether ImageSharp 3.1.11 reports a bilevel TIFF's depth as 1
+  was not run).
+- Status: open
 
 ## Severity 4: robustness and cleanliness
 
