@@ -709,7 +709,12 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
   owner accepted with it: on a maximised window a line grabbed on the side of the edge it is dragged
   to stops up to 13 DIPs short of that edge, and the arrows take it the rest of the way. The stale
   comment of CR-028 ("a mode button") was in the lines changed and went with it. Not done: a real
-  drag on screen, which needs the owner's mouse; the arithmetic is Core's, with its tests.
+  drag on screen, which needs the owner's mouse; the arithmetic is Core's, with its tests. After the
+  branch's review, 664609d3: ADR 0066 gave the speeds of the rejected proportional scheme the wrong
+  way round (grabbed on the edge's side the line would run faster, 5 times in its example, not
+  slower), and R-032, the ADR, `rendering.md` and the summary of `DragTo` gave the cost at the edge
+  without its condition, a line grabbed on that edge's side, and with `→` alone; the CHANGELOG now
+  gives the cost too.
 - **Where:** `src/ImageVisualCompare.Core/DividerModel.cs:71-74` (`MoveTo`), `:131-142`
   (`HitTest`); `src/ImageVisualCompare.Wpf/Controls/CompareView.xaml.cs:321-325`, `:347-351`.
 - **The case.** The line at x = 1000 on a surface 2000 DIPs wide. A press at (1012, 500), on the
@@ -728,7 +733,9 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
   takes a `beforeChosen` callback, which `FileDialogService` calls with A's file as soon as A is
   chosen, before B's dialog, and `OpenPairAsync` keeps that file's folder for the next open (R-001,
   ADR 0067). The four fakes of the tests gained the parameter. Not done: the real dialogs on screen,
-  which need the owner's mouse; a test drives the flow with a fake that calls the callback.
+  which need the owner's mouse; a test drives the flow with a fake that calls the callback. After
+  the branch's review, 664609d3: ADR 0067 said the real dialogs' call of the callback is checked by
+  launching, where it is still to be.
 - **Where:** `src/ImageVisualCompare.Wpf/MainWindow.xaml.cs:295-313`;
   `src/ImageVisualCompare.Wpf/Services/FileDialogService.cs:61-73`.
 - **The case.** A pair open from folder `X`. `Ctrl+O`, image A picked in folder `Y`, B's dialog
@@ -759,7 +766,8 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
   process held 130.1 MiB, now 40.0 MiB`. `MainWindow` gained two delegates, `ShowMessage` and
   `ReleaseImageBuffers`, as `OpenAddress` is, so that its tests reach the three failure branches; a
   failed open, change and switch each release once, after the message, and a failed probe releases
-  nothing.
+  nothing. After the branch's review, 664609d3: R-081, the code map and the two summaries of
+  `MemoryHousekeeping` named only the release of a replaced pair.
 - **Where:** `src/ImageVisualCompare.Wpf/Imaging/ImagePairLoader.cs:179-185`, `:275-286` (the
   first image decoded, the second throws); `src/ImageVisualCompare.Wpf/MainWindow.xaml.cs:237-242`,
   `:329-334`, `:405-410` (the three failure branches), `:527-544`
