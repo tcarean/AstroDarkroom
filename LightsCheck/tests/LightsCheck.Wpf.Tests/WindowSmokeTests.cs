@@ -234,6 +234,48 @@ public class WindowSmokeTests
     }
 
     /// <summary>
+    /// In the window, a click on Stop during a run puts the stopping line on the wait screen and
+    /// disables both Stop buttons, the top bar's and the wait screen's, until the run has
+    /// returned (R-097, CR-022); before the click both work.
+    /// </summary>
+    [Fact]
+    public async Task R097_AClickOnStopShowsTheStoppingLineAndDisablesBothStopButtons()
+    {
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern);
+
+        await _sta.InvokeAsync(async () =>
+        {
+            using BindingErrors errors = new();
+            MainViewModel vm = new();
+            MainWindow w = new(vm);
+            FrameworkElement content = (FrameworkElement)w.Content;
+            Task run = vm.OpenAsync(f.Root);
+            try
+            {
+                Render(content, name: "window-running");
+                List<Button> stops = VisualDescendants(content).OfType<Button>().Where(b => b.Content as string == "Opreste").ToList();
+                Assert.Equal(2, stops.Count);
+                Assert.All(stops, b => Assert.True(b.IsEnabled));
+
+                stops[0].RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Render(content, name: "window-stopping");
+
+                Assert.True(vm.IsRunning);
+                Assert.All(stops, b => Assert.False(b.IsEnabled));
+                Assert.Contains(VisualDescendants(content).OfType<TextBlock>(), t => t.Text == "Se opreste... Cadrele care se citesc acum se termina intai.");
+            }
+            finally
+            {
+                vm.CancelPending();
+                await run;
+            }
+
+            Assert.All(VisualDescendants(content).OfType<Button>().Where(b => b.Content as string == "Opreste"), b => Assert.False(b.IsEnabled));
+            Assert.True(errors.Text.Length == 0, "binding errors:\n" + errors.Text);
+        });
+    }
+
+    /// <summary>
     /// A wrong pixel size is marked in the window: a border in the theme's bad colour is drawn
     /// over the field's own and the field gets a tooltip that says what is wrong and what the
     /// run does; a blank field and a right value look as always (R-029, ADR 0063, CR-016). `4,5`

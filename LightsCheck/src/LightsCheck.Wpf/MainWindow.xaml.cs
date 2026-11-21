@@ -114,13 +114,16 @@ public partial class MainWindow : Window
     /// <param name="e">The click's arguments, not used.</param>
     private void ChooseFolder(object sender, RoutedEventArgs e) => Choose();
 
-    /// <summary>The "Stop" buttons: stops the run in flight, if any.</summary>
+    /// <summary>
+    /// The "Stop" buttons: stops the run in flight, if any, and has the wait screen say so at
+    /// once (R-097).
+    /// </summary>
     /// <param name="sender">The button clicked.</param>
     /// <param name="e">The click's arguments, not used.</param>
     private void Stop(object sender, RoutedEventArgs e)
     {
         Log.Info("stop pressed");
-        _vm.CancelPending();
+        _vm.Stop();
     }
 
     /// <summary>

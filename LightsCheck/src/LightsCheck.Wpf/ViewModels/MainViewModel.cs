@@ -140,6 +140,7 @@ public sealed class MainViewModel : ObservableObject
     private string _folder = "";
     private string? _problemText;
     private bool _running;
+    private bool _stopping;
     private double _progress;
     private string _busyMessage = "";
     private string _report = "";
@@ -212,6 +213,7 @@ public sealed class MainViewModel : ObservableObject
             if (Set(ref _running, value))
             {
                 Raise(nameof(IsIdle));
+                Raise(nameof(CanStop));
             }
         }
     }
@@ -377,8 +379,8 @@ public sealed class MainViewModel : ObservableObject
     /// Opens a session folder and runs the whole analysis on a pool thread, reporting progress
     /// on the UI thread. A run in flight is cancelled first; a cancelled run leaves the window
     /// empty, its result having been cleared at the start, and says in <see cref="Status"/>
-    /// that it was stopped; its progress reports still queued when the next run starts are
-    /// dropped. A folder the core refuses (an IO, format, state or argument error,
+    /// that it was stopped; its progress reports that arrive after it was cancelled, or are
+    /// still queued when the next run starts, are dropped. A folder the core refuses (an IO, format, state or argument error,
     /// or a refused access) becomes the problem card and the tabs stay hidden; any other
     /// exception propagates. The diagnostic log gets the run's start and its outcome (done,
     /// stopped, refused with the exception), and an exception that propagates with its stack
@@ -396,6 +398,7 @@ public sealed class MainViewModel : ObservableObject
         ProblemText = null;
         Status = null;
         Clear();
+        SetStopping(false);
         IsRunning = true;
         Progress = 0;
         BusyMessage = WindowTexts.Busy(0, 0);
@@ -407,8 +410,10 @@ public sealed class MainViewModel : ObservableObject
         Progress<(int Done, int Total)> progress = new(p =>
         {
             // A report of a run that was stopped or replaced may still be queued when the next
-            // run starts; only the current run's reports reach the window (R-029).
-            if (!IsCurrent(cts))
+            // run starts; only the current run's reports reach the window (R-029). And once Stop
+            // was pressed the frames that were being read still report as they finish: the line
+            // says the run is stopping and stays so (R-097).
+            if (!IsCurrent(cts) || cts.IsCancellationRequested)
             {
                 return;
             }
@@ -462,6 +467,7 @@ public sealed class MainViewModel : ObservableObject
                 }
 
                 IsRunning = false;
+                SetStopping(false);
                 _cts = null;
             }
 
@@ -516,7 +522,50 @@ public sealed class MainViewModel : ObservableObject
         return false;
     }
 
-    /// <summary>Stops the run in flight, if any.</summary>
+    /// <summary>
+    /// Whether the Stop buttons work: while a run is in flight and Stop was not pressed on it
+    /// yet (R-097).
+    /// </summary>
+    public bool CanStop => _running && !_stopping;
+
+    /// <summary>
+    /// Records whether Stop was pressed on the run in flight, raising <see cref="CanStop"/> on a
+    /// change.
+    /// </summary>
+    /// <param name="value">True from the press until the run has returned.</param>
+    private void SetStopping(bool value)
+    {
+        if (_stopping != value)
+        {
+            _stopping = value;
+            Raise(nameof(CanStop));
+        }
+    }
+
+    /// <summary>
+    /// The Stop buttons (R-097): asks the run in flight to end and says so at once, since the
+    /// frames being read finish first and that takes seconds. The wait line becomes
+    /// <see cref="WindowTexts.Stopping"/> and stays so until the run has returned, the progress
+    /// of the frames still finishing being dropped, and <see cref="CanStop"/> goes false.
+    /// Nothing without a run, or when pressed again on the same run.
+    /// </summary>
+    public void Stop()
+    {
+        if (_cts is null || _stopping)
+        {
+            return;
+        }
+
+        SetStopping(true);
+        BusyMessage = WindowTexts.Stopping;
+        CancelPending();
+    }
+
+    /// <summary>
+    /// Asks the run in flight, if any, to end, without a word on screen: for a run another
+    /// folder replaces and for a window that is closing. The Stop buttons call
+    /// <see cref="Stop"/>.
+    /// </summary>
     public void CancelPending()
     {
         try

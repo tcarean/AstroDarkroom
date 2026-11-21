@@ -99,7 +99,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
         <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
           <Button Content="{local:T En='Choose folder...', Ro='Alege folder...'}" Click="ChooseFolder" IsEnabled="{Binding IsIdle}" />
-          <Button Content="{local:T En='Stop', Ro='Opreste'}" Click="Stop" Margin="10,0,0,0"
+          <!-- disabled from its press until the run has returned (R-097) -->
+          <Button Content="{local:T En='Stop', Ro='Opreste'}" Click="Stop" Margin="10,0,0,0" IsEnabled="{Binding CanStop}"
                   Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}" />
           <Button Content="{local:T En='Write the files...', Ro='Scrie fisierele...'}" Click="ExportFiles" Margin="10,0,0,0"
                   ToolTip="{local:T En='The report, the CSV with every figure and the reject list, into a folder of your choice', Ro='Raportul, CSV-ul cu toate cifrele si lista de respins, intr-un folder la alegere'}"
@@ -204,13 +205,14 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
         </TabItem>
       </local:AccessibleTabControl>
 
-      <!-- the wait screen over everything while the frames are measured -->
+      <!-- the wait screen over everything while the frames are measured; once Stop is pressed
+           its line says the run is stopping, until the frames being read are done (R-097) -->
       <Border Background="#E01B1B1D" Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}">
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="460" Margin="24">
           <TextBlock Text="{Binding BusyMessage}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"
                      HorizontalAlignment="Center" TextAlignment="Center" />
           <ProgressBar Width="320" Margin="0,18,0,0" Minimum="0" Maximum="1" Value="{Binding Progress, Mode=OneWay}" />
-          <Button Content="{local:T En='Stop', Ro='Opreste'}" Click="Stop" Margin="0,18,0,0" HorizontalAlignment="Center" />
+          <Button Content="{local:T En='Stop', Ro='Opreste'}" Click="Stop" Margin="0,18,0,0" HorizontalAlignment="Center" IsEnabled="{Binding CanStop}" />
         </StackPanel>
       </Border>
     </Grid>

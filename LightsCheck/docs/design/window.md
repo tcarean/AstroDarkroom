@@ -102,7 +102,15 @@ callback lands on the UI thread (the `Progress<T>` is created on it) and sets `P
 `catch` and the `finally` make): the frames in flight when a run is stopped or replaced still
 report, and their posts may sit in the dispatcher's queue when the next run starts.
 `ConfigureAwait(true)` brings `Populate` back to the UI thread; a run whose
-token was cancelled returns before `Populate` so a stopped run leaves nothing. The three
+token was cancelled returns before `Populate` so a stopped run leaves nothing.
+
+The Stop buttons call `Stop()`, which cancels the token, as `CancelPending` does for a replaced
+run and a closing window, and also says so (R-097): the core lets the frames already started
+finish, seconds on raws, so `Stop()` sets `BusyMessage` to `WindowTexts.Stopping` and a flag
+that takes `CanStop` false, which both buttons bind as `IsEnabled`. The progress callback
+drops the reports of a run whose token is cancelled, so the frames still finishing cannot
+write a count over that line or move the bar. `OpenAsync` clears the flag when a run starts
+and when the current run has returned. The three
 exception types the core throws for a bad folder become `ProblemText`; anything else is a
 bug and propagates. Each run's start and outcome go to the diagnostic log, and a bug's exception
 is written there by an exception filter that returns false, before it leaves in the task nobody

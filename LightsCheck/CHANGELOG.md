@@ -366,6 +366,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   values, at most six of them, 1, 2 or 5 times a power of ten apart, and each label is its
   line's value: `1.1 1.2 1.3 1.4 1.5 1.6`, `0 2 4 6 8 10` (R-096; CR-026 of the review of
   2026-11-13).
+- In the window, Stop showed nothing until the frames being read had finished: for the seconds
+  a frame takes, the wait screen went on counting, `13 / 87`, `14 / 87`, as if nothing had
+  been pressed. Its line now reads `Stopping... The frames being read now are finished first.`
+  from the press, the bar stays where it was, and both Stop buttons are greyed until the run
+  has ended (R-097; CR-022 of the review of 2026-11-13).
 
 ### Internal
 

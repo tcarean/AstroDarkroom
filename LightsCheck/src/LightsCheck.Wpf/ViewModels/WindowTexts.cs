@@ -62,6 +62,12 @@ internal static class WindowTexts
 
     internal static string BusyRegistering => T("Registering the frames and analysing the series...", "Se inregistreaza cadrele si se analizeaza seria...");
 
+    /// <summary>
+    /// The wait screen's line from the press of Stop until the run has returned (R-097): the
+    /// frames that were being read are not cut short.
+    /// </summary>
+    internal static string Stopping => T("Stopping... The frames being read now are finished first.", "Se opreste... Cadrele care se citesc acum se termina intai.");
+
     internal static string Cancelled => T("The analysis was stopped.", "Analiza a fost oprita.");
 
     internal static string ExportTitle => T("Choose the folder to write the report, the CSV and the reject list into", "Alege folderul in care se scriu raportul, CSV-ul si lista de respins");
