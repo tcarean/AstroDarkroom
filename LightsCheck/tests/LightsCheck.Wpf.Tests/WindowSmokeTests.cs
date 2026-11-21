@@ -596,10 +596,12 @@ public class WindowSmokeTests
     /// <summary>
     /// A chart's gridlines stand at the values their labels say (R-096, CR-026): at most six of
     /// them, inside the axis, a step of 1, 2 or 5 times a power of ten apart, each label its
-    /// line's value when read back, and no two labels alike. The three axes are the ones the
-    /// review measured: an elongation chart with its 8 % of padding, whose line at 1.644 read
-    /// `1.6`; the steps' bar chart, whose line at 5.4 read `5`; and the background of a float
-    /// FITS, where three lines read `0.010`.
+    /// line's value when read back, and no two labels alike. The first three axes are the ones
+    /// the review measured: an elongation chart with its 8 % of padding, whose line at 1.644
+    /// read `1.6`; the steps' bar chart, whose line at 5.4 read `5`; and the background of a
+    /// float FITS, where three lines read `0.010`. The last two are far from zero for their
+    /// length, a million and 130 000 times: there the room the ends are given must stay under a
+    /// step, or lines come out off the axis.
     /// </summary>
     [Theory]
     [InlineData(1.006, 1.644, "1.1 1.2 1.3 1.4 1.5 1.6")]
@@ -629,9 +631,12 @@ public class WindowSmokeTests
     }
 
     /// <summary>
-    /// An axis with no length, or with an end that is not a number, has no gridline rather than
-    /// an endless search for a step (R-096); the chart itself never asks for one, since it
-    /// widens such an axis first.
+    /// An axis no round step can divide has no gridline, rather than an endless search for a
+    /// step or lines off the axis (R-096): one with no length, with an end that is not a number,
+    /// with a length too large for a number, a thousand million times shorter than its
+    /// distance from zero, or shorter than a step can be (the last two rows: a step 300 powers
+    /// of ten under 1 would come out as zero). The chart itself never asks for one: it widens a
+    /// flat series first, and its values are nowhere near the others.
     /// </summary>
     [Theory]
     [InlineData(1.0, 1.0)]
@@ -640,12 +645,15 @@ public class WindowSmokeTests
     [InlineData(0.0, double.PositiveInfinity)]
     [InlineData(-1e308, 1e308)]
     [InlineData(1e11, 1e11 + 1)]
-    public void R096_AnAxisWithoutALengthHasNoGridline(double min, double max)
+    [InlineData(0.0, 5e-307)]
+    [InlineData(1e-307, 2e-307)]
+    public void R096_AnAxisNoRoundStepCanDivideHasNoGridline(double min, double max)
         => Assert.Empty(ChartElement.Ticks(min, max).Lines);
 
     /// <summary>
     /// The chart itself draws the round gridlines (R-096, CR-026), not only the helper that
-    /// finds them: an elongation chart from 1.05 to 1.60, the review's case, keeps the lines
+    /// finds them: a line chart of values from 1.05 to 1.60, the review's elongation case
+    /// without the minimum and the guides the window's own chart has, keeps the lines
     /// of its last drawing, and they are `1.1` to `1.6`, each label its line's value, each line
     /// inside the plot and above the one before; the bar chart of steps up to 10 px has `0` to
     /// `10` in twos, the first on the axis's own line at the bottom.

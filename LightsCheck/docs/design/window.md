@@ -232,8 +232,9 @@ double nearest it. `ChartElement.Num` then writes a label with the decimals of t
 digit, which is every digit a multiple of that step has: the label read back is the line's
 value. An end that is itself a multiple keeps its line though the division that places it is
 rounded: the ends are given room, counted in steps, that grows with the axis's distance from
-zero and stops at a thousandth of a step. An axis without a finite length, with an end that is
-not finite, or a thousand million times shorter than its distance from zero gets no line;
+zero and stops at a thousandth of a step. An axis without a finite length, shorter than
+1e-300 (its steps would come out as zero), with an end that is not finite, or a thousand
+million times shorter than its distance from zero gets no line;
 `OnRender` widens a flat series to a length of 1 before it asks. `SeriesChart.Gridlines` keeps
 the lines of the last drawing, value, label and place, for the tests: what the chart drew, not
 what `Ticks` would give.

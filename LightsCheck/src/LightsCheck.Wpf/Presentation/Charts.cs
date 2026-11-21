@@ -132,6 +132,12 @@ public abstract class ChartElement : FrameworkElement
     /// <summary>The most gridlines a value axis has (R-096).</summary>
     private const int MaxTicks = 6;
 
+    /// <summary>
+    /// The shortest value axis that gets gridlines: under it a step can no longer be written as
+    /// a division by a power of ten, which overflows past 1e308.
+    /// </summary>
+    private const double MinAxisLength = 1e-300;
+
     /// <summary>The first digits a gridline step may have, ascending (R-096).</summary>
     private static readonly int[] StepMantissas = [1, 2, 5];
 
@@ -144,18 +150,19 @@ public abstract class ChartElement : FrameworkElement
     /// <param name="max">The axis's upper end, in the same unit; above <paramref name="min"/>.</param>
     /// <returns>
     /// The step and the lines' values, ascending, between two and six of them; no line, with a
-    /// step of 1, when the axis has no length or one that is not a finite number, has an end
-    /// that is not a finite number, or is a thousand million times shorter than its distance
-    /// from zero.
+    /// step of 1, when the axis has no length, one under 1e-300 or one that is not a finite
+    /// number, has an end that is not a finite number, or is a thousand million times shorter
+    /// than its distance from zero.
     /// </returns>
     protected internal static (double Step, IReadOnlyList<double> Lines) Ticks(double min, double max)
     {
         double range = max - min, reach = Math.Max(Math.Abs(min), Math.Abs(max));
-        // On an axis a thousand million times shorter than its distance from zero the place of
-        // an end among the multiples of a step is no longer known to a thousandth of a step,
-        // the room the ends are given below; the charts' axes are a hundred thousand times
-        // their length from zero at most.
-        if (!double.IsFinite(min) || !double.IsFinite(max) || !double.IsFinite(range) || range <= 0 || reach > 1e9 * range)
+        // Two axes are left without a line though their ends are numbers. One a thousand
+        // million times shorter than its distance from zero: the room the ends are given below
+        // grows with that distance and has reached its most there, a thousandth of a step,
+        // still a thousand times what the division's rounding needs. And one shorter than
+        // 1e-300, whose steps, hundreds of powers of ten under 1, would come out as zero.
+        if (!double.IsFinite(min) || !double.IsFinite(max) || !double.IsFinite(range) || range < MinAxisLength || reach > 1e9 * range)
         {
             return (1, []);
         }
@@ -316,7 +323,7 @@ public sealed class SeriesChart : ChartElement
     /// (<see cref="ChartElement.Ticks"/>), the frame numbers along the bottom, the points as
     /// bars or as a line broken at each NaN, the guide lines with their labels over the data,
     /// and the title; nothing but the hit area under a minimum size. Keeps the layout for
-    /// <see cref="PointAt"/>.
+    /// <see cref="PointAt"/> and the gridlines it drew in <see cref="Gridlines"/>.
     /// </summary>
     /// <param name="drawingContext">The context the chart is drawn into.</param>
     protected override void OnRender(DrawingContext drawingContext)
