@@ -12,7 +12,7 @@
 > `src/ImageVisualCompare.Wpf/Controls/MinimapView.xaml.cs`,
 > `src/ImageVisualCompare.Core/MinimapGeometry.cs`,
 > `src/ImageVisualCompare.Wpf/app.manifest`,
-> `src/ImageVisualCompare.Wpf/Theme.xaml` (the two thin scrollbar styles),
+> `src/ImageVisualCompare.Wpf/Theme.xaml` (the scrollbar styles),
 > and, for its two bars' layout rounding, `src/ImageVisualCompare.Wpf/MainWindow.xaml`.
 > A change to the code this describes means this note is updated in the same task, or
 > deleted with the decision it explains.
@@ -175,4 +175,11 @@ back is in `shell.md`.
 they set `ContextMenu` to null, so a right click opens nothing: WPF gives a `ScrollBar` its own
 menu, light and in English, wherever that property is still at its default (ADR 0061).
 `CompareView.OnScrollBarMoved` therefore hears of a thumb's drag only. The bars' `SmallChange`
-and `LargeChange` are WPF's, 0.1 and 1 image pixel, and nothing reaches them.
+and `LargeChange` are WPF's, 0.1 and 1 image pixel, and nothing reaches them. The two styles
+also set the minimum across to 0 (ADR 0064): WPF's own style for a scrollbar lies under any
+style of the theme and sets a minimum of 17 DIPs, the system's scrollbar width, which beat the
+styles' 9 until 2026-11-21, so the bars were 17 across and overlapped in the corner.
+`CompareViewTests.R043_TheTwoBars_...` reads their boxes after a layout. The two templates are
+keyed, and the implicit `ScrollBar` style, built on the vertical style with a trigger for a
+horizontal bar, gives the same bar to every scrollbar without a style of its own: today the one
+a `ScrollViewer` shows for a message too long for `MessageDialog` (`shell.md`).

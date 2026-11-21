@@ -167,7 +167,10 @@ Enter itself and `Close` stays lit, a link not being something WPF knows to take
 shortcuts. About's `ComponentList` is not focusable: WPF makes an `ItemsControl` a tab stop,
 and it had WPF's rectangle. The `ScrollViewer` around the dialog's message is no tab stop, but
 a click on the message gives it the focus, so `MessageDialog.xaml` sets its `FocusVisualStyle`
-to null and leaves it focusable, for the keys to scroll a long message. `ThemeFocusTests` set the two read-only
+to null and leaves it focusable, for the keys to scroll a long message. A message taller than its
+440 DIPs scrolls behind the theme's thin bar, which `Theme.xaml` gives every scrollbar without a
+style of its own (R-062, ADR 0064, `rendering.md`); `MessageDialogTests` lays the dialog's
+content out with 60 lines and reads the bar. `ThemeFocusTests` set the two read-only
 properties through their keys, since no window of a test has the keyboard, and read the border
 and the decoration back; one of them walks the three windows' own trees, without the parts
 the controls' templates add, and finds nothing focusable but the window itself that kept a

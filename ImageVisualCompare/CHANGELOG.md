@@ -87,6 +87,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- A message too long for its dialog scrolls behind the dark thin bar of the image, not behind
+  Windows' light one with an arrow at each end. The scrollbars over the image are 9 pixels
+  across, as they were meant to be: Windows' own minimum made them 17, which hid 8 more pixels
+  of the image at the right and at the bottom, and the two overlapped in the corner (R-062,
+  R-043, ADR 0064).
 - On a narrow window the status bar keeps the coordinates and the two pixel values whole and
   shortens the pair's line with `…` instead. The bar was cut from the right: on a window 960
   wide with a padded pair, B's value was not shown at all and A's had lost its third number,
