@@ -184,7 +184,8 @@ namespace AstroPhotoAnalyzer
                     long clipped = outside.Clipped;
                     string note = null;
                     if (clipped > 0)
-                        note = Tr.Pick($"{clipped} values outside [0, 1] were clipped on reading", $"{clipped} valori in afara [0, 1] au fost taiate la citire");
+                        note = Fmt.Count(clipped, "value outside [0, 1] was clipped on reading", "values outside [0, 1] were clipped on reading",
+                                         "valoare in afara [0, 1] a fost taiata la citire", "valori in afara [0, 1] au fost taiate la citire");
                     // Siril ignores ROWORDER on display and so does the reader (ADR 0049); a file
                     // that says TOP-DOWN over bottom-up data exists, and the reader says what it did.
                     if (string.Equals(HStr(hdr, "ROWORDER", ""), "TOP-DOWN", StringComparison.OrdinalIgnoreCase))

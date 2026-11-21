@@ -296,6 +296,13 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- One of something is written in the singular, in both languages: `only 1 star measured`
+  (`doar 1 stea masurata`) on a starless frame that measured one, `only 1 small area of smooth
+  sky`, `in the only small area of smooth sky`, `1 value no longer fits`, and the FITS
+  reader's `1 value outside [0, 1] was clipped on reading`, where each said `1 stars`, `1
+  small areas`, `1 values`. In Romanian the Resolution tab's zones show `1 stea` and `64 de
+  stele`, as the report does, where they showed `1 stele` and `64 stele` (CR-016 of the code
+  review of 2026-11-13, R-189, ADR 0119).
 - One report no longer says "no visible steps appear in the sky" in section 1 and warns of
   banding in section 5. When section 1 measured the flat areas and found no visible steps,
   section 5 now says `Denoise is stronger than print needs: the noise left is under the

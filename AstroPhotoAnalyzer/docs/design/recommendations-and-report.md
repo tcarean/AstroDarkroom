@@ -16,8 +16,11 @@ window's Raport tab renders them bold (`Emphasis`). The texts and their `Because
 (the rule "Plain words", ADR 0073): every figure and threshold stays, the words for the method go.
 A Romanian count before its noun goes through `Fmt.RoCount`, which adds the "de" the language
 wants from 20 on and at every hundred ("64 de stele", "16 stele", "419 zone"); the English texts
-never call it; `ReportWriter`'s `Clouds` and `Stars` give a count with its noun, singular for
-one, in both languages. Verdicts are monotone `Ok < Attention < Problem`; a section's verdict is its
+never call it. A count that can be one goes through `Fmt.Count`, which takes the words for one
+and for more in both languages, so that a participle or a verb beside the noun agrees ("1 stea
+masurata", "5 stele masurate"), and calls `Fmt.RoCount` for the plural (R-189, ADR 0119);
+`ReportWriter`'s `Clouds` and `Stars` are two such counts, and the Rezolutie tab shows `Stars`
+on its zone rows. Verdicts are monotone `Ok < Attention < Problem`; a section's verdict is its
 maximum, the overall verdict the maximum of all. Topics in decision order: Format,
 Background, Colour, Size, Denoise, Warnings.
 

@@ -711,10 +711,11 @@ namespace AstroPhotoAnalyzer.Wpf
                 + "n/a cand nu se gaseste cer neted. Cat din cadru acopera zonele masurate si zgomotul ramas in ele spun unde s-a masurat: dupa un "
                 + "denoise AI, singurele zone destul de netede pot fi cateva petice sterse de denoise, in timp ce sectiunea de zgomot, masurata altfel, "
                 + "pe alte zone, poate spune ca cerul e bine; cele doua vorbesc despre locuri diferite.");
+            string smooth = Fmt.Count(q.PlateauTiles, "small area of smooth sky", "small areas of smooth sky", "zona mica de cer neted", "zone mici de cer neted");
             rows.Add(q.PlateauKnown
                 ? Row(Tr.Pick("Flat areas on the sky taken to 8 bits", "Zone plate pe cerul trecut pe 8 biti"), $"{Fmt.F1(q.PlateauPx)} px",
-                    Tr.Pick($"in {Fmt.Int(q.PlateauTiles)} small areas of smooth sky, {Fmt.Pct(q.PlateauFramePct)} of the frame, noise left {Fmt.F2(q.PlateauSigmaLsb)} levels",
-                            $"in {Fmt.RoCount(Fmt.Int(q.PlateauTiles))}zone mici de cer neted, {Fmt.Pct(q.PlateauFramePct)} din cadru, zgomot ramas {Fmt.F2(q.PlateauSigmaLsb)} niveluri")
+                    Tr.Pick($"in {smooth}, {Fmt.Pct(q.PlateauFramePct)} of the frame, noise left {Fmt.F2(q.PlateauSigmaLsb)} levels",
+                            $"in {smooth}, {Fmt.Pct(q.PlateauFramePct)} din cadru, zgomot ramas {Fmt.F2(q.PlateauSigmaLsb)} niveluri")
                     + (r.Size.ReferenceRow != null
                         ? Tr.Pick($"; {Fmt.F2(q.PlateauMmAt(r.Size.ReferenceRow.Dpi))} mm at {Fmt.F0(r.Size.ReferenceRow.Dpi)} dpi; flat areas wider than {Fmt.F1(Thresholds.PlateauVisibleMm)} mm on {Fmt.F2(q.PlateauVisibleFramePctAt(r.Size.ReferenceRow.Dpi))} % of the frame (threshold {Fmt.F2(Thresholds.PlateauFlatFrameWarnPct)} %)",
                             $"; {Fmt.F2(q.PlateauMmAt(r.Size.ReferenceRow.Dpi))} mm la {Fmt.F0(r.Size.ReferenceRow.Dpi)} dpi; zone plate mai late de {Fmt.F1(Thresholds.PlateauVisibleMm)} mm pe {Fmt.F2(q.PlateauVisibleFramePctAt(r.Size.ReferenceRow.Dpi))} % din cadru (prag {Fmt.F2(Thresholds.PlateauFlatFrameWarnPct)} %)")
@@ -876,8 +877,8 @@ namespace AstroPhotoAnalyzer.Wpf
             foreach (StarRegion reg in s.Regions)
             {
                 bool centre = reg == s.Regions[0];
-                rows.Add(Row(Tr.Pick("Star width (FWHM) in the " + reg.Name, "Latimea stelelor (FWHM) in " + (centre ? reg.Name : reg.Name.Replace("colt ", "coltul "))),
-                    reg.Known ? Fmt.F2(reg.FwhmMedian) + " px" : "n/a", Tr.Pick($"{reg.Count} star{(reg.Count == 1 ? "" : "s")}", $"{reg.Count} stele"),
+                rows.Add(Row(Tr.Pick("Star width (FWHM) in ", "Latimea stelelor (FWHM) in ") + reg.NameAfterIn,
+                    reg.Known ? Fmt.F2(reg.FwhmMedian) + " px" : "n/a", ReportWriter.Stars(reg.Count),
                     centre
                         ? Tr.Pick($"The stars' width (FWHM) in five zones: the centre ({Fmt.F0(Thresholds.CenterFraction * 100)} % x {Fmt.F0(Thresholds.CenterFraction * 100)} % of the frame) "
                             + $"and the four corners ({Fmt.F0(Thresholds.RegionFraction * 100)} % of each side each, starting from the corner). "

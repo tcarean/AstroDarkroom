@@ -30,7 +30,26 @@ public class FitsReaderTests
         Assert.Equal(0f, raster.At(0, 2, 3));     // the file's row 1 is the raster's row 4 - 1 - 1 (ADR 0049)
         Assert.Equal(0.25f, raster.At(0, 0, 0));
         Assert.All(raster.Planes[0], v => Assert.False(float.IsNaN(v)));
-        Assert.Contains("1 valori in afara [0, 1] au fost taiate", note);
+        Assert.Contains("1 valoare in afara [0, 1] a fost taiata la citire", note);
+    }
+
+    /// <summary>
+    /// CR-016: the note counted "1 valori ... au fost taiate" and "24 valori". One value is in
+    /// the singular, verb included, and from 20 on the Romanian count takes its "de".
+    /// </summary>
+    [Fact]
+    public void R189_TheClippedValuesNoteAgreesWithItsCount()
+    {
+        byte[] one = FitsTestData.Build(8, 4, 1, (x, y, p) => x == 3 && y == 1 ? 1.5 : 0.25, bitpix: -32);
+        byte[] many = FitsTestData.Build(8, 4, 1, (x, y, p) => x < 6 ? -0.5 : 0.25, bitpix: -32);
+
+        Assert.Equal("1 valoare in afara [0, 1] a fost taiata la citire", FitsReader.LoadFrom(new MemoryStream(one)).Note);
+        Assert.Equal("24 de valori in afara [0, 1] au fost taiate la citire", FitsReader.LoadFrom(new MemoryStream(many)).Note);
+        using (Tr.Use(UiLanguage.English))
+        {
+            Assert.Equal("1 value outside [0, 1] was clipped on reading", FitsReader.LoadFrom(new MemoryStream(one)).Note);
+            Assert.Equal("24 values outside [0, 1] were clipped on reading", FitsReader.LoadFrom(new MemoryStream(many)).Note);
+        }
     }
 
     /// <summary>

@@ -55,6 +55,13 @@ namespace AstroPhotoAnalyzer
     internal sealed record StarRegion
     {
         internal string Name { get; init; }
+
+        /// <summary>
+        /// The zone's name as a label writes it after "in": "the centre", "the upper-left
+        /// corner"; "centru", "coltul stanga-sus". Written beside <see cref="Name"/>, so that no
+        /// caller rebuilds one form from the other.
+        /// </summary>
+        internal string NameAfterIn { get; init; }
         internal int X0 { get; init; }
         internal int Y0 { get; init; }
         internal int W { get; init; }
@@ -371,13 +378,13 @@ namespace AstroPhotoAnalyzer
         {
             int cw = (int)(W * Thresholds.RegionFraction), ch = (int)(H * Thresholds.RegionFraction);
             int mw = (int)(W * Thresholds.CenterFraction), mh = (int)(H * Thresholds.CenterFraction);
-            var defs = new (string Name, int X0, int Y0, int W, int H)[]
+            var defs = new (string Name, string NameAfterIn, int X0, int Y0, int W, int H)[]
             {
-                (Tr.Pick("centre", "centru"), (W - mw) / 2, (H - mh) / 2, mw, mh),
-                (Tr.Pick("upper-left corner", "colt stanga-sus"), 0, 0,            cw, ch),
-                (Tr.Pick("upper-right corner", "colt dreapta-sus"), W - cw, 0,            cw, ch),
-                (Tr.Pick("lower-left corner", "colt stanga-jos"), 0, H - ch,       cw, ch),
-                (Tr.Pick("lower-right corner", "colt dreapta-jos"), W - cw, H - ch,       cw, ch),
+                (Tr.Pick("centre", "centru"), Tr.Pick("the centre", "centru"), (W - mw) / 2, (H - mh) / 2, mw, mh),
+                (Tr.Pick("upper-left corner", "colt stanga-sus"), Tr.Pick("the upper-left corner", "coltul stanga-sus"), 0, 0,            cw, ch),
+                (Tr.Pick("upper-right corner", "colt dreapta-sus"), Tr.Pick("the upper-right corner", "coltul dreapta-sus"), W - cw, 0,            cw, ch),
+                (Tr.Pick("lower-left corner", "colt stanga-jos"), Tr.Pick("the lower-left corner", "coltul stanga-jos"), 0, H - ch,       cw, ch),
+                (Tr.Pick("lower-right corner", "colt dreapta-jos"), Tr.Pick("the lower-right corner", "coltul dreapta-jos"), W - cw, H - ch,       cw, ch),
             };
             var list = new List<StarRegion>();
             foreach (var d in defs)
@@ -385,7 +392,7 @@ namespace AstroPhotoAnalyzer
                 var inside = stars.Where(s => s.X >= d.X0 && s.X < d.X0 + d.W && s.Y >= d.Y0 && s.Y < d.Y0 + d.H)
                                   .Select(s => (float)s.Fwhm).ToArray();
                 double med = measured && inside.Length >= Thresholds.RegionMinStars ? Stats.Median(inside) : double.NaN;
-                list.Add(new StarRegion { Name = d.Name, X0 = d.X0, Y0 = d.Y0, W = d.W, H = d.H, Count = inside.Length, FwhmMedian = med });
+                list.Add(new StarRegion { Name = d.Name, NameAfterIn = d.NameAfterIn, X0 = d.X0, Y0 = d.Y0, W = d.W, H = d.H, Count = inside.Length, FwhmMedian = med });
             }
             return list;
         }
