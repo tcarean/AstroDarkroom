@@ -514,6 +514,16 @@ namespace AstroPhotoAnalyzer
         internal static string Stars(int n) => Fmt.Count(n, "star", "stars", "stea", "stele");
 
         /// <summary>
+        /// How many stars fit side by side across the width, as a text: "~1500 stars", "~1500 de
+        /// stele". The one wording of the figure, for section 4, Appendix D and the Rezolutie
+        /// tab's row, which showed it with "px" (ADR 0122).
+        /// </summary>
+        /// <param name="ps">The print sizes, with the stars' width known.</param>
+        /// <returns>The figure at no decimals after "~", and the noun; "~n/a ..." when the width is not known.</returns>
+        internal static string StarsAcross(PrintSizeResult ps)
+            => Tr.Pick($"~{Fmt.F0(ps.EffectiveDetailPx)} stars", $"~{Fmt.RoCount(Fmt.F0(ps.EffectiveDetailPx))}stele");
+
+        /// <summary>
         /// Appendix D: the stars and their FWHM (or that too few were measured), the regions with
         /// the corner / centre ratio, and the size table with its footer.
         /// </summary>
@@ -527,8 +537,8 @@ namespace AstroPhotoAnalyzer
             w.WriteLine(Tr.Pick("Appendix D. Resolution and size", "Anexa D. Rezolutie si marime"));
             w.WriteLine(s.Insufficient
                 ? Tr.Pick($"  stars: {s.Count} measured, {Fmt.F1(s.DensityPerMp)} per megapixel - too few to measure the stars' width (FWHM)", $"  stele: {s.Count} {(s.Count == 1 ? "masurata" : "masurate")}, {Fmt.F1(s.DensityPerMp)} pe megapixel - prea putine ca sa masuram latimea stelelor (FWHM)")
-                : Tr.Pick($"  stars: {s.Count} measured; the stars' width (FWHM) {Fmt.F2(s.FwhmMedian)} px (a quarter under {Fmt.F2(s.FwhmQ1)}, a quarter over {Fmt.F2(s.FwhmQ3)}); ~{Fmt.F0(ps.EffectiveDetailPx)} stars fit side by side across the width",
-                          $"  stele: {s.Count} masurate; latimea stelelor (FWHM) {Fmt.F2(s.FwhmMedian)} px (un sfert sub {Fmt.F2(s.FwhmQ1)}, un sfert peste {Fmt.F2(s.FwhmQ3)}); pe latime incap ~{Fmt.RoCount(Fmt.F0(ps.EffectiveDetailPx))}stele una langa alta"));
+                : Tr.Pick($"  stars: {s.Count} measured; the stars' width (FWHM) {Fmt.F2(s.FwhmMedian)} px (a quarter under {Fmt.F2(s.FwhmQ1)}, a quarter over {Fmt.F2(s.FwhmQ3)}); {StarsAcross(ps)} fit side by side across the width",
+                          $"  stele: {s.Count} masurate; latimea stelelor (FWHM) {Fmt.F2(s.FwhmMedian)} px (un sfert sub {Fmt.F2(s.FwhmQ1)}, un sfert peste {Fmt.F2(s.FwhmQ3)}); pe latime incap {StarsAcross(ps)} una langa alta"));
             w.WriteLine(Tr.Pick("  the stars' width by zone: ", "  latimea stelelor pe zone: ") + string.Join("; ", s.Regions.Select(x => $"{x.Name} {(x.Known ? Fmt.F2(x.FwhmMedian) + " px" : "n/a")} ({Stars(x.Count)})"))
                 + (double.IsNaN(s.CornerToCenterRatio) ? "" : Tr.Pick("; weakest corner / centre ", "; cel mai slab colt / centru ") + Fmt.F2(s.CornerToCenterRatio)));
             w.WriteLine(Tr.Pick($"  sizes for {Fmt.Dim(ps.PixelW, ps.PixelH)} px{(r.Crop.Needed ? " (after the crop)" : "")}:",

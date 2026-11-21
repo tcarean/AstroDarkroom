@@ -154,6 +154,30 @@ public class ViewModelTests
     }
 
     /// <summary>
+    /// CR-019: the row "Real detail across the width" showed "~167 px" over a description that
+    /// says it is how many stars fit side by side; the report gives the same figure as stars.
+    /// The row shows the report's own words.
+    /// </summary>
+    [Theory]
+    [InlineData(false, @"^~\d+ (de )?stele$")]
+    [InlineData(true, @"^~\d+ stars$")]
+    public void R115_TheRealDetailRowCountsStarsNotPixels(bool english, string shape)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        AnalysisResult result = Result(Scenes.DarkSky());
+        Assert.True(result.Size.FwhmKnown);
+        var vm = new ResolutionTabViewModel(); vm.Populate(result);
+
+        string value = Assert.Single(vm.Rows, r => r.Label == Tr.Pick("Real detail across the width", "Detaliu real pe latime")).Value;
+
+        Assert.Matches(shape, value);
+        Assert.Equal(ReportWriter.StarsAcross(result.Size), value);
+        var report = new System.IO.StringWriter();
+        ReportWriter.WriteBody(result, report);
+        Assert.Contains(Tr.Pick(value + " fit side by side across the width", "pe latime incap " + value + " una langa alta"), report.ToString());
+    }
+
+    /// <summary>
     /// CR-016: the Rezolutie tab wrote a zone's stars itself, "1 stele" and "64 stele" where the
     /// report behind the same tab says "1 stea" and "64 de stele", and the Export tab's row said
     /// "in 1 small areas". Both take the core's count with its noun, singular for one.

@@ -439,8 +439,8 @@ namespace AstroPhotoAnalyzer
                 // The stars' figures the two branches share: their width, how many fit side by
                 // side across the frame, and how large one is on paper at the reference row.
                 string stars = Tr.Pick(
-                    $"the stars' width (FWHM) is {Fmt.F2(st.FwhmMedian)} px (a quarter of the stars under {Fmt.F2(st.FwhmQ1)}, a quarter over {Fmt.F2(st.FwhmQ3)}; {Fmt.Int(st.Count)} stars), so ~{Fmt.F0(ps.EffectiveDetailPx)} stars fit side by side across the width; at {Fmt.F0(row.WidthCm)} cm a star is {Fmt.F2(row.StarMm)} mm",
-                    $"latimea stelelor (FWHM) e {Fmt.F2(st.FwhmMedian)} px (un sfert din stele sub {Fmt.F2(st.FwhmQ1)}, un sfert peste {Fmt.F2(st.FwhmQ3)}; {Fmt.RoCount(Fmt.Int(st.Count))}stele), deci pe latime incap ~{Fmt.RoCount(Fmt.F0(ps.EffectiveDetailPx))}stele una langa alta; la {Fmt.F0(row.WidthCm)} cm o stea are {Fmt.F2(row.StarMm)} mm");
+                    $"the stars' width (FWHM) is {Fmt.F2(st.FwhmMedian)} px (a quarter of the stars under {Fmt.F2(st.FwhmQ1)}, a quarter over {Fmt.F2(st.FwhmQ3)}; {Fmt.Int(st.Count)} stars), so {ReportWriter.StarsAcross(ps)} fit side by side across the width; at {Fmt.F0(row.WidthCm)} cm a star is {Fmt.F2(row.StarMm)} mm",
+                    $"latimea stelelor (FWHM) e {Fmt.F2(st.FwhmMedian)} px (un sfert din stele sub {Fmt.F2(st.FwhmQ1)}, un sfert peste {Fmt.F2(st.FwhmQ3)}; {Fmt.RoCount(Fmt.Int(st.Count))}stele), deci pe latime incap {ReportWriter.StarsAcross(ps)} una langa alta; la {Fmt.F0(row.WidthCm)} cm o stea are {Fmt.F2(row.StarMm)} mm");
                 if (ps.DistanceIsExplicit)
                 {
                     string evidence = stars + Tr.Pick($" and looks like a point from {Fmt.F2(row.MinDistanceM)} m; the given distance {Fmt.F1(row.ViewingDistanceM)} m",

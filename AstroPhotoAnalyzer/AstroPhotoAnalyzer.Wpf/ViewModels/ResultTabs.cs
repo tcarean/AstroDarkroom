@@ -866,7 +866,7 @@ namespace AstroPhotoAnalyzer.Wpf
                         + "o imagine fara stele pastreaza dupa denoise cateva zeci de pete moi, care ar parea stele.")),
                 Row(Tr.Pick("Star width (FWHM)", "Latimea stelelor (FWHM)"), s.Insufficient ? "n/a" : $"{Fmt.F2(s.FwhmMedian)} px ({Fmt.F2(s.FwhmQ1)} / {Fmt.F2(s.FwhmQ3)})",
                     description: fwhmDesc),
-                Row(Tr.Pick("Real detail across the width", "Detaliu real pe latime"), ps.FwhmKnown ? $"~{Fmt.F0(ps.EffectiveDetailPx)} px" : "n/a",
+                Row(Tr.Pick("Real detail across the width", "Detaliu real pe latime"), ps.FwhmKnown ? ReportWriter.StarsAcross(ps) : "n/a",
                     description: Tr.Pick("How many stars fit side by side across the width of the image (after the crop, if there is one). "
                         + "That is how much detail the file really holds; the extra pixels bring nothing new. The print size is "
                         + "judged on this figure, not on the number of pixels, and the table below starts from here.",

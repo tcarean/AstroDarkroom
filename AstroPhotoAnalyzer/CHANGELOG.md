@@ -296,6 +296,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- On the Resolution tab, `Real detail across the width` shows a count of stars, `~1500 stars`,
+  as its description and the report say; it showed the same figure with `px` (CR-019 of the
+  code review of 2026-11-13, R-115, ADR 0122).
 - The first screen no longer says the tool "writes no file to send to the lab", which dated
   from before the files of the Curves Editing, Colours for paper and Crop with aspect ratio
   tabs: it says `it writes a new file only when you ask for one, and never changes the image
