@@ -276,6 +276,90 @@ public class WindowSmokeTests
     }
 
     /// <summary>
+    /// The line of a changed pixel size shows in a band of its own under the top bar while the
+    /// view-model has one, with its text, and takes no room otherwise (R-098, CR-023).
+    /// </summary>
+    [Fact]
+    public async Task R098_TheLineOfAChangedPixelSizeShowsUnderTheTopBar()
+    {
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern);
+        MainViewModelTests.DropPixelSize(f);
+
+        await _sta.InvokeAsync(async () =>
+        {
+            using BindingErrors errors = new();
+            MainViewModel vm = new();
+            MainWindow w = new(vm);
+            FrameworkElement content = (FrameworkElement)w.Content;
+            await vm.OpenAsync(f.Root);
+            Render(content);
+            Border band = Assert.IsType<Border>(w.FindName("PixelNoteBand"));
+            FrameworkElement bar = (FrameworkElement)((Panel)content).Children[0];
+            Assert.Equal(Visibility.Collapsed, band.Visibility);
+
+            vm.PixelText = "4.30";
+            Render(content, name: "window-pixel-changed");
+
+            Assert.Equal(Visibility.Visible, band.Visibility);
+            TextBlock line = Assert.IsType<TextBlock>(band.Child);
+            Assert.NotNull(vm.PixelNote);
+            Assert.Equal(vm.PixelNote, line.Text);
+            Assert.True(band.ActualHeight > 0);
+            Assert.Equal(bar.ActualHeight, band.TranslatePoint(new Point(0, 0), content).Y);
+
+            vm.PixelText = "";
+            Render(content);
+            Assert.Equal(Visibility.Collapsed, band.Visibility);
+            Assert.True(errors.Text.Length == 0, "binding errors:\n" + errors.Text);
+        });
+    }
+
+    /// <summary>
+    /// In the Frames tab the selected frame stays selected when an arrow changes (R-098): the
+    /// list is handed a new table, which clears its selection, and the view-model selects the
+    /// same frame's new row, whose cut-outs come back.
+    /// </summary>
+    [Fact]
+    public async Task R098_TheFramesTabKeepsItsSelectedFrameWhenAnArrowChanges()
+    {
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern);
+        using TempWorkspace ws = new();
+        string? previous = UserSettings.Path;
+        UserSettings.Path = Path.Combine(ws.Dir, "settings.json");
+        try
+        {
+            await _sta.InvokeAsync(async () =>
+            {
+                using BindingErrors errors = new();
+                MainViewModel vm = new();
+                await vm.OpenAsync(f.Root);
+                FramesView view = new() { DataContext = vm };
+                Render(view);
+                ListBox list = Assert.Single(VisualDescendants(view).OfType<ListBox>());
+                vm.SelectedFrame = vm.Frames[2];
+                await vm.CropsPending;
+                Render(view);
+                Assert.Same(vm.Frames[2], list.SelectedItem);
+                FrameRowVm old = vm.Frames[2];
+
+                vm.EastArrow = "←";
+                Render(view, name: "tab-frames-arrow-changed");
+
+                Assert.NotSame(old, vm.Frames[2]);
+                Assert.Same(vm.Frames[2], vm.SelectedFrame);
+                Assert.Same(vm.Frames[2], list.SelectedItem);
+                await vm.CropsPending;
+                Assert.NotEmpty(vm.Crops);
+                Assert.True(errors.Text.Length == 0, "binding errors:\n" + errors.Text);
+            });
+        }
+        finally
+        {
+            UserSettings.Path = previous;
+        }
+    }
+
+    /// <summary>
     /// A wrong pixel size is marked in the window: a border in the theme's bad colour is drawn
     /// over the field's own and the field gets a tooltip that says what is wrong and what the
     /// run does; a blank field and a right value look as always (R-029, ADR 0063, CR-016). `4,5`

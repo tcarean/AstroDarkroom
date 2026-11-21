@@ -70,6 +70,17 @@ internal static class WindowTexts
 
     internal static string Cancelled => T("The analysis was stopped.", "Analiza a fost oprita.");
 
+    /// <summary>
+    /// The line under the top bar while the pixel size typed is no longer the one the result
+    /// on screen was made with (R-098).
+    /// </summary>
+    /// <param name="usedUm">The size the figures on screen were made with, formatted by the core.</param>
+    /// <param name="againUm">The size a new analysis would use, formatted by the core.</param>
+    /// <returns>The line, in the language of the moment.</returns>
+    internal static string PixelChanged(string usedUm, string againUm) => T(
+        $"The pixel size was changed after this analysis. The figures on screen are still the ones for {usedUm} um; choose the folder again to get them for {againUm} um.",
+        $"Marimea pixelului a fost schimbata dupa aceasta analiza. Cifrele de pe ecran sunt inca cele pentru {usedUm} um; alege din nou folderul ca sa le ai pentru {againUm} um.");
+
     internal static string ExportTitle => T("Choose the folder to write the report, the CSV and the reject list into", "Alege folderul in care se scriu raportul, CSV-ul si lista de respins");
 
     /// <summary>The status line after an export.</summary>

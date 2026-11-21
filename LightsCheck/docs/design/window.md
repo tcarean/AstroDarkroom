@@ -161,6 +161,17 @@ the elongation guides are `SeriesReport.ClassWord`, the session card's `scale` l
 is `RunReport.Error`, the console's own, so a verdict word or the prefix changes in `Report/`
 alone (ADR 0020).
 
+An input changed while a result is on screen (R-098, ADR 0069). The arrows enter no figure,
+so their setters call `Relabel()`, which hands `Populate` the same result with the new arrows
+(`_result with { Arrows = ... }`): every text is written again and nothing is measured. The
+Frames list gets a new table and drops its selection with the old rows, so `Relabel` selects
+the row of the same frame number again, which reads the cut-outs again. The pixel size enters
+the figures, so it is only said: `PixelNote` asks the core, `SeriesReport.PixelChange`, whether
+a new run on the result's frames would use another size with what is typed now, and puts the
+two sizes it returns into `WindowTexts.PixelChanged`; it is raised when the field changes and
+with the result, and `MainWindow.xaml` shows it in the band `PixelNoteBand`, under the status
+line's. The thread count changes no figure and has neither.
+
 `Report` is `RunReport.WriteBanner` plus `SeriesReport.Write` into a `StringWriter`: the
 console's text. `Export(dir)` calls `SeriesOutputs.WriteAll` and shows the paths in `Status`;
 `WriteAll` hands it each file as soon as the file is written, for the log's `wrote` line. A
@@ -223,11 +234,12 @@ writes it through `System.Text.Json`, swallowing IO errors; the class judges not
 `MainViewModel` loads them in its constructor into `EastArrow` / `NorthArrow`, keeping a
 stored string only when `ArrowKeys.FromSymbol` says it is an arrow of that axis and taking
 `ArrowKeys.Default`'s symbol otherwise, offers `EastChoices` / `NorthChoices` built from the
-core's default and its derived opposite, saves on every change, and `Options` turns the
+core's default and its derived opposite, saves on every change and writes a result on screen
+again with them (above), and `Options` turns the
 symbols back into `ArrowKeys`, so the symbols and the default live in the core alone.
 `UserSettings.Path` lets the tests point at a file of their own, and `TestSettings` in the
 test project does so for the whole run before any test, so no test touches the developer's
-file. The pixel size and the thread count stay per run, as before.
+file. The pixel size and the thread count stay per run, read when a folder is opened.
 
 ## Culture, title bar, icon
 

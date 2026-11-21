@@ -371,6 +371,14 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   been pressed. Its line now reads `Stopping... The frames being read now are finished first.`
   from the press, the bar stays where it was, and both Stop buttons are greyed until the run
   has ended (R-097; CR-022 of the review of 2026-11-13).
+- In the window, an input changed after a result changed nothing on screen until the folder was
+  chosen again, and nothing said so: with `EAST` moved to `←` the top bar showed `←` while the
+  Frames tab, the bars' tips and the files written still used `→`. Changing `EAST` or `NORTH`
+  now renames the moves of the result on screen at once, with no new analysis, and the files
+  written afterwards follow. A changed pixel size, which enters the figures, is said in a line
+  under the top bar, with the size the figures were made with and the one a new analysis would
+  use, until the folder is chosen again or the field is put back (R-098, ADR 0069; CR-023 of
+  the review of 2026-11-13).
 
 ### Internal
 

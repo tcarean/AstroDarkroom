@@ -702,6 +702,199 @@ public class MainViewModelTests
         Assert.Equal("cadrul 5: pas 15.3 px; RA 15 px", vm.StepPoints[4].Tip);
     }
 
+    /// <summary>
+    /// The Veil session's plate solve with its y column mirrored (ADR 0023), as a stack at the
+    /// session root carries it: RA along Y, so the pattern's moves get a sense and an arrow.
+    /// </summary>
+    private static readonly string[] VeilSolve =
+    [
+        FitsTestData.Card("CTYPE1", "'RA---TAN'"), FitsTestData.Card("CTYPE2", "'DEC--TAN'"),
+        FitsTestData.Card("CDELT1", "-0.00172"), FitsTestData.Card("CDELT2", "0.00172"),
+        FitsTestData.Card("PC1_1", "0.0037"), FitsTestData.Card("PC1_2", "0.99999"),
+        FitsTestData.Card("PC2_1", "0.99999"), FitsTestData.Card("PC2_2", "-0.0037"),
+    ];
+
+    /// <summary>
+    /// Renames the XPIXSZ card of every light of a fixture, so that its frames carry no pixel
+    /// size, as the FITS Siril converts from raws do not: a typed size is then used (R-066).
+    /// </summary>
+    internal static void DropPixelSize(SessionFixture f)
+    {
+        foreach (string path in Directory.GetFiles(f.LightsDir, "*.fit"))
+        {
+            byte[] bytes = File.ReadAllBytes(path);
+            int at = bytes.AsSpan().IndexOf("XPIXSZ  ="u8);
+            Assert.True(at >= 0 && at % 80 == 0, "no XPIXSZ card in " + path);
+            bytes[at + 6] = (byte)'Q';   // XPIXSZQ, a keyword no reader asks for
+            File.WriteAllBytes(path, bytes);
+        }
+    }
+
+    /// <summary>
+    /// An arrow changed while a result is on screen renames the moves at once (R-098, CR-023):
+    /// the frames' cells, the bars' tips, the Report tab and the files written afterwards take
+    /// the new arrow, nothing is measured again, and the frame selected stays selected, as the
+    /// row of the new table, with its cut-outs.
+    /// </summary>
+    [Fact]
+    public async Task R098_AnArrowChangedAfterAResultRenamesTheMovesAtOnce()
+    {
+        using TempWorkspace ws = new();
+        string? previous = UserSettings.Path;
+        UserSettings.Path = Path.Combine(ws.Dir, "settings.json");
+        try
+        {
+            using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern);
+            File.WriteAllBytes(Path.Combine(f.Root, "result.fit"), FitsTestData.BuildFits(8, 8, (x, y) => 1, extraCards: VeilSolve));
+            MainViewModel vm = new();
+            await vm.OpenAsync(f.Root);
+            Assert.Equal("RA 15 px ← V", vm.Frames[4].Move);
+            Assert.Equal("DEC 12 px ↑ S", vm.Frames[2].Move);
+            vm.SelectedFrame = vm.Frames[2];
+            await vm.CropsPending;
+            Assert.NotEmpty(vm.Crops);
+            SeriesResult before = vm.Result!;
+            List<string> summary = vm.SummaryRows.Select(r => r.Value).ToList();
+            List<string> widths = vm.Frames.Select(r => r.Fwhm).ToList();
+            int tables = 0;
+            vm.PropertyChanged += (_, e) => tables += e.PropertyName == nameof(vm.Frames) ? 1 : 0;
+
+            vm.EastArrow = "←";
+
+            Assert.Equal(1, tables);
+            Assert.Equal("RA 15 px → V", vm.Frames[4].Move);
+            Assert.Equal("DEC 12 px ↑ S", vm.Frames[2].Move);
+            Assert.Equal("cadrul 5: pas 15.3 px; RA 15 px → V", vm.StepPoints[4].Tip);
+            Assert.Contains("RA 15 px → V", vm.Report, StringComparison.Ordinal);
+            Assert.DoesNotContain("RA 15 px ← V", vm.Report, StringComparison.Ordinal);
+
+            // Nothing was measured again: the same frames and the same series, and every other text as it was.
+            Assert.Same(before.Frames, vm.Result!.Frames);
+            Assert.Same(before.Series, vm.Result.Series);
+            Assert.Equal(summary, vm.SummaryRows.Select(r => r.Value));
+            Assert.Equal(widths, vm.Frames.Select(r => r.Fwhm));
+
+            Assert.Same(vm.Frames[2], vm.SelectedFrame);
+            await vm.CropsPending;
+            Assert.NotEmpty(vm.Crops);
+
+            vm.NorthArrow = "↑";
+            Assert.Equal("DEC 12 px ↓ S", vm.Frames[2].Move);
+            Assert.Equal("RA 15 px → V", vm.Frames[4].Move);
+
+            vm.Export(ws.Dir);
+            string[] csv = File.ReadAllLines(Path.Combine(ws.Dir, "lightscheck-frames.csv"));
+            int col = Array.IndexOf(csv[0].Split(','), "move_arrows");
+            Assert.Equal("→", csv[5].Split(',')[col].Trim('"'));
+            // Frame 3's row has a comma inside its quoted reasons, so its arrow is looked for
+            // as a whole cell and not by its column.
+            Assert.Contains(",\"↓\",", csv[3], StringComparison.Ordinal);
+            Assert.DoesNotContain("↑", csv[3], StringComparison.Ordinal);
+        }
+        finally
+        {
+            UserSettings.Path = previous;
+        }
+    }
+
+    /// <summary>
+    /// Without a result an arrow changed is kept and nothing else happens (R-098); neither
+    /// does a selector set to the arrow it already has.
+    /// </summary>
+    [Fact]
+    public async Task R098_AnArrowChangedWithoutAResultIsOnlyKept()
+    {
+        using TempWorkspace ws = new();
+        string? previous = UserSettings.Path;
+        UserSettings.Path = Path.Combine(ws.Dir, "settings.json");
+        try
+        {
+            MainViewModel vm = new() { EastArrow = "←" };
+            Assert.False(vm.HasResult);
+            Assert.Empty(vm.Frames);
+            Assert.Equal("←", new MainViewModel().EastArrow);
+
+            using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern);
+            await vm.OpenAsync(f.Root);
+            SeriesResult shown = vm.Result!;
+            vm.EastArrow = "←";
+            Assert.Same(shown, vm.Result);
+        }
+        finally
+        {
+            UserSettings.Path = previous;
+        }
+    }
+
+    /// <summary>
+    /// A pixel size changed while a result is on screen is said under the top bar, with the
+    /// size the figures were made with and the one a new analysis would use (R-098, CR-023):
+    /// no line before a result, none while the field reads as it did when the folder was
+    /// opened, a wrong value being read as blank, and the line again, the sizes the other way
+    /// round, when a run made with a typed size has its field emptied.
+    /// </summary>
+    [Fact]
+    public async Task R098_APixelSizeChangedAfterAResultIsSaidWithBothSizes()
+    {
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern);
+        DropPixelSize(f);
+        MainViewModel vm = new() { PixelText = "4.30" };
+        Assert.Null(vm.PixelNote);
+
+        vm.PixelText = "";
+        await vm.OpenAsync(f.Root);
+        Assert.Equal(3.92, vm.Result!.PixelSizeUm);
+        Assert.Null(vm.PixelNote);
+
+        List<string?> said = [];
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(vm.PixelNote))
+            {
+                said.Add(vm.PixelNote);
+            }
+        };
+        vm.PixelText = "4.30";
+        const string note = "Marimea pixelului a fost schimbata dupa aceasta analiza. Cifrele de pe ecran sunt inca cele pentru 3.92 um; alege din nou folderul ca sa le ai pentru 4.30 um.";
+        Assert.Equal(note, vm.PixelNote);
+        Assert.Equal([note], said);
+        PlainWords.AssertPlain(note, "the line of a changed pixel size (Romanian)");
+
+        vm.PixelText = "4,30";   // not a number: read as blank, as the run was made
+        Assert.Null(vm.PixelNote);
+        vm.PixelText = "3.92";   // the size the run used anyway
+        Assert.Null(vm.PixelNote);
+        vm.PixelText = "";
+        Assert.Null(vm.PixelNote);
+
+        vm.PixelText = "4.30";
+        await vm.OpenAsync(f.Root);
+        Assert.Equal(4.30, vm.Result!.PixelSizeUm);
+        Assert.Null(vm.PixelNote);
+        vm.PixelText = "";
+        Assert.Equal("Marimea pixelului a fost schimbata dupa aceasta analiza. Cifrele de pe ecran sunt inca cele pentru 4.30 um; alege din nou folderul ca sa le ai pentru 3.92 um.", vm.PixelNote);
+
+        using IDisposable english = Ui.Use(UiLanguage.English);
+        Assert.Equal("The pixel size was changed after this analysis. The figures on screen are still the ones for 4.30 um; choose the folder again to get them for 3.92 um.", vm.PixelNote);
+        PlainWords.AssertPlain(vm.PixelNote!, "the line of a changed pixel size (English)");
+    }
+
+    /// <summary>
+    /// When the frames carry their own pixel size a typed one is not used (R-066), so typing
+    /// one after a result says nothing (R-098).
+    /// </summary>
+    [Fact]
+    public async Task R098_NoLineWhenTheFramesCarryTheirOwnPixelSize()
+    {
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern);
+        MainViewModel vm = new();
+        await vm.OpenAsync(f.Root);
+
+        vm.PixelText = "4.30";
+
+        Assert.Null(vm.PixelNote);
+    }
+
     /// <summary>The two arrow selectors start at the defaults, are remembered in the settings file, survive a broken file, and the cells follow them (R-041).</summary>
     [Fact]
     public async Task R041_TheArrowSelectorsAreRememberedAndTheCellsFollowThem()

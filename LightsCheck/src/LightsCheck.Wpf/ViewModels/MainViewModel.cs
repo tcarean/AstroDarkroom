@@ -247,6 +247,7 @@ public sealed class MainViewModel : ObservableObject
             if (Set(ref _pixelText, value))
             {
                 Raise(nameof(PixelIsValid));
+                Raise(nameof(PixelNote));
             }
         }
     }
@@ -256,6 +257,17 @@ public sealed class MainViewModel : ObservableObject
     /// window marks on the field: a red border and a tooltip (R-029, ADR 0063).
     /// </summary>
     public bool PixelIsValid => string.IsNullOrWhiteSpace(_pixelText) || TypedPixel is not null;
+
+    /// <summary>
+    /// The line under the top bar while the pixel size typed is no longer the one the result
+    /// on screen was made with (R-098, ADR 0069): the size the figures have and the one a new
+    /// analysis would use, as the core finds and writes them
+    /// (<see cref="SeriesReport.PixelChange"/>). Null without a result, and while a new
+    /// analysis would use the same size: the field as it was, a wrong value, which is read as
+    /// blank, or frames that carry their own size.
+    /// </summary>
+    public string? PixelNote
+        => _result is not null && SeriesReport.PixelChange(_result, TypedPixel) is (string used, string again) ? WindowTexts.PixelChanged(used, again) : null;
 
     /// <summary>The pixel size typed, in microns, or null when the field is blank or wrong.</summary>
     private double? TypedPixel =>
@@ -281,7 +293,8 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>
     /// The SynScan arrows that move the mount east and north, as symbols; the other two follow
-    /// (R-041). Remembered in <see cref="UserSettings"/>.
+    /// (R-041). Remembered in <see cref="UserSettings"/>, and applied at once to a result on
+    /// screen (<see cref="Relabel"/>, R-098).
     /// </summary>
     public IReadOnlyList<string> EastChoices { get; } = [ArrowKeys.Symbol(ArrowKeys.Default.East), ArrowKeys.Symbol(ArrowKeys.Default.West)];
 
@@ -295,6 +308,7 @@ public sealed class MainViewModel : ObservableObject
             if (Set(ref _eastArrow, value))
             {
                 UserSettings.Save(_eastArrow, _northArrow);
+                Relabel();
             }
         }
     }
@@ -307,6 +321,7 @@ public sealed class MainViewModel : ObservableObject
             if (Set(ref _northArrow, value))
             {
                 UserSettings.Save(_eastArrow, _northArrow);
+                Relabel();
             }
         }
     }
@@ -614,6 +629,32 @@ public sealed class MainViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Writes the result on screen again with the arrows now chosen (R-098, ADR 0069): the
+    /// arrows name the dither moves and enter no figure, so the same result is shaped for the
+    /// tabs once more, with no new analysis, and the files written afterwards follow. The frame
+    /// selected in the Frames tab is selected again, as its row of the new table, which reads
+    /// its cut-outs again. Nothing without a result, or when the result already has these
+    /// arrows.
+    /// </summary>
+    private void Relabel()
+    {
+        ArrowKeys arrows = Options.Arrows ?? ArrowKeys.Default;
+        if (_result is null || arrows == _result.Arrows)
+        {
+            return;
+        }
+
+        // The list is handed a new table and drops its selection with the old one.
+        int? selected = _selectedFrame?.Index;
+        Populate(_result with { Arrows = arrows });
+        Log.Info("arrows changed to east=" + arrows.East + " north=" + arrows.North + "; the result on screen is written again with them");
+        if (selected is int index)
+        {
+            SelectedFrame = Frames.FirstOrDefault(f => f.Index == index);
+        }
+    }
+
+    /// <summary>
     /// Drops the result: every tab's rows, tables, points and cut-outs back to empty and the
     /// headers to their defaults, then raises the change of each.
     /// </summary>
@@ -800,6 +841,7 @@ public sealed class MainViewModel : ObservableObject
             nameof(DriftRows), nameof(DitherRows), nameof(Frames), nameof(Rejected), nameof(RejectedHeading), nameof(MapPoints), nameof(StepPoints),
             nameof(NearestPoints), nameof(StepGuides), nameof(FwhmPoints), nameof(ElongationPoints), nameof(ElongationGuides), nameof(StarPoints),
             nameof(BackgroundPoints), nameof(MapXLabel), nameof(MapYLabel), nameof(DitherTables), nameof(DxHeader), nameof(DyHeader),
+            nameof(PixelNote),
         })
         {
             Raise(name);

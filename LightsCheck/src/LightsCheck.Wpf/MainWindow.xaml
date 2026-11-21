@@ -124,11 +124,18 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
       </Grid>
     </Border>
 
-    <!-- what was written, or that the run was stopped -->
-    <Border Grid.Row="1" Background="{StaticResource PanelBg2}" Padding="20,6"
-            Visibility="{Binding Status, Converter={StaticResource NotNullToVis}}">
-      <TextBlock Style="{StaticResource Muted}" Text="{Binding Status}" TextWrapping="Wrap" />
-    </Border>
+    <!-- what was written, or that the run was stopped; and, in a band of its own, that the
+         pixel size typed is no longer the one the figures on screen were made with (R-098) -->
+    <StackPanel Grid.Row="1">
+      <Border Background="{StaticResource PanelBg2}" Padding="20,6"
+              Visibility="{Binding Status, Converter={StaticResource NotNullToVis}}">
+        <TextBlock Style="{StaticResource Muted}" Text="{Binding Status}" TextWrapping="Wrap" />
+      </Border>
+      <Border x:Name="PixelNoteBand" Background="{StaticResource PanelBg2}" Padding="20,6"
+              Visibility="{Binding PixelNote, Converter={StaticResource NotNullToVis}}">
+        <TextBlock Text="{Binding PixelNote}" TextWrapping="Wrap" />
+      </Border>
+    </StackPanel>
 
     <!-- ============================================================ the content -->
     <Grid Grid.Row="2">
