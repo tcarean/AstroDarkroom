@@ -69,7 +69,13 @@ public readonly record struct ImageLoadProgress(double Fraction, string? FileNam
 /// <param name="WasDeclined">
 /// True when the user declined the padding; there is then neither a pair nor an error.
 /// </param>
-public sealed record ImagePairLoadResult(ImagePair? Pair, string? Error, bool WasDeclined = false)
+/// <param name="FailedAfterDecoding">
+/// True for a failure that came once a decode had begun: an image decoded, whole or in part, is
+/// then held by nothing, and its memory, outside the managed heap, comes back only at a
+/// collection, which the caller forces (R-005). False on success, for a decline, and for a
+/// failure at a probe or at the padding question.
+/// </param>
+public sealed record ImagePairLoadResult(ImagePair? Pair, string? Error, bool WasDeclined = false, bool FailedAfterDecoding = false)
 {
     public bool IsSuccess => Pair is not null;
 
@@ -80,8 +86,12 @@ public sealed record ImagePairLoadResult(ImagePair? Pair, string? Error, bool Wa
 
     /// <summary>Wraps a load that failed, with what the user is told.</summary>
     /// <param name="error">What went wrong, worded for the user.</param>
+    /// <param name="afterDecoding">
+    /// True when a decode had begun before the failure (<see cref="FailedAfterDecoding"/>).
+    /// </param>
     /// <returns>A result with no pair and this error.</returns>
-    public static ImagePairLoadResult Failure(string error) => new(null, error);
+    public static ImagePairLoadResult Failure(string error, bool afterDecoding = false) =>
+        new(null, error, FailedAfterDecoding: afterDecoding);
 
     public static ImagePairLoadResult Declined { get; } = new(null, null, WasDeclined: true);
 }
@@ -127,6 +137,7 @@ public sealed class ImagePairLoader(IImageLoader loader)
     /// The pair; or a failure whose message names the file that could not be read, a file
     /// decoded at another size than its header gave included (<see cref="EnsureSize"/>), or the
     /// mismatch when there was no one to ask; or <see cref="ImagePairLoadResult.Declined"/>.
+    /// A failure says whether a decode had begun (<see cref="ImagePairLoadResult.FailedAfterDecoding"/>).
     /// An exception <see cref="IsExpectedLoadFailure"/> does not accept reaches the caller
     /// instead: the loaders turn their decoders' failures into accepted types, so such an
     /// exception is a defect.
@@ -140,6 +151,10 @@ public sealed class ImagePairLoader(IImageLoader loader)
         CancellationToken cancellationToken = default)
     {
         string currentPath = beforePath;
+
+        // Set as the first decode begins: from then on a failure leaves an image decoded, whole
+        // or in part, that nothing holds (ImagePairLoadResult.FailedAfterDecoding).
+        bool decoding = false;
 
         // The load's start and done lines, with the time of each stage between them; a load that
         // throws past the catches below leaves its stages too (R-121).
@@ -176,6 +191,7 @@ public sealed class ImagePairLoader(IImageLoader loader)
             mode = ModeFor(beforeInfo, afterInfo, mode);
 
             currentPath = beforePath;
+            decoding = true;
             progress?.Report(new ImageLoadProgress(0, beforeInfo.FileName));
             LoadedImage before = await loader.LoadAsync(beforePath, mode, cancellationToken).ConfigureAwait(false);
             clock.Lap("decode A");
@@ -200,7 +216,7 @@ public sealed class ImagePairLoader(IImageLoader loader)
         }
         catch (Exception ex) when (IsExpectedLoadFailure(ex))
         {
-            return Failed(ex, currentPath, clock);
+            return Failed(ex, currentPath, decoding, clock);
         }
     }
 
@@ -234,7 +250,8 @@ public sealed class ImagePairLoader(IImageLoader loader)
     /// file that could not be read, the new file or the kept one decoded at another size than
     /// the canvas was settled from included (<see cref="EnsureSize"/>), or the mismatch when
     /// there was no one to ask; or
-    /// <see cref="ImagePairLoadResult.Declined"/>.
+    /// <see cref="ImagePairLoadResult.Declined"/>. A failure says whether a decode had begun
+    /// (<see cref="ImagePairLoadResult.FailedAfterDecoding"/>).
     /// </returns>
     public async Task<ImagePairLoadResult> ReplaceAsync(
         ImagePair current,
@@ -250,6 +267,9 @@ public sealed class ImagePairLoader(IImageLoader loader)
         LoadedImage kept = side == ImageSide.A ? current.After : current.Before;
         string keptSide = side == ImageSide.A ? "B" : "A";
         string currentPath = path;
+
+        // As in LoadAsync: set as the first decode begins.
+        bool decoding = false;
 
         using RunClock clock = RunClock.Start(
             Log,
@@ -276,6 +296,7 @@ public sealed class ImagePairLoader(IImageLoader loader)
 
             mode = ModeFor(beforeInfo, afterInfo, mode);
 
+            decoding = true;
             progress?.Report(new ImageLoadProgress(0, info.FileName));
             LoadedImage changed = await loader.LoadAsync(path, mode, cancellationToken).ConfigureAwait(false);
             clock.Lap("decode " + side);
@@ -309,7 +330,7 @@ public sealed class ImagePairLoader(IImageLoader loader)
         }
         catch (Exception ex) when (IsExpectedLoadFailure(ex))
         {
-            return Failed(ex, currentPath, clock);
+            return Failed(ex, currentPath, decoding, clock);
         }
     }
 
@@ -426,14 +447,17 @@ public sealed class ImagePairLoader(IImageLoader loader)
     /// </summary>
     /// <param name="ex">What the probe, the question or the decode threw.</param>
     /// <param name="path">The file being read when it was thrown.</param>
+    /// <param name="afterDecoding">
+    /// True when a decode had begun before it was thrown (<see cref="ImagePairLoadResult.FailedAfterDecoding"/>).
+    /// </param>
     /// <param name="clock">The load's clock, told the outcome.</param>
     /// <returns>The failure result with its message.</returns>
-    private static ImagePairLoadResult Failed(Exception ex, string path, RunClock clock)
+    private static ImagePairLoadResult Failed(Exception ex, string path, bool afterDecoding, RunClock clock)
     {
         string message = $"{UiText.Current.CouldNotRead(Path.GetFileName(path))}{Environment.NewLine}{ex.Message}";
         Log.Error(ex, "could not read " + path + "; the user is told: " + LogText.OneLine(message));
         clock.Done("failed on " + path);
-        return ImagePairLoadResult.Failure(message);
+        return ImagePairLoadResult.Failure(message, afterDecoding);
     }
 
     /// <summary>

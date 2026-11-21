@@ -541,6 +541,81 @@ public class ImagePairLoaderTests : IDisposable
     }
 
     /// <summary>
+    /// CR-022 of the review of 2026-11-13. An image decoded before a load failed was held by
+    /// nothing, and its memory, outside the managed heap, waited for a collection that nothing
+    /// asked for until the next decode: measured on 2026-11-21, 88 MiB for a 5938 x 3888 A. The
+    /// result now says whether a decode had begun, for the window to give that memory back; a
+    /// failure before any decode leaves nothing to give back.
+    /// </summary>
+    [Theory]
+    [InlineData("probe A", false)]
+    [InlineData("probe B", false)]
+    [InlineData("sizes", false)]
+    [InlineData("decode A", true)]
+    [InlineData("decode B", true)]
+    [InlineData("size B", true)]
+    public async Task R005_AFailedLoad_SaysWhetherADecodeHadBegun(string failing, bool afterDecoding)
+    {
+        ImagePairLoadResult result = await new ImagePairLoader(new FailingLoader(failing)).LoadAsync("a.png", "b.png");
+
+        Assert.False(result.IsSuccess);
+        Assert.False(result.WasDeclined);
+        Assert.Equal(afterDecoding, result.FailedAfterDecoding);
+    }
+
+    /// <summary>CR-022, for the change of one image (R-009): only the new file is decoded.</summary>
+    [Theory]
+    [InlineData("probe C", false)]
+    [InlineData("decode C", true)]
+    public async Task R005_AFailedChange_SaysWhetherADecodeHadBegun(string failing, bool afterDecoding)
+    {
+        var loader = new FailingLoader(failing);
+        ImagePair shown = Shown(loader.Probe("a.png"), loader.Probe("b.png"));
+
+        ImagePairLoadResult result = await new ImagePairLoader(loader).ReplaceAsync(shown, ImageSide.B, "c.png");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(afterDecoding, result.FailedAfterDecoding);
+    }
+
+    /// <summary>
+    /// Probes every file as a 4 x 4 image and decodes it as such, but fails one stage of one
+    /// file, A for <c>a.png</c>, B for <c>b.png</c>, C for <c>c.png</c>: "probe B" throws at
+    /// b.png's probe, "decode B" at its decode, "size B" decodes it at 3 x 2, and "sizes" probes
+    /// it at 3 x 2, a pair refused with no one to ask about the padding.
+    /// </summary>
+    private sealed class FailingLoader(string failing) : IImageLoader
+    {
+        public ImageInfo Probe(string path)
+        {
+            if (failing == "probe " + Side(path))
+            {
+                throw new System.IO.IOException("The header is damaged.");
+            }
+
+            return failing == "sizes" && Side(path) == "B"
+                ? new ImageInfo(path, 3, 2, 8, ColorChannels.Rgb)
+                : new ImageInfo(path, 4, 4, 8, ColorChannels.Rgb);
+        }
+
+        public Task<LoadedImage> LoadAsync(
+            string path, DisplayMode mode = DisplayMode.Linear, CancellationToken cancellationToken = default)
+        {
+            if (failing == "decode " + Side(path))
+            {
+                return Task.FromException<LoadedImage>(new System.IO.IOException("The pixels are damaged."));
+            }
+
+            ImageInfo info = failing == "size " + Side(path) ? new ImageInfo(path, 3, 2, 8, ColorChannels.Rgb) : Probe(path);
+            var bitmap = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[4], 4);
+            bitmap.Freeze();
+            return Task.FromResult(new LoadedImage(info, bitmap, mode));
+        }
+
+        private static string Side(string path) => System.IO.Path.GetFileNameWithoutExtension(path).ToUpperInvariant();
+    }
+
+    /// <summary>
     /// Probes every file as a 4 x 4 image, a <c>.fit</c> shown as stored and any other not, and
     /// decodes the files named as 3 x 2: files saved again, cropped, after their header was read.
     /// </summary>

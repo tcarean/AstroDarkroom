@@ -61,6 +61,15 @@ Both ways in, `OnPreviewKeyDown` and the button's `Click`, go through it. `MainW
 clicks the button twice on the WPF test thread, with dialogs and a loader of its own given
 through the internal constructor (ADR 0032).
 
+A failed open, change or switch shows its message through `ShowFailure`, which then, when the
+load had begun to decode (`ImagePairLoadResult.FailedAfterDecoding`), calls
+`ReleaseImageBuffers`: the image decoded before the failure is held by nothing, and its memory
+would otherwise wait for the next decode (R-005, measured in `imaging.md`). The release runs
+after the message, by when the load's frames on the thread that decoded are surely gone.
+`ShowMessage` and `ReleaseImageBuffers` are delegates, `MessageDialog.Show` over the window and
+`MemoryHousekeeping.ReleaseImageBuffers`, so that a test, whose window is never shown and can own
+no dialog, replaces the one and counts the other, as `OpenAddress` stands for the browser.
+
 A switch of display mode (ADR 0040) is the same kind of load and goes through the same field:
 `ToggleModeAsync`, reached from the two `ToggleButton`s of the toolbar and from `H` and `F` in
 `OnPreviewKeyDown`, returns at once while `_opening` is set, with no pair shown, or on a pair

@@ -101,6 +101,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 - After `Open…` with image A chosen in another folder and B's window cancelled, the next
   `Open…` starts in A's folder, as for any image A chosen last. It went back to the folder of
   the pair on screen (R-001, ADR 0067).
+- An open, a change of one image or a switch of mode that failed after an image had been decoded
+  gives that image's memory back as soon as its message is closed. The memory stayed taken, 88
+  MB for a 23-megapixel image, until the next image was decoded: through the file windows that
+  follow a failed open, and for as long as the pair stayed on screen after a failed change or
+  switch (R-005).
 - On a narrow window the status bar keeps the coordinates and the two pixel values whole and
   shortens the pair's line with `…` instead. The bar was cut from the right: on a window 960
   wide with a padded pair, B's value was not shown at all and A's had lost its third number,

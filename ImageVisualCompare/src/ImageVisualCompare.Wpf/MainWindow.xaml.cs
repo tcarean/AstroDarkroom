@@ -68,6 +68,7 @@ public partial class MainWindow : Window
     {
         _dialogs = dialogs;
         _loader = loader;
+        ShowMessage = (title, message) => MessageDialog.Show(this, title, message);
 
         InitializeComponent();
 
@@ -232,6 +233,47 @@ public partial class MainWindow : Window
     internal Action<string> OpenAddress { get; set; } = ExternalLink.Open;
 
     /// <summary>
+    /// Says something in the application's dialog over this window and waits for it to be closed:
+    /// <see cref="MessageDialog.Show"/>, given the title and the text, which a test replaces,
+    /// since a window never shown can own no dialog. The failures of a load go through it.
+    /// </summary>
+    internal Action<string, string> ShowMessage { get; set; }
+
+    /// <summary>
+    /// Gives back the memory of the images nothing holds any more:
+    /// <see cref="MemoryHousekeeping.ReleaseImageBuffers"/>, which a test replaces to count the
+    /// releases.
+    /// </summary>
+    internal Action ReleaseImageBuffers { get; set; } = MemoryHousekeeping.ReleaseImageBuffers;
+
+    /// <summary>
+    /// Tells the user why a load failed (R-005), in the dialog of <see cref="ShowMessage"/>, then,
+    /// when the load had begun to decode, gives back what it decoded: an image decoded before the
+    /// failure is held by nothing, and its memory, outside the managed heap, would come back only
+    /// with a collection nothing asks for until the next decode (measured on 2026-11-21: 88 MiB
+    /// for a 5938 × 3888 image). After the message, not before: by then the load's own frames,
+    /// on the thread that decoded, are long gone, where a release run as the load completed
+    /// found the image still referenced and freed nothing.
+    /// </summary>
+    /// <param name="result">The failed load; its <see cref="ImagePairLoadResult.Error"/> is the message.</param>
+    private void ShowFailure(ImagePairLoadResult result)
+    {
+        ShowMessage(UiText.Current.CannotCompareTitle, result.Error!);
+        if (!result.FailedAfterDecoding)
+        {
+            return;
+        }
+
+        long held = Log.IsDebugEnabled ? MemoryHousekeeping.Snapshot().PrivateBytes : 0;
+        ReleaseImageBuffers();
+        if (Log.IsDebugEnabled)
+        {
+            Log.Debug("memory: what the failed load decoded is released; the process held " + LogText.MiB(held)
+                + ", now " + LogText.MiB(MemoryHousekeeping.Snapshot().PrivateBytes));
+        }
+    }
+
+    /// <summary>
     /// Takes a press of F1 (R-066): the first opens the manual, as the Help button does; a repeat
     /// of the key held down does nothing and writes nothing, since a held key repeats some thirty
     /// times a second and each would open the browser again.
@@ -322,7 +364,7 @@ public partial class MainWindow : Window
                 {
                     // The load logged the failure with its exception and the message.
                     Log.Info("the mode switch failed: the message is shown, the pair on screen stays");
-                    MessageDialog.Show(this, UiText.Current.CannotCompareTitle, result.Error!);
+                    ShowFailure(result);
                 }
             }
             finally
@@ -418,7 +460,7 @@ public partial class MainWindow : Window
                 {
                     // The load logged the failure with its exception and the message.
                     Log.Info("the open failed: the message is shown, then the dialogs ask again");
-                    MessageDialog.Show(this, UiText.Current.CannotCompareTitle, result.Error!);
+                    ShowFailure(result);
                 }
                 else
                 {
@@ -494,7 +536,7 @@ public partial class MainWindow : Window
             {
                 // The load logged the failure with its exception and the message.
                 Log.Info("the change failed: the message is shown, the pair on screen stays");
-                MessageDialog.Show(this, UiText.Current.CannotCompareTitle, result.Error!);
+                ShowFailure(result);
             }
             else
             {
@@ -632,7 +674,7 @@ public partial class MainWindow : Window
                 beforeRelease = MemoryHousekeeping.Snapshot().PrivateBytes;
             }
 
-            MemoryHousekeeping.ReleaseImageBuffers();
+            ReleaseImageBuffers();
         }
 
         Title = $"{pair.Before.Info.FileName}  vs  {pair.After.Info.FileName}  —  {VersionInfo.Banner}";
