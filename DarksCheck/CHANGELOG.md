@@ -366,6 +366,13 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The window could close, with the result on screen, at a click on `Write the files...`: the
+  dialog was told to open in the session folder as it had been typed, and Windows' folder
+  dialog fails on a folder it cannot open that way. It happened with the window started as
+  `DarksCheck.Wpf.exe .` or with a folder written with `/`, and with a session on a card or a
+  network share that was gone since the run. The three folder dialogs now propose a folder only
+  when it exists, by its full path (R-127, ADR 0071; CR-021 of the code review).
+
 - The files of `--out`, and of the window's `Write the files...`, could still be written among
   the frames in two rare cases. When a subfolder `lights\`, `darks\`, `biases\` or `flats\`
   of the session, of the partner or of the chosen lights' folder is itself a link to a folder

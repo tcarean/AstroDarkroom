@@ -2,8 +2,8 @@
 
 **Covers:** `src/DarksCheck.Wpf/`, `tests/DarksCheck.Wpf.Tests/`, `Icon/make_icon.py`.
 
-The behaviour is R-070 to R-079, R-120, R-121 and R-125; the reasons are ADR 0009 and, for
-About, ADR 0027, for Help, ADR 0061. The pieces copied from LightsCheck (`Theme/Dark.xaml`,
+The behaviour is R-070 to R-079, R-120, R-121, R-125 and R-127; the reasons are ADR 0009 and, for
+About, ADR 0027, for Help, ADR 0061, for the dialogs' start folder, ADR 0071. The pieces copied from LightsCheck (`Theme/Dark.xaml`,
 `Presentation/*.cs` but five,
 `Views/AboutWindow.*`, `ViewModels/AboutViewModel.cs`, the test fixture `StaFixture`) are marked
 as such in their headers and are LightsCheck's to improve first; `Presentation/ScreenArea.cs` and
@@ -214,9 +214,16 @@ core as `DarkOptions.LightsFrom` through `Options`. Neither it nor the partner i
 opened differs from the one open (`SameFolder`: full paths, case ignored) and one was open, so
 a rerun, the problem card's run and the first open after the choice keep them. The
 card's buttons go through `LightsView`'s code-behind to `MainWindow.ChooseLightsFromView`
-(the `OpenFolderDialog` titled `ChooseLightsTitle`, starting in the current choice when it
-exists) and `ClearLightsFromView`, both ending in `ChooseLightsFromAsync`; the lead is
-`WindowTexts.LightsFromLead`.
+(the `OpenFolderDialog` titled `ChooseLightsTitle`) and `ClearLightsFromView`, both ending in
+`ChooseLightsFromAsync`; the lead is `WindowTexts.LightsFromLead`.
+
+The three dialogs that propose a folder (the export's the open folder, the partner's the
+current partner, the lights' the current choice) set `InitialDirectory` only from
+`DialogFolder.StartIn` (R-127, ADR 0071): WPF's dialog throws, out of the click handler, for a
+start folder it cannot open as written, and `App` only logs such an exception. `StartIn` makes
+the folder a full path and gives it back when it exists and has no `\\?\` or `\\.\` prefix;
+null leaves the dialog without a start folder. `Choose`, the dialog of the folder to open,
+proposes none.
 
 ## The settings (`UserSettings`)
 
