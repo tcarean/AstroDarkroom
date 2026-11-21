@@ -131,8 +131,11 @@ which comes the paper's Dmax on that printer (`--icc`, the window's **From ICC p
 button). For the out-of-gamut figure of the **Curves** tab it also takes the image's colours to
 the printer and back through the profile's relative colorimetric tables (R-144), and for the
 **Soft proof** tab it takes each colour of the image through the table of the chosen intent
-and back through the colorimetric one, to show what the paper would do (R-160; ADR 0066). It
-never changes the image itself.
+and back through the colorimetric one, to show what the paper would do (R-160; ADR 0066). For
+the **Colours for paper** tab it makes the round trip of the Curves tab on a table of colours,
+which says where the paper's limit lies at each tone and hue, and on the pixels near that
+limit (R-175; ADR 0083); the colours of the file that tab saves are then moved by the tool's
+own code. The package itself never changes the image.
 
 **Why not written by hand.** A hand-written reader for the lab's two profiles gave the same
 figures to the last decimal, but knew a single kind of table; the second kind (`lutAToB`, in the

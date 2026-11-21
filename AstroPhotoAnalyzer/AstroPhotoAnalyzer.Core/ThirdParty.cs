@@ -83,8 +83,8 @@ namespace AstroPhotoAnalyzer
                 Packages: new[] { "SixLabors.ImageSharp" }),
             new ThirdPartyComponent(
                 Name: "Wacton.Unicolour",
-                Role: Tr.Pick("evaluating the tables of a printer ICC profile, for the paper's Dmax, for the share outside the paper gamut in the Curves Editing tab and for the Soft proof tab",
-                             "evaluarea tabelelor unui profil ICC de imprimanta, pentru Dmax-ul hartiei, pentru partea din afara gamutului hartiei din tabul Editare Curbe si pentru tabul Soft proof"),
+                Role: Tr.Pick("evaluating the tables of a printer ICC profile, for the paper's Dmax, for the share outside the paper gamut in the Curves Editing tab, for the Colours for paper tab and for the Soft proof tab",
+                             "evaluarea tabelelor unui profil ICC de imprimanta, pentru Dmax-ul hartiei, pentru partea din afara gamutului hartiei din tabul Editare Curbe, pentru tabul Culori pentru hartie si pentru tabul Soft proof"),
                 Licence: "MIT",
                 Copyright: "Copyright (c) 2022-2026 William Acton",
                 Url: "https://github.com/waacton/Unicolour",

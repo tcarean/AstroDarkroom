@@ -296,6 +296,12 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The first screen no longer says the tool "writes no file to send to the lab", which dated
+  from before the files of the Curves Editing, Colours for paper and Crop with aspect ratio
+  tabs: it says `it writes a new file only when you ask for one, and never changes the image
+  you open`. In About, in the README and in the notices, the role of Wacton.Unicolour names
+  the Colours for paper tab too (CR-018 of the code review of 2026-11-13, R-110, R-122, ADR
+  0121).
 - In section 5 of the report, how the noise changes after the recommended re-stretch is given
   in percent, `the noise drops by 18 %` or `grows by 36 %`, as under a suggested curve. It was
   a factor in both directions, and `shrinks by ~0.82 times` (`scade de ~0.82 ori`) read as a

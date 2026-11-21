@@ -69,6 +69,28 @@ public class ThirdPartyTests
     }
 
     /// <summary>
+    /// CR-018: the role of Wacton.Unicolour named the Dmax, the Curves Editing tab and the
+    /// Soft proof tab, though the Colours for paper tab builds its table of the paper's limit
+    /// with the package too (GamutFitRun). The three places that tell the role name the tab.
+    /// </summary>
+    [Fact]
+    public void R122_UnicoloursRoleNamesTheColoursForPaperTab()
+    {
+        ThirdPartyComponent Unicolour() => ThirdParty.Components.Single(c => c.Name == "Wacton.Unicolour");
+
+        Assert.Contains("pentru tabul Culori pentru hartie", Unicolour().Role);
+        using (Tr.Use(UiLanguage.English))
+            Assert.Contains("for the Colours for paper tab", Unicolour().Role);
+
+        string readmeRow = File.ReadAllLines(Path.Combine(RepoDir(), "README.md")).Single(l => l.StartsWith("| Wacton.Unicolour |"));
+        Assert.Contains("for the Colours for paper tab", readmeRow);
+        string notices = File.ReadAllText(Path.Combine(RepoDir(), "THIRD-PARTY-NOTICES.md"));
+        int start = notices.IndexOf("## Wacton.Unicolour", StringComparison.Ordinal);
+        string role = notices.Substring(start, notices.IndexOf("**Why not written by hand.**", start, StringComparison.Ordinal) - start);
+        Assert.Contains("**Colours for paper** tab", role);
+    }
+
+    /// <summary>
     /// The embedded data (the LDN catalogue, ADR 0025) is written by others just like a
     /// package: every resource in the csproj is claimed by exactly one component, and the
     /// other way round.

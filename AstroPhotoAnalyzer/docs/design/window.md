@@ -19,7 +19,7 @@ button right after it; the bar's middle column stops 20 px short of the buttons;
 "Deschide imagine...",
 "Salveaza raportul...", "Ajutor" (the manual, R-186), "Despre", and under the four buttons a fixed two-line place for
 `SaveMessage` / `SaveError`, as the Editare Curbe tab has for its own save); left column `ParameterFields` card with
-"Analizeaza" (the WCS field, R-027, under the target background); right: a placeholder when nothing is loaded (its "Open image..." button bound to `IsIdle` like the top bar's, since the panel is visible during a run; ADR 0106), an error card when the run
+"Analizeaza" (the WCS field, R-027, under the target background); right: a placeholder when nothing is loaded (its "Open image..." button bound to `IsIdle` like the top bar's, since the panel is visible during a run; ADR 0106; its text, `PlaceholderText`, says a file is written only on request, ADR 0121), an error card when the run
 failed, otherwise a `TabControl` with Raport, Tonuri, Export, Rezolutie, Culoare,
 Editare Curbe, Culori pentru hartie, Soft proof, Crop with aspect ratio (the Preview tab was removed on 2026-10-30, ADR 0067);
 `BusyOverlay` over the right side while running. "Fundal" names one thing, the
