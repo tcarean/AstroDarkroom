@@ -40,11 +40,12 @@ the entry and the two found beside it.
    The labels on screen do not change.
 6. Added on 2026-11-21 after the review of the branch, which found five more counts of the
    family. The owner's choice, of three: the two an ordinary Romanian run meets take their
-   "de" now, neither of which can be one: the TIFF reader's notes (`TIFF cu 32 de biti pe
+   "de" now: the TIFF reader's notes (`TIFF cu 32 de biti pe
    esantion, citit prin conversia ImageSharp`, where the crop tab already said `32 de biti` of
    the same file; `TIFF cu 20 de pagini`) and the map window's list of clouds (`(50 de dale)`).
-   The three that need a file of one bit or a frame of one level stay as they are and are
-   entry CR-083 of the review list.
+   The pages and the patches cannot be one; the depth can, on a file of one bit, and that
+   case stays as it is with the two others that need a file of one bit or a frame of one
+   level: entry CR-083 of the review list.
 7. The smooth areas have one text, `ReportWriter.SmoothAreas`, as the stars have, so the Export
    tab's view-model holds no copy of the four words.
 

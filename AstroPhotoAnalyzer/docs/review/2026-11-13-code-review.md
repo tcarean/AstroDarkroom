@@ -1139,16 +1139,16 @@ choice of that day was to fix the two an ordinary run meets and to list these).
 
 - Where: `Input/ImageSharpReader.cs` (`DepthNote`) and `Report/CropTexts.cs`
   (`TiffDepthRefused`); `Report/Recommendations.cs` (`Format`, the evidence of the line for a
-  file that is already 8 bits or less); `Report/ReportWriter.cs` (`AppendixQuantization`, the
+  file that is already 8 bits or less); `Report/ReportWriter.cs` (`AppendixExport`, the
   shadows-lifted line) and `AstroPhotoAnalyzer.Wpf/ViewModels/ResultTabs.cs` (the same figures
   on the Export tab).
 - What happens: the count is interpolated before a fixed plural, or before a fixed participle.
 - Case (read, not run): a bilevel TIFF gives the note `a TIFF with 1 bits per sample, read
-  through ImageSharp's conversion` (`TIFF cu 1 biti pe esantion`) and, in the crop tab, `a TIFF
+  through ImageSharp's conversion` (`TIFF cu 1 biti pe esantion`) and, in the crop tab, `A TIFF
   with 1 bits per sample cannot be cropped without loss`; a 1-bit PNG gives `the file has 1 bits
   on each channel` (`fisierul are 1 biti pe fiecare canal`); a frame whose lifted shadows land
-  on a single level gives `1 used / 112 missing` in English, which reads, and `1 folosite / 112
-  lipsa` in Romanian.
+  on a single level gives `1 used / 0 missing` in English, which reads, and `1 folosite / 0
+  lipsa` in Romanian (the missing ones are counted between the first and the last level used).
 - Should: `1 bit`, `1 folosit`, through `Fmt.Count` (R-189) or by hand where its shape does not
   fit; the wording shown to the owner first.
 - Test: none; `R189_TheTiffNotesTakeDeWhereTheCountDoes` covers 12, 32 and the pages.

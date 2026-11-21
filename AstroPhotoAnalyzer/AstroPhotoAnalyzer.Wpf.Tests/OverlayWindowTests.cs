@@ -163,7 +163,7 @@ public class OverlayWindowTests
         Assert.Contains("tinta 0.", ldn42.Caption);
         Assert.Contains(" dale)", ldn42.Caption);
         // A count takes the Romanian "de" where the report's counts do (R-189): the captions
-        // wrote "(50 dale)" beside "(218 dale)", which takes none.
+        // wrote "(46 dale)" beside "(218 dale)", which takes none.
         var counts = map.Clouds.Concat(ldnMap.Clouds)
             .Select(c => System.Text.RegularExpressions.Regex.Match(c.Caption, @"\((\d+)( de)? dale\)$")).ToList();
         Assert.All(counts, m => Assert.True(m.Success));
