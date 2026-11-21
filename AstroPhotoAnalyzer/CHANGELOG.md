@@ -296,6 +296,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- A section heading of the Report tab reads `1. The format to send` and a component in About
+  `Name - role`; they read `1 .  The format to send`, with a space before the full stop and
+  two after it, and `Name  -  role` (CR-020 of the code review of 2026-11-13, R-112, R-119).
 - On the Resolution tab, `Real detail across the width` shows a count of stars, `~1500 stars`,
   as its description and the report say; it showed the same figure with `px` (CR-019 of the
   code review of 2026-11-13, R-115, ADR 0122).
