@@ -65,17 +65,19 @@ internal static class InventoryRun
     /// <param name="folder">The session folder or the library folder.</param>
     /// <param name="lightsFrom">The folder to take the lights from instead of the folder's own
     /// <c>lights/</c> (R-055), or null.</param>
+    /// <param name="cancel">Stops the reading at the next file (R-128); the run then throws
+    /// <see cref="OperationCanceledException"/>.</param>
     /// <returns>The inventory; a file that could not be read is listed with its error.</returns>
-    internal static Inventory Run(string folder, string? lightsFrom = null)
+    internal static Inventory Run(string folder, string? lightsFrom = null, CancellationToken cancel = default)
     {
         using RunClock clock = RunClock.Start(Log, "inventory", "folder=" + folder + " lightsFrom=" + LogText.Str(lightsFrom));
         SessionFolder session = SessionFolder.Open(folder, allowLightsOnly: true, lightsFrom);
         clock.Lap("open");
-        FrameInfo[] darks = ReadAll(session.Darks);
+        FrameInfo[] darks = ReadAll(session.Darks, cancel);
         clock.Lap("darks");
-        FrameInfo[] biases = ReadAll(session.Biases);
+        FrameInfo[] biases = ReadAll(session.Biases, cancel);
         clock.Lap("biases");
-        FrameInfo[] lights = ReadAll(session.Lights);
+        FrameInfo[] lights = ReadAll(session.Lights, cancel);
         clock.Lap("lights");
         Cadence darksCadence = CadenceAnalyzer.Analyze(darks);
         Cadence lightsCadence = CadenceAnalyzer.Analyze(lights);
@@ -101,12 +103,15 @@ internal static class InventoryRun
     /// Reads the metadata of each file, numbering them from 1 in the order given.
     /// </summary>
     /// <param name="paths">The files' paths.</param>
+    /// <param name="cancel">Stops the reading before the next file (R-128); the call then throws
+    /// <see cref="OperationCanceledException"/>.</param>
     /// <returns>One record per path, in the same order; never throws for a bad file.</returns>
-    internal static FrameInfo[] ReadAll(IReadOnlyList<string> paths)
+    internal static FrameInfo[] ReadAll(IReadOnlyList<string> paths, CancellationToken cancel = default)
     {
         FrameInfo[] frames = new FrameInfo[paths.Count];
         for (int i = 0; i < frames.Length; i++)
         {
+            cancel.ThrowIfCancellationRequested();
             frames[i] = FrameInfo.Read(i + 1, paths[i]);
         }
 

@@ -74,13 +74,16 @@ public partial class MainWindow : Window
     /// <param name="e">The click.</param>
     private void ChooseFolder(object sender, RoutedEventArgs e) => Choose();
 
-    /// <summary>The stop buttons (top bar, wait screen): cancels the run in flight.</summary>
+    /// <summary>
+    /// The stop buttons (top bar, wait screen): stops the run in flight, if any, and has the wait
+    /// screen say so at once (R-128).
+    /// </summary>
     /// <param name="sender">The button.</param>
     /// <param name="e">The click.</param>
     private void Stop(object sender, RoutedEventArgs e)
     {
         Log.Info("stop pressed");
-        _vm.CancelPending();
+        _vm.Stop();
     }
 
     // The Index tab's buttons reach these: the dialogs and the clipboard belong to the window.

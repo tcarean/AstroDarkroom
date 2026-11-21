@@ -89,9 +89,11 @@ internal static class BiasAnalyzer
     /// <summary>Measures a stack of biases, in raw ADU.</summary>
     /// <param name="stack">The decoded biases; not null; at least one must have decoded.</param>
     /// <param name="threads">How many threads; below 1 counts as 1.</param>
+    /// <param name="cancel">Stops the measuring at the next frame, plane or row (R-128); the call
+    /// then throws <see cref="OperationCanceledException"/>.</param>
     /// <returns>The biases' figures.</returns>
     /// <exception cref="InvalidOperationException">No bias decoded.</exception>
-    internal static BiasAnalysis Analyze(FrameStack stack, int threads)
+    internal static BiasAnalysis Analyze(FrameStack stack, int threads, CancellationToken cancel = default)
     {
         ArgumentNullException.ThrowIfNull(stack);
         IReadOnlyList<StackFrame> decoded = stack.Decoded;
@@ -102,7 +104,7 @@ internal static class BiasAnalyzer
 
         int w = stack.Width, h = stack.Height, n = decoded.Count;
         double black = stack.Black;
-        ParallelOptions po = new() { MaxDegreeOfParallelism = Math.Max(1, threads) };
+        ParallelOptions po = new() { MaxDegreeOfParallelism = Math.Max(1, threads), CancellationToken = cancel };
         string[] names = Enumerable.Range(0, 4).Select(stack.PlaneName).ToArray();
 
         BiasFrameFigures[] frames = new BiasFrameFigures[stack.Frames.Count];

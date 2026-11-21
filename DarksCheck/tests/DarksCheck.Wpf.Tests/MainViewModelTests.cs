@@ -292,6 +292,95 @@ public class MainViewModelTests
         Assert.Equal(WindowTexts.Cancelled, vm.Status);
     }
 
+    /// <summary>The wait screen's line once Stop is pressed, as the tests' Romanian writes it (R-128).</summary>
+    private const string StoppingLine = "Se opreste... Cadrele la care se lucreaza acum se termina intai.";
+
+    /// <summary>
+    /// Stop says so at once (R-128, CR-022): with the press the wait line becomes the stopping
+    /// line and the Stop buttons' switch goes off, and the reports of the frames that were in
+    /// work, delivered after the press, change neither the line nor the bar. The posts are held
+    /// back by a queued context, so at least one report of the run is delivered only after the
+    /// press, as on the window's dispatcher when frames finish after it.
+    /// </summary>
+    [Fact]
+    public void R128_StopSaysSoAtOnceAndNoLaterReportWritesOverIt()
+    {
+        using SessionFixture f = WindowFixture.Session();
+        MainViewModel vm = new();
+        using QueuedContext ctx = new();
+
+        Task run = vm.OpenAsync(f.Root);
+        Assert.True(vm.CanStop);
+        ctx.WaitForAPost();   // at least one report of the run is queued, undelivered
+        List<string> lines = [];
+        List<double> bars = [];
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(vm.BusyMessage))
+            {
+                lines.Add(vm.BusyMessage);
+            }
+            else if (e.PropertyName == nameof(vm.Progress))
+            {
+                bars.Add(vm.Progress);
+            }
+        };
+        vm.Stop();
+
+        Assert.Equal(StoppingLine, vm.BusyMessage);
+        Assert.True(vm.IsRunning);
+        Assert.False(vm.CanStop);
+        ctx.RunUntil(run);
+
+        Assert.Equal([StoppingLine], lines);
+        Assert.Empty(bars);
+        Assert.False(vm.IsRunning);
+        Assert.False(vm.CanStop);
+        Assert.False(vm.HasResult);
+        Assert.Equal("Analiza a fost oprita.", vm.Status);
+    }
+
+    /// <summary>
+    /// The run after a stopped one starts with its own wait line and a Stop that works, and
+    /// ends with a result (R-128); Stop without a run, or pressed again, changes nothing.
+    /// </summary>
+    [Fact]
+    public async Task R128_ARunAfterAStoppedOneStartsWithAWorkingStop()
+    {
+        using SessionFixture f = WindowFixture.Session();
+        MainViewModel vm = new();
+        vm.Stop();
+        Assert.Equal("", vm.BusyMessage);
+        Assert.False(vm.CanStop);
+
+        Task first = vm.OpenAsync(f.Root);
+        vm.Stop();
+        vm.Stop();
+        await first;
+        Assert.False(vm.CanStop);
+        Assert.False(vm.HasResult);
+
+        Task second = vm.OpenAsync(f.Root);
+        Assert.True(vm.CanStop);
+        Assert.Equal("Se deschide sesiunea...", vm.BusyMessage);
+        await second;
+
+        Assert.True(vm.HasResult);
+        Assert.False(vm.CanStop);
+        Assert.Null(vm.Status);
+    }
+
+    /// <summary>The stopping line in both languages, in plain words (R-128).</summary>
+    [Fact]
+    public void R128_TheStoppingLineIsInBothLanguages()
+    {
+        Assert.Equal(StoppingLine, WindowTexts.Stopping);
+        Assert.DoesNotMatch(PlainWords.RomanianTabWords(), WindowTexts.Stopping);
+        using IDisposable english = Ui.Use(UiLanguage.English);
+        Assert.Equal("Stopping... The frames being worked on now are finished first.", WindowTexts.Stopping);
+        Assert.DoesNotMatch(PlainWords.EnglishTabWords(), WindowTexts.Stopping);
+    }
+
     [Fact]
     public async Task R070_OpeningAnotherFolderDropsTheFirstResult()
     {

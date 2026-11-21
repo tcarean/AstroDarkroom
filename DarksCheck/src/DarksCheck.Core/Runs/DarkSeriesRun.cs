@@ -136,8 +136,9 @@ internal static class DarkSeriesRun
     /// <param name="options">The user's settings of the run; not null.</param>
     /// <param name="progress">Receives each phase's counts, synchronously, on the thread doing the
     /// work; null for none.</param>
-    /// <param name="cancel">Stops the decoding and the measuring; the run then throws
-    /// <see cref="OperationCanceledException"/>.</param>
+    /// <param name="cancel">Stops the run at the next frame or step, whatever it is doing: the
+    /// headers, the decoding, the measuring, the partner (R-128). The run then throws
+    /// <see cref="OperationCanceledException"/> and gives no result.</param>
     /// <returns>Every figure, verdict and error of the run.</returns>
     /// <exception cref="InvalidOperationException">
     /// The folder has no frames, a session without darks is run without a partner, the partner
@@ -153,7 +154,7 @@ internal static class DarkSeriesRun
         int threads = options.EffectiveThreads;
         using RunClock clock = RunClock.Start(Log, "darks", "folder=" + folder + " threads=" + LogText.Int(threads) + " maxFrames=" + LogText.Int(options.MaxFrames)
             + " against=" + LogText.Str(options.Against) + " lightsFrom=" + LogText.Str(options.LightsFrom) + " isoFactor=" + LogText.Num(options.IsoFactorPerStop) + " doubling=" + LogText.Num(options.DoublingCelsius));
-        Inventory inv = InventoryRun.Run(folder, options.LightsFrom);
+        Inventory inv = InventoryRun.Run(folder, options.LightsFrom, cancel);
         Normalisation nz = new(options.IsoFactorPerStop, options.DoublingCelsius);
 
         // A session with lights and no darks takes the partner's darks as its own (R-054, ADR
@@ -182,7 +183,7 @@ internal static class DarkSeriesRun
                 throw new InvalidOperationException(T("the partner: ", "partenerul: ") + e.Message, e);
             }
 
-            FrameInfo[] partnerDarks = InventoryRun.ReadAll(partnerSession.Darks);
+            FrameInfo[] partnerDarks = InventoryRun.ReadAll(partnerSession.Darks, cancel);
             darkPaths = partnerSession.Darks;
             partnerSessionUsed = partnerSession;
             darksFromPartner = partnerSession.Root;
@@ -220,7 +221,7 @@ internal static class DarkSeriesRun
                 try
                 {
                     FrameStack bstack = FrameStack.Load(inv.Session.Biases, threads, options.MaxFrames, Phase(T("Reading the biases", "Se citesc bias-urile"), progress), normalisation: nz, cancel: cancel);
-                    biases = BiasAnalyzer.Analyze(bstack, threads);
+                    biases = BiasAnalyzer.Analyze(bstack, threads, cancel);
                     // with the biases' size: darks of another size do not take it (R-041)
                     biasBlack = bstack.BlackEstimated ? new FitsBlack(bstack.Black, bstack.Width, bstack.Height) : null;
                 }
@@ -251,7 +252,7 @@ internal static class DarkSeriesRun
         {
             FrameStack stack = FrameStack.Load(darkPaths, threads, options.MaxFrames, Phase(darksFromPartner is null ? T("Reading the darks", "Se citesc dark-urile") : T("Reading the partner's darks", "Se citesc dark-urile partenerului"), progress), biasBlack, nz, cancel);
             clock.Lap("darks");
-            darks = DarkSeriesAnalyzer.Analyze(stack, threads, Phase(T("Measuring the darks", "Se masoara dark-urile"), progress));
+            darks = DarkSeriesAnalyzer.Analyze(stack, threads, Phase(T("Measuring the darks", "Se masoara dark-urile"), progress), cancel);
             refPlane = stack.ReferencePlane;
             clock.Lap("measure");
         }
@@ -268,6 +269,9 @@ internal static class DarkSeriesRun
             }
         }
 
+        // Between its steps the run looks at the stop too, so a run asked to stop never goes on
+        // to a result (R-128).
+        cancel.ThrowIfCancellationRequested();
         DarkCurrent? dc = null;
         if (biases is not null)
         {
@@ -301,6 +305,7 @@ internal static class DarkSeriesRun
             Log.Debug("index: " + LogText.Figures(index) + " label=" + label + " partnerLabel=" + LogText.Str(partnerLabel));
         }
 
+        cancel.ThrowIfCancellationRequested();
         LightsAnalysis? lights = null;
         string? lightsError = null;
         if (inv.Session.Lights.Count > 0)
@@ -334,6 +339,7 @@ internal static class DarkSeriesRun
             }
         }
 
+        cancel.ThrowIfCancellationRequested();
         PartnerAnalysis? partner = null;
         string? partnerError = null;
         if (options.Against is not null && darksFromPartner is null)
@@ -358,6 +364,7 @@ internal static class DarkSeriesRun
             }
         }
 
+        cancel.ThrowIfCancellationRequested();
         double lightsIndex = lights is null ? double.NaN : IndexAnalyzer.EquivalentIndex(index, lights.LightsOverDark);
         if (partnerSessionUsed is not null)
         {
@@ -464,7 +471,7 @@ internal static class DarkSeriesRun
     /// <param name="threads">How many frames are decoded in parallel.</param>
     /// <param name="maxFrames">How many of the partner's darks are held in memory at most.</param>
     /// <param name="progress">Receives the decoding counts; null for none.</param>
-    /// <param name="cancel">Stops the decoding.</param>
+    /// <param name="cancel">Stops the decoding and the building of the master (R-128).</param>
     /// <returns>The partner's figures.</returns>
     /// <exception cref="InvalidOperationException">
     /// No partner dark could be decoded, or the partner's frames are not the size of the session's.
@@ -485,7 +492,7 @@ internal static class DarkSeriesRun
                 $"partenerul are {stack.Width} x {stack.Height} px, dark-urile sesiunii {own.Width} x {own.Height}"));
         }
 
-        float[] median = DarkSeriesAnalyzer.MedianMaster(stack, threads);
+        float[] median = DarkSeriesAnalyzer.MedianMaster(stack, threads, cancel);
         FrameInfo first = stack.Decoded[0].Info;
         IndexFigures index = IndexAnalyzer.RankIndex(median, stack.Black, stack.White, stack.Norm, stack.Width, stack.Height);
 

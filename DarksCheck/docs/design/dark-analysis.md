@@ -26,6 +26,18 @@ settings record, whose defaults are the record's parameter defaults (`IsoFactorP
 its options and leaves the two settings at their defaults; the window builds it in
 `MainViewModel.Options` (`window.md`).
 
+A run is stopped through the `CancellationToken` of `DarkSeriesRun.Run` (R-128, ADR 0072), which
+the window passes and the console does not. Everything that takes time looks at it:
+`InventoryRun` before each file's header, `FrameStack.Load` before each header and each frame,
+`BiasAnalyzer.Analyze`, `DarkSeriesAnalyzer.Analyze` and `MedianMaster` through the
+`ParallelOptions` of their loops (before each frame, plane and row), `Analyze` also before the
+noise curve and before the hot pixels' stability, which run on one thread,
+`LightsAnalyzer.Analyze` before each light, and `Run` itself between its steps. The
+cancellation is thrown, never kept as a group's error: the `catch` blocks that turn a group's
+failure into a line of the report name other exception types. A frame in work is finished, not
+cut. The build's analyzer (CA2016) refuses a call that could take the token and is not given
+it.
+
 ## The stack
 
 `FrameStack.Load` decodes a group of files into 16-bit mosaics, `threads` at a time. The

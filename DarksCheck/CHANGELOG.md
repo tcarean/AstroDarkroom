@@ -366,6 +366,13 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- `Stop` in the window stops the analysis whatever it is doing, and says so at once. Pressed
+  while the darks were being measured it used to change nothing on screen: the count stood
+  still, the analysis went on to its end (11.5 s on a library of 30 darks, measured) and only
+  then `The analysis was stopped.` appeared. Now the wait screen reads `Stopping... The frames
+  being worked on now are finished first.`, both Stop buttons go grey, and the analysis ends
+  with the frames in work (R-128, ADR 0072; CR-022 of the code review).
+
 - The window could close, with the result on screen, at a click on `Write the files...`: the
   dialog was told to open in the session folder as it had been typed, and Windows' folder
   dialog fails on a folder it cannot open that way. It happened with the window started as

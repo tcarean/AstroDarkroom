@@ -2,8 +2,8 @@
 
 **Covers:** `src/DarksCheck.Wpf/`, `tests/DarksCheck.Wpf.Tests/`, `Icon/make_icon.py`.
 
-The behaviour is R-070 to R-079, R-120, R-121, R-125 and R-127; the reasons are ADR 0009 and, for
-About, ADR 0027, for Help, ADR 0061, for the dialogs' start folder, ADR 0071. The pieces copied from LightsCheck (`Theme/Dark.xaml`,
+The behaviour is R-070 to R-079, R-120, R-121, R-125, R-127 and R-128; the reasons are ADR 0009 and, for
+About, ADR 0027, for Help, ADR 0061, for the dialogs' start folder, ADR 0071, for Stop, ADR 0072. The pieces copied from LightsCheck (`Theme/Dark.xaml`,
 `Presentation/*.cs` but five,
 `Views/AboutWindow.*`, `ViewModels/AboutViewModel.cs`, the test fixture `StaFixture`) are marked
 as such in their headers and are LightsCheck's to improve first; `Presentation/ScreenArea.cs` and
@@ -105,7 +105,16 @@ exception types the core throws for a bad folder, and the `AggregateException` a
 inside a parallel loop arrives wrapped in (flattened to its distinct messages, as the console
 does), become `ProblemText`; anything else is a bug and propagates. A superseded run's
 progress callbacks are dropped once its token is cancelled, so they never write over the new
-run's bar. `RerunAsync` opens the same folder again, with the settings and the partner as
+run's bar.
+
+The Stop buttons call `Stop()`, which cancels the token, as `CancelPending` does for a replaced
+run and a closing window, and also says so (R-128, ADR 0072): the core lets the frames in work
+finish, so `Stop()` sets `BusyMessage` to `WindowTexts.Stopping` and a flag that takes `CanStop`
+false, which both buttons bind as `IsEnabled`. The drop of a cancelled run's reports, above, is
+also what keeps the frames still finishing from writing a count over that line or moving the
+bar. `OpenAsync` clears the flag when a run starts and when the current run has returned.
+
+`RerunAsync` opens the same folder again, with the settings and the partner as
 they are now. `ChoosePartnerAsync` and `ChooseLightsFromAsync` set the choice (null clears it)
 and call it, so every choice the window hands them, the same folder again and a clear
 included, runs at once, with no button and no status line (ADR 0048); without a folder open

@@ -217,6 +217,7 @@ public sealed class MainViewModel : ObservableObject
     private string? _lightsFrom;
     private string? _problemText;
     private bool _running;
+    private bool _stopping;
     private double _progress;
     private string _busyMessage = "";
     private string _report = "";
@@ -376,6 +377,7 @@ public sealed class MainViewModel : ObservableObject
             if (Set(ref _running, value))
             {
                 Raise(nameof(IsIdle));
+                Raise(nameof(CanStop));
             }
         }
     }
@@ -524,7 +526,8 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>
     /// Opens a session or library folder and runs the whole analysis on a pool thread, reporting
     /// progress on the UI thread. A run in flight is cancelled first and the previous result is
-    /// cleared; a cancelled run leaves no result, and the status line says it was stopped. An error
+    /// cleared; a cancelled run leaves no result, and the status line says it was stopped; its
+    /// progress reports that arrive after it was cancelled are dropped (R-128). An error
     /// the core throws for a bad folder becomes the problem card and the tabs stay hidden; any
     /// other exception propagates. The diagnostic log gets the run's number, folder and options,
     /// and its outcome: done, stopped, failed with the exception, or replaced by a newer run, and an
@@ -559,6 +562,7 @@ public sealed class MainViewModel : ObservableObject
         ProblemText = null;
         Status = null;
         Clear();
+        SetStopping(false);
         IsRunning = true;
         Progress = 0;
         BusyMessage = WindowTexts.Busy("", 0, 0);
@@ -570,7 +574,8 @@ public sealed class MainViewModel : ObservableObject
         Progress<RunProgress> progress = new(p =>
         {
             // a run superseded by a later OpenAsync still posts a few callbacks: not over the new
-            // run's bar
+            // run's bar; and once Stop was pressed the frames in work still report as they
+            // finish: the line says the run is stopping and stays so (R-128)
             if (cts.IsCancellationRequested)
             {
                 return;
@@ -628,6 +633,7 @@ public sealed class MainViewModel : ObservableObject
                 }
 
                 IsRunning = false;
+                SetStopping(false);
                 _cts = null;
             }
 
@@ -708,7 +714,50 @@ public sealed class MainViewModel : ObservableObject
         return RerunAsync();
     }
 
-    /// <summary>Stops the run in flight, if any.</summary>
+    /// <summary>
+    /// Whether the Stop buttons work: while a run is in flight and Stop was not pressed on it
+    /// yet (R-128).
+    /// </summary>
+    public bool CanStop => _running && !_stopping;
+
+    /// <summary>
+    /// Records whether Stop was pressed on the run in flight, raising <see cref="CanStop"/> on a
+    /// change.
+    /// </summary>
+    /// <param name="value">True from the press until the run has returned.</param>
+    private void SetStopping(bool value)
+    {
+        if (_stopping != value)
+        {
+            _stopping = value;
+            Raise(nameof(CanStop));
+        }
+    }
+
+    /// <summary>
+    /// The Stop buttons (R-128): asks the run in flight to end and says so at once, since the
+    /// frames in work finish first and that takes seconds. The wait line becomes
+    /// <see cref="WindowTexts.Stopping"/> and stays so until the run has returned, the progress
+    /// of the frames still finishing being dropped, and <see cref="CanStop"/> goes false.
+    /// Nothing without a run, or when pressed again on the same run.
+    /// </summary>
+    public void Stop()
+    {
+        if (_cts is null || _stopping)
+        {
+            return;
+        }
+
+        SetStopping(true);
+        BusyMessage = WindowTexts.Stopping;
+        CancelPending();
+    }
+
+    /// <summary>
+    /// Asks the run in flight, if any, to end, without a word on screen: for a run another
+    /// folder replaces and for a window that is closing. The Stop buttons call
+    /// <see cref="Stop"/>.
+    /// </summary>
     public void CancelPending()
     {
         try

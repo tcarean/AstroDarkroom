@@ -420,6 +420,49 @@ public class WindowSmokeTests
         });
     }
 
+    /// <summary>
+    /// In the window, a click on Stop during a run puts the stopping line on the wait screen and
+    /// disables both Stop buttons, the top bar's and the wait screen's, until the run has
+    /// returned (R-128, CR-022); before the click both work.
+    /// </summary>
+    [Fact]
+    public async Task R128_AClickOnStopShowsTheStoppingLineAndDisablesBothStopButtons()
+    {
+        using TestSettings.Own _ = new();
+        using SessionFixture f = WindowFixture.Session();
+
+        await _sta.InvokeAsync(async () =>
+        {
+            using BindingErrors errors = new();
+            MainViewModel vm = new();
+            MainWindow w = new(vm);
+            FrameworkElement content = (FrameworkElement)w.Content;
+            Task run = vm.OpenAsync(f.Root);
+            try
+            {
+                Render(content, name: "window-running");
+                List<Button> stops = Descendants<Button>(content).Where(b => b.Content as string == "Opreste").ToList();
+                Assert.Equal(2, stops.Count);
+                Assert.All(stops, b => Assert.True(b.IsEnabled));
+
+                stops[0].RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Render(content, name: "window-stopping");
+
+                Assert.True(vm.IsRunning);
+                Assert.All(stops, b => Assert.False(b.IsEnabled));
+                Assert.Contains(Descendants<TextBlock>(content), t => t.Text == "Se opreste... Cadrele la care se lucreaza acum se termina intai.");
+            }
+            finally
+            {
+                vm.CancelPending();
+                await run;
+            }
+
+            Assert.All(Descendants<Button>(content).Where(b => b.Content as string == "Opreste"), b => Assert.False(b.IsEnabled));
+            Assert.True(errors.Text.Length == 0, "binding errors:\n" + errors.Text);
+        });
+    }
+
     /// <summary>The chart alone, with gaps (NaN), guides and a reference series: the drawing code has its own branches.</summary>
     [Fact]
     public void TheChartRendersWithGapsGuidesAndAReference()
