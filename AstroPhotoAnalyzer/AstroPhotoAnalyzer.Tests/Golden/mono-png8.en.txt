@@ -27,7 +27,7 @@ VERDICT: CAUTION
 
 5. Denoise for the print version  [OK]
    - The noise left is exactly what print needs.
-     because: the noise left in the sky is 1.05 levels (sigma; the middle value over 123 small areas of smooth sky; in the smoothest 10 % under 1.03, the lowest 1.02); 0.0 % of the areas are under 0.5 levels, where the noise no longer hides the steps; the target for print: 0.8-1.5 levels; after you redo the stretch to 0.15, the noise shrinks by ~0.82 times (how steeply the curve climbs at the background), to ~0.86 levels
+     because: the noise left in the sky is 1.05 levels (sigma; the middle value over 123 small areas of smooth sky; in the smoothest 10 % under 1.03, the lowest 1.02); 0.0 % of the areas are under 0.5 levels, where the noise no longer hides the steps; the target for print: 0.8-1.5 levels; after you redo the stretch to 0.15, the noise drops by 18 % (how steeply the curve climbs at the background), to ~0.86 levels
 
 6. Warnings  [CAUTION]
    ! The file has no colour profile (ICC): the lab will assume sRGB. Export with the sRGB profile included in the file, so that nobody assumes anything.

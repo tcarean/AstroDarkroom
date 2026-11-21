@@ -296,6 +296,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- In section 5 of the report, how the noise changes after the recommended re-stretch is given
+  in percent, `the noise drops by 18 %` or `grows by 36 %`, as under a suggested curve. It was
+  a factor in both directions, and `shrinks by ~0.82 times` (`scade de ~0.82 ori`) read as a
+  division by 0.82, so as more noise (CR-017 of the code review of 2026-11-13, R-095, ADR
+  0120).
 - One of something is written in the singular, in both languages: `only 1 star measured`
   (`doar 1 stea masurata`) on a starless frame that measured one, `only 1 small area of smooth
   sky`, `in the only small area of smooth sky`, `1 value no longer fits`, and the FITS

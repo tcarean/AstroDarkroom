@@ -31,7 +31,7 @@ VERDICT: PROBLEMA
 
 5. Denoise pentru versiunea de print  [ATENTIE]
    ! Denoise-ul e prea puternic pentru print: a ramas prea putin zgomot ca sa ascunda treptele dintre niveluri (banding). Pentru versiunea de print, un denoise mai slab pastreaza textura cerului si stelele slabe.
-     fiindca: zgomotul ramas in cer e de 0.30 niveluri (sigma; valoarea din mijloc pe 38 de zone mici de cer neted; in cele mai netede 10 % sub 0.30, cel mai mic 0.29); 100.0 % din zone sunt sub 0.5 niveluri, unde zgomotul nu mai ascunde treptele; tinta pentru print: 0.8-1.5 niveluri; dupa ce refaci stretch-ul la 0.16, zgomotul creste de ~1.36 ori (cat de tare urca curba in dreptul fundalului), la ~0.41 niveluri
+     fiindca: zgomotul ramas in cer e de 0.30 niveluri (sigma; valoarea din mijloc pe 38 de zone mici de cer neted; in cele mai netede 10 % sub 0.30, cel mai mic 0.29); 100.0 % din zone sunt sub 0.5 niveluri, unde zgomotul nu mai ascunde treptele; tinta pentru print: 0.8-1.5 niveluri; dupa ce refaci stretch-ul la 0.16, zgomotul creste cu 36 % (cat de tare urca curba in dreptul fundalului), la ~0.41 niveluri
 
 6. Avertismente  [ATENTIE]
    ! Fisierul nu are profil de culoare (ICC): laboratorul va presupune sRGB. Exporta cu profilul sRGB inclus in fisier, ca sa nu presupuna nimeni nimic.

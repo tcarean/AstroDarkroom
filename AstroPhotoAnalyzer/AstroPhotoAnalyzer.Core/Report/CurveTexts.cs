@@ -193,7 +193,7 @@ namespace AstroPhotoAnalyzer
         /// <summary>A change in percent as words: "grows by 26 %" or "drops by 14 %".</summary>
         /// <param name="pct">The change, in percent; under half a percent either way reads as a growth of 0.</param>
         /// <returns>The words, with the figure at no decimals.</returns>
-        static string GrowsOrDrops(double pct)
+        internal static string GrowsOrDrops(double pct)
             => pct > -0.5
                 ? Tr.Pick($"grows by {Fmt.F0(Math.Abs(pct))} %", $"creste cu {Fmt.F0(Math.Abs(pct))} %")
                 : Tr.Pick($"drops by {Fmt.F0(-pct)} %", $"scade cu {Fmt.F0(-pct)} %");

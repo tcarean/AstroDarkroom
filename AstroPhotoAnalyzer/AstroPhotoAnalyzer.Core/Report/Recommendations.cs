@@ -519,7 +519,10 @@ namespace AstroPhotoAnalyzer
                 // the background rises (or falls: the recommendation goes both ways, ADR 0025).
                 double bg = r.Simulation.BackgroundMeasured;
                 double slope = row.Gamma * Math.Pow(bg, row.Gamma - 1);
-                after = Tr.Pick($"; after you redo the stretch to {Fmt.Level(row.Target)}, the noise {(slope >= 1 ? "grows" : "shrinks")} by ~{Fmt.F2(slope)} times (how steeply the curve climbs at the background), to ~{Fmt.F2(n.SigmaMedianLsb * slope)} levels", $"; dupa ce refaci stretch-ul la {Fmt.Level(row.Target)}, zgomotul {(slope >= 1 ? "creste" : "scade")} de ~{Fmt.F2(slope)} ori (cat de tare urca curba in dreptul fundalului), la ~{Fmt.F2(n.SigmaMedianLsb * slope)} niveluri");
+                // In percent, the words a suggested curve's evidence uses for the same thing
+                // (R-143): as a factor, "shrinks by ~0.82 times" read as a division (ADR 0120).
+                string change = CurveTexts.GrowsOrDrops((slope - 1) * 100);
+                after = Tr.Pick($"; after you redo the stretch to {Fmt.Level(row.Target)}, the noise {change} (how steeply the curve climbs at the background), to ~{Fmt.F2(n.SigmaMedianLsb * slope)} levels", $"; dupa ce refaci stretch-ul la {Fmt.Level(row.Target)}, zgomotul {change} (cat de tare urca curba in dreptul fundalului), la ~{Fmt.F2(n.SigmaMedianLsb * slope)} niveluri");
             }
             // The share of the smooth tiles under the banding sigma is always told: an AI denoiser
             // can leave the median where it should be and still wipe a tail of tiles, where the
