@@ -41,6 +41,10 @@ points (`frame-analysis.md`, `session-and-console.md`).
    diagonals, so the full-frame diagonal over the crop is the sensor's diagonal, spread over the
    mosaic's diagonal in pixels. `Choose` returns a `PixelPitchSource`; `SeriesRun` turns it into
    the words of the `scale` line, so the choice is `Analysis/`'s and the words stay in the run.
+   `SeriesReport.PixelChange` asks `Choose` once more, on a finished result's frames and with
+   the size typed in the window since, and returns the result's size and the one a new run
+   would use when they differ, written with as many decimals, two to six, as tell them apart:
+   the window's line of R-098 (`window.md`); no run calls it.
 
 The run times its stages for the diagnostic log (`open`, `measure`, `register`, `dither`,
 `pattern`, `noise`, `analyze`), writes a line per frame measured from the frame's worker thread,
