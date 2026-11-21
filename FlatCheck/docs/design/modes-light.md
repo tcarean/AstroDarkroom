@@ -86,6 +86,11 @@ default pattern that excludes registered frames). Two mechanics it does not spel
 
 - The comparisons are written `!(x < threshold)`, not `(x >= threshold)`, the same convention as
   `Stats.Verdict`; that is what puts `NaN` on the bad side.
+- A series of one frame has an error of the mean of `NaN`, which fails its condition under the
+  key `"sem"`. `LightSeriesReport` never prints that `NaN`: `SemValue` gives the words of `NoSem`
+  ("cannot be computed from one frame") in place of the figure, for the console's line, which
+  then carries no mark, and for the window's figure, and `ReasonLines` has a `"sem"` branch of
+  its own for an error that is not a number.
 - The ordinal sort (`StringComparer.Ordinal`, what Python `sorted()` did) was chosen so the
   cross-check of the day could not report a difference that did not exist;
   `parity_light_series_*.txt` pin the order now (ADR 0047).

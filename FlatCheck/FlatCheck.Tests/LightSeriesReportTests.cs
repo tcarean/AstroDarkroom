@@ -162,6 +162,51 @@ public class LightSeriesReportTests
         Assert.Contains("prea putine cadre", text);
     }
 
+    /// <summary>
+    /// One frame has no error of the mean: the analyzer gives NaN on purpose, and the report
+    /// used to print it as a figure "above the threshold" with the reason "the frames differ
+    /// too much from each other" (the review of 2026-11-13, CR-021). It says what is true:
+    /// the error cannot be computed from one frame.
+    /// </summary>
+    [Theory]
+    [InlineData(true, "error of the mean         : cannot be computed from one frame",
+        "the error of the mean cannot be computed from one frame, so nothing says how sure the figure is.",
+        "too few frames (1, minimum 5)", "above the threshold", "differ too much")]
+    [InlineData(false, "eroarea mediei            : nu se poate calcula dintr-un singur cadru",
+        "eroarea mediei nu se poate calcula dintr-un singur cadru, deci nimic nu spune cat de sigura e cifra.",
+        "prea putine cadre (1, minim 5)", "peste pragul", "difera prea mult")]
+    public void R032_ASeriesOfOneFrameSaysItsErrorCannotBeComputed(
+        bool english, string line, string reason, string tooFew, string mark, string oldReason)
+    {
+        using var _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        var one = new List<(string, LightResult)> { Frame("f00.fit", 0.4, 10.0) };
+
+        string text = Summary(one);
+        LightSeriesResult r = LightSeriesAnalyzer.Combine(one);
+
+        Assert.Contains(line + Environment.NewLine, text);
+        Assert.Contains(reason, text);
+        Assert.DoesNotContain("NaN", text);
+        Assert.DoesNotContain(mark, text);
+        Assert.DoesNotContain(oldReason, text);
+        // the count stays the first reason, the error the second
+        Assert.True(text.IndexOf(tooFew, StringComparison.Ordinal) < text.IndexOf(reason, StringComparison.Ordinal));
+        // the window's figure and reasons are the same words
+        Assert.Equal(line.Substring(line.IndexOf(": ", StringComparison.Ordinal) + 2), LightSeriesReport.SemValue(r));
+        Assert.DoesNotContain("NaN", LightSeriesReport.ReasonsText(r));
+        Assert.Contains(char.ToUpperInvariant(reason[0]) + reason.Substring(1), LightSeriesReport.ReasonsText(r));
+    }
+
+    /// <summary>With an error that is a number the window's figure is the console's.</summary>
+    [Fact]
+    public void R032_TheWindowsErrorOfTheMeanIsTheConsolesFigure()
+    {
+        LightSeriesResult r = LightSeriesAnalyzer.Combine(Steady(10, mean: 0.4));
+
+        Assert.Equal($"{r.Sem:F2} puncte", LightSeriesReport.SemValue(r));
+        Assert.Contains($"eroarea mediei            : {r.Sem,7:F2} puncte", Summary(Steady(10, mean: 0.4)));
+    }
+
     // ------------------------------------------------------------ the correlation
 
     /// <summary>

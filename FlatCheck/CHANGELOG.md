@@ -237,6 +237,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- `--light` on a folder with one frame, and the End to end tab, no longer print `NaN points <-
+  above the threshold of 2.00` and the reason `the frames differ too much from each other`: the
+  line and the reason say the error of the mean `cannot be computed from one frame` (R-032, the
+  review's CR-021).
 - `--expo` and the Exposure tab no longer print `Lower the exposure by ~-0.1 stops` (or `~0.0
   stops`) for a flat whose centre is burnt while its level is at the target or below it: the
   sentence is `Lower the exposure.`, and a figure appears only from 0.1 stops up (R-043, ADR

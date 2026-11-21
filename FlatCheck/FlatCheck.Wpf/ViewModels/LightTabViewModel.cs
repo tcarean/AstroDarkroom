@@ -289,7 +289,7 @@ namespace FlatCheck.Wpf
 
             MeanRadial = LightReport.Signed(r.MeanRad) + " %";
             Spread = $"{LightReport.Signed(r.MinRad)} .. {LightReport.Signed(r.MaxRad)} %";
-            Sem = T($"{r.Sem:F2} points", $"{r.Sem:F2} puncte");
+            Sem = LightSeriesReport.SemValue(r);
             Correlation = LightSeriesReport.CorrelationValue(r);
 
             Verdict = r.Verdict;

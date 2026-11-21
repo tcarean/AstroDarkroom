@@ -251,8 +251,8 @@ a library extraction and not a copy is ADR 0011.
     raw flat the console's `NotRawReasons` and typical cause, each reason one paragraph, with
     only the way out the window's; `ChannelsSummary` takes its figure from the same
     `ChannelMedianPct` as the console's channel rows), `LightReport.FieldText` /
-    `FieldWarning` / `TooWideText` and `LightSeriesReport.CorrelationValue` / `ReasonsText`
-    (the End to end tab's field line, refusal and reasons: `FieldText` is the console's
+    `FieldWarning` / `TooWideText` and `LightSeriesReport.SemValue` / `CorrelationValue` /
+    `ReasonsText` (the End to end tab's field line, refusal, error of the mean and reasons: `FieldText` is the console's
     `FieldValue` unpadded, the other lines joined into paragraphs, the Structure tab named
     where the console names the structure tests, and the focal-length-only note said without the console's
     `--fov` way out), and

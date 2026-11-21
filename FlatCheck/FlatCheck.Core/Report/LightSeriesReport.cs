@@ -79,8 +79,13 @@ namespace FlatCheck
                           $"    componenta radiala, medie : {LightReport.Signed(r.MeanRad),7} %"));
             w.WriteLine(T($"    spread (min .. max)       : {LightReport.Signed(r.MinRad),7} .. {LightReport.Signed(r.MaxRad)} %",
                           $"    imprastiere (min .. max)  : {LightReport.Signed(r.MinRad),7} .. {LightReport.Signed(r.MaxRad)} %"));
-            w.WriteLine(T($"    error of the mean         : {r.Sem,7:F2} points", $"    eroarea mediei            : {r.Sem,7:F2} puncte")
-                      + (Failed(r, "sem") ? T($"   <- above the threshold of {Th.LightSeriesSemMax:F2}", $"   <- peste pragul de {Th.LightSeriesSemMax:F2}") : ""));
+            // An error that is not a number (one frame) is words, not a figure: no column to
+            // align and no threshold it could be "above" (the review of 2026-11-13, CR-021).
+            w.WriteLine(T("    error of the mean         : ", "    eroarea mediei            : ")
+                      + (double.IsFinite(r.Sem)
+                          ? T($"{r.Sem,7:F2} points", $"{r.Sem,7:F2} puncte")
+                            + (Failed(r, "sem") ? T($"   <- above the threshold of {Th.LightSeriesSemMax:F2}", $"   <- peste pragul de {Th.LightSeriesSemMax:F2}") : "")
+                          : SemValue(r)));
 
             if (r.CorrApplies)
                 w.WriteLine(T($"    correlation w. sky grad.  : {r.SkyCorr,7:F2}", $"    corelatie cu grad. de cer : {r.SkyCorr,7:F2}")
@@ -141,6 +146,19 @@ namespace FlatCheck
         /// <returns>The reason's lines, the first starting in lower case.</returns>
         static string[] ReasonLines(LightSeriesResult r, string reason) => reason switch
         {
+            // The error could not be computed at all: the frames did not "differ too much", there
+            // was nothing to tell their spread from (the review of 2026-11-13, CR-021).
+            "sem" when !double.IsFinite(r.Sem) => Ui.Current == UiLanguage.Romanian
+                ? new[]
+                {
+                    $"eroarea mediei {NoSem(r)}, deci nimic nu spune cat de sigura e cifra.",
+                    "Un verdict aici ar fi o parere, nu o masuratoare.",
+                }
+                : new[]
+                {
+                    $"the error of the mean {NoSem(r)}, so nothing says how sure the figure is.",
+                    "A verdict here would be an opinion, not a measurement.",
+                },
             "sem" => Ui.Current == UiLanguage.Romanian
                 ? new[]
                 {
@@ -209,6 +227,23 @@ namespace FlatCheck
                 ? $"{r.SkyCorr:F2}"
                 : T($"does not apply (the gradient varies by only {r.SkySpan:F1} points)",
                     $"nu se aplica (gradientul variaza doar {r.SkySpan:F1} puncte)");
+
+        /// <summary>The error of the mean for the window's figure, and for the console's line
+        /// when it is not a number.</summary>
+        /// <param name="r">The combined series.</param>
+        /// <returns>The error with two decimals and its unit, or, when it is not a number, the
+        /// words of <see cref="NoSem"/>.</returns>
+        internal static string SemValue(LightSeriesResult r)
+            => double.IsFinite(r.Sem) ? T($"{r.Sem:F2} points", $"{r.Sem:F2} puncte") : NoSem(r);
+
+        /// <summary>Why the series has no error of the mean, in place of the figure.</summary>
+        /// <param name="r">The combined series, with an error that is not a number.</param>
+        /// <returns>"cannot be computed from one frame" for a series of one frame, "cannot be
+        /// computed" otherwise.</returns>
+        static string NoSem(LightSeriesResult r)
+            => r.Count < 2
+                ? T("cannot be computed from one frame", "nu se poate calcula dintr-un singur cadru")
+                : T("cannot be computed", "nu se poate calcula");
 
         /// <summary>
         /// Why the mean cannot be read as the flat error, for the window. The same list of

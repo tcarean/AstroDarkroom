@@ -91,6 +91,23 @@ public class LightTabTests
         Assert.Equal(1.0, vm.Progress, 6);
     }
 
+    /// <summary>
+    /// One light in process/: the error of the mean cannot be computed, and the figure says so
+    /// in the core's words instead of "NaN puncte" (the review of 2026-11-13, CR-021).
+    /// </summary>
+    [Fact]
+    public async Task R032_OneFrameShowsNoNaNForTheErrorOfTheMean()
+    {
+        using var f = new SessionFixture().WithFlatMaster().WithLightSeries(1);
+
+        var vm = await Run(f);
+
+        Assert.True(vm.HasResult);
+        Assert.Equal("nu se poate calcula dintr-un singur cadru", vm.Sem);
+        Assert.DoesNotContain("NaN", vm.Reasons);
+        Assert.Contains("Eroarea mediei nu se poate calcula dintr-un singur cadru", vm.Reasons);
+    }
+
     // ------------------------------------------------------------------ the refusal
 
     /// <summary>
