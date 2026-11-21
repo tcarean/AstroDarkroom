@@ -13,11 +13,13 @@ wide, a press at (1012, 500), on the handle, and a move of 1 DIP to the right pu
 1013, a jump of 13 where 1001 is meant. The direction was to keep the distance at the press and
 take it off in each move, in `DividerModel` (ADR 0009).
 
-Kept to the end, the distance has one consequence: on a maximised window the surface reaches
-the screen's edge, the pointer stops on the screen's last pixel, and a line grabbed on the
-side of the edge it is dragged to stops that far, up to 13 DIPs, short of the surface's edge.
-The owner chose on 2026-11-21, of three (the distance kept; the distance shrunk in proportion
-on the way, so that the line reaches the edge with the pointer; the jump kept).
+Kept to the end, the distance has one consequence: where the surface's edge lies on the outer
+edge of the desktop, as on a window maximised on a single screen, the pointer stops on the
+last pixel, and a line grabbed on the side of that edge stops that far short of where the
+pointer stops: up to 13 DIPs short of the left edge and 14 of the right one, where the
+pointer's last position, the last pixel, is itself one short of the edge at 100 %. The owner
+chose on 2026-11-21, of three (the distance kept; the distance shrunk in proportion on the way,
+so that the line reaches the edge with the pointer; the jump kept).
 
 ## Decision
 
@@ -40,10 +42,13 @@ distance is kept for the whole drag.
 ## Consequences
 
 - The line moves as the pointer does, from the first move on, as anything dragged in Windows.
-- On a maximised window a line grabbed on the side of the edge it is dragged to stops up to
-  13 DIPs short of that edge; the arrow keys (R-031) take it the rest of the way, and so does
-  a press on its other side. A window that is not maximised lets the pointer pass the
-  surface's edge, since the drag holds the mouse, and the line reaches the edge.
+- Where the surface's edge lies on the outer edge of the desktop (a window maximised on one
+  screen, or on the screen at that end of several, or one pushed against that edge), a line
+  grabbed on the side of that edge stops up to 13 DIPs short of it, 14 at the right edge,
+  where it came within a pixel before; the arrow keys (R-031) take it the rest of the way, and
+  so does a press on its other side. Elsewhere the pointer passes the surface's edge, onto
+  another screen or the desktop beside the window, since the drag holds the mouse, and the
+  line reaches the edge.
 - Guards: `DividerModelTests.R032_ADrag_MovesTheLineByThePointersTravel_NotOntoThePointer` and
   `R032_ADragKeepsItsDistance_UpToTheEdge`. `CompareView`'s two calls, on the press and on
   each move, have no test, since a test cannot place a pointer; they are to be checked by

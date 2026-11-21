@@ -93,9 +93,9 @@ numbers are those of 2026-11-13; a task finds its lines again by the names the e
 | CR-017 | 3 | rare | confirmed | The canvas is the probes' and is never checked against what was decoded | fixed 1c167267, 08fda5b1 |
 | CR-018 | 3 | rare | confirmed | A long message gets the system's light scrollbar in the dark dialog | fixed 7d644e41 |
 | CR-019 | 3 | some files | owner | The Romanian status text of a padded pair does not say it was padded | fixed 1b437b9b |
-| CR-020 | 4 | common | confirmed | A divider drag jumps the line to the pointer on the first move | fixed 4081ff6a |
-| CR-021 | 4 | common | owner | The folder of image A is forgotten when B's dialog is cancelled | fixed 8ed652d9 |
-| CR-022 | 4 | slip | to measure | An image decoded before the load failed is not released | fixed d326beaf |
+| CR-020 | 4 | common | confirmed | A divider drag jumps the line to the pointer on the first move | fixed 4081ff6a, 664609d3 |
+| CR-021 | 4 | common | owner | The folder of image A is forgotten when B's dialog is cancelled | fixed 8ed652d9, 664609d3 |
+| CR-022 | 4 | slip | to measure | An image decoded before the load failed is not released | fixed d326beaf, 664609d3 |
 | CR-023 | 4 | slip | owner | An option typed almost right is taken for a path, in silence | open |
 | CR-024 | 4 | rare | to measure | `About` is the one action not held back during a load | open |
 | CR-025 | 4 | common | to measure | A FITS or float TIFF decode writes a `WriteableBitmap` on a pool thread | open |
@@ -706,8 +706,9 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
   the edge with the pointer; the jump kept): `DividerModel.BeginDrag` keeps the press's distance
   from the line and `DragTo` takes it off at each move, `CompareView` calling the first on the press
   and the second on each move (R-032, ADR 0066); the case of the entry now gives 1001. What the
-  owner accepted with it: on a maximised window a line grabbed on the side of the edge it is dragged
-  to stops up to 13 DIPs short of that edge, and the arrows take it the rest of the way. The stale
+  owner accepted with it: where the surface's edge lies on the outer edge of the desktop, as on a
+  window maximised on a single screen, a line grabbed on the side of that edge stops up to 13 DIPs
+  short of it, 14 at the right edge, and the arrows take it the rest of the way. The stale
   comment of CR-028 ("a mode button") was in the lines changed and went with it. Not done: a real
   drag on screen, which needs the owner's mouse; the arithmetic is Core's, with its tests. After the
   branch's review, 664609d3: ADR 0066 gave the speeds of the rejected proportional scheme the wrong

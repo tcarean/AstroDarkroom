@@ -126,9 +126,10 @@ public class DividerModelTests
     }
 
     /// <summary>
-    /// The distance is kept to the end, as the owner chose on 2026-11-21 (ADR 0066): on a
-    /// maximised window the pointer stops on the screen's last pixel and the line that far from
-    /// the edge; a pointer the drag holds past the edge puts the line on it.
+    /// The distance is kept to the end, as the owner chose on 2026-11-21 (ADR 0066): where the
+    /// surface's edge is the desktop's, the pointer stops on the last pixel, 1999 here, and the
+    /// line that far from it, 13 DIPs short of the edge for a press 12 from the line; a pointer
+    /// the drag holds past the edge puts the line on it.
     /// </summary>
     [Fact]
     public void R032_ADragKeepsItsDistance_UpToTheEdge()

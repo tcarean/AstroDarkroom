@@ -97,10 +97,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   not the padding (R-050, ADR 0065).
 - Dragging the line no longer makes it jump onto the pointer at the first move: a press up to
   13 pixels beside it, on its handle, moved it by those 13 pixels before it followed the mouse.
-  It now moves by as much as the pointer does. On a maximised window, a line grabbed on the
-  side of the screen's edge it is dragged to now stops up to 13 pixels short of that edge,
-  where it came within a pixel of it before; the arrow keys take it the rest of the way
-  (R-032, ADR 0066).
+  It now moves by as much as the pointer does. Dragged to the outer edge of the desktop, where
+  the pointer cannot go further (a window maximised on a single screen, say), a line grabbed on
+  that side now stops up to 14 pixels short of the edge, where it came within a pixel of it
+  before; the arrow keys take it the rest of the way (R-032, ADR 0066).
 - After `Open…` with image A chosen in another folder and B's window cancelled, the next
   `Open…` starts in A's folder, as for any image A chosen last. It went back to the folder of
   the pair on screen (R-001, ADR 0067).

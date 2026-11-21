@@ -18,6 +18,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using ImageVisualCompare.Wpf;
 
@@ -64,6 +65,44 @@ public class MessageDialogTests
     }
 
     /// <summary>
+    /// The second review of CR-018's branch asked whether the wheel still scrolls the message on
+    /// the bar's strip beside the thumb, since the thin bar draws nothing there, where WPF's own
+    /// bar drew its track. It does: a <c>ScrollViewer</c> takes a hit anywhere inside its bounds,
+    /// with a background or without, so the wheel there reaches it (seen on 2026-11-21: the hit
+    /// is the ScrollViewer itself).
+    /// </summary>
+    [Fact]
+    public async Task R062_TheWheelOnTheBarsStripBesideTheThumb_ScrollsTheMessage()
+    {
+        await WpfThread.RunAsync(() =>
+        {
+            var dialog = (MessageDialog)Activator.CreateInstance(typeof(MessageDialog), nonPublic: true)!;
+            dialog.MessageText.Text = string.Join(
+                Environment.NewLine, Enumerable.Range(1, 60).Select(i => $"Line {i} of a long message"));
+
+            var content = (UIElement)dialog.Content;
+            dialog.Content = null;
+            var host = new Border { Child = content };
+            LayOut(host, 800, 900);
+
+            var viewer = (ScrollViewer)dialog.MessageText.Parent;
+            var bar = (ScrollBar)viewer.Template.FindName("PART_VerticalScrollBar", viewer);
+
+            // Near the bar's bottom: the thumb is at the top while the message is at its start.
+            // The visual hit test, which the mouse's own rests on: the input one needs a window
+            // on screen and finds nothing here, not even the text.
+            Point onTheStrip = bar.TranslatePoint(new Point(bar.ActualWidth / 2, bar.ActualHeight - 4), host);
+            var hit = VisualTreeHelper.HitTest(host, onTheStrip)?.VisualHit as UIElement;
+            Assert.NotNull(hit);
+            Assert.Contains(viewer, Ancestors(hit));
+
+            hit.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, -120) { RoutedEvent = Mouse.MouseWheelEvent });
+            host.UpdateLayout();
+            Assert.True(viewer.VerticalOffset > 0);
+        });
+    }
+
+    /// <summary>
     /// The theme's bar for a scrollbar with no style of its own lies the way the scrollbar does:
     /// a horizontal one is 9 DIPs high, its thumb moving along its length (R-062).
     /// </summary>
@@ -89,6 +128,18 @@ public class MessageDialogTests
         element.Measure(new Size(width, height));
         element.Arrange(new Rect(0, 0, width, height));
         element.UpdateLayout();
+    }
+
+    /// <summary>An element and every element above it in the visual tree.</summary>
+    private static List<DependencyObject> Ancestors(DependencyObject element)
+    {
+        var found = new List<DependencyObject>();
+        for (DependencyObject? current = element; current is not null; current = VisualTreeHelper.GetParent(current))
+        {
+            found.Add(current);
+        }
+
+        return found;
     }
 
     /// <summary>Every element of a type below <paramref name="root"/> in the visual tree.</summary>

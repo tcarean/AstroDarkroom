@@ -181,7 +181,10 @@ a click on the message gives it the focus, so `MessageDialog.xaml` sets its `Foc
 to null and leaves it focusable, for the keys to scroll a long message. A message taller than its
 440 DIPs scrolls behind the theme's thin bar, which `Theme.xaml` gives every scrollbar without a
 style of its own (R-062, ADR 0064, `rendering.md`); `MessageDialogTests` lays the dialog's
-content out with 60 lines and reads the bar. `ThemeFocusTests` set the two read-only
+content out with 60 lines and reads the bar. The wheel scrolls the message on the bar's strip
+beside the thumb too, which the thin bar does not draw: a `ScrollViewer` takes a hit anywhere
+inside its bounds, background or not, and a test raises the wheel where the hit lands.
+`ThemeFocusTests` set the two read-only
 properties through their keys, since no window of a test has the keyboard, and read the border
 and the decoration back; one of them walks the three windows' own trees, without the parts
 the controls' templates add, and finds nothing focusable but the window itself that kept a
