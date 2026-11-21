@@ -183,3 +183,13 @@ styles' 9 until 2026-11-21, so the bars were 17 across and overlapped in the cor
 keyed, and the implicit `ScrollBar` style, built on the vertical style with a trigger for a
 horizontal bar, gives the same bar to every scrollbar without a style of its own: today the one
 a `ScrollViewer` shows for a message too long for `MessageDialog` (`shell.md`).
+
+**A drag moves the line by the pointer's travel.** `DividerModel.HitTest` takes a press up to 8
+DIPs from the line and 13 on the handle (R-032), and `CompareView.OnMouseLeftButtonDown` hands
+such a press to `DividerModel.BeginDrag`, which keeps its distance from the line; each move of the
+drag goes to `DragTo`, which takes that distance off before `MoveTo`. Until 2026-11-21 the moves
+went to `MoveTo` itself and the line jumped onto the pointer, 13 DIPs for a press on the handle
+12 right of the line and a move of one (CR-020). The distance holds to the end of the drag (ADR
+0066): the drag holds the mouse, so a pointer past the surface's edge still puts the line on the
+edge, but on a maximised window the pointer stops on the screen's last pixel and the line that
+far short of it. `DividerModelTests.R032_ADrag...` pin both.

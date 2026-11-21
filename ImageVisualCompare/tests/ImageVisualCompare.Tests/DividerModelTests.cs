@@ -103,6 +103,46 @@ public class DividerModelTests
         Assert.False(new DividerModel().HitTest(x, y, ViewportWidth, ViewportHeight));
     }
 
+    /// <summary>
+    /// CR-020 of the review of 2026-11-13. A press is taken up to 8 DIPs from the line and 13 on
+    /// the handle, and the first move put the line under the pointer: a press on the handle 12
+    /// right of the line and a move of 1 DIP moved the line 13.
+    /// </summary>
+    [Fact]
+    public void R032_ADrag_MovesTheLineByThePointersTravel_NotOntoThePointer()
+    {
+        var divider = new DividerModel();
+
+        // R-032's example: the line at 1000 on 2000 DIPs, the press on the handle at 1012.
+        divider.BeginDrag(1012, 2000);
+        divider.DragTo(1013, 2000);
+        Assert.Equal(1001, divider.ScreenX(2000), 9);
+
+        // A press 8 left of the line, on the line's own tolerance, keeps its side too.
+        divider.Position = 0.5;
+        divider.BeginDrag(992, 2000);
+        divider.DragTo(500, 2000);
+        Assert.Equal(508, divider.ScreenX(2000), 9);
+    }
+
+    /// <summary>
+    /// The distance is kept to the end, as the owner chose on 2026-11-21 (ADR 0066): on a
+    /// maximised window the pointer stops on the screen's last pixel and the line that far from
+    /// the edge; a pointer the drag holds past the edge puts the line on it.
+    /// </summary>
+    [Fact]
+    public void R032_ADragKeepsItsDistance_UpToTheEdge()
+    {
+        var divider = new DividerModel();
+        divider.BeginDrag(1012, 2000);
+
+        divider.DragTo(1999, 2000);
+        Assert.Equal(1987, divider.ScreenX(2000), 9);
+
+        divider.DragTo(2500, 2000);
+        Assert.Equal(1, divider.Position);
+    }
+
     [Fact]
     public void R032_HitTest_AcceptsTheWiderHandleTargetAtTheCentre()
     {
