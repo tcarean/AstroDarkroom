@@ -88,6 +88,32 @@ public class PixelPitchTests
         Assert.Equal((SeriesOptions.D3300PixelUm, PixelPitchSource.Default), PixelPitch.Choose([], null));
     }
 
+    /// <summary>
+    /// What a pixel size typed after a result would change (R-098): nothing when the frames
+    /// carry their own size or the typed one is the one the result was made with; else the
+    /// result's size and the one a new run would use, with two decimals, or with as many more as
+    /// it takes for the two to read differently, and nothing when they read alike at six.
+    /// </summary>
+    [Fact]
+    public void R098_APixelSizeTypedAfterAResultIsAChangeOnlyWhenANewRunWouldUseAnotherSize()
+    {
+        using SessionFixture s = new SessionFixture().WithLights(2, withStars: true);
+        SeriesResult file = SeriesRun.Run(s.Root, new SeriesOptions(Threads: 2));
+        Assert.Equal(3.92, file.PixelSizeUm);
+        Assert.Null(SeriesReport.PixelChange(file, 4.3));     // the files' XPIXSZ comes first: a typed size is not used
+        Assert.Null(SeriesReport.PixelChange(file, null));
+
+        // The same frames without XPIXSZ, as Siril writes a converted raw: 3.92 is then the last fallback.
+        SeriesResult bare = file with { Frames = file.Frames.Select(f => f with { Info = f.Info with { PixelSizeUm = null } }).ToList() };
+        Assert.Null(SeriesReport.PixelChange(bare, null));
+        Assert.Null(SeriesReport.PixelChange(bare, 3.92));
+        Assert.Equal<(string, string)?>(("3.92", "4.30"), SeriesReport.PixelChange(bare, 4.3));
+        Assert.Equal<(string, string)?>(("4.30", "3.92"), SeriesReport.PixelChange(bare with { PixelSizeUm = 4.3 }, null));
+        Assert.Equal<(string, string)?>(("3.998", "4.000"), SeriesReport.PixelChange(bare with { PixelSizeUm = 3.998 }, 4.0));
+        Assert.Equal<(string, string)?>(("3.999999", "4.000000"), SeriesReport.PixelChange(bare with { PixelSizeUm = 3.999999 }, 4.0));
+        Assert.Null(SeriesReport.PixelChange(bare with { PixelSizeUm = 4.00000001 }, 4.0));
+    }
+
     [Fact]
     public void R066_TheScaleLineNamesTheSource_InBothLanguages()
     {

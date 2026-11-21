@@ -359,6 +359,36 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   cell such as `10/10 de la 100`. The headers are now built with the rows' widths in both
   languages, and a long cell widens its column for every row (R-095; CR-018 of the review of
   2026-11-13).
+- The lines across a chart did not stand at the values written beside them: five lines stood at
+  equal parts of an axis whose ends are not round, and each label was rounded on its own, so a
+  line at 1.644 read `1.6` and the limit drawn at 1.60 sat under it; on the bar charts the line
+  at 5.4 px read `5`, and on a float FITS three lines read `0.010`. The lines now stand at round
+  values, at most six of them, 1, 2 or 5 times a power of ten apart, and each label is its
+  line's value: `1.1 1.2 1.3 1.4 1.5 1.6`, `0 2 4 6 8 10` (R-096; CR-026 of the review of
+  2026-11-13).
+- In the window, Stop showed nothing until the frames being read had finished: for the seconds
+  a frame takes, the wait screen went on counting, `13 / 87`, `14 / 87`, as if nothing had
+  been pressed. Its line now reads `Stopping... The frames being read now are finished first.`
+  from the press, the bar stays where it was, and both Stop buttons are greyed until the run
+  has ended (R-097; CR-022 of the review of 2026-11-13).
+- In the window, an input changed after a result changed nothing on screen until the folder was
+  chosen again, and nothing said so: with `EAST` moved to `←` the top bar showed `←` while the
+  Frames tab, the bars' tips and the files written still used `→`. Changing `EAST` or `NORTH`
+  now renames the moves of the result on screen at once, with no new analysis, and the files
+  written afterwards follow. A changed pixel size, which enters the figures, is said in a line
+  under the top bar, with the size the figures were made with and the one a new analysis would
+  use, until the folder is chosen again or the field is put back (R-098, ADR 0069; CR-023 of
+  the review of 2026-11-13).
+- The Frames tab cut the `same spot` cell from 14 letters on: `10/10 de la 61`, the tenth frame
+  of a run that starts at frame 61, was drawn `10/10 de la 6`, as if the run started at frame
+  6. The column is now wide enough for a run of 100 frames that starts at frame 1000, and a
+  cell longer still is cut with `…` and shown whole in its tooltip (R-099; CR-024 of the review
+  of 2026-11-13).
+- The tables of the Dithering tab cut every cell at 14 letters: `13.29 px = 81.2"`, the average
+  move of a session, lost its last decimal and the arcsecond mark, and the Romanian `o singura
+  miscare` its last letters. A column is now as wide as its widest cell needs and never narrower
+  than before, so a table without a long cell looks as it did (R-100; CR-025 of the review of
+  2026-11-13).
 
 ### Internal
 

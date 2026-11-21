@@ -352,6 +352,40 @@ internal static class SeriesReport
             $"{scale}; pixelul are {pixel} um ({r.PixelSizeSource}); {reference}");
     }
 
+    /// <summary>
+    /// What a pixel size typed after the run would change (R-098, ADR 0069): the size this
+    /// result was made with and the one a new run on the same frames would use, when they
+    /// differ. The window says them in a line under its top bar. The new run's size is chosen
+    /// as every run's is (<see cref="PixelPitch.Choose"/>, R-066), so a typed size counts for
+    /// nothing when the frames carry their own.
+    /// </summary>
+    /// <param name="r">The result of the series run; not null.</param>
+    /// <param name="typedUm">
+    /// The pixel size the user has typed now, in microns; null for a blank field or a wrong
+    /// value.
+    /// </param>
+    /// <returns>
+    /// Null when a new run would use the same size; else the two sizes, the result's first,
+    /// written with two decimals, or with as many more, six at most, as it takes for them to
+    /// read differently: (`3.92`, `4.30`), (`3.998`, `4.000`). Null too for two sizes that read
+    /// alike at six decimals.
+    /// </returns>
+    internal static (string Used, string Again)? PixelChange(SeriesResult r, double? typedUm)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        double again = PixelPitch.Choose(r.Frames.Select(f => f.Info).ToList(), typedUm).Um;
+        for (int decimals = 2; decimals <= 6; decimals++)
+        {
+            string used = RunReport.F(r.PixelSizeUm, decimals), next = RunReport.F(again, decimals);
+            if (used != next)
+            {
+                return (used, next);
+            }
+        }
+
+        return null;
+    }
+
     // ------------------------------------------------------------------ the sections
 
     /// <summary>

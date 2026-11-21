@@ -140,6 +140,7 @@ public sealed class MainViewModel : ObservableObject
     private string _folder = "";
     private string? _problemText;
     private bool _running;
+    private bool _stopping;
     private double _progress;
     private string _busyMessage = "";
     private string _report = "";
@@ -212,6 +213,7 @@ public sealed class MainViewModel : ObservableObject
             if (Set(ref _running, value))
             {
                 Raise(nameof(IsIdle));
+                Raise(nameof(CanStop));
             }
         }
     }
@@ -245,6 +247,7 @@ public sealed class MainViewModel : ObservableObject
             if (Set(ref _pixelText, value))
             {
                 Raise(nameof(PixelIsValid));
+                Raise(nameof(PixelNote));
             }
         }
     }
@@ -254,6 +257,18 @@ public sealed class MainViewModel : ObservableObject
     /// window marks on the field: a red border and a tooltip (R-029, ADR 0063).
     /// </summary>
     public bool PixelIsValid => string.IsNullOrWhiteSpace(_pixelText) || TypedPixel is not null;
+
+    /// <summary>
+    /// The line under the top bar while the pixel size typed is no longer the one the result
+    /// on screen was made with (R-098, ADR 0069): the size the figures have and the one a new
+    /// analysis would use, as the core finds and writes them
+    /// (<see cref="SeriesReport.PixelChange"/>). Null without a result, and while a new
+    /// analysis would use the same size: the field as it was when the folder was opened, or
+    /// frames that carry their own size. A wrong value is read as a blank field, so it is a
+    /// change only after a run made with a typed size.
+    /// </summary>
+    public string? PixelNote
+        => _result is not null && SeriesReport.PixelChange(_result, TypedPixel) is (string used, string again) ? WindowTexts.PixelChanged(used, again) : null;
 
     /// <summary>The pixel size typed, in microns, or null when the field is blank or wrong.</summary>
     private double? TypedPixel =>
@@ -279,7 +294,8 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>
     /// The SynScan arrows that move the mount east and north, as symbols; the other two follow
-    /// (R-041). Remembered in <see cref="UserSettings"/>.
+    /// (R-041). Remembered in <see cref="UserSettings"/>, and applied at once to a result on
+    /// screen (<see cref="Relabel"/>, R-098).
     /// </summary>
     public IReadOnlyList<string> EastChoices { get; } = [ArrowKeys.Symbol(ArrowKeys.Default.East), ArrowKeys.Symbol(ArrowKeys.Default.West)];
 
@@ -293,6 +309,7 @@ public sealed class MainViewModel : ObservableObject
             if (Set(ref _eastArrow, value))
             {
                 UserSettings.Save(_eastArrow, _northArrow);
+                Relabel();
             }
         }
     }
@@ -305,6 +322,7 @@ public sealed class MainViewModel : ObservableObject
             if (Set(ref _northArrow, value))
             {
                 UserSettings.Save(_eastArrow, _northArrow);
+                Relabel();
             }
         }
     }
@@ -377,8 +395,8 @@ public sealed class MainViewModel : ObservableObject
     /// Opens a session folder and runs the whole analysis on a pool thread, reporting progress
     /// on the UI thread. A run in flight is cancelled first; a cancelled run leaves the window
     /// empty, its result having been cleared at the start, and says in <see cref="Status"/>
-    /// that it was stopped; its progress reports still queued when the next run starts are
-    /// dropped. A folder the core refuses (an IO, format, state or argument error,
+    /// that it was stopped; its progress reports that arrive after it was cancelled, or are
+    /// still queued when the next run starts, are dropped. A folder the core refuses (an IO, format, state or argument error,
     /// or a refused access) becomes the problem card and the tabs stay hidden; any other
     /// exception propagates. The diagnostic log gets the run's start and its outcome (done,
     /// stopped, refused with the exception), and an exception that propagates with its stack
@@ -396,6 +414,7 @@ public sealed class MainViewModel : ObservableObject
         ProblemText = null;
         Status = null;
         Clear();
+        SetStopping(false);
         IsRunning = true;
         Progress = 0;
         BusyMessage = WindowTexts.Busy(0, 0);
@@ -407,8 +426,10 @@ public sealed class MainViewModel : ObservableObject
         Progress<(int Done, int Total)> progress = new(p =>
         {
             // A report of a run that was stopped or replaced may still be queued when the next
-            // run starts; only the current run's reports reach the window (R-029).
-            if (!IsCurrent(cts))
+            // run starts; only the current run's reports reach the window (R-029). And once Stop
+            // was pressed the frames that were being read still report as they finish: the line
+            // says the run is stopping and stays so (R-097).
+            if (!IsCurrent(cts) || cts.IsCancellationRequested)
             {
                 return;
             }
@@ -462,6 +483,7 @@ public sealed class MainViewModel : ObservableObject
                 }
 
                 IsRunning = false;
+                SetStopping(false);
                 _cts = null;
             }
 
@@ -516,7 +538,50 @@ public sealed class MainViewModel : ObservableObject
         return false;
     }
 
-    /// <summary>Stops the run in flight, if any.</summary>
+    /// <summary>
+    /// Whether the Stop buttons work: while a run is in flight and Stop was not pressed on it
+    /// yet (R-097).
+    /// </summary>
+    public bool CanStop => _running && !_stopping;
+
+    /// <summary>
+    /// Records whether Stop was pressed on the run in flight, raising <see cref="CanStop"/> on a
+    /// change.
+    /// </summary>
+    /// <param name="value">True from the press until the run has returned.</param>
+    private void SetStopping(bool value)
+    {
+        if (_stopping != value)
+        {
+            _stopping = value;
+            Raise(nameof(CanStop));
+        }
+    }
+
+    /// <summary>
+    /// The Stop buttons (R-097): asks the run in flight to end and says so at once, since the
+    /// frames being read finish first and that takes seconds. The wait line becomes
+    /// <see cref="WindowTexts.Stopping"/> and stays so until the run has returned, the progress
+    /// of the frames still finishing being dropped, and <see cref="CanStop"/> goes false.
+    /// Nothing without a run, or when pressed again on the same run.
+    /// </summary>
+    public void Stop()
+    {
+        if (_cts is null || _stopping)
+        {
+            return;
+        }
+
+        SetStopping(true);
+        BusyMessage = WindowTexts.Stopping;
+        CancelPending();
+    }
+
+    /// <summary>
+    /// Asks the run in flight, if any, to end, without a word on screen: for a run another
+    /// folder replaces and for a window that is closing. The Stop buttons call
+    /// <see cref="Stop"/>.
+    /// </summary>
     public void CancelPending()
     {
         try
@@ -561,6 +626,32 @@ public sealed class MainViewModel : ObservableObject
         {
             Log.Warn(e, "the export into " + dir + " failed; the status line shows the message");
             Status = RunReport.Error(e.Message);
+        }
+    }
+
+    /// <summary>
+    /// Writes the result on screen again with the arrows now chosen (R-098, ADR 0069): the
+    /// arrows name the dither moves and enter no figure, so the same result is shaped for the
+    /// tabs once more, with no new analysis, and the files written afterwards follow. The frame
+    /// selected in the Frames tab is selected again, as its row of the new table, which reads
+    /// its cut-outs again. Nothing without a result, or when the result already has these
+    /// arrows.
+    /// </summary>
+    private void Relabel()
+    {
+        ArrowKeys arrows = Options.Arrows ?? ArrowKeys.Default;
+        if (_result is null || arrows == _result.Arrows)
+        {
+            return;
+        }
+
+        // The list is handed a new table and drops its selection with the old one.
+        int? selected = _selectedFrame?.Index;
+        Populate(_result with { Arrows = arrows });
+        Log.Info("arrows changed to east=" + arrows.East + " north=" + arrows.North + "; the result on screen is written again with them");
+        if (selected is int index)
+        {
+            SelectedFrame = Frames.FirstOrDefault(f => f.Index == index);
         }
     }
 
@@ -751,6 +842,7 @@ public sealed class MainViewModel : ObservableObject
             nameof(DriftRows), nameof(DitherRows), nameof(Frames), nameof(Rejected), nameof(RejectedHeading), nameof(MapPoints), nameof(StepPoints),
             nameof(NearestPoints), nameof(StepGuides), nameof(FwhmPoints), nameof(ElongationPoints), nameof(ElongationGuides), nameof(StarPoints),
             nameof(BackgroundPoints), nameof(MapXLabel), nameof(MapYLabel), nameof(DitherTables), nameof(DxHeader), nameof(DyHeader),
+            nameof(PixelNote),
         })
         {
             Raise(name);

@@ -398,7 +398,10 @@ raw's own figure; `THREADS`, how many frames are measured in parallel (empty = h
 and `EAST` and `NORTH`, the SynScan arrows that move the mount east and north (`→` and `↓` by
 default), remembered between starts in `%LOCALAPPDATA%\LightsCheck\settings.json`, the only
 setting the program keeps there (its log goes there too when the folder beside the program cannot
-be written, see [Logs](#logs)).
+be written, see [Logs](#logs)). Changing `EAST` or `NORTH` while a result is on screen renames
+its moves at once, with no new analysis. A changed pixel size is used from the next analysis:
+until the folder is chosen again, a line under the top bar says which size the figures on
+screen were made with.
 **Write the files...** writes the three files of `--out` into a folder you choose; the session
 folder is proposed, and a folder that holds the session's frames is refused, as for `--out`.
 **Help**, or the F1 key, opens the manual in the wiki, in your browser, at the section of the tab

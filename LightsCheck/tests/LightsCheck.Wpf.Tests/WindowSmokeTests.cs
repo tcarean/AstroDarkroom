@@ -234,6 +234,193 @@ public class WindowSmokeTests
     }
 
     /// <summary>
+    /// In the window, a click on Stop during a run puts the stopping line on the wait screen and
+    /// disables both Stop buttons, the top bar's and the wait screen's, until the run has
+    /// returned (R-097, CR-022); before the click both work.
+    /// </summary>
+    [Fact]
+    public async Task R097_AClickOnStopShowsTheStoppingLineAndDisablesBothStopButtons()
+    {
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern);
+
+        await _sta.InvokeAsync(async () =>
+        {
+            using BindingErrors errors = new();
+            MainViewModel vm = new();
+            MainWindow w = new(vm);
+            FrameworkElement content = (FrameworkElement)w.Content;
+            Task run = vm.OpenAsync(f.Root);
+            try
+            {
+                Render(content, name: "window-running");
+                List<Button> stops = VisualDescendants(content).OfType<Button>().Where(b => b.Content as string == "Opreste").ToList();
+                Assert.Equal(2, stops.Count);
+                Assert.All(stops, b => Assert.True(b.IsEnabled));
+
+                stops[0].RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Render(content, name: "window-stopping");
+
+                Assert.True(vm.IsRunning);
+                Assert.All(stops, b => Assert.False(b.IsEnabled));
+                Assert.Contains(VisualDescendants(content).OfType<TextBlock>(), t => t.Text == "Se opreste... Cadrele care se citesc acum se termina intai.");
+            }
+            finally
+            {
+                vm.CancelPending();
+                await run;
+            }
+
+            Assert.All(VisualDescendants(content).OfType<Button>().Where(b => b.Content as string == "Opreste"), b => Assert.False(b.IsEnabled));
+            Assert.True(errors.Text.Length == 0, "binding errors:\n" + errors.Text);
+        });
+    }
+
+    /// <summary>
+    /// The line of a changed pixel size shows in a band of its own under the top bar while the
+    /// view-model has one, with its text, and takes no room otherwise (R-098, CR-023).
+    /// </summary>
+    [Fact]
+    public async Task R098_TheLineOfAChangedPixelSizeShowsUnderTheTopBar()
+    {
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern);
+        MainViewModelTests.DropPixelSize(f);
+
+        await _sta.InvokeAsync(async () =>
+        {
+            using BindingErrors errors = new();
+            MainViewModel vm = new();
+            MainWindow w = new(vm);
+            FrameworkElement content = (FrameworkElement)w.Content;
+            await vm.OpenAsync(f.Root);
+            Render(content);
+            Border band = Assert.IsType<Border>(w.FindName("PixelNoteBand"));
+            FrameworkElement bar = (FrameworkElement)((Panel)content).Children[0];
+            Assert.Equal(Visibility.Collapsed, band.Visibility);
+
+            vm.PixelText = "4.30";
+            Render(content, name: "window-pixel-changed");
+
+            Assert.Equal(Visibility.Visible, band.Visibility);
+            TextBlock line = Assert.IsType<TextBlock>(band.Child);
+            Assert.NotNull(vm.PixelNote);
+            Assert.Equal(vm.PixelNote, line.Text);
+            Assert.True(band.ActualHeight > 0);
+            Assert.Equal(bar.ActualHeight, band.TranslatePoint(new Point(0, 0), content).Y);
+
+            vm.PixelText = "";
+            Render(content);
+            Assert.Equal(Visibility.Collapsed, band.Visibility);
+            Assert.True(errors.Text.Length == 0, "binding errors:\n" + errors.Text);
+        });
+    }
+
+    /// <summary>
+    /// In the Frames tab the selected frame stays selected when an arrow changes (R-098): the
+    /// list is handed a new table, which clears its selection, and the view-model selects the
+    /// same frame's new row, whose cut-outs come back.
+    /// </summary>
+    [Fact]
+    public async Task R098_TheFramesTabKeepsItsSelectedFrameWhenAnArrowChanges()
+    {
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern);
+        using TempWorkspace ws = new();
+        string? previous = UserSettings.Path;
+        UserSettings.Path = Path.Combine(ws.Dir, "settings.json");
+        try
+        {
+            await _sta.InvokeAsync(async () =>
+            {
+                using BindingErrors errors = new();
+                MainViewModel vm = new();
+                await vm.OpenAsync(f.Root);
+                FramesView view = new() { DataContext = vm };
+                Render(view);
+                ListBox list = Assert.Single(VisualDescendants(view).OfType<ListBox>());
+                vm.SelectedFrame = vm.Frames[2];
+                await vm.CropsPending;
+                Render(view);
+                Assert.Same(vm.Frames[2], list.SelectedItem);
+                FrameRowVm old = vm.Frames[2];
+
+                vm.EastArrow = "←";
+                Render(view, name: "tab-frames-arrow-changed");
+
+                Assert.NotSame(old, vm.Frames[2]);
+                Assert.Same(vm.Frames[2], vm.SelectedFrame);
+                Assert.Same(vm.Frames[2], list.SelectedItem);
+                await vm.CropsPending;
+                Assert.NotEmpty(vm.Crops);
+                Assert.True(errors.Text.Length == 0, "binding errors:\n" + errors.Text);
+            });
+        }
+        finally
+        {
+            UserSettings.Path = previous;
+        }
+    }
+
+    /// <summary>
+    /// After an arrow change the frame selected is still in sight (R-098): the Frames list is
+    /// handed a new table and keeps the place it was scrolled to, so the row selected again
+    /// lies where the old one did. Here the list is low enough to show four of the eight rows
+    /// and is scrolled to its end, the last frame selected.
+    /// </summary>
+    [Fact]
+    public async Task R098_TheSelectedFrameIsStillInSightAfterAnArrowChanges()
+    {
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern);
+        using TempWorkspace ws = new();
+        string? previous = UserSettings.Path;
+        UserSettings.Path = Path.Combine(ws.Dir, "settings.json");
+        try
+        {
+            await _sta.InvokeAsync(async () =>
+            {
+                MainViewModel vm = new();
+                await vm.OpenAsync(f.Root);
+                FramesView view = new() { DataContext = vm };
+                const int height = 190;
+                Render(view, 1360, height);
+                ListBox list = Assert.Single(VisualDescendants(view).OfType<ListBox>());
+                ScrollViewer scroll = VisualDescendants(list).OfType<ScrollViewer>().First();
+                Assert.True(scroll.ScrollableHeight > 0, "the list shows all its rows: nothing can go out of sight");
+
+                // Whether the row selected lies whole inside what the list shows.
+                string Sight()
+                {
+                    if (list.ItemContainerGenerator.ContainerFromItem(list.SelectedItem) is not FrameworkElement row)
+                    {
+                        return "the selected row is not drawn";
+                    }
+
+                    double top = row.TranslatePoint(new Point(0, 0), scroll).Y;
+                    return top >= -0.5 && top + row.ActualHeight <= scroll.ActualHeight + 0.5 ? "in sight" : $"at {top:F0}..{top + row.ActualHeight:F0} of a list {scroll.ActualHeight:F0} high";
+                }
+
+                scroll.ScrollToVerticalOffset(scroll.ScrollableHeight);
+                vm.SelectedFrame = vm.Frames[7];
+                await vm.CropsPending;
+                Render(view, 1360, height);
+                double place = scroll.VerticalOffset;
+                Assert.True(place > 0);
+                Assert.Equal("in sight", Sight());
+
+                vm.EastArrow = "←";
+                Render(view, 1360, height);
+
+                Assert.Same(vm.Frames[7], list.SelectedItem);
+                Assert.Equal(place, scroll.VerticalOffset);
+                Assert.Equal("in sight", Sight());
+                await vm.CropsPending;
+            });
+        }
+        finally
+        {
+            UserSettings.Path = previous;
+        }
+    }
+
+    /// <summary>
     /// A wrong pixel size is marked in the window: a border in the theme's bad colour is drawn
     /// over the field's own and the field gets a tooltip that says what is wrong and what the
     /// run does; a blank field and a right value look as always (R-029, ADR 0063, CR-016). `4,5`
@@ -298,6 +485,87 @@ public class WindowSmokeTests
             Assert.True(errors.Text.Length == 0, "binding errors:\n" + errors.Text);
         });
 
+    /// <summary>
+    /// The Dithering card's tables show a long cell whole and keep their columns in line
+    /// (R-100, CR-025): a column is as wide as its widest cell and the 8 px after it, and
+    /// never under 100 px, so the tables without a long cell stay as they were, 104 px from one
+    /// column to the next, and in every table each title starts where its cells do. The first two tables are given
+    /// the long cells of a real session, which the eight synthetic frames do not produce: a
+    /// single move in Romanian, and an average move with its arcseconds, at 135 mm and at a
+    /// long focal length. The text is measured in the cell's font and in the window's text
+    /// formatting against the width of the cell's column.
+    /// </summary>
+    [Fact]
+    public async Task R100_ADitheringTableShowsItsLongCellsWholeAndKeepsItsColumnsInLine()
+    {
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern, biases: 2);
+
+        await _sta.InvokeAsync(async () =>
+        {
+            MainViewModel vm = new();
+            await vm.OpenAsync(f.Root);
+            List<TableVm> tables = [.. vm.DitherTables];
+            Assert.Equal(5, tables.Count);
+            tables[0] = new TableVm(tables[0].Title, tables[0].Columns, [["o singura miscare", "-"]]);
+            tables[1] = new TableVm(tables[1].Title, tables[1].Columns, [["in medie", "13.29 px = 81.2\""], ["in medie", "113.29 px = 1081.2\""], .. tables[1].Rows.Skip(1)]);
+            typeof(MainViewModel).GetProperty(nameof(MainViewModel.DitherTables))!.SetValue(vm, tables);
+
+            using BindingErrors errors = new();
+            DitherView view = new() { DataContext = vm };
+            TextOptions.SetTextFormattingMode(view, TextOptions.GetTextFormattingMode(new MainWindow(vm)));
+            // The widths a table's cells share settle in a second layout pass, which WPF asks
+            // for through the dispatcher: a shown window runs it by itself, a render in a test
+            // has to let the dispatcher work and lay out again.
+            Render(view, 1920, 1300);
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            Render(view, 1920, 1300, "tab-dither-long-cells");
+            Assert.True(errors.Text.Length == 0, "binding errors:\n" + errors.Text);
+
+            FontFamily mono = (FontFamily)view.FindResource("MonoFont");
+            ItemsControl host = Assert.Single(VisualDescendants(view).OfType<ItemsControl>(), ic => ReferenceEquals(ic.ItemsSource, tables));
+            // The room a cell's text has: its column's width less the margin after the text
+            // once the columns are sized by their cells, the cell's own fixed width before.
+            static double Room(TextBlock tb) => VisualTreeHelper.GetParent(tb) is Grid g ? g.ColumnDefinitions[0].ActualWidth - tb.Margin.Right : tb.Width;
+            // The first table's second column starts after the 119 px of `o singura miscare`,
+            // the 8 px left after a cell's text and the 4 px between two columns.
+            double[][] lefts = [[0, 131], [0, 104], [0, 104, 208, 312], [0, 104, 208, 312], [0, 104, 208, 312]];
+            for (int t = 0; t < tables.Count; t++)
+            {
+                FrameworkElement table = (FrameworkElement)host.ItemContainerGenerator.ContainerFromIndex(t);
+                double Left(TextBlock tb) => tb.TranslatePoint(new Point(0, 0), table).X;
+                List<TextBlock> texts = VisualDescendants(table).OfType<TextBlock>().ToList();
+                List<TextBlock> titles = texts.Where(tb => tb.FontSize == 11).ToList();
+                List<TextBlock> cells = texts.Where(tb => tb.FontSize == 12 && tb.FontFamily.Equals(mono)).ToList();
+                int columns = tables[t].Columns.Count;
+                Assert.Equal(tables[t].Columns, titles.Select(tb => tb.Text));
+                Assert.Equal(tables[t].Rows.SelectMany(r => r), cells.Select(tb => tb.Text));
+
+                for (int i = 0; i < cells.Count; i++)
+                {
+                    TextBlock cell = cells[i];
+                    TextBlock probe = new() { Text = cell.Text, FontFamily = cell.FontFamily, FontSize = cell.FontSize, FontWeight = cell.FontWeight, FontStyle = cell.FontStyle };
+                    TextOptions.SetTextFormattingMode(probe, TextOptions.GetTextFormattingMode(cell));
+                    probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                    Assert.True(probe.DesiredSize.Width <= Room(cell), $"{probe.DesiredSize.Width:F0} px of text in a cell of {Room(cell):F0} px, table {t + 1}: {cell.Text}");
+                    Assert.True(Math.Abs(Left(cell) - lefts[t][i % columns]) <= 0.5, $"table {t + 1}, column {i % columns + 1}: the cell '{cell.Text}' starts at {Left(cell):F1}, not at {lefts[t][i % columns]:F1}");
+                }
+
+                for (int j = 0; j < columns; j++)
+                {
+                    Assert.True(Math.Abs(Left(titles[j]) - lefts[t][j]) <= 0.5, $"table {t + 1}: the title '{titles[j].Text}' starts at {Left(titles[j]):F1}, not at {lefts[t][j]:F1}");
+                    Assert.True(titles[j].ActualWidth <= 100.5, $"table {t + 1}: the title '{titles[j].Text}' is {titles[j].ActualWidth:F0} px wide");
+                }
+            }
+
+            // The fourth table's long titles still wrap: its title row is two lines high.
+            FrameworkElement fourth = (FrameworkElement)host.ItemContainerGenerator.ContainerFromIndex(3);
+            List<TextBlock> wrapped = VisualDescendants(fourth).OfType<TextBlock>().Where(tb => tb.FontSize == 11).ToList();
+            FrameworkElement second = (FrameworkElement)host.ItemContainerGenerator.ContainerFromIndex(1);
+            TextBlock oneLine = VisualDescendants(second).OfType<TextBlock>().First(tb => tb.FontSize == 11);
+            Assert.True(wrapped[1].ActualHeight > 1.5 * oneLine.ActualHeight, $"the title '{wrapped[1].Text}' is {wrapped[1].ActualHeight:F0} px high, a one-line title {oneLine.ActualHeight:F0}");
+        });
+    }
+
     /// <summary>The charts alone, with gaps (NaN) and guides: the drawing code has its own branches.</summary>
     [Fact]
     public void TheChartsRenderWithGapsAndGuides()
@@ -324,4 +592,102 @@ public class WindowSmokeTests
     [InlineData(1.62, 0.16, "1.6")]
     public void R092_AChartTickThatRoundsToZeroHasNoMinus(double value, double step, string expected)
         => Assert.Equal(expected, ChartElement.Num(value, step));
+
+    /// <summary>
+    /// A chart's gridlines stand at the values their labels say (R-096, CR-026): at most six of
+    /// them, inside the axis, a step of 1, 2 or 5 times a power of ten apart, each label its
+    /// line's value when read back, and no two labels alike. The first three axes are the ones
+    /// the review measured: an elongation chart with its 8 % of padding, whose line at 1.644
+    /// read `1.6`; the steps' bar chart, whose line at 5.4 read `5`; and the background of a
+    /// float FITS, where three lines read `0.010`. The last two are far from zero for their
+    /// length, a million and 130 000 times: there the room the ends are given must stay under a
+    /// step, or lines come out off the axis.
+    /// </summary>
+    [Theory]
+    [InlineData(1.006, 1.644, "1.1 1.2 1.3 1.4 1.5 1.6")]
+    [InlineData(0.0, 10.8, "0 2 4 6 8 10")]
+    [InlineData(0.00992, 0.01108, "0.0100 0.0102 0.0104 0.0106 0.0108 0.0110")]
+    [InlineData(1900.0, 2140.0, "1900 1950 2000 2050 2100")]
+    [InlineData(-0.3, 0.4, "-0.2 0.0 0.2 0.4")]
+    [InlineData(2.0, 3.0, "2.0 2.2 2.4 2.6 2.8 3.0")]
+    [InlineData(1000000.0, 1000001.0, "1000000.0 1000000.2 1000000.4 1000000.6 1000000.8 1000001.0")]
+    [InlineData(65000.0, 65000.5, "65000.0 65000.1 65000.2 65000.3 65000.4 65000.5")]
+    public void R096_AChartsGridlinesStandAtTheValuesTheirLabelsSay(double min, double max, string expected)
+    {
+        (double step, IReadOnlyList<double> lines) = ChartElement.Ticks(min, max);
+        List<string> labels = lines.Select(v => ChartElement.Num(v, step)).ToList();
+
+        Assert.Equal(expected, string.Join(" ", labels));
+        Assert.InRange(lines.Count, 2, 6);
+        Assert.Equal(labels.Count, labels.Distinct().Count());
+        double mantissa = step / Math.Pow(10, Math.Floor(Math.Log10(step) + 1e-9));
+        Assert.True(Math.Round(mantissa, 6) is 1.0 or 2.0 or 5.0, $"the step {step:R} is not 1, 2 or 5 times a power of ten");
+        for (int i = 0; i < lines.Count; i++)
+        {
+            Assert.InRange(lines[i], min - 1e-9, max + 1e-9);
+            double read = double.Parse(labels[i], System.Globalization.CultureInfo.InvariantCulture);
+            Assert.True(Math.Abs(read - lines[i]) <= 1e-9 * Math.Max(1, Math.Abs(lines[i])), $"the line at {lines[i]:R} is labelled {labels[i]}");
+        }
+    }
+
+    /// <summary>
+    /// An axis no round step can divide has no gridline, rather than an endless search for a
+    /// step or lines off the axis (R-096): one with no length, with an end that is not a number,
+    /// with a length too large for a number, a thousand million times shorter than its
+    /// distance from zero, or shorter than a step can be (the last two rows: a step 300 powers
+    /// of ten under 1 would come out as zero). The chart itself never asks for one: it widens a
+    /// flat series first, and its values are nowhere near the others.
+    /// </summary>
+    [Theory]
+    [InlineData(1.0, 1.0)]
+    [InlineData(2.0, 1.0)]
+    [InlineData(double.NaN, 1.0)]
+    [InlineData(0.0, double.PositiveInfinity)]
+    [InlineData(-1e308, 1e308)]
+    [InlineData(1e11, 1e11 + 1)]
+    [InlineData(0.0, 5e-307)]
+    [InlineData(1e-307, 2e-307)]
+    public void R096_AnAxisNoRoundStepCanDivideHasNoGridline(double min, double max)
+        => Assert.Empty(ChartElement.Ticks(min, max).Lines);
+
+    /// <summary>
+    /// The chart itself draws the round gridlines (R-096, CR-026), not only the helper that
+    /// finds them: a line chart of values from 1.05 to 1.60, the review's elongation case
+    /// without the minimum and the guides the window's own chart has, keeps the lines
+    /// of its last drawing, and they are `1.1` to `1.6`, each label its line's value, each line
+    /// inside the plot and above the one before; the bar chart of steps up to 10 px has `0` to
+    /// `10` in twos, the first on the axis's own line at the bottom.
+    /// </summary>
+    [Fact]
+    public void R096_TheChartDrawsItsGridlinesAtRoundValues()
+        => _sta.Invoke(() =>
+        {
+            List<ChartPoint> elongation = [new(1, 1.05, "1", VerdictPalette.Good), new(2, 1.60, "2", VerdictPalette.Bad), new(3, 1.30, "3", VerdictPalette.Good)];
+            SeriesChart line = new() { Points = elongation };
+            Assert.Empty(line.Gridlines);
+            Render(line, 600, 200, "chart-elongation");
+            Assert.Equal(["1.1", "1.2", "1.3", "1.4", "1.5", "1.6"], line.Gridlines.Select(g => g.Label));
+
+            List<ChartPoint> steps = [new(1, 0.5, "1", VerdictPalette.Neutral), new(2, 10, "2", VerdictPalette.Warn)];
+            SeriesChart bars = new() { Points = steps, Bars = true, Minimum = 0 };
+            Render(bars, 600, 200, "chart-steps");
+            Assert.Equal(["0", "2", "4", "6", "8", "10"], bars.Gridlines.Select(g => g.Label));
+            Assert.Equal(200 - 22, bars.Gridlines[0].Y, 6);     // the bottom of the plot: the height less the bottom margin
+
+            foreach (SeriesChart chart in new[] { line, bars })
+            {
+                double above = double.MaxValue;
+                foreach ((double value, string label, double y) in chart.Gridlines)
+                {
+                    Assert.Equal(value, double.Parse(label, System.Globalization.CultureInfo.InvariantCulture), 9);
+                    Assert.InRange(y, 10, 200 - 22);
+                    Assert.True(y < above, $"the line {label} is drawn at {y:F1}, not above the one before it at {above:F1}");
+                    above = y;
+                }
+            }
+
+            // A chart too small to draw has none left from a larger drawing.
+            Render(line, 40, 40);
+            Assert.Empty(line.Gridlines);
+        });
 }

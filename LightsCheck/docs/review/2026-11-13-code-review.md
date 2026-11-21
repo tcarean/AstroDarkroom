@@ -98,11 +98,11 @@ rule "Golden files").
 | CR-019 | 3 | common | confirmed | A count of one gets a plural word | fixed d32b8e2f |
 | CR-020 | 3 | common | owner | The `marginal (elongation between ...)` row lists frames that are not | fixed dd8e29b3 |
 | CR-021 | 3 | common | owner | A small negative figure prints as a negative zero | fixed d3230f6f |
-| CR-022 | 3 | common | confirmed | Stop shows nothing until the frames in flight finish | open |
-| CR-023 | 3 | common | owner | Changing an input after a result changes nothing on screen | open |
-| CR-024 | 3 | common | to measure | The Frames tab cuts the `same spot` cell | open |
-| CR-025 | 3 | common | to measure | The Dithering tab cuts its table cells at 100 px | open |
-| CR-026 | 3 | common | confirmed | The charts' tick labels are rounded more coarsely than their gridlines | open |
+| CR-022 | 3 | common | confirmed | Stop shows nothing until the frames in flight finish | fixed 80fc1dfa |
+| CR-023 | 3 | common | owner | Changing an input after a result changes nothing on screen | fixed 7a556e9d |
+| CR-024 | 3 | common | to measure | The Frames tab cuts the `same spot` cell | fixed 6b6559c7 |
+| CR-025 | 3 | common | to measure | The Dithering tab cuts its table cells at 100 px | fixed dd2361b9 |
+| CR-026 | 3 | common | confirmed | The charts' tick labels are rounded more coarsely than their gridlines | fixed 4ff03324 |
 | CR-027 | 3 | common | confirmed | The nearest-frame chart carries the step chart's `move >= 5 px` line | open |
 | CR-028 | 3 | common | to measure | The CSV carries single-precision noise in the exposure and the f-number | open |
 | CR-029 | 3 | some setups | confirmed | The summary can say `the read noise adds NaN %` | open |
@@ -552,7 +552,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Should: a line that says the run is stopping, at once.
 - Test: none; the three stop tests cancel before the run starts (CR-060).
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 80fc1dfa (from the press of Stop the wait screen's line reads `Stopping... The frames being read now are finished first.`, both Stop buttons are disabled until the run has returned, and the progress reports of the frames still finishing are dropped: R-097; shown and tested with the run's reports held back until after the press; the three older stop tests are as they were, CR-060)
 
 ### CR-023 Changing an input after a result changes nothing on screen
 
@@ -567,7 +567,7 @@ there first, and the cleanup list, which holds what is not a defect.
   the timing is deliberate; what is missing is any sign of it.
 - Test: none changes an input after a result.
 - Evidence: owner.
-- Status: open
+- Status: fixed 7a556e9d (the owner's answer of 2026-11-21: a changed arrow is applied at once to the result on screen, with no new analysis, since the arrows enter no figure, and the files written afterwards follow; a changed pixel size, which enters the figures, is said in a line under the top bar, with the size the figures were made with and the one a new analysis would use, only while that analysis would use another size; the thread count changes no figure and gets nothing: ADR 0069, R-098)
 
 ### CR-024 The Frames tab cuts the `same spot` cell
 
@@ -582,7 +582,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Test: none; `R079_EveryTrailReasonFitsTheReasonsColumn` measures the reasons column alone.
 - Evidence: to measure (a screenshot of the Frames tab on such a session; the arithmetic holds
   if 7 px a letter does).
-- Status: open
+- Status: fixed 6b6559c7 (shown first on a render: 98 px of text in a cell of 92, `10/10 de la 61` drawn `10/10 de la 6`; the column is 136 px, 18 letters, the cell of a run of 100 frames that starts at frame 1000, and a longer cell is cut with an ellipsis and has its text as a tooltip: R-099; the table is 36 px wider, see CR-055)
 
 ### CR-025 The Dithering tab cuts its table cells at 100 px
 
@@ -596,7 +596,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Test: none; `R037_...` compares strings.
 - Evidence: to measure (the text is wider than the cell by reading; a screenshot shows what is
   lost).
-- Status: open
+- Status: fixed dd2361b9 (shown first on a render: 112 px of text in a cell of 100, `13.29 px = 81.2"` without its last letters; a column is as wide as its widest cell and the 8 px left after it, never under the 100 px it had, the titles still wrapping at 100 px: R-100; at the window's least width a table of four columns with a long cell can pass the card's edge, which is not changed)
 
 ### CR-026 The charts' tick labels are rounded more coarsely than their gridlines
 
@@ -613,7 +613,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Should: gridlines at the values their labels say.
 - Test: `TheChartsRenderWithGapsAndGuides` checks only that nothing throws.
 - Evidence: confirmed (arithmetic on the code).
-- Status: open
+- Status: fixed 4ff03324 (the gridlines stand at round values, at most six of them, 1, 2 or 5 times a power of ten apart, and each label is its line's value with the decimals the step needs: R-096; the three cases read `1.1 1.2 1.3 1.4 1.5 1.6`, `0 2 4 6 8 10` and `0.0100 0.0102 0.0104 0.0106 0.0108 0.0110`)
 
 ### CR-027 The nearest-frame chart carries the step chart's `move >= 5 px` line
 
@@ -1041,6 +1041,8 @@ there first, and the cleanup list, which holds what is not a defect.
   - The reasons cell of a frame without reasons carries an empty tooltip, which shows as a
     small empty box.
   - The two columns need 980 px with their margin; the window's minimum width is 960.
+  - Since 2026-11-21 the table is 1716 px: the `same spot` column grew from 100 to 136 px
+    (CR-024).
 - Evidence: to measure (the sums were read; each needs a look at the window).
 - Status: open
 
@@ -1165,6 +1167,12 @@ In `tests/LightsCheck.Wpf.Tests/`:
 - `StaFixture.cs:58`: `ready.Wait()` has no time limit; a theme that fails to load takes the
   test host down instead of failing with a message.
 - Not covered at all: `App.OnStartup`, `MainWindow.Start`, `Choose`, `ExportFiles`, `Stop`.
+- Since 2026-11-21 (the task that fixed CR-022): `R097_StopSaysSoAtOnceAndNoLaterReportWritesOverIt`
+  presses Stop once a first frame has reported, with the reports held back, so a stop in
+  the middle of the measuring is run, and
+  `R097_AClickOnStopShowsTheStoppingLineAndDisablesBothStopButtons` raises the button's
+  click, so `MainWindow.Stop` is covered. The three older stop tests are as they were, and
+  still no test makes a run return its result after Stop.
 
 - Evidence: confirmed (spot-checked: `MainViewModelTests.cs:427` and `WindowSmokeTests.cs:85`
   were opened; the rest are the reviewers').
@@ -1194,7 +1202,8 @@ In `tests/LightsCheck.Wpf.Tests/`:
   contradicts `imaging.md:44-46`), `:314-317` (the margins, see CP-5's note).
 - `src/LightsCheck.Wpf/UserSettings.cs:97-99`: the arrows "are asked again next time"; nothing
   asks.
-- `src/LightsCheck.Wpf/Presentation/Charts.cs:110-111`: `Num`'s summary (CR-026).
+- `src/LightsCheck.Wpf/Presentation/Charts.cs:110-111`: `Num`'s summary (CR-026). Corrected on
+  2026-11-21 by the task that fixed CR-026.
 
 - Evidence: confirmed (the reviewers'; the lines of the code files named in other entries were
   opened there).

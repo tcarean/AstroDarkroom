@@ -102,7 +102,15 @@ callback lands on the UI thread (the `Progress<T>` is created on it) and sets `P
 `catch` and the `finally` make): the frames in flight when a run is stopped or replaced still
 report, and their posts may sit in the dispatcher's queue when the next run starts.
 `ConfigureAwait(true)` brings `Populate` back to the UI thread; a run whose
-token was cancelled returns before `Populate` so a stopped run leaves nothing. The three
+token was cancelled returns before `Populate` so a stopped run leaves nothing.
+
+The Stop buttons call `Stop()`, which cancels the token, as `CancelPending` does for a replaced
+run and a closing window, and also says so (R-097): the core lets the frames already started
+finish, seconds on raws, so `Stop()` sets `BusyMessage` to `WindowTexts.Stopping` and a flag
+that takes `CanStop` false, which both buttons bind as `IsEnabled`. The progress callback
+drops the reports of a run whose token is cancelled, so the frames still finishing cannot
+write a count over that line or move the bar. `OpenAsync` clears the flag when a run starts
+and when the current run has returned. The three
 exception types the core throws for a bad folder become `ProblemText`; anything else is a
 bug and propagates. Each run's start and outcome go to the diagnostic log, and a bug's exception
 is written there by an exception filter that returns false, before it leaves in the task nobody
@@ -118,15 +126,29 @@ awaits; the window's log lines and the two logger names of `Loggers` are in `log
   (R-086);
 - the frames table takes `SeriesReport.FrameRows(r)`, the console's table cells already
   formatted (the run cell as `Spot`), plus the frame's path for the cut-outs, and its `dX` /
-  `dY` headers from `SeriesReport.PositionHeaders` (`DxHeader`, `DyHeader`); `Rejected` is
+  `dY` headers from `SeriesReport.PositionHeaders` (`DxHeader`, `DyHeader`); `FramesView`
+  gives each column a fixed width, written twice, in the header's grid and in the row
+  template's, since the rows are drawn only while in sight and so cannot size a column; a cell
+  whose text can outgrow its column, `dithering`, `same spot` (136 px for 18 letters, R-099)
+  and `reasons` (560 px, R-079), is cut with an ellipsis and has its text as a tooltip; `Rejected` is
   the frames `SeriesReport.RejectedRows` names, `RejectedHeading` is
   `SeriesReport.RejectedHeading` and `RejectedExplanation` maps
   `SeriesReport.RejectedExplanation` to `ParagraphVm`s, which `RejectedView` lists one per
   line with a `DataTrigger` on `Emphasis` for the bold one;
 - the Dithering tab's card takes `SeriesReport.DitherScalarRows` as `DitherRows` and
   `SeriesReport.DitherTables` as `TableVm`s; `DitherView` lays a table out as its title, a
-  header row and the rows, each row an `ItemsControl` with a horizontal panel of fixed-width
-  `TextBlock` cells, no grid control and no column logic; under the tables it lists
+  header row and the rows, each row an `ItemsControl` with a horizontal panel of cells, no
+  grid control and no column logic in code. A cell is a `TextBlock` in a `Grid` of one column,
+  and that column is in a shared-size group named after the cell's place in its row (`c0`,
+  `c1`, from the row's `AlternationIndex`), the table's panel being the scope
+  (`Grid.IsSharedSizeScope`): WPF then gives the cells at one place the width of the widest of
+  them, in the header and in every row, and the column's `MinWidth` keeps it at the 100 px
+  every cell had when the widths were fixed (R-100). A cell's text has a margin of 8 px after
+  it, inside the column, so a cell that widens its column stays clear of the next one. A
+  header cell keeps its own width of 100 px, so a long title wraps instead of widening its
+  column. The shared widths settle in a second layout pass, which WPF asks for through the
+  dispatcher: a shown window runs it by itself, and a test that renders the tab lets the
+  dispatcher work and lays out again. Under the tables it lists
   `DitherExplanation`, `SeriesReport.DitherExplanation` as `ParagraphVm`s with the same
   `DataTrigger` on `Emphasis` as the Rejected tab (R-047);
 - the charts take `ChartPoint(X, Y, Label, Colour)` lists: the map from the registration's
@@ -152,6 +174,19 @@ the elongation guides are `SeriesReport.ClassWord`, the session card's `scale` l
 `SeriesReport.ScaleLabel`, and the `ERROR: ` / `EROARE: ` line of an export error or a failed cut-out decode
 is `RunReport.Error`, the console's own, so a verdict word or the prefix changes in `Report/`
 alone (ADR 0020).
+
+An input changed while a result is on screen (R-098, ADR 0069). The arrows enter no figure,
+so their setters call `Relabel()`, which hands `Populate` the same result with the new arrows
+(`_result with { Arrows = ... }`): every text is written again and nothing is measured. The
+Frames list gets a new table and drops its selection with the old rows, so `Relabel` selects
+the row of the same frame number again, which reads the cut-outs again. The list keeps the
+place it was scrolled to when it is handed the new table (measured in a shown window on
+2026-11-21), so the row is still in sight and nothing scrolls to it. The pixel size enters
+the figures, so it is only said: `PixelNote` asks the core, `SeriesReport.PixelChange`, whether
+a new run on the result's frames would use another size with what is typed now, and puts the
+two sizes it returns into `WindowTexts.PixelChanged`; it is raised when the field changes and
+with the result, and `MainWindow.xaml` shows it in the band `PixelNoteBand`, under the status
+line's. The thread count changes no figure and has neither.
 
 `Report` is `RunReport.WriteBanner` plus `SeriesReport.Write` into a `StringWriter`: the
 console's text. `Export(dir)` calls `SeriesOutputs.WriteAll` and shows the paths in `Status`;
@@ -184,7 +219,27 @@ positions on a 10 px grid (50 px once the span passes 400 px), equal scales on b
 point coloured by its class, joined
 to the next and numbered, a `Ring` point drawn as a hollow circle in the same colour. Both
 redraw when `Points` changes (the dependency properties call
-`InvalidateVisual`) and draw nothing under a minimum size. `SeriesChart` keeps its last
+`InvalidateVisual`) and draw nothing under a minimum size.
+
+The value axis of a `SeriesChart` runs from the smallest value or guide to the largest, with
+8 % of that length added above and, for a line chart without a set minimum, below, so its ends
+are not round. Its gridlines are therefore not parts of the axis but the round values that lie
+on it (R-096): `ChartElement.Ticks(min, max)` tries the steps 1, 2 and 5 times a power of ten in
+ascending order, from two powers of ten under the axis's length, and takes the first that
+leaves at most six multiples of itself between the ends. A step under 1 is written as a
+division by a power of ten, and so is each line's value, so that the line at 0.0102 is the
+double nearest it. `ChartElement.Num` then writes a label with the decimals of the step's first
+digit, which is every digit a multiple of that step has: the label read back is the line's
+value. An end that is itself a multiple keeps its line though the division that places it is
+rounded: the ends are given room, counted in steps, that grows with the axis's distance from
+zero and stops at a thousandth of a step. An axis without a finite length, shorter than
+1e-300 (its steps would come out as zero), with an end that is not finite, or a thousand
+million times shorter than its distance from zero gets no line;
+`OnRender` widens a flat series to a length of 1 before it asks. `SeriesChart.Gridlines` keeps
+the lines of the last drawing, value, label and place, for the tests: what the chart drew, not
+what `Ticks` would give.
+
+`SeriesChart` keeps its last
 layout (`_xMin`, `_xMax`, `_plotW`, the points drawn) and owns one `ToolTip` placed at the
 mouse: on `OnMouseMove` it finds the point whose slot holds the cursor (`PointAt`) and, when
 that point changes, closes the tip and reopens it with the point's `Tip` (none for a point
@@ -200,11 +255,12 @@ writes it through `System.Text.Json`, swallowing IO errors; the class judges not
 `MainViewModel` loads them in its constructor into `EastArrow` / `NorthArrow`, keeping a
 stored string only when `ArrowKeys.FromSymbol` says it is an arrow of that axis and taking
 `ArrowKeys.Default`'s symbol otherwise, offers `EastChoices` / `NorthChoices` built from the
-core's default and its derived opposite, saves on every change, and `Options` turns the
+core's default and its derived opposite, saves on every change and writes a result on screen
+again with them (above), and `Options` turns the
 symbols back into `ArrowKeys`, so the symbols and the default live in the core alone.
 `UserSettings.Path` lets the tests point at a file of their own, and `TestSettings` in the
 test project does so for the whole run before any test, so no test touches the developer's
-file. The pixel size and the thread count stay per run, as before.
+file. The pixel size and the thread count stay per run, read when a folder is opened.
 
 ## Culture, title bar, icon
 

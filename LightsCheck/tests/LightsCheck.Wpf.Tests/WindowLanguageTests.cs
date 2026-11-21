@@ -97,7 +97,7 @@ public class WindowLanguageTests
 
                 // What the charts draw themselves, outside the visual tree.
                 texts.AddRange(vm.StepGuides.Concat(vm.ElongationGuides).Select(g => g.Label));
-                texts.AddRange([vm.MapXLabel, vm.MapYLabel, vm.Report, WindowTexts.GridNote("10"), WindowTexts.Busy(0, 8), WindowTexts.Busy(3, 8), WindowTexts.BusyRegistering, WindowTexts.Cancelled, WindowTexts.ChooseTitle, WindowTexts.ExportTitle, WindowTexts.CropsBusy, WindowTexts.NoCrops]);
+                texts.AddRange([vm.MapXLabel, vm.MapYLabel, vm.Report, WindowTexts.GridNote("10"), WindowTexts.Busy(0, 8), WindowTexts.Busy(3, 8), WindowTexts.BusyRegistering, WindowTexts.Stopping, WindowTexts.PixelChanged("3.92", "4.30"), WindowTexts.Cancelled, WindowTexts.ChooseTitle, WindowTexts.ExportTitle, WindowTexts.CropsBusy, WindowTexts.NoCrops]);
                 texts.AddRange(vm.StepPoints.Select(p => p.Tip ?? ""));
 
                 vm.Export(ws.Dir);
@@ -266,6 +266,65 @@ public class WindowLanguageTests
                     }
                 }
             }
+        });
+    }
+
+    /// <summary>
+    /// The Frames table shows the `same spot` cell of a run whole, in either language (R-099,
+    /// CR-024): R-034's own example, a run that starts at frame 100, and a run of 100 frames
+    /// that starts at frame 1000, measured in the cell's font and in the window's text
+    /// formatting against the room the table gives the cell. The title stands over its cells,
+    /// and so does the title of the column after it; a cell longer still is cut with an
+    /// ellipsis and has its text as a tooltip.
+    /// </summary>
+    [Fact]
+    public async Task R099_TheSameSpotCellIsShownWhole()
+    {
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern, biases: 2);
+        await _sta.InvokeAsync(async () =>
+        {
+            MainViewModel vm = new();
+            await vm.OpenAsync(f.Root);
+            FramesView view = new() { DataContext = vm };
+            TextOptions.SetTextFormattingMode(view, TextOptions.GetTextFormattingMode(new MainWindow(vm)));
+            Render(view, null);
+            static string? Bound(TextBlock tb, DependencyProperty p) => System.Windows.Data.BindingOperations.GetBinding(tb, p)?.Path.Path;
+            static double Room(TextBlock tb) => System.Windows.Controls.Primitives.LayoutInformation.GetLayoutSlot(tb).Width - tb.Margin.Left - tb.Margin.Right;
+            double Left(TextBlock tb) => tb.TranslatePoint(new Point(0, 0), view).X;
+            List<TextBlock> all = TextBlocks(view).ToList();
+            List<TextBlock> cells = all.Where(tb => Bound(tb, TextBlock.TextProperty) == nameof(FrameRowVm.Spot)).ToList();
+            Assert.Equal(vm.Frames.Count, cells.Count);
+            TextBlock cell = cells[0];
+
+            foreach (UiLanguage language in new[] { UiLanguage.Romanian, UiLanguage.English })
+            {
+                using IDisposable _ = Ui.Use(language);
+                foreach (SpotRun run in new SpotRun[] { new(10, 10, 61), new(10, 10, 100), new(100, 100, 1000) })
+                {
+                    string text = SeriesReport.SpotCell(run);
+                    TextBlock probe = new() { Text = text, FontFamily = cell.FontFamily, FontSize = cell.FontSize, FontWeight = cell.FontWeight, FontStyle = cell.FontStyle };
+                    TextOptions.SetTextFormattingMode(probe, TextOptions.GetTextFormattingMode(cell));
+                    probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                    Assert.True(probe.DesiredSize.Width <= Room(cell), $"{probe.DesiredSize.Width:F0} px of text in a cell of {Room(cell):F0} px ({language}): {text}");
+                }
+            }
+
+            // The rows start a pixel right of the title row, every column alike (the list's own
+            // border): a title stands over its cells when it is as far from them as the first
+            // column's title is from its own.
+            TextBlock firstTitle = Assert.Single(all, tb => tb.Text == "nr");
+            TextBlock firstCell = all.First(tb => Bound(tb, TextBlock.TextProperty) == nameof(FrameRowVm.Index));
+            double shift = Left(firstCell) - Left(firstTitle);
+            Assert.InRange(shift, 0, 2);
+            TextBlock title = Assert.Single(all, tb => tb.Text == "acelasi loc");
+            Assert.Equal(Room(cell), Room(title));
+            Assert.Equal(Left(title) + shift, Left(cell), 0.5);
+            TextBlock reasonsTitle = Assert.Single(all, tb => tb.Text == "motive");
+            TextBlock reasonsCell = all.First(tb => Bound(tb, TextBlock.TextProperty) == nameof(FrameRowVm.Reasons));
+            Assert.Equal(Left(reasonsTitle) + shift, Left(reasonsCell), 0.5);
+
+            Assert.Equal(TextTrimming.CharacterEllipsis, cell.TextTrimming);
+            Assert.Equal(nameof(FrameRowVm.Spot), Bound(cell, FrameworkElement.ToolTipProperty));
         });
     }
 
