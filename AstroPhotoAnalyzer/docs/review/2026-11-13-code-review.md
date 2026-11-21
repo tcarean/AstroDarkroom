@@ -157,6 +157,7 @@ entry gives. Paths are relative to the project folder.
 | CR-079 | 4 | rare | to measure | A test of the Help key fails on some runs | open |
 | CR-080 | 4 | some setups | to measure | At a tone the paper fit's target cannot reach, the landing is coarser and the soft knees step back | open |
 | CR-081 | 4 | rare | to measure | A table's heap is not counted when its HDU is skipped | open |
+| CR-082 | 4 | common | to measure | The paper fit works out every pixel's colour and paper limit again for each of its three variants, on the whole image | open |
 
 9 entries of severity 1, 4 of severity 2, 39 of severity 3, 15 of severity 4; 45 confirmed, 14
 to measure, 8 for the owner. (As counted on 2026-11-13; CR-068 and CR-069 were added on 2026-11-14, CR-070 to
@@ -164,7 +165,7 @@ CR-074 on 2026-11-16 with the dust move of the suggested curves (ADR 0101), CR-0
 on 2026-11-16 by the reviews of the fixes of CR-006 to CR-010, CR-078 on 2026-11-17 by the
 review of the fixes of CR-075 and CR-076, CR-079 on 2026-11-17 by the fix of CR-078, CR-080
 on 2026-11-17 by the reviews of the paper fit's target (ADR 0109), CR-081 on 2026-11-20 by the
-fix of CR-012, and the
+fix of CR-012, CR-082 on 2026-11-21 with the whole image in the two paper tabs (ADR 0118), and the
 Status column says what has been closed since.) After the entries: what the owner may want to
 look at though no rule is broken, then the cleanup list (dead code, duplicates, work done twice).
 
@@ -1189,6 +1190,9 @@ today; each goes wrong the day its constant or its rule moves, and no test would
 - Should: the literals lifted into `Thresholds` with their source and interpolated; the three
   decisions returned by the core.
 - Evidence: confirmed.
+- Since R-188 (ADR 0118, 2026-11-21) the "8:1" and "8 x 8" of the two soft proof views are no
+  longer typed: the two sentences moved to `SoftProofTabViewModel` (`ZoomHelp`), which reads
+  `ZoomPanViewer.MaxScale` as the paper fit's sentence does. The other literals stand.
 - Status: open
 
 ### CR-055 The two galleries build every bitmap and red layer on the window's thread
@@ -1202,6 +1206,12 @@ today; each goes wrong the day its constant or its rule moves, and no test would
   the window stops answering while the curves land, and again for the paper fit.
 - Should: the bitmaps, which are frozen, made inside the `Task.Run`.
 - Evidence: to measure (a stopwatch around the two `Show` at an area of 3800 x 1900).
+- Since R-188 (ADR 0118, 2026-11-21) the paper fit's half is done: its bitmaps and red layers
+  are made inside the `Task.Run` (`GamutFitTabViewModel.Prepare`), and
+  `R188_TheGallerysBitmapsAreMadeOffTheWindowsThread` holds it. Measured that day on the
+  plate-solved FITS: 0.92 s for the fit's four whole-image bitmaps and its red layer, 0.11 s
+  at the 1.4 MP of a Full HD area. The entry stands for Editare Curbe (`CurvesTab.Show`), not
+  measured, and with it CR-071.
 - Status: open
 
 ### CR-056 The previous analysis, with its whole image, is kept in memory during the next run
@@ -1545,6 +1555,30 @@ been the sample's bytes times the axes.
 - Evidence: to measure.
 - Status: open
 
+### CR-082 The paper fit works out every pixel's colour and paper limit again for each of its three variants, on the whole image
+
+Added on 2026-11-21, with the whole image in the Culori pentru hartie and Soft proof tabs
+(R-188, ADR 0118). Older than that change: the cleanup list had it as work done twice ("the fit
+computes every pixel's Lab and edge seven times per run"), when the previews' three passes ran
+on a copy of 1.4 MP.
+
+- Where: `Runs/GamutFitRun.cs` (`Execute`, the loop over `Knees`: `GamutFit.Apply` once per
+  knee on the previews' raster and once on the tonal subsample, then `Recipe`);
+  `Analysis/GamutFit.cs` (`Apply`).
+- What happens: for every pixel `Apply` converts to L\*a\*b\*, asks `Decide` for the paper's
+  limit at that tone and hue, and only then applies the knee. Nothing before the knee depends
+  on it, and all of it is done again for each of the three variants. Since R-188 the previews'
+  raster is the whole image.
+- Case: measured on 2026-11-21 on the plate-solved FITS (22.6 MP) through the lab's baryta
+  profile, one run: the three variants take 4.5, 2.8 and 2.6 s, 9.9 of the run's 12.0 s, where
+  they took 0.8 s on the 1.4 MP copy. The fit is shown about 16 s after the analysis.
+- Should: what does not depend on the knee worked out once per pixel and shared by the three
+  variants. How much that saves is not known.
+- Test: none on the time; `GamutFitTests` holds the variants' images and masks, which a fix
+  must leave as they are.
+- Evidence: to measure (the times are one run's; the saving needs a trial).
+- Status: open
+
 ## For the owner's look
 
 No rule is broken here; each is a behaviour a requirement or a note already carries, which a
@@ -1690,3 +1724,13 @@ Small things:
   `RasterOps.cs:52`, `:88`: a subsample carries the full-size WCS.
 - Colours typed as literals: `BusyOverlay.xaml:29`, `BeforeAfterViewer.xaml:60`, `:63`,
   `Dark.xaml:368`, `:429`.
+
+Since R-188 (ADR 0118, 2026-11-21), of the lines above:
+- `GallerySizeChanged` is there once, for Editare Curbe: the paper fit's view reports no area.
+- The soft proof tab keeps a proof's size and intent (`Shown`), not its raster.
+- The paper fit's `Show` no longer meets a recompute for a larger area, so its "saved:" line is
+  cleared only by a new analysis; Editare Curbe's still is.
+- The zoom sentence is still written twice, now in the two view-models
+  (`GamutFitTabViewModel.ViewerHelpFor`, `SoftProofTabViewModel.ZoomHelp`).
+- The fit's Lab and edge worked out once per variant became CR-082: three of the seven passes
+  are now over the whole image.
