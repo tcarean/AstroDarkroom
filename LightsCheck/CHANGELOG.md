@@ -384,6 +384,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   6. The column is now wide enough for a run of 100 frames that starts at frame 1000, and a
   cell longer still is cut with `…` and shown whole in its tooltip (R-099; CR-024 of the review
   of 2026-11-13).
+- The tables of the Dithering tab cut every cell at 14 letters: `13.29 px = 81.2"`, the average
+  move of a session, lost its last decimal and the arcsecond mark, and the Romanian `o singura
+  miscare` its last letters. A column is now as wide as its widest cell needs and never narrower
+  than before, so a table without a long cell looks as it did (R-100; CR-025 of the review of
+  2026-11-13).
 
 ### Internal
 

@@ -21,8 +21,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
      and the DITHERING card: the report's scalar rows (pauses and moves, the longest stretch,
      how close the frames are, the area of the positions, axes, scale, pattern, verdict), its
      five tables (how often, how far, direction, how close the frames are at each distance,
-     runs), laid out as fixed-width cells, and under them the core's explanation of walking
-     noise, the focal length and the darks (R-047), all in plain words (R-077). -->
+     runs), each column as wide as its widest cell needs and never under 100 px (R-100), and under
+     them the core's explanation of walking noise, the focal length and the darks (R-047), all
+     in plain words (R-077). -->
 
 <UserControl x:Class="LightsCheck.Wpf.DitherView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -96,9 +97,15 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
           <ItemsControl ItemsSource="{Binding DitherTables}" Margin="0,4,0,0">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <StackPanel Margin="0,10,0,0">
+                <!-- One table. A cell sits in a grid of one column, and that column shares its
+                     width with the cells at the same place in the title row and in every other
+                     row: the group is named after the cell's place in its row, `c0`, `c1`, which
+                     the row's ItemsControl counts as AlternationIndex. So a column is as wide as
+                     its widest cell and the 8 px after it, and MinWidth keeps it at the 100 px it
+                     always had (R-100). -->
+                <StackPanel Margin="0,10,0,0" Grid.IsSharedSizeScope="True">
                   <TextBlock Style="{StaticResource Muted}" Text="{Binding Title}" Margin="0,0,0,4" />
-                  <ItemsControl ItemsSource="{Binding Columns}">
+                  <ItemsControl ItemsSource="{Binding Columns}" AlternationCount="64">
                     <ItemsControl.ItemsPanel>
                       <ItemsPanelTemplate>
                         <StackPanel Orientation="Horizontal" />
@@ -106,14 +113,20 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
-                        <TextBlock Style="{StaticResource Faint}" FontSize="11" Width="100" Margin="0,0,4,2" TextWrapping="Wrap" Text="{Binding}" />
+                        <Grid Margin="0,0,4,2">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition MinWidth="100" SharedSizeGroup="{Binding Path=(ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ContentPresenter}, StringFormat='c{0}'}" />
+                          </Grid.ColumnDefinitions>
+                          <!-- a title wraps at 100 px, however wide its cells make the column -->
+                          <TextBlock Style="{StaticResource Faint}" FontSize="11" Width="100" HorizontalAlignment="Left" TextWrapping="Wrap" Text="{Binding}" />
+                        </Grid>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
                   <ItemsControl ItemsSource="{Binding Rows}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
-                        <ItemsControl ItemsSource="{Binding}">
+                        <ItemsControl ItemsSource="{Binding}" AlternationCount="64">
                           <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                               <StackPanel Orientation="Horizontal" />
@@ -121,7 +134,14 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
                           </ItemsControl.ItemsPanel>
                           <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                              <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="12" Width="100" Margin="0,0,4,2" Text="{Binding}" />
+                              <Grid Margin="0,0,4,2">
+                                <Grid.ColumnDefinitions>
+                                  <ColumnDefinition MinWidth="100" SharedSizeGroup="{Binding Path=(ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ContentPresenter}, StringFormat='c{0}'}" />
+                                </Grid.ColumnDefinitions>
+                                <!-- 8 px after the text, so a cell that makes its column wider does not
+                                     touch the next column -->
+                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="12" Margin="0,0,8,0" Text="{Binding}" />
+                              </Grid>
                             </DataTemplate>
                           </ItemsControl.ItemTemplate>
                         </ItemsControl>

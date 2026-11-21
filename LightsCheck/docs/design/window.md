@@ -137,8 +137,18 @@ awaits; the window's log lines and the two logger names of `Loggers` are in `log
   line with a `DataTrigger` on `Emphasis` for the bold one;
 - the Dithering tab's card takes `SeriesReport.DitherScalarRows` as `DitherRows` and
   `SeriesReport.DitherTables` as `TableVm`s; `DitherView` lays a table out as its title, a
-  header row and the rows, each row an `ItemsControl` with a horizontal panel of fixed-width
-  `TextBlock` cells, no grid control and no column logic; under the tables it lists
+  header row and the rows, each row an `ItemsControl` with a horizontal panel of cells, no
+  grid control and no column logic in code. A cell is a `TextBlock` in a `Grid` of one column,
+  and that column is in a shared-size group named after the cell's place in its row (`c0`,
+  `c1`, from the row's `AlternationIndex`), the table's panel being the scope
+  (`Grid.IsSharedSizeScope`): WPF then gives the cells at one place the width of the widest of
+  them, in the header and in every row, and the column's `MinWidth` keeps it at the 100 px
+  every cell had when the widths were fixed (R-100). A cell's text has a margin of 8 px after
+  it, inside the column, so a cell that widens its column stays clear of the next one. A
+  header cell keeps its own width of 100 px, so a long title wraps instead of widening its
+  column. The shared widths settle in a second layout pass, which WPF asks for through the
+  dispatcher: a shown window runs it by itself, and a test that renders the tab lets the
+  dispatcher work and lays out again. Under the tables it lists
   `DitherExplanation`, `SeriesReport.DitherExplanation` as `ParagraphVm`s with the same
   `DataTrigger` on `Emphasis` as the Rejected tab (R-047);
 - the charts take `ChartPoint(X, Y, Label, Colour)` lists: the map from the registration's

@@ -424,6 +424,87 @@ public class WindowSmokeTests
             Assert.True(errors.Text.Length == 0, "binding errors:\n" + errors.Text);
         });
 
+    /// <summary>
+    /// The Dithering card's tables show a long cell whole and keep their columns in line
+    /// (R-100, CR-025): a column is as wide as its widest cell and the 8 px after it, and
+    /// never under 100 px, so the tables without a long cell stay as they were, 104 px from one
+    /// column to the next, and in every table each title starts where its cells do. The first two tables are given
+    /// the long cells of a real session, which the eight synthetic frames do not produce: a
+    /// single move in Romanian, and an average move with its arcseconds, at 135 mm and at a
+    /// long focal length. The text is measured in the cell's font and in the window's text
+    /// formatting against the width of the cell's column.
+    /// </summary>
+    [Fact]
+    public async Task R100_ADitheringTableShowsItsLongCellsWholeAndKeepsItsColumnsInLine()
+    {
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern, biases: 2);
+
+        await _sta.InvokeAsync(async () =>
+        {
+            MainViewModel vm = new();
+            await vm.OpenAsync(f.Root);
+            List<TableVm> tables = [.. vm.DitherTables];
+            Assert.Equal(5, tables.Count);
+            tables[0] = new TableVm(tables[0].Title, tables[0].Columns, [["o singura miscare", "-"]]);
+            tables[1] = new TableVm(tables[1].Title, tables[1].Columns, [["in medie", "13.29 px = 81.2\""], ["in medie", "113.29 px = 1081.2\""], .. tables[1].Rows.Skip(1)]);
+            typeof(MainViewModel).GetProperty(nameof(MainViewModel.DitherTables))!.SetValue(vm, tables);
+
+            using BindingErrors errors = new();
+            DitherView view = new() { DataContext = vm };
+            TextOptions.SetTextFormattingMode(view, TextOptions.GetTextFormattingMode(new MainWindow(vm)));
+            // The widths a table's cells share settle in a second layout pass, which WPF asks
+            // for through the dispatcher: a shown window runs it by itself, a render in a test
+            // has to let the dispatcher work and lay out again.
+            Render(view, 1920, 1300);
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            Render(view, 1920, 1300, "tab-dither-long-cells");
+            Assert.True(errors.Text.Length == 0, "binding errors:\n" + errors.Text);
+
+            FontFamily mono = (FontFamily)view.FindResource("MonoFont");
+            ItemsControl host = Assert.Single(VisualDescendants(view).OfType<ItemsControl>(), ic => ReferenceEquals(ic.ItemsSource, tables));
+            // The room a cell's text has: its column's width less the margin after the text
+            // once the columns are sized by their cells, the cell's own fixed width before.
+            static double Room(TextBlock tb) => VisualTreeHelper.GetParent(tb) is Grid g ? g.ColumnDefinitions[0].ActualWidth - tb.Margin.Right : tb.Width;
+            // The first table's second column starts after the 119 px of `o singura miscare`,
+            // the 8 px left after a cell's text and the 4 px between two columns.
+            double[][] lefts = [[0, 131], [0, 104], [0, 104, 208, 312], [0, 104, 208, 312], [0, 104, 208, 312]];
+            for (int t = 0; t < tables.Count; t++)
+            {
+                FrameworkElement table = (FrameworkElement)host.ItemContainerGenerator.ContainerFromIndex(t);
+                double Left(TextBlock tb) => tb.TranslatePoint(new Point(0, 0), table).X;
+                List<TextBlock> texts = VisualDescendants(table).OfType<TextBlock>().ToList();
+                List<TextBlock> titles = texts.Where(tb => tb.FontSize == 11).ToList();
+                List<TextBlock> cells = texts.Where(tb => tb.FontSize == 12 && tb.FontFamily.Equals(mono)).ToList();
+                int columns = tables[t].Columns.Count;
+                Assert.Equal(tables[t].Columns, titles.Select(tb => tb.Text));
+                Assert.Equal(tables[t].Rows.SelectMany(r => r), cells.Select(tb => tb.Text));
+
+                for (int i = 0; i < cells.Count; i++)
+                {
+                    TextBlock cell = cells[i];
+                    TextBlock probe = new() { Text = cell.Text, FontFamily = cell.FontFamily, FontSize = cell.FontSize, FontWeight = cell.FontWeight, FontStyle = cell.FontStyle };
+                    TextOptions.SetTextFormattingMode(probe, TextOptions.GetTextFormattingMode(cell));
+                    probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                    Assert.True(probe.DesiredSize.Width <= Room(cell), $"{probe.DesiredSize.Width:F0} px of text in a cell of {Room(cell):F0} px, table {t + 1}: {cell.Text}");
+                    Assert.True(Math.Abs(Left(cell) - lefts[t][i % columns]) <= 0.5, $"table {t + 1}, column {i % columns + 1}: the cell '{cell.Text}' starts at {Left(cell):F1}, not at {lefts[t][i % columns]:F1}");
+                }
+
+                for (int j = 0; j < columns; j++)
+                {
+                    Assert.True(Math.Abs(Left(titles[j]) - lefts[t][j]) <= 0.5, $"table {t + 1}: the title '{titles[j].Text}' starts at {Left(titles[j]):F1}, not at {lefts[t][j]:F1}");
+                    Assert.True(titles[j].ActualWidth <= 100.5, $"table {t + 1}: the title '{titles[j].Text}' is {titles[j].ActualWidth:F0} px wide");
+                }
+            }
+
+            // The fourth table's long titles still wrap: its title row is two lines high.
+            FrameworkElement fourth = (FrameworkElement)host.ItemContainerGenerator.ContainerFromIndex(3);
+            List<TextBlock> wrapped = VisualDescendants(fourth).OfType<TextBlock>().Where(tb => tb.FontSize == 11).ToList();
+            FrameworkElement second = (FrameworkElement)host.ItemContainerGenerator.ContainerFromIndex(1);
+            TextBlock oneLine = VisualDescendants(second).OfType<TextBlock>().First(tb => tb.FontSize == 11);
+            Assert.True(wrapped[1].ActualHeight > 1.5 * oneLine.ActualHeight, $"the title '{wrapped[1].Text}' is {wrapped[1].ActualHeight:F0} px high, a one-line title {oneLine.ActualHeight:F0}");
+        });
+    }
+
     /// <summary>The charts alone, with gaps (NaN) and guides: the drawing code has its own branches.</summary>
     [Fact]
     public void TheChartsRenderWithGapsAndGuides()
