@@ -379,6 +379,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   under the top bar, with the size the figures were made with and the one a new analysis would
   use, until the folder is chosen again or the field is put back (R-098, ADR 0069; CR-023 of
   the review of 2026-11-13).
+- The Frames tab cut the `same spot` cell from 14 letters on: `10/10 de la 61`, the tenth frame
+  of a run that starts at frame 61, was drawn `10/10 de la 6`, as if the run started at frame
+  6. The column is now wide enough for a run of 100 frames that starts at frame 1000, and a
+  cell longer still is cut with `…` and shown whole in its tooltip (R-099; CR-024 of the review
+  of 2026-11-13).
 
 ### Internal
 

@@ -51,7 +51,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
           <ColumnDefinition Width="60" />
           <ColumnDefinition Width="60" />
           <ColumnDefinition Width="200" />
-          <ColumnDefinition Width="100" />
+          <!-- same spot: 18 letters of the cell's font, `100/100 de la 1000` (R-099) -->
+          <ColumnDefinition Width="136" />
           <ColumnDefinition Width="560" />
         </Grid.ColumnDefinitions>
         <TextBlock Grid.Column="0" Style="{StaticResource Cell}" Text="{Binding Index}" />
@@ -68,7 +69,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
         <TextBlock Grid.Column="11" Style="{StaticResource Cell}" Text="{Binding Dx}" />
         <TextBlock Grid.Column="12" Style="{StaticResource Cell}" Text="{Binding Dy}" />
         <TextBlock Grid.Column="13" Style="{StaticResource Cell}" Text="{Binding Move}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Move}" />
-        <TextBlock Grid.Column="14" Style="{StaticResource Cell}" Text="{Binding Spot}" />
+        <TextBlock Grid.Column="14" Style="{StaticResource Cell}" Text="{Binding Spot}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Spot}" />
         <TextBlock Grid.Column="15" Style="{StaticResource Cell}" Text="{Binding Reasons}" Foreground="{StaticResource MutedBr}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Reasons}" />
       </Grid>
     </DataTemplate>
@@ -103,7 +104,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
             <ColumnDefinition Width="60" />
             <ColumnDefinition Width="60" />
             <ColumnDefinition Width="200" />
-            <ColumnDefinition Width="100" />
+            <ColumnDefinition Width="136" />
             <ColumnDefinition Width="560" />
           </Grid.ColumnDefinitions>
           <TextBlock Grid.Column="0" Style="{StaticResource Head}" Text="{local:T En='no', Ro='nr'}" />
