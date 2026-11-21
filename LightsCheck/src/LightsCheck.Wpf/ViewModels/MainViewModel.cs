@@ -263,8 +263,9 @@ public sealed class MainViewModel : ObservableObject
     /// on screen was made with (R-098, ADR 0069): the size the figures have and the one a new
     /// analysis would use, as the core finds and writes them
     /// (<see cref="SeriesReport.PixelChange"/>). Null without a result, and while a new
-    /// analysis would use the same size: the field as it was, a wrong value, which is read as
-    /// blank, or frames that carry their own size.
+    /// analysis would use the same size: the field as it was when the folder was opened, or
+    /// frames that carry their own size. A wrong value is read as a blank field, so it is a
+    /// change only after a run made with a typed size.
     /// </summary>
     public string? PixelNote
         => _result is not null && SeriesReport.PixelChange(_result, TypedPixel) is (string used, string again) ? WindowTexts.PixelChanged(used, again) : null;

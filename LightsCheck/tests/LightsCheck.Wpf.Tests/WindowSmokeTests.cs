@@ -360,6 +360,67 @@ public class WindowSmokeTests
     }
 
     /// <summary>
+    /// After an arrow change the frame selected is still in sight (R-098): the Frames list is
+    /// handed a new table and keeps the place it was scrolled to, so the row selected again
+    /// lies where the old one did. Here the list is low enough to show four of the eight rows
+    /// and is scrolled to its end, the last frame selected.
+    /// </summary>
+    [Fact]
+    public async Task R098_TheSelectedFrameIsStillInSightAfterAnArrowChanges()
+    {
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern);
+        using TempWorkspace ws = new();
+        string? previous = UserSettings.Path;
+        UserSettings.Path = Path.Combine(ws.Dir, "settings.json");
+        try
+        {
+            await _sta.InvokeAsync(async () =>
+            {
+                MainViewModel vm = new();
+                await vm.OpenAsync(f.Root);
+                FramesView view = new() { DataContext = vm };
+                const int height = 190;
+                Render(view, 1360, height);
+                ListBox list = Assert.Single(VisualDescendants(view).OfType<ListBox>());
+                ScrollViewer scroll = VisualDescendants(list).OfType<ScrollViewer>().First();
+                Assert.True(scroll.ScrollableHeight > 0, "the list shows all its rows: nothing can go out of sight");
+
+                // Whether the row selected lies whole inside what the list shows.
+                string Sight()
+                {
+                    if (list.ItemContainerGenerator.ContainerFromItem(list.SelectedItem) is not FrameworkElement row)
+                    {
+                        return "the selected row is not drawn";
+                    }
+
+                    double top = row.TranslatePoint(new Point(0, 0), scroll).Y;
+                    return top >= -0.5 && top + row.ActualHeight <= scroll.ActualHeight + 0.5 ? "in sight" : $"at {top:F0}..{top + row.ActualHeight:F0} of a list {scroll.ActualHeight:F0} high";
+                }
+
+                scroll.ScrollToVerticalOffset(scroll.ScrollableHeight);
+                vm.SelectedFrame = vm.Frames[7];
+                await vm.CropsPending;
+                Render(view, 1360, height);
+                double place = scroll.VerticalOffset;
+                Assert.True(place > 0);
+                Assert.Equal("in sight", Sight());
+
+                vm.EastArrow = "←";
+                Render(view, 1360, height);
+
+                Assert.Same(vm.Frames[7], list.SelectedItem);
+                Assert.Equal(place, scroll.VerticalOffset);
+                Assert.Equal("in sight", Sight());
+                await vm.CropsPending;
+            });
+        }
+        finally
+        {
+            UserSettings.Path = previous;
+        }
+    }
+
+    /// <summary>
     /// A wrong pixel size is marked in the window: a border in the theme's bad colour is drawn
     /// over the field's own and the field gets a tooltip that says what is wrong and what the
     /// run does; a blank field and a right value look as always (R-029, ADR 0063, CR-016). `4,5`
@@ -547,6 +608,8 @@ public class WindowSmokeTests
     [InlineData(1900.0, 2140.0, "1900 1950 2000 2050 2100")]
     [InlineData(-0.3, 0.4, "-0.2 0.0 0.2 0.4")]
     [InlineData(2.0, 3.0, "2.0 2.2 2.4 2.6 2.8 3.0")]
+    [InlineData(1000000.0, 1000001.0, "1000000.0 1000000.2 1000000.4 1000000.6 1000000.8 1000001.0")]
+    [InlineData(65000.0, 65000.5, "65000.0 65000.1 65000.2 65000.3 65000.4 65000.5")]
     public void R096_AChartsGridlinesStandAtTheValuesTheirLabelsSay(double min, double max, string expected)
     {
         (double step, IReadOnlyList<double> lines) = ChartElement.Ticks(min, max);
@@ -575,6 +638,48 @@ public class WindowSmokeTests
     [InlineData(2.0, 1.0)]
     [InlineData(double.NaN, 1.0)]
     [InlineData(0.0, double.PositiveInfinity)]
+    [InlineData(-1e308, 1e308)]
+    [InlineData(1e11, 1e11 + 1)]
     public void R096_AnAxisWithoutALengthHasNoGridline(double min, double max)
         => Assert.Empty(ChartElement.Ticks(min, max).Lines);
+
+    /// <summary>
+    /// The chart itself draws the round gridlines (R-096, CR-026), not only the helper that
+    /// finds them: an elongation chart from 1.05 to 1.60, the review's case, keeps the lines
+    /// of its last drawing, and they are `1.1` to `1.6`, each label its line's value, each line
+    /// inside the plot and above the one before; the bar chart of steps up to 10 px has `0` to
+    /// `10` in twos, the first on the axis's own line at the bottom.
+    /// </summary>
+    [Fact]
+    public void R096_TheChartDrawsItsGridlinesAtRoundValues()
+        => _sta.Invoke(() =>
+        {
+            List<ChartPoint> elongation = [new(1, 1.05, "1", VerdictPalette.Good), new(2, 1.60, "2", VerdictPalette.Bad), new(3, 1.30, "3", VerdictPalette.Good)];
+            SeriesChart line = new() { Points = elongation };
+            Assert.Empty(line.Gridlines);
+            Render(line, 600, 200, "chart-elongation");
+            Assert.Equal(["1.1", "1.2", "1.3", "1.4", "1.5", "1.6"], line.Gridlines.Select(g => g.Label));
+
+            List<ChartPoint> steps = [new(1, 0.5, "1", VerdictPalette.Neutral), new(2, 10, "2", VerdictPalette.Warn)];
+            SeriesChart bars = new() { Points = steps, Bars = true, Minimum = 0 };
+            Render(bars, 600, 200, "chart-steps");
+            Assert.Equal(["0", "2", "4", "6", "8", "10"], bars.Gridlines.Select(g => g.Label));
+            Assert.Equal(200 - 22, bars.Gridlines[0].Y, 6);     // the bottom of the plot: the height less the bottom margin
+
+            foreach (SeriesChart chart in new[] { line, bars })
+            {
+                double above = double.MaxValue;
+                foreach ((double value, string label, double y) in chart.Gridlines)
+                {
+                    Assert.Equal(value, double.Parse(label, System.Globalization.CultureInfo.InvariantCulture), 9);
+                    Assert.InRange(y, 10, 200 - 22);
+                    Assert.True(y < above, $"the line {label} is drawn at {y:F1}, not above the one before it at {above:F1}");
+                    above = y;
+                }
+            }
+
+            // A chart too small to draw has none left from a larger drawing.
+            Render(line, 40, 40);
+            Assert.Empty(line.Gridlines);
+        });
 }

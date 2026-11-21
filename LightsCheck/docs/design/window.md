@@ -179,7 +179,9 @@ An input changed while a result is on screen (R-098, ADR 0069). The arrows enter
 so their setters call `Relabel()`, which hands `Populate` the same result with the new arrows
 (`_result with { Arrows = ... }`): every text is written again and nothing is measured. The
 Frames list gets a new table and drops its selection with the old rows, so `Relabel` selects
-the row of the same frame number again, which reads the cut-outs again. The pixel size enters
+the row of the same frame number again, which reads the cut-outs again. The list keeps the
+place it was scrolled to when it is handed the new table (measured in a shown window on
+2026-11-21), so the row is still in sight and nothing scrolls to it. The pixel size enters
 the figures, so it is only said: `PixelNote` asks the core, `SeriesReport.PixelChange`, whether
 a new run on the result's frames would use another size with what is typed now, and puts the
 two sizes it returns into `WindowTexts.PixelChanged`; it is raised when the field changes and
@@ -228,9 +230,13 @@ leaves at most six multiples of itself between the ends. A step under 1 is writt
 division by a power of ten, and so is each line's value, so that the line at 0.0102 is the
 double nearest it. `ChartElement.Num` then writes a label with the decimals of the step's first
 digit, which is every digit a multiple of that step has: the label read back is the line's
-value. An axis without a length, with an end that is not finite, or a million million times
-shorter than its distance from zero gets no line; `OnRender` widens a flat series to a length
-of 1 before it asks.
+value. An end that is itself a multiple keeps its line though the division that places it is
+rounded: the ends are given room, counted in steps, that grows with the axis's distance from
+zero and stops at a thousandth of a step. An axis without a finite length, with an end that is
+not finite, or a thousand million times shorter than its distance from zero gets no line;
+`OnRender` widens a flat series to a length of 1 before it asks. `SeriesChart.Gridlines` keeps
+the lines of the last drawing, value, label and place, for the tests: what the chart drew, not
+what `Ticks` would give.
 
 `SeriesChart` keeps its last
 layout (`_xMin`, `_xMax`, `_plotW`, the points drawn) and owns one `ToolTip` placed at the

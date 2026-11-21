@@ -34,8 +34,9 @@ The owner chose, on 2026-11-21, among three options:
   analysis of the same frames would use another pixel size than the result on screen was made
   with, a line under the top bar says so, with both sizes, and that the folder has to be chosen
   again (R-098 quotes it). The line goes when the field is put back. It is not shown when the
-  typed size would not be used: the frames carry their own, or the field holds a wrong value,
-  which is read as blank.
+  frames carry their own size, since a typed one is not used then. A wrong value is read as a
+  blank field: it says nothing after an analysis made with the field blank, and after one made
+  with a typed size it is a change like any other, to the size a blank field gives.
 - **The thread count says nothing.** It changes no figure of the result.
 
 The texts were approved with the plan of the task

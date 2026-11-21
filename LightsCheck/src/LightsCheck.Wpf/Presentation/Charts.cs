@@ -144,15 +144,18 @@ public abstract class ChartElement : FrameworkElement
     /// <param name="max">The axis's upper end, in the same unit; above <paramref name="min"/>.</param>
     /// <returns>
     /// The step and the lines' values, ascending, between two and six of them; no line, with a
-    /// step of 1, when the axis has no length, has an end that is not a finite number, or is a
-    /// million million times shorter than its distance from zero.
+    /// step of 1, when the axis has no length or one that is not a finite number, has an end
+    /// that is not a finite number, or is a thousand million times shorter than its distance
+    /// from zero.
     /// </returns>
     protected internal static (double Step, IReadOnlyList<double> Lines) Ticks(double min, double max)
     {
-        double range = max - min;
-        // An axis a million million times shorter than its distance from zero has no round
-        // value a double can tell from the next one.
-        if (!double.IsFinite(min) || !double.IsFinite(max) || range <= 0 || Math.Max(Math.Abs(min), Math.Abs(max)) > 1e12 * range)
+        double range = max - min, reach = Math.Max(Math.Abs(min), Math.Abs(max));
+        // On an axis a thousand million times shorter than its distance from zero the place of
+        // an end among the multiples of a step is no longer known to a thousandth of a step,
+        // the room the ends are given below; the charts' axes are a hundred thousand times
+        // their length from zero at most.
+        if (!double.IsFinite(min) || !double.IsFinite(max) || !double.IsFinite(range) || range <= 0 || reach > 1e9 * range)
         {
             return (1, []);
         }
@@ -168,8 +171,10 @@ public abstract class ChartElement : FrameworkElement
                 // the double nearest 0.0002, which twice 1e-4 need not be.
                 double step = exponent >= 0 ? mantissa * Math.Pow(10, exponent) : mantissa / Math.Pow(10, -exponent);
                 // An end that is itself a multiple, give or take the rounding of the division,
-                // keeps its line.
-                double slack = 1e-9 * Math.Max(1, Math.Max(Math.Abs(min), Math.Abs(max)) / step);
+                // keeps its line. The room is counted in steps and grows with how far the axis
+                // is from zero, as that rounding does, but never past a thousandth of a step, so
+                // no line stands outside the axis by more than that.
+                double slack = Math.Min(1e-3, 1e-12 * Math.Max(1, reach / step));
                 long first = (long)Math.Ceiling(min / step - slack), last = (long)Math.Floor(max / step + slack);
                 if (last - first + 1 <= MaxTicks)
                 {
@@ -218,6 +223,13 @@ public sealed class SeriesChart : ChartElement
     private IReadOnlyList<ChartPoint> _drawn = [];
     private readonly ToolTip _tip = new() { Placement = System.Windows.Controls.Primitives.PlacementMode.Mouse };
     private ChartPoint? _hover;
+
+    /// <summary>
+    /// The gridlines of the last drawing, bottom to top: each line's value, the label written
+    /// beside it and where it was drawn, in device-independent pixels from the element's top.
+    /// Empty before a drawing and after one too small to draw; the tests read it (R-096).
+    /// </summary>
+    internal IReadOnlyList<(double Value, string Label, double Y)> Gridlines { get; private set; } = [];
 
     /// <summary>An empty chart whose one tooltip is placed at the mouse over it.</summary>
     public SeriesChart()
@@ -311,6 +323,7 @@ public sealed class SeriesChart : ChartElement
     {
         double w = ActualWidth, h = ActualHeight;
         drawingContext.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, h));
+        Gridlines = [];
         if (w < MarginLeft + MarginRight + 20 || h < MarginTop + MarginBottom + 20)
         {
             return;
@@ -351,12 +364,17 @@ public sealed class SeriesChart : ChartElement
         // The gridlines stand at round values, so each label is its line's value (R-096).
         (double tickStep, IReadOnlyList<double> ticks) = Ticks(yMin, yMax);
         Pen grid = FrozenPen(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF), 1);
+        List<(double Value, string Label, double Y)> drawn = [];
         foreach (double yv in ticks)
         {
-            FormattedText t = Text(Num(yv, tickStep), 10, TickBrush);
+            string label = Num(yv, tickStep);
+            FormattedText t = Text(label, 10, TickBrush);
             drawingContext.DrawText(t, new Point(MarginLeft - 6 - t.Width, Y(yv) - t.Height / 2));
             drawingContext.DrawLine(grid, new Point(MarginLeft, Y(yv)), new Point(MarginLeft + plotW, Y(yv)));
+            drawn.Add((yv, label, Y(yv)));
         }
+
+        Gridlines = drawn;
 
         int step = Math.Max(1, (int)Math.Ceiling((xMax - xMin) / Math.Max(1, plotW / 40)));
         for (double xv = Math.Ceiling(xMin); xv <= xMax; xv += step)

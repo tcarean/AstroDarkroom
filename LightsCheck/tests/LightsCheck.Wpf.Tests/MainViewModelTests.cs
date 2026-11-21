@@ -867,9 +867,20 @@ public class MainViewModelTests
         vm.PixelText = "";
         Assert.Null(vm.PixelNote);
 
+        // During a run there is no result, so no line, whatever the field holds.
         vm.PixelText = "4.30";
-        await vm.OpenAsync(f.Root);
+        Assert.NotNull(vm.PixelNote);
+        Task typed = vm.OpenAsync(f.Root);
+        Assert.Null(vm.PixelNote);
+        await typed;
         Assert.Equal(4.30, vm.Result!.PixelSizeUm);
+        Assert.Null(vm.PixelNote);
+
+        // After a run made with a typed size a wrong value is a change: it is read as blank,
+        // and a new analysis would fall back to 3.92.
+        vm.PixelText = "4,30";
+        Assert.Equal("Marimea pixelului a fost schimbata dupa aceasta analiza. Cifrele de pe ecran sunt inca cele pentru 4.30 um; alege din nou folderul ca sa le ai pentru 3.92 um.", vm.PixelNote);
+        vm.PixelText = "4.30";
         Assert.Null(vm.PixelNote);
         vm.PixelText = "";
         Assert.Equal("Marimea pixelului a fost schimbata dupa aceasta analiza. Cifrele de pe ecran sunt inca cele pentru 4.30 um; alege din nou folderul ca sa le ai pentru 3.92 um.", vm.PixelNote);
