@@ -291,7 +291,7 @@ components written by others.
 
 In the Romanian interface the same bar reads `A RGB pe 16 biți` (or `gri float pe 32 de biți`,
 `RGB float pe 32 de biți (0..65535)`) and `memorie .NET 2 MB, proces 560 MB`, and a padded pair
-starts with `pânză 5938 × 3888`.
+starts with `completată la 5938 × 3888`.
 
 ## Memory and speed
 

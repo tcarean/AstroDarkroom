@@ -92,6 +92,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   across, as they were meant to be: Windows' own minimum made them 17, which hid 8 more pixels
   of the image at the right and at the bottom, and the two overlapped in the corner (R-062,
   R-043, ADR 0064).
+- In the Romanian interface the status bar says that a pair of two sizes was padded:
+  `completată la 5938 × 3888`, where it read `pânză 5938 × 3888`, which named the canvas and
+  not the padding (R-050, ADR 0065).
 - On a narrow window the status bar keeps the coordinates and the two pixel values whole and
   shortens the pair's line with `…` instead. The bar was cut from the right: on a window 960
   wide with a padded pair, B's value was not shown at all and A's had lost its third number,

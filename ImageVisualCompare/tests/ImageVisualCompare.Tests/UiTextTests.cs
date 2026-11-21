@@ -247,7 +247,9 @@ ot-here.png"]);
         Assert.Equal("Despre Image Visual Compare", ro.AboutTitle);
         Assert.Equal(("OK", "Da", "Nu"), (ro.Ok, ro.Yes, ro.No));
         Assert.Equal(("Se deschide…", "Se decodează de_printat.png…", "Aproape gata…"), (ro.Opening, ro.Decoding("de_printat.png"), ro.AlmostThere));
-        Assert.Equal("pânză 5938 × 3888", ro.PaddedCanvas("5938 × 3888"));
+        // CR-019 of the review of 2026-11-13: "pânză 5938 × 3888" named the canvas and never said
+        // that anything was padded; the owner chose this wording on 2026-11-21 (ADR 0065).
+        Assert.Equal("completată la 5938 × 3888", ro.PaddedCanvas("5938 × 3888"));
     }
 
     [Fact]

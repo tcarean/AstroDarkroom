@@ -231,10 +231,13 @@ public sealed class UiText
     /// <returns>The line, ending with an ellipsis.</returns>
     public string Decoding(string fileName) => Pick($"Decoding {fileName}…", $"Se decodează {fileName}…");
 
-    /// <summary>Words the canvas of a padded pair, first on the status bar (R-050).</summary>
+    /// <summary>
+    /// Words the canvas of a padded pair, first on the status bar (R-050): its size and that
+    /// the pair was padded to it, in both languages (ADR 0065).
+    /// </summary>
     /// <param name="canvas">The canvas's dimensions, already written as "W × H".</param>
-    /// <returns>The canvas, said to be one.</returns>
-    public string PaddedCanvas(string canvas) => Pick($"{canvas} padded", $"pânză {canvas}");
+    /// <returns>"5938 × 3888 padded", "completată la 5938 × 3888".</returns>
+    public string PaddedCanvas(string canvas) => Pick($"{canvas} padded", $"completată la {canvas}");
 
     /// <summary>Words the memory readout of the status bar (R-052).</summary>
     /// <param name="managed">The managed heap, already written as "N MB".</param>
