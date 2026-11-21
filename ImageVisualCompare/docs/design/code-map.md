@@ -88,8 +88,8 @@
     loader's comment says why the order stays, ADR 0015). Turns every expected file failure into
     a message rather than a crash. `ReplaceAsync` changes one image of a pair on screen and
     keeps the other as decoded. See ADR 0015, ADR 0047, `imaging.md`.
-  - `Imaging/MemoryHousekeeping.cs` — the release path when a pair is replaced, and the
-    process memory readout.
+  - `Imaging/MemoryHousekeeping.cs` — the release path when a pair is replaced or a load
+    failed after a decode, and the process memory readout.
   - `Services/ExternalLink.cs` — opens an address in the system's browser, for About's links and
     Help's manual; a refusal is only logged. See `shell.md`.
   - `Services/FileDialogService.cs` — the two open dialogs of a pair, which tell the caller

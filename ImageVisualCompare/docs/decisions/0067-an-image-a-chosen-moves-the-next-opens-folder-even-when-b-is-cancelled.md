@@ -37,7 +37,9 @@ folder for the next open. The pair that reaches the load is the same as before.
 - A fake of `IFileDialogService` that does not call the callback leaves the folder as before;
   the window still keeps A's folder from a whole pair, and from the command line's.
 - Guard: `MainWindowTests.R001_AnImageAChosen_ThenBCancelled_IsWhereTheNextOpenStarts`. The real
-  dialogs' call of the callback is checked by launching (ADR 0026).
+  dialogs' call of the callback is to be checked by launching (ADR 0026), which was not done on
+  2026-11-21, with the owner at the PC.
 
 Source: docs/review/2026-11-13-code-review.md (CR-021);
-src/ImageVisualCompare.Wpf/Services/FileDialogService.cs; src/ImageVisualCompare.Wpf/MainWindow.xaml.cs.
+src/ImageVisualCompare.Wpf/Services/FileDialogService.cs;
+src/ImageVisualCompare.Wpf/MainWindow.xaml.cs.

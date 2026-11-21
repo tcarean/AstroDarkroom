@@ -91,8 +91,8 @@ public sealed class DividerModel
     /// <summary>
     /// Moves the line during a drag begun by <see cref="BeginDrag"/>: to the pointer less the
     /// distance kept at the press, and no further than an edge, as <see cref="MoveTo"/> goes.
-    /// The distance is kept to the end, so a pointer that cannot pass the screen's edge leaves
-    /// the line that far short of it (ADR 0066).
+    /// The distance is kept to the end, so when the pointer cannot pass the screen's edge, a
+    /// line grabbed on that edge's side stops that far short of it (ADR 0066).
     /// </summary>
     /// <param name="screenX">
     /// Where the pointer is, in device-independent pixels from the surface's left edge; past

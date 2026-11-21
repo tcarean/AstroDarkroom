@@ -42,11 +42,14 @@ public readonly record struct MemorySnapshot(long ManagedBytes, long PrivateByte
         $"{bytes / (1024.0 * 1024.0):F0} MB";
 }
 
-/// <summary>Gives back the memory of a replaced pair, and reads what the process holds.</summary>
+/// <summary>
+/// Gives back the memory of images nothing holds any more, and reads what the process holds.
+/// </summary>
 public static class MemoryHousekeeping
 {
     /// <summary>
-    /// Reclaims the previous pair after it has been dropped.
+    /// Reclaims the images nothing holds any more: the previous pair once a new one is on
+    /// screen, or what a load decoded before it failed (R-005).
     ///
     /// WIC keeps decoded pixels in unmanaged memory: measured on a 5794x3637 16-bit pair, the
     /// managed heap never rises above 1 MB while the process holds 173 MB. That rules out

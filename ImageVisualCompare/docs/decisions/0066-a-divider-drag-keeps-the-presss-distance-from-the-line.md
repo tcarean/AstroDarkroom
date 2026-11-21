@@ -14,10 +14,10 @@ wide, a press at (1012, 500), on the handle, and a move of 1 DIP to the right pu
 take it off in each move, in `DividerModel` (ADR 0009).
 
 Kept to the end, the distance has one consequence: on a maximised window the surface reaches
-the screen's edge, the pointer stops on the screen's last pixel, and the line stops that far,
-up to 13 DIPs, short of the surface's edge. The owner chose on 2026-11-21, of three (the
-distance kept; the distance shrunk in proportion on the way, so that the line reaches the edge
-with the pointer; the jump kept).
+the screen's edge, the pointer stops on the screen's last pixel, and a line grabbed on the
+side of the edge it is dragged to stops that far, up to 13 DIPs, short of the surface's edge.
+The owner chose on 2026-11-21, of three (the distance kept; the distance shrunk in proportion
+on the way, so that the line reaches the edge with the pointer; the jump kept).
 
 ## Decision
 
@@ -30,8 +30,10 @@ distance is kept for the whole drag.
 
 - **The distance shrunk in proportion on the way.** The line would reach the edge with the
   pointer, but it would move faster or slower than the pointer: about 1 % in the middle of a
-  surface 2000 DIPs wide, and near an edge, grabbed on that side, at less than half the
-  pointer's speed, the handle sliding out from under it.
+  surface 2000 DIPs wide, and near an edge many times either way. On that surface, a line at
+  1985 grabbed at 1997, on the edge's side, would run at 5 times the pointer's speed to the
+  right, and a line at 1995 grabbed at 1983, on the other side, at 0.29 times it, the handle
+  sliding away from the pointer or falling behind it.
 - **The jump kept.** A line placed on a star moved by up to 13 DIPs as the drag started, in a
   tool built to place it by the pixel.
 
@@ -39,11 +41,13 @@ distance is kept for the whole drag.
 
 - The line moves as the pointer does, from the first move on, as anything dragged in Windows.
 - On a maximised window a line grabbed on the side of the edge it is dragged to stops up to
-  13 DIPs short of that edge; `→` and `Shift+→` (R-031) take it the rest of the way, and so
-  does a press on its other side. A window that is not maximised lets the pointer pass the
+  13 DIPs short of that edge; the arrow keys (R-031) take it the rest of the way, and so does
+  a press on its other side. A window that is not maximised lets the pointer pass the
   surface's edge, since the drag holds the mouse, and the line reaches the edge.
 - Guards: `DividerModelTests.R032_ADrag_MovesTheLineByThePointersTravel_NotOntoThePointer` and
-  `R032_ADragKeepsItsDistance_UpToTheEdge`.
+  `R032_ADragKeepsItsDistance_UpToTheEdge`. `CompareView`'s two calls, on the press and on
+  each move, have no test, since a test cannot place a pointer; they are to be checked by
+  launching (ADR 0026), which was not done on 2026-11-21, with the owner at the PC.
 
 Source: docs/review/2026-11-13-code-review.md (CR-020); src/ImageVisualCompare.Core/DividerModel.cs;
 src/ImageVisualCompare.Wpf/Controls/CompareView.xaml.cs.

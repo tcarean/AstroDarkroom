@@ -191,5 +191,6 @@ drag goes to `DragTo`, which takes that distance off before `MoveTo`. Until 2026
 went to `MoveTo` itself and the line jumped onto the pointer, 13 DIPs for a press on the handle
 12 right of the line and a move of one (CR-020). The distance holds to the end of the drag (ADR
 0066): the drag holds the mouse, so a pointer past the surface's edge still puts the line on the
-edge, but on a maximised window the pointer stops on the screen's last pixel and the line that
-far short of it. `DividerModelTests.R032_ADrag...` pin both.
+edge, but on a maximised window the pointer stops on the screen's last pixel, and a line
+grabbed on the side of that edge stops that far short of it; the arrow keys go on.
+`DividerModelTests.R032_ADrag...` pin both.
