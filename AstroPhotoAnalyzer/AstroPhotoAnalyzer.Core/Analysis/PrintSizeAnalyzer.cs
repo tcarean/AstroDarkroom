@@ -80,7 +80,8 @@ namespace AstroPhotoAnalyzer
         internal bool Oversize { get; init; }
 
         /// <summary>
-        /// Only when the test separates the rows - see PrintSizeResult.CanRecommend.
+        /// Only when the test separates the rows - see PrintSizeResult.CanRecommend - and never
+        /// on a row over the limit (<see cref="Oversize"/>, ADR 0126).
         /// </summary>
         internal bool Recommended { get; init; }
     }
@@ -125,8 +126,12 @@ namespace AstroPhotoAnalyzer
         /// </summary>
         internal SizeRow ReferenceRow { get; init; }
 
-        /// <summary>The reference row when there is a recommendation, otherwise null.</summary>
-        internal SizeRow RecommendedRow => CanRecommend ? ReferenceRow : null;
+        /// <summary>
+        /// The reference row when it is recommended, otherwise null: when no row can be
+        /// (<see cref="CanRecommend"/>), and when every width of the list is over the limit,
+        /// so the reference row is too (ADR 0126).
+        /// </summary>
+        internal SizeRow RecommendedRow => ReferenceRow != null && ReferenceRow.Recommended ? ReferenceRow : null;
 
         /// <summary>
         /// "Punct de la" / the natural distance - the same on every row, a constant of the image:
@@ -219,11 +224,13 @@ namespace AstroPhotoAnalyzer
 
             // The reference row: the largest width at which the star is a point and which is not
             // oversize; if none passes, the smallest - a print is made anyway. It is recommended
-            // only when the test had a way to choose it on a measurement.
+            // only when the test had a way to choose it on a measurement, and never when it is
+            // itself oversize, which the smallest is when every width of the list is: the table
+            // marked one row "*" and "(over the limit)" at once (ADR 0126).
             bool canRecommend = p.ViewingDistanceM.HasValue && known;
             int pick = rows.FindLastIndex(r => r.PointAtViewingDistance && !r.Oversize);
             if (pick < 0 && rows.Count > 0) pick = 0;
-            var final = rows.Select((r, i) => r with { Recommended = canRecommend && i == pick }).ToList();
+            var final = rows.Select((r, i) => r with { Recommended = canRecommend && i == pick && !r.Oversize }).ToList();
 
             return new PrintSizeResult
             {

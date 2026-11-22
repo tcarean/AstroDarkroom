@@ -47,14 +47,15 @@ Background, Colour, Size, Denoise, Warnings.
 | Colour | no cast | Ok | neutral background |
 | Colour | each flagged **coloured** region | Attention | warm (R > B + 3) / cool (B > R + 3) / greenish / other; fix on linear or keep as composition |
 | Colour | flagged **neutral** regions | Ok (one note) | most likely the object; look at the edges before correcting |
-| Size | stars `Insufficient` | Attention | no real resolution: the pixel-grid rule (physical floor from the given distance, else the 180 dpi convention), how far the file reaches or that the smallest width misses it; a file limit, not a detail one; no size recommended; asks for a distance when none |
+| Size | stars `Insufficient` | Attention | no real resolution: the pixel-grid rule (physical floor from the given distance, else the 180 dpi convention), how far the file reaches (the widest width of the list that passes, oversize or not, ADR 0126) or that the smallest width misses it; a file limit, not a detail one; no size recommended; asks for a distance when none |
+| Size | explicit distance, the reference row passes and is oversize (every width of the list is) | Ok | no size is recommended; add widths up to 100 cm (ADR 0126) |
 | Size | explicit distance, recommended row passes | Ok | recommended size, outer size; FWHM, effective detail, star mm, point distance, the given distance |
 | Size | explicit distance, no row passes | Attention | "discs at any listed size from that distance; the smallest minimises it; try smaller widths or a larger distance" |
 | Size | natural distance, rows pass | Ok | "no size is recommended without a distance: up to <largest> cm the image is equally sharp at its natural distance, choose by the wall; give a distance if viewed from close" |
 | Size | natural distance, rows fail | Attention | "slightly discs at any size; the smallest minimises it; give a distance" |
 | Size | `SoftCorners` | Attention | do not enlarge the whole frame; consider a crop |
 | Size | crop `Needed` | Attention | what the target cuts, each side named when they differ (`ReportWriter.CropCutText`) |
-| Size | any oversize row passes | Ok | above 100 cm glass/weight/transport are the limit |
+| Size | any oversize row passes | Ok | above 100 cm glass/weight/transport are the limit; the evidence says enough detail with stars, enough pixels without (ADR 0126) |
 | Denoise | noise `Insufficient` | Attention | not enough flat sky |
 | Denoise | `BandingRisk` | Attention | denoise pressed too hard for print; target 0.8-1.5; sigma after the recommended re-stretch (x the curve's slope at the background), its change said in percent by `CurveTexts.GrowsOrDrops`, the curves tab's words (ADR 0120). When the plateau is known and not visible at the reference row's dpi (the Format row that says no visible steps), the sentence says the denoise is stronger than print needs and that section 1 found no visible steps, with no banding warning; the verdict and the evidence are the same (ADR 0117) |
 | Denoise | `UnderDenoised` | Attention | visible at 100 % on screen, not on paper |

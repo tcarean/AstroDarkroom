@@ -322,7 +322,8 @@ frame); `Oversize` = W > `OversizeCm` (100). **`ReferenceRow`** = the largest ro
 passes and is not oversize; if none passes, the smallest - it always exists (given one
 candidate). **`CanRecommend`** = the distance is explicit **and** FWHM is known - the
 only case where the rows separate on a measurement; only then is the reference row
-`Recommended` and `RecommendedRow` non-null. `NaturalRatio` = MinDistance / NaturalDistance, the same on
+`Recommended` and `RecommendedRow` non-null, and not even then when the reference row is
+itself oversize (every width of the list is over the limit, ADR 0126). `NaturalRatio` = MinDistance / NaturalDistance, the same on
 every row (NaN without FWHM). `EffectiveDetailPx` = Wpx / FWHM. (The screen-equivalent
 width and the step-back factor of the former Preview tab went with it, ADR 0067.)
 

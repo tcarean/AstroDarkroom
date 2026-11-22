@@ -575,8 +575,9 @@ namespace AstroPhotoAnalyzer
 
         /// <summary>
         /// The table's legend: the asterisk when there is a recommended row; otherwise why there
-        /// is none - without stars only the pixel grid is judged, at the natural distance the
-        /// point / distance ratio is the same on every row.
+        /// is none - every width of the list is over the limit, without stars only the pixel
+        /// grid is judged, at the natural distance the point / distance ratio is the same on
+        /// every row.
         /// </summary>
         /// <param name="ps">The size table's result.</param>
         /// <returns>One line, or two for the natural distance, without the indent.</returns>
@@ -584,7 +585,11 @@ namespace AstroPhotoAnalyzer
         {
             if (ps.CanRecommend)
             {
-                yield return Tr.Pick("* = recommended", "* = recomandat");
+                // A row could be chosen on a measurement, and none is marked only when every
+                // width of the list is over the limit (ADR 0126).
+                yield return ps.RecommendedRow != null
+                    ? Tr.Pick("* = recommended", "* = recomandat")
+                    : Tr.Pick($"no recommended row: every width of the list is over {Fmt.F0(Thresholds.OversizeCm)} cm", $"fara rand recomandat: toate latimile din lista trec de {Fmt.F0(Thresholds.OversizeCm)} cm");
                 yield break;
             }
             if (!ps.FwhmKnown)

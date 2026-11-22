@@ -155,6 +155,73 @@ public class RecommendationsTests
             $"{Fmt.Pct(100)} din valori, fara negrul pur si albul pur, sunt un nivel de 8 biti copiat in 16 biti (valoarea = nivelul x 257; prag 50 %); niveluri diferite folosite pe fiecare canal: "), w.Because);
     }
 
+    /// <summary>
+    /// CR-026: with every width of the list over the limit and the stars points at the given
+    /// distance, section 4 said "Recommended: a 120 x 120 cm image" and, a line on, "the sizes
+    /// over 100 cm ... are not recommended". No size is recommended, at Ok level (ADR 0126).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R073_WhenEveryWidthIsOverTheLimitNoSizeIsRecommended(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        // The 512 px scene's stars are points at 120 cm only from 24 m.
+        var a = Run(Scenes.CleanSky(), new Parameters { ViewingDistanceM = 40, CandidateWidthsCm = new double[] { 120, 150 } });
+
+        Assert.True(a.Size.ReferenceRow.PointAtViewingDistance);
+        var size = Of(a, Topic.Size).ToList();
+        Assert.DoesNotContain(size, r => r.Text.StartsWith(Tr.Pick("Recommended", "Recomandat")));
+        Recommendation none = size[0];
+        Assert.Equal(Verdict.Ok, none.Verdict);
+        Assert.Equal(english
+            ? "No size is recommended: every width of the list is over 100 cm. From 40.0 m the stars look like points even at 120 x 120 cm; add widths up to 100 cm to get a recommendation."
+            : "Nu se recomanda o marime: toate latimile din lista trec de 100 cm. De la 40.0 m stelele se vad ca puncte si la 120 x 120 cm; adauga latimi pana la 100 cm ca sa primesti o recomandare.",
+            none.Text);
+        Assert.EndsWith(english ? "; the given distance 40.0 m" : "; distanta data 40.0 m", none.Because);
+        // With stars the note on the sizes over the limit still speaks of detail.
+        Assert.Contains(size, r => r.Because == Tr.Pick("the sizes over 100 cm have enough detail, but are not recommended", "marimile peste 100 cm au destul detaliu, dar nu se recomanda"));
+
+        // A width under the limit is recommended as before.
+        var mixed = Run(Scenes.CleanSky(), new Parameters { ViewingDistanceM = 40, CandidateWidthsCm = new double[] { 10, 120 } });
+        Assert.StartsWith(Tr.Pick("Recommended: a 10 x 10 cm image", "Recomandat: imaginea de 10 x 10 cm"), Of(mixed, Topic.Size).First().Text);
+    }
+
+    /// <summary>
+    /// CR-026: on a frame without stars, section 4 said "it cannot be measured how much detail
+    /// the image holds" and then "the sizes over 100 cm have enough detail", and gave as the
+    /// file's limit the reference row, 100 cm, though the 120 cm row passed the same test of
+    /// the pixels. The reach is the widest width that passes, and the note speaks of pixels
+    /// (ADR 0126).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R074_WithoutStarsTheReachIsTheWidestWidthThatPassesAndTheNoteSpeaksOfPixels(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        // 300 px: from 20 m the pixels no longer show from 4.4 dpi up; 120 cm is 6.4 dpi and
+        // passes, 200 cm is 3.8 dpi and does not.
+        var a = Run(Scenes.MonoSky(), new Parameters { ViewingDistanceM = 20, CandidateWidthsCm = new double[] { 80, 100, 120, 200 } });
+
+        Assert.True(a.Stars.Insufficient);
+        Assert.Equal(100, a.Size.ReferenceRow.WidthCm);
+        var size = Of(a, Topic.Size).ToList();
+        Recommendation reach = size[0];
+        Assert.Contains(Tr.Pick("the file can be printed up to 120 x 120 cm (6 dpi)", "fisierul poate fi tiparit pana la 120 x 120 cm (6 dpi)"), reach.Text);
+        Assert.Contains(Tr.Pick("; at 120 cm a pixel is ", "; la 120 cm un pixel are "), reach.Because);
+        Assert.Contains(size, r => r.Verdict == Verdict.Ok
+            && r.Because == Tr.Pick("the sizes over 100 cm have enough pixels, but are not recommended", "marimile peste 100 cm au destui pixeli, dar nu se recomanda"));
+        Assert.DoesNotContain(size, r => r.Because.Contains(Tr.Pick("enough detail", "destul detaliu")));
+
+        // Without a width over the limit that passes, the reach is the reference row, as before.
+        var plain = Run(Scenes.MonoSky(), new Parameters { ViewingDistanceM = 20, CandidateWidthsCm = new double[] { 80, 100, 200 } });
+        Assert.Contains(Tr.Pick("the file can be printed up to 100 x 100 cm (8 dpi)", "fisierul poate fi tiparit pana la 100 x 100 cm (8 dpi)"), Of(plain, Topic.Size).First().Text);
+        // And when nothing passes, the smallest width is the one named.
+        var none = Run(Scenes.MonoSky(), new Parameters { ViewingDistanceM = 1, CandidateWidthsCm = new double[] { 120, 150 } });
+        Assert.Contains(Tr.Pick("not even the smallest width of the list (120 x 120 cm, 6 dpi)", "nici cea mai mica latime din lista (120 x 120 cm, 6 dpi)"), Of(none, Topic.Size).First().Text);
+    }
+
     [Fact]
     public void R096_AnUpscaledFileAndAMissingProfileAreWarnings()
     {

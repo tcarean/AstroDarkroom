@@ -399,7 +399,8 @@ namespace AstroPhotoAnalyzer
 
         /// <summary>
         /// Section 4, the print's size: without enough stars only the pixel grid, and no size;
-        /// with a given distance the recommended size, or that the stars are discs at every
+        /// with a given distance the recommended size (none when every width of the list is
+        /// over the limit, ADR 0126), or that the stars are discs at every
         /// size; without one, that the wall chooses when the stars are points, otherwise that they
         /// are discs at every size (ADR 0017); then the soft corners, the crop and the sizes over
         /// <see cref="Thresholds.OversizeCm"/>.
@@ -419,9 +420,14 @@ namespace AstroPhotoAnalyzer
                 string rule = ps.DistanceIsExplicit
                     ? Tr.Pick($"from {Fmt.Given1(row.ViewingDistanceM)} m the pixels no longer show from {Fmt.F0(ps.FallbackDpi)} dpi up", $"de la {Fmt.Given1(row.ViewingDistanceM)} m pixelii nu se mai vad de la {Fmt.F0(ps.FallbackDpi)} dpi in sus")
                     : Tr.Pick($"without a given distance the convention of {Fmt.F0(ps.FallbackDpi)} dpi applies (the pixels no longer show from ~0.5 m, when you step closer)", $"fara distanta data se cere conventia de {Fmt.F0(ps.FallbackDpi)} dpi (pixelii nu se mai vad de la ~0.5 m, cand te apropii)");
-                string reach = row.PointAtViewingDistance
-                    ? Tr.Pick($"the file can be printed up to {Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm ({Fmt.F0(row.Dpi)} dpi)", $"fisierul poate fi tiparit pana la {Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm ({Fmt.F0(row.Dpi)} dpi)")
-                    : Tr.Pick($"not even the smallest width of the list ({Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm, {Fmt.F0(row.Dpi)} dpi) gets to the threshold", $"nici cea mai mica latime din lista ({Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm, {Fmt.F0(row.Dpi)} dpi) nu ajunge la prag");
+                // How far the file reaches is the widest width of the list whose pixels do not
+                // show, over the limit or not: no size is recommended here anyway, and the
+                // reference row stops at the limit for reasons that are not the file's (ADR
+                // 0126). When none passes, the smallest, which the reference row then is.
+                SizeRow far = ps.Rows.LastOrDefault(x => x.PointAtViewingDistance) ?? row;
+                string reach = far.PointAtViewingDistance
+                    ? Tr.Pick($"the file can be printed up to {Fmt.Given(far.WidthCm)} x {Fmt.F0(far.HeightCm)} cm ({Fmt.F0(far.Dpi)} dpi)", $"fisierul poate fi tiparit pana la {Fmt.Given(far.WidthCm)} x {Fmt.F0(far.HeightCm)} cm ({Fmt.F0(far.Dpi)} dpi)")
+                    : Tr.Pick($"not even the smallest width of the list ({Fmt.Given(far.WidthCm)} x {Fmt.F0(far.HeightCm)} cm, {Fmt.F0(far.Dpi)} dpi) gets to the threshold", $"nici cea mai mica latime din lista ({Fmt.Given(far.WidthCm)} x {Fmt.F0(far.HeightCm)} cm, {Fmt.F0(far.Dpi)} dpi) nu ajunge la prag");
                 string threshold = ps.DistanceIsExplicit
                     ? Tr.Pick($"the threshold is {Fmt.F0(ps.FallbackDpi)} dpi = 25.4 / ({acuity} mm/m x {Fmt.Given1(row.ViewingDistanceM)} m), by how finely the eye sees from {Fmt.Given1(row.ViewingDistanceM)} m", $"pragul e {Fmt.F0(ps.FallbackDpi)} dpi = 25.4 / ({acuity} mm/m x {Fmt.Given1(row.ViewingDistanceM)} m), dupa cat de fin vede ochiul de la {Fmt.Given1(row.ViewingDistanceM)} m")
                     : Tr.Pick($"the threshold is {Fmt.F0(ps.FallbackDpi)} dpi (convention: pixels of {Fmt.F2(25.4 / ps.FallbackDpi)} mm, which no longer show from {Fmt.F2(25.4 / ps.FallbackDpi / Thresholds.AcuityMmAt1m)} m)", $"pragul e {Fmt.F0(ps.FallbackDpi)} dpi (conventie: pixeli de {Fmt.F2(25.4 / ps.FallbackDpi)} mm, care nu se mai vad de la {Fmt.F2(25.4 / ps.FallbackDpi / Thresholds.AcuityMmAt1m)} m)");
@@ -431,8 +437,8 @@ namespace AstroPhotoAnalyzer
                             + (ps.DistanceIsExplicit ? "" : " Give the viewing distance, so that the threshold is the one for your distance, not the convention."),
                             $"Fara stele nu se poate masura cat detaliu are imaginea; se verifica doar sa nu se vada pixelii: {rule}, si {reach}. E o limita a fisierului, nu a detaliului (o nebuloasa moale poate arata bine si mai mare), asa ca nu se recomanda o marime."
                             + (ps.DistanceIsExplicit ? "" : " Da distanta de privire, ca pragul sa fie cel pentru distanta ta, nu conventia.")),
-                    Tr.Pick($"only {measured}, {Fmt.F1(st.DensityPerMp)} per megapixel (at least {Thresholds.StarMinCount} are needed, and {Fmt.F0(Thresholds.StarMinPerMegapixel)} per megapixel); at {Fmt.Given(row.WidthCm)} cm a pixel is {Fmt.F2(row.PitchMm)} mm and no longer shows from {Fmt.F2(row.PixelDistanceM)} m; {threshold}",
-                            $"doar {measured}, {Fmt.F1(st.DensityPerMp)} pe megapixel (e nevoie de cel putin {Thresholds.StarMinCount}, si de {Fmt.F0(Thresholds.StarMinPerMegapixel)} pe megapixel); la {Fmt.Given(row.WidthCm)} cm un pixel are {Fmt.F2(row.PitchMm)} mm si nu se mai vede de la {Fmt.F2(row.PixelDistanceM)} m; {threshold}")));
+                    Tr.Pick($"only {measured}, {Fmt.F1(st.DensityPerMp)} per megapixel (at least {Thresholds.StarMinCount} are needed, and {Fmt.F0(Thresholds.StarMinPerMegapixel)} per megapixel); at {Fmt.Given(far.WidthCm)} cm a pixel is {Fmt.F2(far.PitchMm)} mm and no longer shows from {Fmt.F2(far.PixelDistanceM)} m; {threshold}",
+                            $"doar {measured}, {Fmt.F1(st.DensityPerMp)} pe megapixel (e nevoie de cel putin {Thresholds.StarMinCount}, si de {Fmt.F0(Thresholds.StarMinPerMegapixel)} pe megapixel); la {Fmt.Given(far.WidthCm)} cm un pixel are {Fmt.F2(far.PitchMm)} mm si nu se mai vede de la {Fmt.F2(far.PixelDistanceM)} m; {threshold}")));
             }
             else
             {
@@ -445,7 +451,15 @@ namespace AstroPhotoAnalyzer
                 {
                     string evidence = stars + Tr.Pick($" and looks like a point from {Fmt.F2(row.MinDistanceM)} m; the given distance {Fmt.Given1(row.ViewingDistanceM)} m",
                                                       $" si se vede ca punct de la {Fmt.F2(row.MinDistanceM)} m; distanta data {Fmt.Given1(row.ViewingDistanceM)} m");
-                    if (row.PointAtViewingDistance)
+                    if (row.PointAtViewingDistance && row.Oversize)
+                        // Every width of the list is over the limit, so the reference row is
+                        // the smallest of them: none is recommended, and nothing is wrong
+                        // with the image (ADR 0126).
+                        o.Add(new Recommendation(Topic.Size, Verdict.Ok,
+                            Tr.Pick($"No size is recommended: every width of the list is over {Fmt.F0(Thresholds.OversizeCm)} cm. From {Fmt.Given1(row.ViewingDistanceM)} m the stars look like points even at {Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm; add widths up to {Fmt.F0(Thresholds.OversizeCm)} cm to get a recommendation.",
+                                    $"Nu se recomanda o marime: toate latimile din lista trec de {Fmt.F0(Thresholds.OversizeCm)} cm. De la {Fmt.Given1(row.ViewingDistanceM)} m stelele se vad ca puncte si la {Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm; adauga latimi pana la {Fmt.F0(Thresholds.OversizeCm)} cm ca sa primesti o recomandare."),
+                            evidence));
+                    else if (row.PointAtViewingDistance)
                         o.Add(new Recommendation(Topic.Size, Verdict.Ok,
                             Tr.Pick($"Recommended: a {Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm image, ~{Fmt.F0(row.OuterWidthCm)} x {Fmt.F0(row.OuterHeightCm)} cm with the passepartout and the frame.", $"Recomandat: imaginea de {Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm, ~{Fmt.F0(row.OuterWidthCm)} x {Fmt.F0(row.OuterHeightCm)} cm cu passepartout si rama."),
                             evidence));
@@ -484,7 +498,11 @@ namespace AstroPhotoAnalyzer
             if (ps.Rows.Any(x => x.Oversize && x.PointAtViewingDistance))
                 o.Add(new Recommendation(Topic.Size, Verdict.Ok,
                     Tr.Pick($"Over {Fmt.F0(Thresholds.OversizeCm)} cm the limit is not the file but the glass, the weight and the transport.", $"Peste {Fmt.F0(Thresholds.OversizeCm)} cm nu fisierul e limita, ci sticla, greutatea si transportul."),
-                    Tr.Pick($"the sizes over {Fmt.F0(Thresholds.OversizeCm)} cm have enough detail, but are not recommended", $"marimile peste {Fmt.F0(Thresholds.OversizeCm)} cm au destul detaliu, dar nu se recomanda")));
+                    // Without stars no detail was measured: what those sizes have enough of
+                    // is pixels (ADR 0126).
+                    st.Insufficient
+                        ? Tr.Pick($"the sizes over {Fmt.F0(Thresholds.OversizeCm)} cm have enough pixels, but are not recommended", $"marimile peste {Fmt.F0(Thresholds.OversizeCm)} cm au destui pixeli, dar nu se recomanda")
+                        : Tr.Pick($"the sizes over {Fmt.F0(Thresholds.OversizeCm)} cm have enough detail, but are not recommended", $"marimile peste {Fmt.F0(Thresholds.OversizeCm)} cm au destul detaliu, dar nu se recomanda")));
         }
 
         // ------------------------------------------------------------ 5. denoise
