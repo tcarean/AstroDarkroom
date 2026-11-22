@@ -54,7 +54,8 @@ namespace AstroPhotoAnalyzer
 
         /// <summary>
         /// The diagnostic log: the keywords that decide the reading at Debug, every card at Trace
-        /// (R-172, ADR 0069).
+        /// (R-172, ADR 0069), and one Debug line when the HDUs after the image could not be
+        /// walked for the colour profile.
         /// </summary>
         static readonly Logger Log = LogManager.GetLogger("FitsReader");
 
@@ -301,7 +302,8 @@ namespace AstroPhotoAnalyzer
 
         /// <summary>
         /// The sizes of an HDU from its header, checked before any walk of the file uses them
-        /// (ADR 0114): the reader, the --wcs header walk and the writer's two walks all skip or
+        /// (ADR 0114): the reader, its walk for the colour profile after the image, the --wcs
+        /// header walk and the writer's two walks all skip or
         /// read by these numbers, and an impossible one made them walk for ever (a negative
         /// data size seeks back to the header just read), loop two billion times, or overflow.
         /// Throws, with a message for the user, on a NAXIS outside 0 to 999, a negative NAXISn,

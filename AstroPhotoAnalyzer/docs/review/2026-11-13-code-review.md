@@ -1162,7 +1162,7 @@ choice of that day was to fix the two an ordinary run meets and to list these).
 ### CR-084 Two size texts give the end of the list of widths as a limit
 
 Added on 2026-11-22, by the review of the fixes of CR-021 to CR-026. The family of CR-026, in
-two sentences that fix left as they were (ADR 0126 says so); the first is older than the fix.
+two sentences that fix left as they were (ADR 0126 says so); both are older than the fix.
 
 - Where: `Report/Recommendations.cs` (`Size`): the branch without stars (the sentence after the
   reach) and the branch with stars and no given distance (the `sharp` text).
@@ -1203,8 +1203,10 @@ text next to it, which that entry and R-113 held to be sound.
 - Should: a sentence that holds whichever line is left of the other, as ADR 0124 did for the
   row; the wording shown to the owner first. R-113's "so the texts hold on canvas too" is then
   true of the note.
-- Test: `R113_TheHistogramMarksPaperBlackAndTheVisibilityThresholdInEitherOrder` checks the
-  lines, not the sentence.
+- Test: `R113_TheHistogramMarksPaperBlackAndTheVisibilityThresholdInEitherOrder` pins the
+  sentence as it is: it asks for the same note on canvas as on baryta and for a note that
+  starts `... La stanga liniei galbene intrerupte (sub L* 15) hartia inca deosebeste tonurile,
+  dar ochiul`. A fix changes that test on purpose.
 - Evidence: owner.
 - Status: open
 
@@ -1635,9 +1637,12 @@ been the sample's bytes times the axes.
 - Should: `PCOUNT` and `GCOUNT` in the size; whether `XTENSION` is asked before an HDU is taken
   for an image is the larger question, and the owner's.
 - Since ADR 0123 (2026-11-22) a fifth walk skips by the same sizes: `ReadIccProfile`, over the
-  HDUs after the image. A table with a heap between the image and the `ICCProfile` extension
-  makes it read a "header" out of the heap; whatever that throws is caught, so the file loads
-  and has no profile, with one Debug line.
+  HDUs after the image. With a table that has a heap between the image and the `ICCProfile`
+  extension, its skip stops inside the heap and `ReadHeader` reads on from there, block after
+  block, until a card reads `END`. What it takes for the header then was not established: the
+  cards of the real header that follows, if no card of the heap reads as one, in which case
+  the profile is found all the same; or nothing, when the file ends first, which throws, is
+  caught and means no profile, with one Debug line. The file loads either way.
 - Test: none.
 - Evidence: to measure.
 - Status: open

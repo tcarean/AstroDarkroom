@@ -90,9 +90,10 @@ namespace AstroPhotoAnalyzer
         /// <summary>
         /// A length the user gave, with every decimal it was given and no trailing zero: "60",
         /// "59.4", "7.5" - a print width, the passepartout, the frame (R-101, ADR 0125). Up to
-        /// fifteen significant digits and never an exponent ("0.00001", not "1E-05"), so what
-        /// was typed comes back. With <see cref="F0"/>, --sizes 60.2,60.4 gave two rows "60"
-        /// and --passepartout 7.5 read "8 cm" among the parameters "as used".
+        /// fifteen significant digits, up to fifteen decimals and never an exponent ("0.00001",
+        /// not "1E-05"), so what a person types comes back. With <see cref="F0"/>, --sizes
+        /// 60.2,60.4 gave two rows "60" and --passepartout 7.5 read "8 cm" among the parameters
+        /// "as used".
         /// </summary>
         /// <param name="v">The value as given; NaN allowed.</param>
         /// <returns>The value, or "n/a" for NaN.</returns>

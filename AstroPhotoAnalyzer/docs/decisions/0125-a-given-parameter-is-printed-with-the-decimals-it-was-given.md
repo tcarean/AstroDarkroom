@@ -34,7 +34,9 @@ recommendation or a refusal shows it. Two formatters in `Report/Fmt.cs`:
 
 Both write up to fifteen significant digits and never an exponent (the formats
 `0.###############` and `0.0##############`), which gives back what was typed, without its
-trailing zeros. The platform's own conversion of a double was the first choice and gives the
+trailing zeros, for any value typed with at most fifteen digits and fifteen decimals; past
+either, the rest is rounded away (`--distance 1e-16` reads `0.0 m`). The platform's own
+conversion of a double was the first choice and gives the
 same text for an ordinary value, but writes `1E-05` for 0.00001 and `1E+15` for a width no list
 holds; the review of the branch found it. A figure the tool computes keeps
 its rounding: the height, the outer size, the dpi. The size table's distance column keeps its
