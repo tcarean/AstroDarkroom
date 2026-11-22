@@ -172,6 +172,8 @@ each pair has the same defect unless the entry says otherwise.
 | CR-082 | 3 | rare | confirmed | A `darks\`, `biases\` or `lights\` link that leads nowhere ends the run with the system's own English line | open |
 | CR-083 | 3 | common | owner | The frames table's note opens with the plane (`the green pixels G1`), but its `mean` column is taken over the whole mosaic, every colour and the hot pixels included | open |
 | CR-084 | 4 | some setups | owner | Darks at other settings, temperatures far apart: the analysis says `Unmatched`, the verdict row says `REFA` | open |
+| CR-085 | 4 | some setups | confirmed | A scroll bar takes Windows' own width, 17 px, where the theme draws 11: on a system set to wider scroll bars the frames table's last column is cut into | open |
+| CR-086 | 3 | some setups | to measure | The lights table still cuts a light's error and its own note with `…` in its last column | open |
 
 The files copied from LightsCheck have their own entries, CP-1 to CP-12, in their own section;
 five of them are of severity 1.
@@ -581,7 +583,7 @@ five of them are of severity 1.
   LightsCheck's CR-022.
 - Test: no core test passes a token to `DarkSeriesRun.Run`.
 - Evidence: confirmed.
-- Status: fixed 0dcca6e1 (the token reaches the inventory, the biases' and the darks' measuring and the partner's master, and the run looks at it between its steps; Stop says `Stopping...` at once and disables both buttons; measured before the fix: 11.5 s of work and a whole result after a stop at `Measuring the darks 1 / 30` on a library of 30; the two stacks at once cannot be reached with the mouse, since the buttons that start a run are disabled or covered during one; the console still passes no token, CR-059; ADR 0072)
+- Status: fixed 0dcca6e1 (the token reaches the inventory, the biases' and the darks' measuring and the partner's master, and the run looks at it between its steps; Stop says `Stopping...` at once and disables both buttons; measured before the fix: 11.5 s of work and a whole result after a stop at `Measuring the darks 1 / 30` on a library of 30; the two stacks at once cannot be reached in the window, since what starts a run is disabled or not shown during one; the console still passes no token, CR-059; ADR 0072. Completed by 7e0873bd, the review of the branch: the files `FrameStack.Load` tries one at a time are under the stop too, and a run that fails once it was asked to stop shows no problem card)
 
 ### CR-023 The Lights tab cannot scroll: the lower rows of check 2 and the lights table are cut off
 
@@ -636,7 +638,7 @@ five of them are of severity 1.
 - Should: ticks at round values, or labels with the decimals their values need.
 - Test: `TheChartRendersWithGapsGuidesAndAReference` only renders.
 - Evidence: confirmed. Same as LightsCheck's CR-026.
-- Status: fixed f470f846 (LightsCheck's round gridlines of 2026-11-21, its R-096, taken as they are; here R-131)
+- Status: fixed f470f846 (LightsCheck's round gridlines of 2026-11-21, its R-096, taken as they are but for how `Num` writes a number; here R-131)
 
 ### CR-026 The OK line of `match` says "the same exposure (X s)" when the lights' differs by up to 2 %
 
@@ -1289,6 +1291,9 @@ five of them are of severity 1.
   - `WindowSmokeTests.TheChartRendersWithGapsGuidesAndAReference`: no tick, guide or point
     position is asserted. `R071_EveryTabRendersWithRealResultsAndNoBindingErrors` renders at
     1360 x 1000 or taller, which hides CR-023 and CR-024.
+- Also (2026-11-22): since the fixes of CR-023 to CR-025, `R129_...` and `R130_...` lay the two
+  tabs out at the sizes of a window of 1360 x 820 and of the minimum one, and `R131_...` read
+  the chart's own gridlines; the two tests named in the last item are as they were.
 - Evidence: confirmed by the reviewers' reading; spot-checked by the session. Kin to
   LightsCheck's CR-060.
 - Status: open
@@ -1304,7 +1309,8 @@ five of them are of severity 1.
     `Th.HotAdu` (both 20).
   - `Analysis/CadenceAnalyzer.cs`: `frames` documented "in shooting order"; every caller passes
     name order (CR-013).
-  - `Runs/DarkSeriesRun.cs:134-135`: `cancel` "stops the decoding and the measuring" (CR-022).
+  - `Runs/DarkSeriesRun.cs:134-135`: `cancel` "stops the decoding and the measuring" (CR-022;
+    true since 2026-11-22, when the fix of CR-022 rewrote the comment with the code).
   - `src/DarksCheck.Cli/Program.cs:163-164`: a bad `--out` "is refused before the minutes of
     decoding" (CR-058); the usage's exit-code line names one cause of exit 1 of five.
   - `Version.cs:25`: "nothing is hard-coded here" above the fallback copyright line (R-011).
@@ -1797,6 +1803,43 @@ Entries added after the review, by the task that met them (ADR 0052, point 7).
 - Test: `R052_ADarkMuchWarmerThanLightsAtOtherSettingsIsNotSubtractedAsItIs` pins both as they
   are.
 - Evidence: owner (the task's own choice, stated here so that it is not met by surprise).
+- Status: open
+
+### CR-085 A scroll bar takes Windows' own width, 17 px, where the theme draws 11: on a system set to wider scroll bars the frames table's last column is cut into
+
+- Found: 2026-11-22, by the task that fixed CR-024, whose first widths counted 11 px and were
+  3 px short; the origin by the third review of that branch, then measured.
+- Where: `src/DarksCheck.Wpf/Theme/Dark.xaml` (the `ScrollBar` style sets `Width` 11 and no
+  `MinWidth`); `src/DarksCheck.Wpf/Views/FramesView.xaml` (the tab's two minimum widths, 806 and
+  318 px, which add up to the 1124 px the minimum window leaves).
+- What happens: the control's default style keeps a `MinWidth` of the system's scroll bar
+  width, and the minimum wins over the theme's `Width`. Measured: `Width` 11 from the style,
+  `MinWidth` 17 from the default style, `SystemParameters.VerticalScrollBarWidth` 17, and 17 px
+  taken from the viewer. Every viewer of the window gives its bar those 17 px.
+- Case: Windows set to wider scroll bars (an accessibility setting, a registry value). The
+  frames table has 3 px to spare at the minimum window width (ADR 0074); past them the rows'
+  view cuts into the last column, `>20`, and `R130_...` fails on that machine.
+- Should: the bar as wide as the theme draws it on any system. A `MinWidth` in the theme's
+  style would do it; the file is LightsCheck's copy, so the fix goes there first (ADR 0009).
+- Evidence: confirmed for the 17 px and where they come from (measured); the wider setting was
+  not tried.
+- Status: open
+
+### CR-086 The lights table still cuts a light's error and its own note with `…` in its last column
+
+- Found: 2026-11-22, by the third review of the branch that fixed CR-024.
+- Where: `src/DarksCheck.Wpf/Views/LightsView.xaml` (the `LightRow` template and the table's
+  header: ten fixed columns, then a `*` column that holds `Error` in a row and `LightTableNote`
+  in the header, both cut with `…`, whole only in their tooltips).
+- What happens: the frames table had the same thirteenth column until CR-024, which gave a
+  frame's reason and the table's note lines of their own. The lights table has the tab's whole
+  width, so its last column is not empty, but a long error (the one of a raw that cannot be
+  read names an address) and the note are cut all the same.
+- Case: the reviewer's sum from the XAML is about 369 px for that column at the minimum window
+  width; an estimate, not laid out.
+- Should: the owner's call whether the lights table follows the frames table (the error on a
+  line of its own, the note under the title).
+- Evidence: to measure (the widths at the two window sizes, with a light that cannot be read).
 - Status: open
 
 ## How the list is used

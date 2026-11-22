@@ -49,7 +49,7 @@ refuses `--out` inside it as it does inside the session and the partner
 own `lights\` holds frames or the lights were chosen. `InventoryRun.Run(folder, lightsFrom)` and
 `DarkOptions.LightsFrom` carry it; the log's `opened` line adds `chosenLights=`. `Run` and
 `ReadAll` also take the run's stop and look at it before each file's metadata is read (R-128;
-`dark-analysis.md`, "The records of the run").
+the rest of the run's looks are in `dark-analysis.md`, "The records of the run").
 
 ## The metadata
 

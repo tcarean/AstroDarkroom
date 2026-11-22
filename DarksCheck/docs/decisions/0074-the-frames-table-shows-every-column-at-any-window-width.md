@@ -69,9 +69,14 @@ option recommended.
 - The note moves from the right of the header row, where a wide window showed its first 292 px,
   to a line under the title, whole.
 - The two minimum widths, 806 and 318 px, add up to exactly the 1124 px the minimum window
-  leaves the tab's two columns, and the table has 3 px to spare. The 17 px of the scroll bar is
-  what the layout gave on this PC (Windows' scroll bars at their default width); where it comes
-  from was not followed into the theme, so a system with wider bars may cut into the last
-  column's margin.
+  leaves the tab's two columns, and the table has 3 px to spare. The 17 px of the scroll bar are
+  Windows' own scroll bar width, 17 at its default setting: the theme's style sets the bar's
+  `Width` to 11, but the control's default style keeps a `MinWidth` of the system's width, and
+  the minimum wins (measured at the third review of the branch: `Width` 11 from the style,
+  `MinWidth` 17 from the default style, `SystemParameters.VerticalScrollBarWidth` 17, 17 px
+  taken from a viewer of 400). On a system set to wider scroll bars the rows' view is narrower
+  by the difference, and past the 3 px it cuts into the last column's margin. The cure is a
+  `MinWidth` in the theme's style, a file that is LightsCheck's to change first: the review
+  list's CR-085.
 - `WindowSmokeTests` lay the tab out at the two widths, in both languages, with the rows'
   scroll bar showing, a dark that cannot be read and frames the cap skipped.

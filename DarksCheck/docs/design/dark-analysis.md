@@ -27,18 +27,18 @@ its options and leaves the two settings at their defaults; the window builds it 
 `MainViewModel.Options` (`window.md`).
 
 A run is stopped through the `CancellationToken` of `DarkSeriesRun.Run` (R-128, ADR 0072), which
-the window passes and the console does not. Everything that takes time looks at it:
-`InventoryRun` before each file's header, `FrameStack.Load` before each header and each frame
-(the files it tries one at a time until one decodes included) and once more before it returns
-a stack,
+the window passes and the console does not. Everything that takes time looks at it. In this
+note's files: `FrameStack.Load` before each header and each frame (the files it tries one at a
+time until one decodes included) and once more before it returns a stack;
 `BiasAnalyzer.Analyze`, `DarkSeriesAnalyzer.Analyze` and `MedianMaster` through the
-`ParallelOptions` of their loops (before each frame, plane and row), `Analyze` also before the
-noise curve and before the hot pixels' stability, which run on one thread,
-`LightsAnalyzer.Analyze` before each light, and `Run` itself between its steps. The
-cancellation is thrown, never kept as a group's error: the `catch` blocks that turn a group's
-failure into a line of the report name other exception types. A frame in work is finished, not
-cut. The build's analyzer (CA2016, an error in this build: seen when a call was tried without
-it) refuses a call that could take the token and is not given it.
+`ParallelOptions` of their loops, so before each turn of a loop, a frame, a plane or a row (a
+loop over the four planes that has started all four is not cut); the darks' `Analyze` also
+before the noise curve and before the hot pixels' stability, which run on one thread; and `Run`
+itself between its steps. The inventory's and the lights' looks are in their own notes
+(`session-and-console.md`, `lights-and-index.md`). The cancellation is thrown, never kept as a
+group's error: the `catch` blocks that turn a group's failure into a line of the report name
+other exception types. A frame in work is finished, not cut. What holds each look, the tests
+and the build's analyzer, is in ADR 0072.
 
 ## The stack
 

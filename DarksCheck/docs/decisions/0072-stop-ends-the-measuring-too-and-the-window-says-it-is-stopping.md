@@ -40,8 +40,8 @@ LightsCheck had the window's half of this (its CR-022) and settled it on 2026-11
 
 1. **The core.** Every step that takes time looks at the token (R-128): the inventory before
    each file's header, the biases' and the darks' measuring before each frame, plane and row
-   (the token goes into their `ParallelOptions`) and between their single-threaded steps, the
-   partner's master before each row; `DarkSeriesRun.Run` looks between its own steps. A run
+   (the token goes into their `ParallelOptions`), the darks' also between its single-threaded
+   steps, the partner's master before each row; `DarkSeriesRun.Run` looks between its own steps. A run
    asked to stop throws `OperationCanceledException` and never returns a result. No figure
    changes: nothing is computed differently. `FrameStack.Load`, which already looked before
    each header and in its parallel loop, also looks before each of the files it tries one at a
@@ -70,7 +70,13 @@ measured at that moment. The owner approved the two wordings with the plan of 20
 
 - The console passes no token, as before; what Ctrl+C leaves behind is CR-059.
 - The steps on one thread inside the darks' measuring (the noise curve, the hot pixels'
-  stability) are not cut short once started; the stop is looked at before each.
+  stability) are not cut short once started; the stop is looked at before each. Nor is a step
+  whose loop has one turn per colour plane, once its four turns have started, which with four
+  threads or more is at once: the biases' read noise over every pair of frames, the masters'
+  figures per plane. A stop asked during such a step waits for it. How long was not measured:
+  no report marks those steps, so the throw-away test could not ask for a stop there. For
+  scale, the darks' last steps and the verdicts together took 1.9 s on the library of 30 (the
+  time from its last frame's report to the result, in the run measured before the fix).
 - Measured again on the fixed code, the same day and sets: a stop asked at `Measuring the darks
   1 / 30` on the library ends the run 0.06 s later (it was 11.5 s and a whole result), at
   `1 / 20` on the Smida session 1.85 s later (7.1 s), in both with the three frames in work
