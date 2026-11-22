@@ -21,12 +21,11 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
      and the three per-frame charts beside it: the hot pixels against the master (the warming of
      the series), how much each frame differs from the master and the random banding.
 
-     The table's twelve columns are fixed and add up to 752 px; with the rows' left margin, the
-     17 px the rows' viewer gives its scroll bar and the card's padding and border the card
-     needs 803 px, so the tab's first column is never under 806 px and every column shows down
-     to the minimum window width, where 1124 px are left for the two columns (R-130, ADR 0074).
-     The table's note and a frame's reasons, which once shared a thirteenth column with whatever
-     was left, have lines of their own. -->
+     The table's twelve columns are fixed, and the tab's first column is never narrower than
+     they need with the rows' scroll bar and the card around them, so every column shows down to
+     the minimum window width (R-130; the sums are ADR 0074's). The table's note and a frame's
+     reasons, which once shared a thirteenth column with whatever was left, have lines of their
+     own. -->
 
 <UserControl x:Class="DarksCheck.Wpf.FramesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

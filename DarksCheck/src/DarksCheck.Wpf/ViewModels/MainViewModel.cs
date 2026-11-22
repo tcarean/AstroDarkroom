@@ -527,7 +527,8 @@ public sealed class MainViewModel : ObservableObject
     /// Opens a session or library folder and runs the whole analysis on a pool thread, reporting
     /// progress on the UI thread. A run in flight is cancelled first and the previous result is
     /// cleared; a cancelled run leaves no result, and the status line says it was stopped; its
-    /// progress reports that arrive after it was cancelled are dropped (R-128). An error
+    /// progress reports that arrive after it was cancelled are dropped, and a failure of it is
+    /// not shown as a problem (R-128). An error
     /// the core throws for a bad folder becomes the problem card and the tabs stay hidden; any
     /// other exception propagates. The diagnostic log gets the run's number, folder and options,
     /// and its outcome: done, stopped, failed with the exception, or replaced by a newer run, and an
@@ -606,14 +607,21 @@ public sealed class MainViewModel : ObservableObject
         {
             // The analysis runs frames in parallel; a failure inside one lands here wrapped, as
             // in the console, and becomes the problem card, not an unobserved task exception.
-            if (ReferenceEquals(_cts, cts))
+            if (!ReferenceEquals(_cts, cts))
             {
-                ProblemText = e is AggregateException a ? string.Join("; ", a.Flatten().InnerExceptions.Select(x => x.Message).Distinct(StringComparer.Ordinal)) : e.Message;
-                Log.Error(e, "run " + LogText.Int(run) + " failed after " + LogText.Seconds(clock.Elapsed) + "; the problem card shows the message");
+                Log.Debug(e, "run " + LogText.Int(run) + " failed after a newer run started; nothing is shown");
+            }
+            else if (cts.IsCancellationRequested)
+            {
+                // Stop was pressed on this run, and it then failed, or had failed a moment before
+                // its outcome arrived here: a stopped run, as the status line will say, with no
+                // problem card beside it (R-128).
+                Log.Info(e, "run " + LogText.Int(run) + " failed after " + LogText.Seconds(clock.Elapsed) + ", once it was asked to stop; the window says it was stopped");
             }
             else
             {
-                Log.Debug(e, "run " + LogText.Int(run) + " failed after a newer run started; nothing is shown");
+                ProblemText = e is AggregateException a ? string.Join("; ", a.Flatten().InnerExceptions.Select(x => x.Message).Distinct(StringComparer.Ordinal)) : e.Message;
+                Log.Error(e, "run " + LogText.Int(run) + " failed after " + LogText.Seconds(clock.Elapsed) + "; the problem card shows the message");
             }
         }
         catch (Exception e) when (LogUnhandled(run, e))

@@ -5,14 +5,16 @@
 The behaviour is R-070 to R-079, R-120, R-121, R-125 and R-127 to R-131; the reasons are ADR 0009 and, for
 About, ADR 0027, for Help, ADR 0061, for the dialogs' start folder, ADR 0071, for Stop, ADR 0072,
 for the Lights tab's scroll, ADR 0073, for the frames table's widths, ADR 0074. The pieces copied from LightsCheck (`Theme/Dark.xaml`,
-`Presentation/*.cs` but five,
-`Views/AboutWindow.*`, `ViewModels/AboutViewModel.cs`, the test fixture `StaFixture`) are marked
+`Presentation/*.cs` but six,
+`Views/AboutWindow.*`, `ViewModels/AboutViewModel.cs`, the test fixture `StaFixture` and the
+tests' `QueuedContext`) are marked
 as such in their headers and are LightsCheck's to improve first; `Presentation/ScreenArea.cs` and
-About's fit to its screen came with LightsCheck's ADR 0031 (here ADR 0027). Of the five,
+About's fit to its screen came with LightsCheck's ADR 0031 (here ADR 0027). Of the six,
 `Presentation/AccessibleTabControl.cs` was taken from AstroPhotoAnalyzer with the theme's tab
 style it reads, as LightsCheck took both (ADR 0024), `Presentation/TExtension.cs` from FlatCheck
 (ADR 0021), and `Presentation/Emphasis.cs` is DarksCheck's own, as are `Presentation/Manual.cs`
-and `Presentation/ExternalLink.cs` (FlatCheck's Help, rewritten for this window), `Theme/Rows.xaml`
+and `Presentation/ExternalLink.cs` (FlatCheck's Help, rewritten for this window),
+`Presentation/DialogFolder.cs` (R-127), `Theme/Rows.xaml`
 (DarksCheck's templates, merging the theme), `MainViewModel`, the views and `WindowTexts`.
 
 ## The shape
@@ -113,7 +115,9 @@ run and a closing window, and also says so (R-128, ADR 0072): the core lets the 
 finish, so `Stop()` sets `BusyMessage` to `WindowTexts.Stopping` and a flag that takes `CanStop`
 false, which both buttons bind as `IsEnabled`. The drop of a cancelled run's reports, above, is
 also what keeps the frames still finishing from writing a count over that line or moving the
-bar. `OpenAsync` clears the flag when a run starts and when the current run has returned.
+bar. `OpenAsync` clears the flag when a run starts and when the current run has returned. A
+current run that fails with its token cancelled sets no `ProblemText`: it is a stopped run,
+`Status` says so, and the failure is an Info line of the log.
 
 `RerunAsync` opens the same folder again, with the settings and the partner as
 they are now. `ChoosePartnerAsync` and `ChooseLightsFromAsync` set the choice (null clears it)
@@ -228,15 +232,11 @@ card's buttons go through `LightsView`'s code-behind to `MainWindow.ChooseLights
 (the `OpenFolderDialog` titled `ChooseLightsTitle`) and `ClearLightsFromView`, both ending in
 `ChooseLightsFromAsync`; the lead is `WindowTexts.LightsFromLead`.
 
-`FramesView` is two columns, the table's card and the charts, `3*` and `2*` with minimum
-widths of 806 and 318 px (R-130, ADR 0074). The table's twelve columns are fixed, the same
-widths in the header's grid and in each row's, and add up to 752 px; with the 4 px left margin
-of the header and of the rows, the 17 px the rows' `ScrollViewer` takes from its content for
-its scroll bar when the bar shows (measured in the layout; the theme draws the bar 11 px wide),
-and the card's 30 px of padding and border, the card needs 803 px. The minimum window (1180 px, its frame 16) leaves the tab 1164 px and, inside the
-view's margins, 1124 px for the two columns, so both minimums hold there. No column is a `*`:
-a star column would be resolved against the rows' viewer, 17 px narrower than the header when
-the bar shows, and the cells would leave their headers. The lights table has the tab's whole
+`FramesView` is two columns, the table's card and the charts, `3*` and `2*`, each with a
+minimum width; the sums behind the two minimums are ADR 0074's (R-130). The table's twelve
+columns are fixed, the same widths in the header's grid and in each row's. No column is a `*`:
+a star column would be resolved against the rows' viewer, which is narrower than the header by
+its scroll bar when the bar shows, and the cells would leave their headers. The lights table has the tab's whole
 width and keeps its eleventh, `*` column for a light's error.
 
 `LightsView` is one `ScrollViewer` around its three rows (R-129, ADR 0073), as `SummaryView`

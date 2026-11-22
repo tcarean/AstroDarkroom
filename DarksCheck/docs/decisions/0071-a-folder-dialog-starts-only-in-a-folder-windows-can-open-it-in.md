@@ -26,6 +26,7 @@ No dialog was shown.
 | `\\?\C:\Windows` | true | throws `ArgumentException` |
 | `Q:\gone` (a drive that is not there) | false | throws `Win32Exception` |
 | `\\no-such-server\share\session` (a share that is not there) | false | throws `FileNotFoundException`, after 2.3 s |
+| a folder 292 characters deep, and one 353 deep (long paths off on this PC) | true | takes it |
 
 The exception leaves the click handler; `App` logs an unhandled exception of the window's
 thread and does not handle it (ADR 0025), so the window closes with the result on screen. Both
@@ -64,5 +65,11 @@ dialog gets no start folder and opens where Windows puts it.
   Not covered.
 - A share that is not there costs the check the seconds Windows takes to give up on it (2.3 s
   measured in the dialog's own call), on the window's thread, once per click.
+- The folder is made full at the click, not when it was opened: a window started on `.` whose
+  current directory has moved since would propose another folder. That is the review list's
+  CR-048, open, which keeps the folder relative for the reruns too.
+- LightsCheck's export dialog is given its folder the same unguarded way (its
+  `MainWindow.xaml.cs`, seen at the review of this branch on 2026-11-22); its list has no entry
+  for it yet.
 - The folder dialogs themselves are not shown by any test: the rule is tested on its own
   (`DialogFolderTests`), and what the dialog does with each spelling is the table above.

@@ -172,8 +172,9 @@ internal sealed class FrameStack
     /// <param name="fitsBlack">The black level for a FITS with the size it was read on; null to
     /// estimate it. Taken only by a stack of that size.</param>
     /// <param name="normalisation">The normalisation settings; null for the defaults.</param>
-    /// <param name="cancel">Stops the decoding; the cancellation is thrown, not recorded as a
-    /// frame's error.</param>
+    /// <param name="cancel">Stops the decoding before the next file, the files tried one at a time
+    /// at the start included (R-128); the cancellation is thrown, not recorded as a frame's error,
+    /// and no stack is returned once it was asked.</param>
     /// <returns>The stack: every file listed, the decoded ones with their mosaic; a stack of
     /// size 0 when no file decoded.</returns>
     internal static FrameStack Load(IReadOnlyList<string> paths, int threads, int maxFrames, IProgress<(int Done, int Total)>? progress = null, FitsBlack? fitsBlack = null, Normalisation? normalisation = null, CancellationToken cancel = default)
@@ -283,10 +284,17 @@ internal sealed class FrameStack
         int next = 0;
         while (next < n && geometry is null)
         {
+            // one file at a time is still under the stop (R-128): files that cannot be read, or
+            // stray ones at another setting, may fill this loop to its end
+            cancel.ThrowIfCancellationRequested();
             Decode(next++);
         }
 
         Parallel.For(next, n, po, Decode);
+
+        // A group asked to stop gives no stack: the loop above may have tried the last file as
+        // the stop came, and the parallel loop, left with nothing, does not look.
+        cancel.ThrowIfCancellationRequested();
 
         if (geometry is null)
         {

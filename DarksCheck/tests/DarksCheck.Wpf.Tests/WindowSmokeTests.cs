@@ -583,7 +583,9 @@ public class WindowSmokeTests
     /// <summary>
     /// In the window, a click on Stop during a run puts the stopping line on the wait screen and
     /// disables both Stop buttons, the top bar's and the wait screen's, until the run has
-    /// returned (R-128, CR-022); before the click both work.
+    /// returned (R-128, CR-022); before the click both work. The two renders are not saved as
+    /// screens: a saved render lets the dispatcher run what is queued, the end of this small run
+    /// included, and the test would then look at a window whose run is over.
     /// </summary>
     [Fact]
     public async Task R128_AClickOnStopShowsTheStoppingLineAndDisablesBothStopButtons()
@@ -600,13 +602,13 @@ public class WindowSmokeTests
             Task run = vm.OpenAsync(f.Root);
             try
             {
-                Render(content, name: "window-running");
+                Render(content);
                 List<Button> stops = Descendants<Button>(content).Where(b => b.Content as string == "Opreste").ToList();
                 Assert.Equal(2, stops.Count);
                 Assert.All(stops, b => Assert.True(b.IsEnabled));
 
                 stops[0].RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
-                Render(content, name: "window-stopping");
+                Render(content);
 
                 Assert.True(vm.IsRunning);
                 Assert.All(stops, b => Assert.False(b.IsEnabled));

@@ -28,9 +28,10 @@ namespace DarksCheck.Tests;
 public class StopTests
 {
     /// <summary>
-    /// Asks for the stop at the first report of one phase and keeps what is reported after it.
+    /// Asks for the stop at the first report of one phase, or at the report of a given count of
+    /// it, and keeps what is reported after it.
     /// </summary>
-    private sealed class StopAt(string phase, CancellationTokenSource cts) : IProgress<RunProgress>
+    private sealed class StopAt(string phase, CancellationTokenSource cts, int? atDone = null) : IProgress<RunProgress>
     {
         private readonly object _gate = new();
         private readonly List<RunProgress> _after = [];
@@ -66,7 +67,7 @@ public class StopTests
                 {
                     _after.Add(value);
                 }
-                else if (value.Phase == phase)
+                else if (value.Phase == phase && (atDone is null || value.Done == atDone))
                 {
                     _asked = true;
                     cts.Cancel();
@@ -98,7 +99,8 @@ public class StopTests
 
     /// <summary>
     /// A stop asked while the partner's darks are read ends the run as well: it is no failure
-    /// of the partner, which would only become a line of the report.
+    /// of the partner, which would only become a line of the report. This held before R-128, the
+    /// partner's frames being decoded under the stop already; the test keeps it so.
     /// </summary>
     [Fact]
     public void R128_AStopWhileThePartnerIsReadEndsTheRun()
@@ -112,6 +114,67 @@ public class StopTests
         Assert.ThrowsAny<OperationCanceledException>(() => DarkSeriesRun.Run(s.Root, new DarkOptions(Threads: 1, Against: partner.Root), stop, cts.Token));
 
         Assert.True(stop.Asked);
+    }
+
+    /// <summary>
+    /// A stop asked while the darks are read ends the run also when none of them can be read:
+    /// the files are tried one at a time until one decodes, and that loop looks at the stop too.
+    /// Until the review of this branch it did not: every file was tried, and the run then failed
+    /// with "no dark could be read", an error where a stop was asked.
+    /// </summary>
+    [Fact]
+    public void R128_AStopWhileDarksThatCannotBeReadAreTriedEndsTheRunWithoutAnError()
+    {
+        using TempWorkspace ws = new();
+        for (int i = 1; i <= 4; i++)
+        {
+            ws.WriteFile($"DSC_000{i}.fit", new byte[100]);
+        }
+
+        using CancellationTokenSource cts = new();
+        StopAt stop = new("Se citesc dark-urile", cts);
+
+        Assert.ThrowsAny<OperationCanceledException>(() => DarkSeriesRun.Run(ws.Dir, new DarkOptions(Threads: 1), stop, cts.Token));
+
+        Assert.True(stop.Asked);
+        Assert.Empty(stop.After);
+
+        // asked as the last of them was tried: still a stop, though no file is left to look before
+        using CancellationTokenSource late = new();
+        StopAt atTheLast = new("Se citesc dark-urile", late, atDone: 4);
+
+        Assert.ThrowsAny<OperationCanceledException>(() => DarkSeriesRun.Run(ws.Dir, new DarkOptions(Threads: 1), atTheLast, late.Token));
+
+        Assert.True(atTheLast.Asked);
+        Assert.Empty(atTheLast.After);
+    }
+
+    /// <summary>
+    /// A stop asked after the last dark was measured still gives no result: the run looks at
+    /// the stop between its steps, the last time before it builds the result. The moment is
+    /// marked by the run's own log line of the verdicts, written once they are judged; the
+    /// session has no lights and no partner, so nothing after that line would end the run by
+    /// itself.
+    /// </summary>
+    [Fact]
+    public void R128_AStopAskedOnceTheVerdictsAreJudgedStillGivesNoResult()
+    {
+        using SessionFixture s = Session();
+        using CancellationTokenSource cts = new();
+        using LogCapture log = LogCapture.Start();
+        bool asked = false;
+        log.Seen = e =>
+        {
+            if (e.Message.StartsWith("verdicts: ", StringComparison.Ordinal))
+            {
+                asked = true;
+                cts.Cancel();
+            }
+        };
+
+        Assert.ThrowsAny<OperationCanceledException>(() => DarkSeriesRun.Run(s.Root, new DarkOptions(Threads: 1), null, cts.Token));
+
+        Assert.True(asked);
     }
 
     /// <summary>

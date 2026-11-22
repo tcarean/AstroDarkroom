@@ -44,7 +44,10 @@ scroll bar of its own. The owner chose it on 2026-11-22, the option recommended.
 
 - With many lights the table's header row scrolls out of view while its lower rows are read;
   the column hints are then a scroll away. Accepted with the choice.
-- The page's scroll bar takes some of the tab's width when it shows (17 px for the frames
-  table's viewer, measured for ADR 0074; not measured here).
+- The page's scroll bar takes 17 px of the tab's width when it shows: measured on the fixed
+  view, the page is 1287 px wide inside the 1304 the tab leaves it at 1360 x 820. The check 2
+  card is then that much narrower and, in Romanian, 34 px taller than it was (676 px for 642).
+- On the content of a maximised window (1904 x 1001) the page is 872 px for 857 in view: the
+  tab scrolls by 15 px where it used to show check 2 whole and cut the table.
 - `WindowSmokeTests` lay the tab out at the two measured sizes, in both languages, and scroll it
   to its end.

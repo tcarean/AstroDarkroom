@@ -332,11 +332,38 @@ public class MainViewModelTests
         Assert.False(vm.CanStop);
         ctx.RunUntil(run);
 
+        Assert.True(run.IsCompletedSuccessfully);
         Assert.Equal([StoppingLine], lines);
         Assert.Empty(bars);
         Assert.False(vm.IsRunning);
         Assert.False(vm.CanStop);
         Assert.False(vm.HasResult);
+        Assert.False(vm.HasProblem);
+        Assert.Equal("Analiza a fost oprita.", vm.Status);
+    }
+
+    /// <summary>
+    /// A run that fails after Stop was pressed on it is a stopped run, not a problem (R-128): the
+    /// window says the analysis was stopped and shows no problem card beside it. The folder here
+    /// does not exist, so the run has failed by the time its outcome is queued; Stop is pressed
+    /// before the outcome is delivered.
+    /// </summary>
+    [Fact]
+    public void R128_AFailureOfARunThatWasStoppedIsNotShownAsAProblem()
+    {
+        using TempWorkspace ws = new();
+        MainViewModel vm = new();
+        using QueuedContext ctx = new();
+
+        Task run = vm.OpenAsync(Path.Combine(ws.Dir, "missing"));
+        ctx.WaitForAPost();   // the failed run's outcome is queued, undelivered
+        vm.Stop();
+        ctx.RunUntil(run);
+
+        Assert.True(run.IsCompletedSuccessfully);
+        Assert.False(vm.HasProblem);
+        Assert.False(vm.HasResult);
+        Assert.False(vm.IsRunning);
         Assert.Equal("Analiza a fost oprita.", vm.Status);
     }
 

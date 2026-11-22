@@ -919,6 +919,9 @@ five of them are of severity 1.
   rerun (a lights or partner choice) resolves it against the current directory of that moment;
   WPF 8's folder dialog does not ask Windows to keep the current directory, so a rerun could
   analyse another folder under a top bar that still says `.`.
+- Also (2026-11-22, the review of the CR-021 fix): `Write the files...` now proposes the open
+  folder by its full path, made full at the click (`DialogFolder.StartIn`, R-127), so a `.`
+  whose current directory has moved would propose another folder in the dialog too.
 - Evidence: confirmed that it stays relative; whether the dialog moves the current directory is
   to measure. Same as LightsCheck's CR-050.
 - Status: open

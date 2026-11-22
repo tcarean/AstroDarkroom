@@ -29,9 +29,10 @@ The window threw the result away on its own token, so nothing wrong was shown: s
 screen that looks stuck, and a full stack of frames held for them.
 
 The entry also says that a partner or lights chosen during the measuring start a second run
-while the first still holds its stack. That cannot be done with the mouse: while a run is in
-flight, a stopped one included, `Choose folder...` is disabled and the wait screen covers the
-tabs' buttons. It is not a reason of this decision.
+while the first still holds its stack. That cannot be done in the window: while a run is in
+flight, a stopped one included, `Choose folder...` is disabled, and the tabs, the problem card
+and the empty state, whose buttons start a run, are not shown at all (the result is cleared
+when a run starts), with the wait screen over the rest. It is not a reason of this decision.
 
 LightsCheck had the window's half of this (its CR-022) and settled it on 2026-11-21 (its R-097).
 
@@ -42,12 +43,17 @@ LightsCheck had the window's half of this (its CR-022) and settled it on 2026-11
    (the token goes into their `ParallelOptions`) and between their single-threaded steps, the
    partner's master before each row; `DarkSeriesRun.Run` looks between its own steps. A run
    asked to stop throws `OperationCanceledException` and never returns a result. No figure
-   changes: nothing is computed differently.
+   changes: nothing is computed differently. `FrameStack.Load`, which already looked before
+   each header and in its parallel loop, also looks before each of the files it tries one at a
+   time until one decodes, and once more before it returns a stack (added at the review of the
+   branch: a folder whose darks cannot be read went through all of them and then failed with
+   `no dark could be read`, an error and `The analysis was stopped.` side by side).
 2. **The window**, as LightsCheck's: the Stop buttons call `MainViewModel.Stop()`, which sets
    the wait line to `Stopping... The frames being worked on now are finished first.` (`Se
    opreste... Cadrele la care se lucreaza acum se termina intai.`), takes `CanStop` false, which
    both buttons bind as `IsEnabled`, and cancels. The line stays until the run has returned;
-   then `The analysis was stopped.` as before.
+   then `The analysis was stopped.` as before. A run that fails once Stop was pressed on it is a
+   stopped run: the window shows no problem card for it, and the log keeps the failure.
 
 The line says `worked on`, where LightsCheck's says `read`: here a frame may be read or
 measured at that moment. The owner approved the two wordings with the plan of 2026-11-22.
@@ -64,4 +70,14 @@ measured at that moment. The owner approved the two wordings with the plan of 20
 - The console passes no token, as before; what Ctrl+C leaves behind is CR-059.
 - The steps on one thread inside the darks' measuring (the noise curve, the hot pixels'
   stability) are not cut short once started; the stop is looked at before each.
-- The timings after the fix are in the plan `docs/plans/2026-11-22-fix-cr-021-to-cr-025.md`.
+- Measured again on the fixed code, the same day and sets: a stop asked at `Measuring the darks
+  1 / 30` on the library ends the run 0.06 s later (it was 11.5 s and a whole result), at
+  `1 / 20` on the Smida session 1.85 s later (7.1 s), in both with the three frames in work
+  finished first; asked before the run starts, 0.03 s and at once (0.5 s and 1.2 s).
+- What the tests hold: a stop asked while the darks are measured, while darks that cannot be
+  read are tried, while the partner is read, at the start of each step on its own, and once the
+  verdicts are judged, which only the run's looks between its steps can catch. Those looks, and
+  the two between the darks' single-threaded steps, cannot be told apart from outside: with one
+  taken out the stop is caught at the next. The tests hold that the last one is there. The
+  build's analyzer (CA2016, an error here) holds that a call which can take the token is given
+  it.

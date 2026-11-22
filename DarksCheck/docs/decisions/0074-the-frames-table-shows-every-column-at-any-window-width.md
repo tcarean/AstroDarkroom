@@ -55,9 +55,21 @@ option recommended.
 
 - A file name over 17 characters is cut in the table, with `…`, where one up to 23 used to
   fit; the whole name is in the cell's tooltip.
-- On a window under about 1400 px wide the charts are narrower than before: 304 px of card at
-  the minimum width, where they had 436.
-- On a wide window nothing moves but the note, from the right of the header row to a line
-  under the title.
+- On a window under about 1400 px wide the charts are narrower than before. Measured on the
+  fixed view: their column is 318 px at the minimum width, where it had 450, and 498 px at
+  1360, where it had 522.
+- At every width, the widest included, a frame that was skipped or could not be read now takes
+  two lines, its reason under its number and name, where on a window over about 1440 px it took
+  one, the reason beside the name. A library of 200 darks read with the cap at 60 has 140 such
+  frames. Seen at the review of the branch: such a frame has no figure in its cells, so its
+  reason could stand on its own line from the `time` column on, as the console writes it; not
+  put to the owner, who chose the line underneath.
+- The note moves from the right of the header row, where a wide window showed its first 292 px,
+  to a line under the title, whole.
+- The two minimum widths, 806 and 318 px, add up to exactly the 1124 px the minimum window
+  leaves the tab's two columns, and the table has 3 px to spare. The 17 px of the scroll bar is
+  what the layout gave on this PC (Windows' scroll bars at their default width); where it comes
+  from was not followed into the theme, so a system with wider bars may cut into the last
+  column's margin.
 - `WindowSmokeTests` lay the tab out at the two widths, in both languages, with the rows'
   scroll bar showing, a dark that cannot be read and frames the cap skipped.
