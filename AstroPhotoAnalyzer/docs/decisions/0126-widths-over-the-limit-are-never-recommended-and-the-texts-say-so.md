@@ -49,6 +49,21 @@ The owner's choice on 2026-11-22, the wordings shown beside the old ones.
 Ok, not Attention: nothing is wrong with the image; the list of widths is what leaves the
 question open, and the sentence says what to type.
 
+4. Added the same day, after the review of the branch (CR-084, its second text; the owner's
+   choice of two wordings). Without a distance no size is recommended and the sentence names
+   the largest width under the limit, "up to 100 cm ... it looks equally sharp". With every
+   width of the list over the limit the reference row is the smallest of them, and the
+   sentence said `up to 120 cm` of it though the wider ones pass the same test. There it now
+   names no width:
+   `Without a viewing distance no size is recommended, and every width of the list is over 100
+   cm. The image looks equally sharp at any size, because a larger print is viewed from farther
+   away; choose the size by the wall. If it will be seen from close up (a hallway, an office),
+   give the distance: then the program can choose a size.`
+   (`Fara distanta de privire nu se recomanda o marime, iar toate latimile din lista trec de
+   100 cm. Imaginea arata la fel de clara la orice marime, fiindca un print mai mare se
+   priveste de mai departe; alege marimea dupa perete. Daca va fi privita de aproape (hol,
+   birou), da distanta: atunci programul poate alege o marime.`). The evidence is unchanged.
+
 ## Alternatives rejected
 
 - **Name the cap as a cap in the starless reach** ("up to 100 cm, the largest size the program
@@ -57,6 +72,9 @@ question open, and the sentence says what to type.
   a parameter.
 - **Recommend the smallest oversize row with a warning**: the table says of that very row that
   it is over the limit.
+- **Drop "up to X cm" from the sentence without a distance in every case** (for point 4): one
+  text, but the usual case loses the size with the passepartout and the frame, and a golden
+  moves for a sentence that was true.
 
 ## Consequences
 
@@ -65,10 +83,10 @@ question open, and the sentence says what to type.
 - With the default widths, none over 100 cm, no text changes; no golden moves.
 - When the stars are discs at every size and every width is over the limit, the sentence "From
   5.0 m the stars look like discs ..." stays, and the row loses its `*`.
-- Not changed: without a distance and with every width over the limit, section 4 still says
-  `up to 120 cm ... it looks equally sharp` of the smallest width, though the wider ones pass
-  the same test; nothing is called recommended there. The review of the branch found it, and it
-  is CR-084.
+- Not changed: the first text of CR-084. Without stars, when the widest width of the list
+  passes, section 4 still calls that width "a limit of the file"; the owner chose no wording
+  for it on 2026-11-22, and the entry stays open for it.
 - Guards: `R073_ARowOverTheLimitIsNeverRecommended`,
   `R073_WhenEveryWidthIsOverTheLimitNoSizeIsRecommended`,
-  `R074_WithoutStarsTheReachIsTheWidestWidthThatPassesAndTheNoteSpeaksOfPixels`.
+  `R074_WithoutStarsTheReachIsTheWidestWidthThatPassesAndTheNoteSpeaksOfPixels`,
+  `R073_WithoutADistanceAndEveryWidthOverTheLimitNoWidthIsNamed`.

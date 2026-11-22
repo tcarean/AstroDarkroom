@@ -303,6 +303,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   width of the list whose pixels do not show, and the note on the sizes over 100 cm says they
   have enough pixels, not enough detail (CR-026 of the code review of 2026-11-13, R-073,
   R-074, R-094, ADR 0126).
+- Without a viewing distance and with every width of the list over 100 cm, section 4 no
+  longer says `up to 120 cm ... it looks equally sharp` of the smallest width: it says that
+  every width of the list is over 100 cm and that the image looks equally sharp at any size
+  (the second text of CR-084 of the code review of 2026-11-13, R-073, ADR 0126).
 - A viewing distance, a width, a passepartout or a frame given with decimals is printed as
   given: `--distance 1.25` read `1.3 m` beside a threshold computed at 1.25, `--sizes
   60.2,60.4` gave two rows `60`, and `--passepartout 7.5 --frame 2.5` read `8 cm` and `3 cm`

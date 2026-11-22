@@ -51,6 +51,7 @@ Background, Colour, Size, Denoise, Warnings.
 | Size | explicit distance, the reference row passes and is oversize (every width of the list is) | Ok | no size is recommended; add widths up to 100 cm (ADR 0126) |
 | Size | explicit distance, recommended row passes | Ok | recommended size, outer size; FWHM, effective detail, star mm, point distance, the given distance |
 | Size | explicit distance, no row passes | Attention | "discs at any listed size from that distance; the smallest minimises it; try smaller widths or a larger distance" |
+| Size | natural distance, rows pass, the reference row oversize (every width of the list is) | Ok | "no size is recommended without a distance, and every width of the list is over 100 cm; equally sharp at any size; choose by the wall; give a distance" (ADR 0126) |
 | Size | natural distance, rows pass | Ok | "no size is recommended without a distance: up to <largest> cm the image is equally sharp at its natural distance, choose by the wall; give a distance if viewed from close" |
 | Size | natural distance, rows fail | Attention | "slightly discs at any size; the smallest minimises it; give a distance" |
 | Size | `SoftCorners` | Attention | do not enlarge the whole frame; consider a crop |

@@ -222,6 +222,49 @@ public class RecommendationsTests
         Assert.Contains(Tr.Pick("not even the smallest width of the list (120 x 120 cm, 6 dpi)", "nici cea mai mica latime din lista (120 x 120 cm, 6 dpi)"), Of(none, Topic.Size).First().Text);
     }
 
+    /// <summary>
+    /// CR-084, its second text: without a distance and with every width of the list over the
+    /// limit, section 4 said "up to 120 cm ... it looks equally sharp" of the smallest width,
+    /// though the wider ones pass the same test. No width is named there (ADR 0126).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R073_WithoutADistanceAndEveryWidthOverTheLimitNoWidthIsNamed(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        // The scene's stars (3 px wide) on a frame of 6000 x 4000 px: points from the usual
+        // distance, at every size (the ratio of the two distances is 0.98).
+        static AnalysisResult Sharp(Parameters p)
+        {
+            AnalysisResult a = Run(Scenes.CleanSky(), p);
+            a.Size = PrintSizeAnalyzer.Analyze(6000, 4000, a.Stars.FwhmMedian, a.Parameters);
+            return a;
+        }
+
+        AnalysisResult over = Sharp(new Parameters { CandidateWidthsCm = new double[] { 120, 150 } });
+        Assert.True(over.Size.ReferenceRow.Oversize);
+        Assert.True(over.Size.ReferenceRow.PointAtViewingDistance);
+        Assert.All(over.Size.Rows, row => Assert.True(row.PointAtViewingDistance));
+        var size = Recommendations.Build(over).Where(x => x.Topic == Topic.Size).ToList();
+        Assert.Equal(Verdict.Ok, size[0].Verdict);
+        Assert.Equal(english
+            ? "Without a viewing distance no size is recommended, and every width of the list is over 100 cm. The image looks equally sharp at any size, because a larger print is viewed from farther away; choose the size by the wall. If it will be seen from close up (a hallway, an office), give the distance: then the program can choose a size."
+            : "Fara distanta de privire nu se recomanda o marime, iar toate latimile din lista trec de 100 cm. Imaginea arata la fel de clara la orice marime, fiindca un print mai mare se priveste de mai departe; alege marimea dupa perete. Daca va fi privita de aproape (hol, birou), da distanta: atunci programul poate alege o marime.",
+            size[0].Text);
+        // The evidence still gives the stars at the list's first width, and the note on the
+        // sizes over the limit follows.
+        Assert.Contains(Tr.Pick("at 120 cm a star is", "la 120 cm o stea are"), size[0].Because);
+        Assert.Contains(size, x => x.Because == Tr.Pick("the sizes over 100 cm have enough detail, but are not recommended", "marimile peste 100 cm au destul detaliu, dar nu se recomanda"));
+
+        // With a width under the limit the sentence names the largest of them, as before.
+        AnalysisResult usual = Sharp(new Parameters());
+        Assert.StartsWith(
+            Tr.Pick("Without a viewing distance no size is recommended: up to 100 cm (a 100 x 67 cm image, ~120 x 87 cm with the passepartout and the frame) it looks equally sharp,",
+                    "Fara distanta de privire nu se recomanda o marime: pana la 100 cm (imaginea de 100 x 67 cm, ~120 x 87 cm cu passepartout si rama) arata la fel de clara,"),
+            Recommendations.Build(usual).First(x => x.Topic == Topic.Size).Text);
+    }
+
     [Fact]
     public void R096_AnUpscaledFileAndAMissingProfileAreWarnings()
     {

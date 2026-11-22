@@ -401,7 +401,8 @@ namespace AstroPhotoAnalyzer
         /// Section 4, the print's size: without enough stars only the pixel grid, and no size;
         /// with a given distance the recommended size (none when every width of the list is
         /// over the limit, ADR 0126), or that the stars are discs at every
-        /// size; without one, that the wall chooses when the stars are points, otherwise that they
+        /// size; without one, that the wall chooses when the stars are points (up to the largest
+        /// width under the limit, or with no width named when every one is over it), otherwise that they
         /// are discs at every size (ADR 0017); then the soft corners, the crop and the sizes over
         /// <see cref="Thresholds.OversizeCm"/>.
         /// </summary>
@@ -476,8 +477,14 @@ namespace AstroPhotoAnalyzer
                     bool sharp = row.PointAtViewingDistance;
                     string tolerance = Fmt.F0((Thresholds.NaturalDistanceTolerance - 1) * 100);
                     string factor = Fmt.F1(Thresholds.ViewingDistanceFactor);
+                    // "Up to" names the largest width under the limit. When every width of
+                    // the list is over it, the reference row is the smallest of them and is no
+                    // bound of anything: the wider ones pass the same test (ADR 0126).
                     o.Add(new Recommendation(Topic.Size, sharp ? Verdict.Ok : Verdict.Attention,
-                        sharp
+                        sharp && row.Oversize
+                            ? Tr.Pick($"Without a viewing distance no size is recommended, and every width of the list is over {Fmt.F0(Thresholds.OversizeCm)} cm. The image looks equally sharp at any size, because a larger print is viewed from farther away; choose the size by the wall. If it will be seen from close up (a hallway, an office), give the distance: then the program can choose a size.",
+                                      $"Fara distanta de privire nu se recomanda o marime, iar toate latimile din lista trec de {Fmt.F0(Thresholds.OversizeCm)} cm. Imaginea arata la fel de clara la orice marime, fiindca un print mai mare se priveste de mai departe; alege marimea dupa perete. Daca va fi privita de aproape (hol, birou), da distanta: atunci programul poate alege o marime.")
+                        : sharp
                             ? Tr.Pick($"Without a viewing distance no size is recommended: up to {Fmt.Given(row.WidthCm)} cm (a {Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm image, ~{Fmt.F0(row.OuterWidthCm)} x {Fmt.F0(row.OuterHeightCm)} cm with the passepartout and the frame) it looks equally sharp, because a larger print is viewed from farther away; choose the size by the wall. If it will be seen from close up (a hallway, an office), give the distance: then the program can choose a size.", $"Fara distanta de privire nu se recomanda o marime: pana la {Fmt.Given(row.WidthCm)} cm (imaginea de {Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm, ~{Fmt.F0(row.OuterWidthCm)} x {Fmt.F0(row.OuterHeightCm)} cm cu passepartout si rama) arata la fel de clara, fiindca un print mai mare se priveste de mai departe; alege marimea dupa perete. Daca va fi privita de aproape (hol, birou), da distanta: atunci programul poate alege o marime.")
                             : Tr.Pick($"Seen from the usual distance for their size, the stars look like small discs at every size: the image is soft for the pixels it has. The smallest size ({Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm) makes them least visible. Give the viewing distance, so that it is judged on that.", $"Privite de la distanta obisnuita pentru marimea lor, stelele se vad ca mici discuri la orice marime: imaginea e moale fata de cati pixeli are. Cea mai mica marime ({Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm) le face cel mai putin vizibile. Da distanta de privire, ca judecata sa se faca pe ea."),
                         stars + Tr.Pick($" and looks like a point {(sharp ? "" : "only ")}from {Fmt.F2(row.MinDistanceM)} m, while the print is viewed from the usual distance {Fmt.F2(row.NaturalDistanceM)} m ({factor} x the diagonal; tolerance {tolerance} %); the ratio of the two distances is the same at every size",
