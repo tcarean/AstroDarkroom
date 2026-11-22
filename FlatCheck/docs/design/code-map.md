@@ -283,7 +283,11 @@ a library extraction and not a copy is ADR 0011.
     the profile rows, the comparison summary, `DepthDetail`, the Split cells, `MapLegend`,
     `SplitReport.PngTitle` (with the invariant culture, for the bitmap font) and the two
     screen-gap texts of `ExposureReport` call it. `LightReport.Signed` is the one format that
-    keeps `-0.00`: the parity goldens hold it.
+    keeps `-0.00`: the parity goldens hold it. `Numbers.ShowTheSame(a, b, decimals)` says
+    whether a figure prints with the digits of the threshold or edge beside it; the series
+    marks (`LightSeriesReport.SemMark`, `CorrelationMark`), the "sem" reason and
+    `SyntheticReport.ExtrapolationTail` choose their word on it, and
+    `ExposureReport.HistogramReading` on `RoundsToZero` of the distance (ADR 0117).
   - `Runs/` - the chain of one mode, the layer both applications call (ADR 0011):
     `StructureRun`, `ExposureRun`, `LightRun`, `LightSeriesRun`, `HistEqRun`,
     `SyntheticRun`, `AgainstRun`, `SplitRun`, plus `SeriesFinder` (which files a

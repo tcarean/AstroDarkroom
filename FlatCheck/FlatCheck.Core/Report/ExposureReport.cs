@@ -364,13 +364,21 @@ namespace FlatCheck
 
             // 2. where the peak sits against the band
             double cen = r.CentreMedianPct;
+            // A distance that prints as 0.0 is said in a word: "at 50.0 %, 0.0 points below the
+            // target 50-65 %" contradicts its own digits. The verdict is not touched (ADR 0117).
             if (cen < b.Lo)
-                s.Add(T($"The level at the middle of the frame is at {cen:F1} %, {b.Lo - cen:F1} points below the "
+                s.Add(Numbers.RoundsToZero(b.Lo - cen, 1)
+                    ? T($"The level at the middle of the frame is at {cen:F1} %, just below the {BandLabel(b)}.",
+                        $"Nivelul din mijlocul cadrului e la {cen:F1} %, putin sub {BandLabel(b)}.")
+                    : T($"The level at the middle of the frame is at {cen:F1} %, {b.Lo - cen:F1} points below the "
                         + $"{BandLabel(b)}.",
                         $"Nivelul din mijlocul cadrului e la {cen:F1} %, cu {b.Lo - cen:F1} puncte sub "
                         + $"{BandLabel(b)}."));
             else if (cen > b.Hi)
-                s.Add(T($"The level at the middle of the frame is at {cen:F1} %, {cen - b.Hi:F1} points above the "
+                s.Add(Numbers.RoundsToZero(cen - b.Hi, 1)
+                    ? T($"The level at the middle of the frame is at {cen:F1} %, just above the {BandLabel(b)}.",
+                        $"Nivelul din mijlocul cadrului e la {cen:F1} %, putin peste {BandLabel(b)}.")
+                    : T($"The level at the middle of the frame is at {cen:F1} %, {cen - b.Hi:F1} points above the "
                         + $"{BandLabel(b)}.",
                         $"Nivelul din mijlocul cadrului e la {cen:F1} %, cu {cen - b.Hi:F1} puncte peste "
                         + $"{BandLabel(b)}."));

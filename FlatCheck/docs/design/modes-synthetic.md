@@ -71,7 +71,8 @@ model: the lens is listed by its file's name and only parsed when chosen, so the
 its profiles before building and refuses an empty list, ADR 0071), 2 the lens could not be
 chosen.
 `--lenses` takes its search text from the words after it or from `--lens` (`Options.Parse`
-puts both in `Options.Lens`, ADR 0115) and lists lenses with focals, apertures and distances (`SyntheticReport.LensDetails`:
+puts both in `Options.Lens`, ADR 0115) and lists lenses with focals, apertures and distances
+(`SyntheticReport.LensDetails`:
 metres ascending, then "infinit", then "nespecificata" for the collapsed lensfun pair, plus
 the profile count) only when the filtered list is at most `SyntheticReport.ListDetailsMax`
 (40) long, because the details need the Adobe file parsed. The Sintetic tab shows the same

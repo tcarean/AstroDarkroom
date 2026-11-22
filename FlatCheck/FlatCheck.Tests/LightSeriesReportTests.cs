@@ -282,6 +282,87 @@ public class LightSeriesReportTests
         Assert.DoesNotContain(english ? "opposite" : "invers", text);
     }
 
+    /// <summary>A series that failed its conditions, with the figures given by hand: the
+    /// boundaries cannot be dialled in through frames.</summary>
+    static LightSeriesResult Failed(double sem, double corr, params string[] reasons) => new LightSeriesResult
+    {
+        Names = Enumerable.Range(0, 10).Select(i => $"f{i}.fit").ToArray(),
+        Frames = new LightResult[10],
+        MeanRad = 0.4,
+        MinRad = -3.0,
+        MaxRad = 4.0,
+        StdDev = sem * Math.Sqrt(10),
+        Sem = sem,
+        SkyCorr = corr,
+        SkySpan = 23,
+        CorrApplies = true,
+        Reasons = reasons,
+        Verdict = LightSeriesAnalyzer.Undetermined,
+    };
+
+    static string Summary(LightSeriesResult r)
+    {
+        var w = new StringWriter();
+        LightSeriesReport.WriteSummary(r, w);
+        return w.ToString();
+    }
+
+    /// <summary>
+    /// An error of 2.003 fails its condition and prints as 2.00: "above the threshold of 2.00"
+    /// beside it contradicted the digits (the review of 2026-11-13, CR-025). The words follow
+    /// the figure as printed; the condition stays on the exact value (ADR 0117).
+    /// </summary>
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void R032_AnErrorThatPrintsAsItsThresholdIsAtItNotAboveIt(bool english, bool rounds)
+    {
+        using var _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        double sem = Th.LightSeriesSemMax + (rounds ? 0.003 : 0.006);
+        string shown = sem.ToString("F2"), limit = Th.LightSeriesSemMax.ToString("F2");
+        Assert.Equal(rounds, shown == limit);
+        LightSeriesResult r = Failed(sem, 0.1, "sem");
+
+        string text = Summary(r);
+
+        string mark = rounds ? (english ? $"<- at the threshold of {limit}" : $"<- la pragul de {limit}")
+                             : (english ? $"<- above the threshold of {limit}" : $"<- peste pragul de {limit}");
+        Assert.Contains($"{sem,7:F2} {(english ? "points" : "puncte")}   {mark}" + Environment.NewLine, text);
+        string reason = english
+            ? $"its error ({shown}) {(rounds ? "is as large as" : "is larger even than")} the OK threshold ({Th.LightRadOk:F2}),"
+            : $"eroarea ei ({shown}) {(rounds ? "e cat" : "e mai mare chiar decat")} pragul de OK ({Th.LightRadOk:F2}),";
+        Assert.Contains(reason, text);
+        Assert.Contains(reason, LightSeriesReport.ReasonsText(r));
+    }
+
+    /// <summary>The same for the correlation, on either side: 0.7004 prints as 0.70 and is at
+    /// the threshold, -0.7004 at -0.70; a step further the old words are back.</summary>
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(false, false, false)]
+    [InlineData(false, true, false)]
+    public void R032_ACorrelationThatPrintsAsItsThresholdIsAtIt(bool english, bool negative, bool rounds)
+    {
+        using var _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        double limit = negative ? -Th.LightSeriesSkyCorr : Th.LightSeriesSkyCorr;
+        double corr = limit + (negative ? -1 : 1) * (rounds ? 0.0004 : 0.006);
+        Assert.Equal(rounds, corr.ToString("F2") == limit.ToString("F2"));
+
+        string text = Summary(Failed(0.5, corr, "corelatie"));
+
+        string mark = rounds ? (english ? $"<- at the threshold of {limit:F2}" : $"<- la pragul de {limit:F2}")
+                    : negative ? (english ? $"<- below the threshold of {limit:F2}" : $"<- sub pragul de {limit:F2}")
+                    : (english ? $"<- above the threshold of {limit:F2}" : $"<- peste pragul de {limit:F2}");
+        Assert.Contains($"{corr,7:F2}          {mark}" + Environment.NewLine, text);
+    }
+
     [Fact]
     public void TheFailingThresholdIsPrintedNextToTheNumberThatFailedIt()
     {

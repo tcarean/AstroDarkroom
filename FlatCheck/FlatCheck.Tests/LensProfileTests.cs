@@ -1540,6 +1540,26 @@ public class SyntheticRunTests
     /// profile's own sensor stands in, said "unknown  (unknown - the profile's calibration
     /// sensor is taken; SFF 1.5)". The word comes once.
     /// </summary>
+    /// <summary>
+    /// A corner at 1.0004 times the calibration corner prints as "1.00 x": "a little beyond what
+    /// was measured" beside it contradicted the digits (the review of 2026-11-13, CR-025). It
+    /// gets no sentence, as a corner that coincides; from 1.01 the sentence is back (ADR 0117).
+    /// </summary>
+    [Fact]
+    public void R072_ACornerThatPrintsAsTheCalibrationCornerGetsNoExtrapolationSentence()
+    {
+        Assert.Equal("", SyntheticReport.ExtrapolationTail(1.0));
+        Assert.Equal("", SyntheticReport.ExtrapolationTail(1.0004));
+        Assert.Equal("", SyntheticReport.ExtrapolationTail(1.0049));
+        Assert.Contains("1.01 x", SyntheticReport.ExtrapolationTail(1.006));
+        Assert.Contains("putin dincolo de ce s-a masurat", SyntheticReport.ExtrapolationTail(1.006));
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal("", SyntheticReport.ExtrapolationTail(1.0004));
+            Assert.Contains("a little beyond what was measured", SyntheticReport.ExtrapolationTail(1.006));
+        }
+    }
+
     [Fact]
     public void R072_TheCropRowSaysUnknownOnce_WhenTheProfilesSensorStandsIn()
     {

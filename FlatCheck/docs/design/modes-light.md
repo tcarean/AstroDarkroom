@@ -96,6 +96,10 @@ default pattern that excludes registered frames). Two mechanics it does not spel
   figure, and the `"corelatie"` reason says the radial figure moves `opposite to the sky`. A
   correlation of `NaN` while the sky moved (every frame with the very same radial figure) keeps
   the positive side's words; no real series gives it.
+- The marks are worded on the figures as printed (ADR 0117): `SemMark` and `CorrelationMark`
+  write `<- at the threshold of ...` when the figure shows the threshold's own digits
+  (`Numbers.ShowTheSame`), and the `"sem"` reason then says the error `is as large as` the OK
+  threshold. The conditions themselves stay on the exact values.
 - The ordinal sort (`StringComparer.Ordinal`, what Python `sorted()` did) was chosen so the
   cross-check of the day could not report a difference that did not exist;
   `parity_light_series_*.txt` pin the order now (ADR 0047).

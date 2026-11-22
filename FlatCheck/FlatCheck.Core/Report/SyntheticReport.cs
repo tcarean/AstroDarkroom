@@ -151,13 +151,17 @@ namespace FlatCheck
         /// What your corner means against the calibration corner; empty when they coincide.
         /// </summary>
         /// <param name="e">Your corner against the calibration corner; NaN when unknown.</param>
-        /// <returns>The tail, starting with "; "; "" between 0.97 and 1 or for NaN.</returns>
+        /// <returns>The tail, starting with "; "; "" from 0.97 up to a corner that still prints
+        /// as 1.00, or for NaN.</returns>
         internal static string ExtrapolationTail(double e)
         {
             string es = Fmt(e, "0.00");
             if (!(e > 1.0))
                 return e < 0.97 ? T($"; your corner falls at {es} of the corner the profile was measured on, inside the profile",
                                     $"; coltul tau e la {es} din coltul pe care a fost masurat profilul, in interiorul lui") : "";
+            // Beyond the calibration corner by less than the two decimals show: "at 1.00 x ...: a
+            // little beyond what was measured" would contradict its own digits (ADR 0117).
+            if (Numbers.ShowTheSame(e, 1.0, 2)) return "";
             return e <= SyntheticFlatResult.SmallExtrapolation
                 ? T($"; your corner is at {es} x the corner the profile was measured on: a little beyond what was measured",
                     $"; coltul tau e la {es} x coltul pe care a fost masurat profilul: putin dincolo de ce s-a masurat")

@@ -38,6 +38,17 @@ the last inline ones there and the `--expo` midpoints). Full picture:
 | centre level | expo | 50-65% | - | `Th.ExpoLo/Hi` |
 | centre level (sky) | expo `--sky` | 15-50% | - | `Th.ExpoSkyLo/Hi` |
 
+### Words beside a figure at a boundary
+
+A verdict and a condition are decided on the exact value, with the strict `<` of the scale. The
+word printed beside the figure is chosen on the figure as printed (ADR 0117): an error of the
+mean of 2.003 fails its condition and reads `2.00 points <- at the threshold of 2.00`, a centre
+at 49.96 % is below the target and reads `at 50.0 %, just below the target 50-65 %`, a corner at
+1.0004 times the calibration corner gets no "a little beyond" sentence. The two helpers are
+`Numbers.ShowTheSame` and `Numbers.RoundsToZero`. The verdict scales printed under a verdict
+(`under 0.03 stops PERFECT`) are not worded this way: a difference of 0.0296 stops still prints
+`+0.03` beside `PERFECT`.
+
 ### The residual scale
 
 ADR 0015 holds the decision and its reasons: the five deviation tests measure one quantity and

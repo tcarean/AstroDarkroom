@@ -71,6 +71,26 @@ public class NumbersTests
     }
 
     /// <summary>
+    /// Two values that print with the same digits are the same to the reader, so a word that
+    /// compares them ("above", "beyond") must not stand between them (ADR 0117).
+    /// </summary>
+    [Theory]
+    [InlineData(2.003, 2.0, 2, true)]
+    [InlineData(1.996, 2.0, 2, true)]
+    [InlineData(2.006, 2.0, 2, false)]
+    [InlineData(-0.7004, -0.7, 2, true)]
+    [InlineData(-0.7004, 0.7, 2, false)]
+    [InlineData(1.0004, 1.0, 2, true)]
+    [InlineData(49.96, 50.0, 1, true)]
+    [InlineData(49.94, 50.0, 1, false)]
+    [InlineData(double.NaN, double.NaN, 2, false)]
+    [InlineData(double.PositiveInfinity, double.PositiveInfinity, 2, false)]
+    public void ShowTheSameComparesTheDigitsPrinted(double a, double b, int decimals, bool expected)
+    {
+        Assert.Equal(expected, Numbers.ShowTheSame(a, b, decimals));
+    }
+
+    /// <summary>
     /// The provider given is the one used (a hand-made comma, since the test assembly's current
     /// culture is invariant and would write a dot either way); NaN and the infinities come back
     /// as .NET writes them, with no sign of the helper's own.

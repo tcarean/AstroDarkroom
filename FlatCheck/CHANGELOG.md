@@ -237,6 +237,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- A figure that rounds onto a boundary no longer contradicts the word beside it (R-032, R-043,
+  R-072, ADR 0117, the review's CR-025): an error of the mean of 2.003 reads `2.00 points <- at
+  the threshold of 2.00` instead of `above`, a centre at 49.96 % reads `at 50.0 %, just below the
+  target 50-65 %` instead of `0.0 points below`, and a corner at 1.0004 times the calibration
+  corner no longer gets `at 1.00 x ...: a little beyond what was measured`. No verdict changes.
 - A lens profile that gives no value at the master's corner no longer turns the verdict to `REDO`
   (R-016, R-017, ADR 0116, the review's CR-024). Measured with a profile made on APS-C and
   `--crop 1.0`: the report printed `NaN stops ... [REDO]`, `VERDICT: REDO`, exit 3 and the advice

@@ -84,7 +84,7 @@ namespace FlatCheck
             w.WriteLine(T("    error of the mean         : ", "    eroarea mediei            : ")
                       + (double.IsFinite(r.Sem)
                           ? T($"{r.Sem,7:F2} points", $"{r.Sem,7:F2} puncte")
-                            + (Failed(r, "sem") ? T($"   <- above the threshold of {Th.LightSeriesSemMax:F2}", $"   <- peste pragul de {Th.LightSeriesSemMax:F2}") : "")
+                            + (Failed(r, "sem") ? "   " + SemMark(r) : "")
                           : SemValue(r)));
 
             if (r.CorrApplies)
@@ -160,13 +160,13 @@ namespace FlatCheck
             "sem" => Ui.Current == UiLanguage.Romanian
                 ? new[]
                 {
-                    $"media e prea nesigura: eroarea ei ({r.Sem:F2}) e mai mare chiar decat pragul de OK ({Th.LightRadOk:F2}),",
+                    $"media e prea nesigura: eroarea ei ({r.Sem:F2}) {(Numbers.ShowTheSame(r.Sem, Th.LightRadOk, 2) ? "e cat" : "e mai mare chiar decat")} pragul de OK ({Th.LightRadOk:F2}),",
                     "pentru ca cadrele difera prea mult intre ele. Un verdict aici ar fi",
                     "o parere, nu o masuratoare.",
                 }
                 : new[]
                 {
-                    $"the mean is too uncertain: its error ({r.Sem:F2}) is larger even than the OK threshold ({Th.LightRadOk:F2}),",
+                    $"the mean is too uncertain: its error ({r.Sem:F2}) {(Numbers.ShowTheSame(r.Sem, Th.LightRadOk, 2) ? "is as large as" : "is larger even than")} the OK threshold ({Th.LightRadOk:F2}),",
                     "because the frames differ too much from each other. A verdict here would be",
                     "an opinion, not a measurement.",
                 },
@@ -201,11 +201,31 @@ namespace FlatCheck
         /// </summary>
         /// <param name="r">The combined series, with "corelatie" among its reasons.</param>
         /// <returns>"&lt;- above the threshold of 0.70", or "&lt;- below the threshold of -0.70"
-        /// for a negative correlation.</returns>
+        /// for a negative correlation; "&lt;- at the threshold of ..." for a figure that prints
+        /// as the threshold itself (ADR 0117).</returns>
         static string CorrelationMark(LightSeriesResult r)
-            => r.SkyCorr < 0
-                ? T($"<- below the threshold of {-Th.LightSeriesSkyCorr:F2}", $"<- sub pragul de {-Th.LightSeriesSkyCorr:F2}")
-                : T($"<- above the threshold of {Th.LightSeriesSkyCorr:F2}", $"<- peste pragul de {Th.LightSeriesSkyCorr:F2}");
+        {
+            bool negative = r.SkyCorr < 0;
+            double threshold = negative ? -Th.LightSeriesSkyCorr : Th.LightSeriesSkyCorr;
+            if (Numbers.ShowTheSame(r.SkyCorr, threshold, 2))
+                return T($"<- at the threshold of {threshold:F2}", $"<- la pragul de {threshold:F2}");
+            return negative
+                ? T($"<- below the threshold of {threshold:F2}", $"<- sub pragul de {threshold:F2}")
+                : T($"<- above the threshold of {threshold:F2}", $"<- peste pragul de {threshold:F2}");
+        }
+
+        /// <summary>
+        /// The mark beside an error of the mean that failed its condition. The condition is on
+        /// the exact value; the word is chosen on the figure as printed, so 2.003 beside the
+        /// threshold 2.00 is "at" it, not "above" a number that shows the same (ADR 0117).
+        /// </summary>
+        /// <param name="r">The combined series, with "sem" among its reasons and an error that
+        /// is a number.</param>
+        /// <returns>"&lt;- above the threshold of 2.00", or "&lt;- at the threshold of 2.00".</returns>
+        static string SemMark(LightSeriesResult r)
+            => Numbers.ShowTheSame(r.Sem, Th.LightSeriesSemMax, 2)
+                ? T($"<- at the threshold of {Th.LightSeriesSemMax:F2}", $"<- la pragul de {Th.LightSeriesSemMax:F2}")
+                : T($"<- above the threshold of {Th.LightSeriesSemMax:F2}", $"<- peste pragul de {Th.LightSeriesSemMax:F2}");
 
         /// <summary>Whether a condition failed.</summary>
         /// <param name="r">The combined series.</param>
