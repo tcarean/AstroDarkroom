@@ -44,8 +44,9 @@ namespace AstroPhotoAnalyzer
     /// <summary>
     /// The hand-written FITS reader (.fit, .fits, .fts): the first HDU with NAXIS 2 or more, which
     /// must be 2D or have 3 planes; BITPIX 8, 16, 32, -32 and -64; BZERO and BSCALE; the rows
-    /// flipped as Siril shows them; the WCS. XTENSION is not checked, so a table HDU with two
-    /// axes is taken for an image.
+    /// flipped as Siril shows them; the WCS; the colour profile, when an extension after the
+    /// image holds one (ADR 0123). XTENSION is not checked for the image, so a table HDU with
+    /// two axes is taken for one.
     /// </summary>
     internal sealed class FitsReader : IFrameReader
     {
@@ -188,7 +189,8 @@ namespace AstroPhotoAnalyzer
         /// </summary>
         /// <param name="s">
         /// The stream, at the start of the file; read forward only, and left at the first block
-        /// after the image's data (at the end of the stream when the last block is not padded).
+        /// after the image's data, or short of it when the file ends before the last block's
+        /// padding does (nothing follows the image then).
         /// </param>
         /// <returns>
         /// The raster without its <see cref="Raster.Source"/>, the image HDU's header, its BITPIX,

@@ -12,6 +12,9 @@ black is under L\* 15. On canvas (Dmax 1.5), or with any Dmax under 1.72, paper 
 it (L\* 20.7 on canvas): the paper tells none of the tones under 15 apart, and the share holds
 only a part of the pixels under paper black. The histogram's note beside it was written to hold
 on canvas (R-113); the row's description was not (CR-024 of the code review of 2026-11-13).
+(The review of this branch found that the note does not hold there either: its second sentence
+says of everything left of the L\* 15 line that "the paper still tells the tones apart". That
+text was not part of the entry; it is CR-085.)
 
 ## Decision
 

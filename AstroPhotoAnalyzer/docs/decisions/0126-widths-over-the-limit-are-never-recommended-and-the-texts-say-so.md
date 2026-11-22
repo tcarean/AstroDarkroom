@@ -30,8 +30,11 @@ The owner's choice on 2026-11-22, the wordings shown beside the old ones.
    was, "enough detail".
 2. Without stars the reach is the widest row of the list that passes the pixel test, over the
    limit or not: `the file can be printed up to 120 x 80 cm (127 dpi)`. No size is recommended
-   on such a frame anyway, so the sentence is only about the file, and "a limit of the file" is
-   then true; the note on the sizes over the limit follows it.
+   on such a frame anyway, so the sentence is only about the file, and the 100 cm limit no
+   longer stands in it for the file's own; the note on the sizes over the limit follows it.
+   "A limit of the file" is exact when a wider width of the list fails; when the widest one
+   passes, the list ends before the file does, as it did before this change with the default
+   widths, and the sentence still calls that the file's limit (left as CR-084).
 3. A row over the limit is never recommended: `SizeRow.Recommended` is false on it, so the
    table has no `*` there, and `PrintSizeResult.RecommendedRow` is null. When the stars are
    points at such a reference row (every width of the list is over the limit), section 4 says,
@@ -62,6 +65,10 @@ question open, and the sentence says what to type.
 - With the default widths, none over 100 cm, no text changes; no golden moves.
 - When the stars are discs at every size and every width is over the limit, the sentence "From
   5.0 m the stars look like discs ..." stays, and the row loses its `*`.
+- Not changed: without a distance and with every width over the limit, section 4 still says
+  `up to 120 cm ... it looks equally sharp` of the smallest width, though the wider ones pass
+  the same test; nothing is called recommended there. The review of the branch found it, and it
+  is CR-084.
 - Guards: `R073_ARowOverTheLimitIsNeverRecommended`,
   `R073_WhenEveryWidthIsOverTheLimitNoSizeIsRecommended`,
   `R074_WithoutStarsTheReachIsTheWidestWidthThatPassesAndTheNoteSpeaksOfPixels`.

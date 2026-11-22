@@ -159,6 +159,8 @@ entry gives. Paths are relative to the project folder.
 | CR-081 | 4 | rare | to measure | A table's heap is not counted when its HDU is skipped | open |
 | CR-082 | 4 | common | to measure | The paper fit works out every pixel's colour and paper limit again for each of its three variants, on the whole image | open |
 | CR-083 | 3 | rare | confirmed | Three more counts are written as a plural for one: the bits of a 1-bit file, the levels used | open |
+| CR-084 | 3 | some setups | owner | Two size texts give the end of the list of widths as a limit | open |
+| CR-085 | 3 | some setups | owner | The note under the histogram is false on canvas, as the row beside it was | open |
 
 9 entries of severity 1, 4 of severity 2, 39 of severity 3, 15 of severity 4; 45 confirmed, 14
 to measure, 8 for the owner. (As counted on 2026-11-13; CR-068 and CR-069 were added on 2026-11-14, CR-070 to
@@ -167,7 +169,8 @@ on 2026-11-16 by the reviews of the fixes of CR-006 to CR-010, CR-078 on 2026-11
 review of the fixes of CR-075 and CR-076, CR-079 on 2026-11-17 by the fix of CR-078, CR-080
 on 2026-11-17 by the reviews of the paper fit's target (ADR 0109), CR-081 on 2026-11-20 by the
 fix of CR-012, CR-082 on 2026-11-21 with the whole image in the two paper tabs (ADR 0118), CR-083 on
-2026-11-21 by the review of the fixes of CR-016 to CR-020, and the
+2026-11-21 by the review of the fixes of CR-016 to CR-020, CR-084 and CR-085 on 2026-11-22 by the
+review of the fixes of CR-021 to CR-026, and the
 Status column says what has been closed since.) After the entries: what the owner may want to
 look at though no rule is broken, then the cleanup list (dead code, duplicates, work done twice).
 
@@ -621,7 +624,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
   than sRGB is measured as sRGB and its paper-fit TIFF gets `IccProfiles.Srgb`.
 - Should: the owner's call on the caution; the HDU, if it exists, read.
 - Evidence: owner.
-- Status: fixed ccf32fd7 (ADR 0123, R-011, R-096; measured first: Siril 1.4.4 does write the profile, as an `IMAGE` extension named `ICCProfile`, in one of the ten reference FITS, `Andromeda_WithStars_andWCS.fit`, 1256 bytes, `sRGB-elle-V4-srgbtrc.icc`; the reader takes it, and a FITS without one gets a note at Ok level, the owner's answer of 2026-11-22; a TIFF, a PNG or a JPEG without one keeps the caution)
+- Status: fixed ccf32fd7 (ADR 0123, R-011, R-096; measured first: Siril 1.4.4 does write the profile, as an `IMAGE` extension named `ICCProfile`, in one of the nine reference FITS, `Andromeda_WithStars_andWCS.fit`, 1256 bytes, `sRGB-elle-V4-srgbtrc.icc`; the reader takes it, and a FITS without one gets a note at Ok level, the owner's answer of 2026-11-22; a TIFF, a PNG or a JPEG without one keeps the caution)
 
 ### CR-024 The description of "Under L* 15" is false on canvas
 
@@ -653,7 +656,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
 - Should: the values as given.
 - Test: none (`R101_ADmaxKeepsItsSecondDecimal...` covers the Dmax alone).
 - Evidence: confirmed.
-- Status: fixed 46dad6e6 (ADR 0125, R-101; `Fmt.Given` and `Fmt.Given1`, the shortest text that reads back as the number; also the refusal of a narrow passepartout, found beside the entry; the size table's distance column keeps its two decimals)
+- Status: fixed 46dad6e6 (ADR 0125, R-101; `Fmt.Given` and `Fmt.Given1`, up to fifteen significant digits and never an exponent; also the refusal of a narrow passepartout, found beside the entry; the size table's distance column keeps its two decimals)
 
 ### CR-026 A width over 100 cm gets three texts that contradict the table
 
@@ -1156,6 +1159,55 @@ choice of that day was to fix the two an ordinary run meets and to list these).
   was not run).
 - Status: open
 
+### CR-084 Two size texts give the end of the list of widths as a limit
+
+Added on 2026-11-22, by the review of the fixes of CR-021 to CR-026. The family of CR-026, in
+two sentences that fix left as they were (ADR 0126 says so); the first is older than the fix.
+
+- Where: `Report/Recommendations.cs` (`Size`): the branch without stars (the sentence after the
+  reach) and the branch with stars and no given distance (the `sharp` text).
+- What happens: both name a width "up to" which something holds, and the width is only where
+  the list of widths stops.
+- Case (arithmetic, not run): a frame of 6000 x 4000 px without stars, `--sizes 80,100,120
+  --distance 3`: the pixels no longer show from 29 dpi up and the 120 cm row is at 127 dpi, so
+  the file would pass up to about 520 cm, and the report says `the file can be printed up to
+  120 x 80 cm (127 dpi). It is a limit of the file, not of the detail`. With the default widths
+  the same sentence stops at 100 cm, as it did before ADR 0126. A frame with sharp stars,
+  `--sizes 120,150` and no distance: `Without a viewing distance no size is recommended: up to
+  120 cm (a 120 x 80 cm image, ...) it looks equally sharp`, of the smallest width of the list,
+  though the 150 cm row passes the same test (the ratio is the same on every row), and the next
+  line says the sizes over 100 cm are not recommended.
+- Should: the owner's call on the wording. "A limit of the file" only when a wider width of the
+  list fails, and otherwise that the list ends there; without a distance, the widest width that
+  passes, or no width at all when every one is over the limit.
+- Test: none; `R074_WithoutStarsTheReachIsTheWidestWidthThatPassesAndTheNoteSpeaksOfPixels`
+  has a wider width that fails, where the sentence is true.
+- Evidence: owner.
+- Status: open
+
+### CR-085 The note under the histogram is false on canvas, as the row beside it was
+
+Added on 2026-11-22, by the review of the fixes of CR-021 to CR-026. The defect of CR-024 in the
+text next to it, which that entry and R-113 held to be sound.
+
+- Where: `AstroPhotoAnalyzer.Wpf/ViewModels/ResultTabs.cs` (`TonesTabViewModel.HistogramNote`).
+- What happens: the note's second sentence is fixed: `Left of the dashed yellow line (under L*
+  15) the paper still tells the tones apart, but the eye, in ordinary room light, almost does
+  not.` The member's comment says it "speaks only of the tones the paper still separates".
+- Case: `canvas` (Dmax 1.5), or any Dmax under 1.72: paper black is L\* 20.7, right of the
+  yellow line, so everything left of that line comes out as the same black and the paper tells
+  none of it apart. The first sentence of the same note says so of the red line. (The preview
+  window's amber legend, `between paper black and L* 15: ... the paper tells them apart`, was
+  looked at too: its share is 0.0 % there, since `PrintPreview.Render` counts a patch under
+  paper black first, so it says nothing false.)
+- Should: a sentence that holds whichever line is left of the other, as ADR 0124 did for the
+  row; the wording shown to the owner first. R-113's "so the texts hold on canvas too" is then
+  true of the note.
+- Test: `R113_TheHistogramMarksPaperBlackAndTheVisibilityThresholdInEitherOrder` checks the
+  lines, not the sentence.
+- Evidence: owner.
+- Status: open
+
 ## Severity 4: robustness and cleanliness
 
 ### CR-053 Four theme defects: tab headers, the report's corner, the progress bar, the focus
@@ -1582,6 +1634,10 @@ been the sample's bytes times the axes.
   from another writer.
 - Should: `PCOUNT` and `GCOUNT` in the size; whether `XTENSION` is asked before an HDU is taken
   for an image is the larger question, and the owner's.
+- Since ADR 0123 (2026-11-22) a fifth walk skips by the same sizes: `ReadIccProfile`, over the
+  HDUs after the image. A table with a heap between the image and the `ICCProfile` extension
+  makes it read a "header" out of the heap; whatever that throws is caught, so the file loads
+  and has no profile, with one Debug line.
 - Test: none.
 - Evidence: to measure.
 - Status: open

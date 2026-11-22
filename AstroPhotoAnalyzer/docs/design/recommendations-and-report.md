@@ -107,7 +107,7 @@ Anexa F. Parametri     every parameter as used
 Every number with decimals goes through `Fmt` with `CultureInfo.InvariantCulture` spelled out
 (`F0..F4`, `S1` signed, `Level`, `Dmax`, `Pct`, `Mb`); NaN prints as `n/a`. A value the user
 gave goes through `Given` (a width, the passepartout, the frame) or `Given1` (the viewing
-distance, at least one decimal): the shortest text that reads back as the same number, so the
+distance, at least one decimal): up to fifteen significant digits and never an exponent, so the
 report never rounds a parameter the figures were computed on (R-101, ADR 0125). Integers go through
 `Int` and `Dim`, or are interpolated as they are (some counts, thresholds in levels or pixels,
 the seed), which relies on both applications running in the invariant culture. This is what

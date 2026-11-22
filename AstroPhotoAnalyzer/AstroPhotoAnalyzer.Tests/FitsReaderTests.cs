@@ -478,14 +478,19 @@ public class FitsReaderTests
     /// <summary>
     /// An IMAGE extension of bytes, as Siril writes a colour profile after the image: BITPIX 8,
     /// one axis, the data padded to a block. <paramref name="declared"/> writes another NAXIS1
-    /// than the data's length, for a header that lies.
+    /// than the data's length, for a header that lies; <paramref name="twoAxes"/> writes the
+    /// same bytes as a row of a 2D image.
     /// </summary>
-    static byte[] ByteExtension(string extName, byte[] data, int bitpix = 8, long? declared = null)
+    static byte[] ByteExtension(string extName, byte[] data, int bitpix = 8, long? declared = null, bool twoAxes = false)
     {
-        byte[] header = FitsTestData.HeaderOnly(
+        var cards = new List<string>
+        {
             FitsTestData.StringCard("XTENSION", "IMAGE   ", "IMAGE extension"), FitsTestData.Card("BITPIX", bitpix.ToString()),
-            FitsTestData.Card("NAXIS", "1"), FitsTestData.Card("NAXIS1", (declared ?? data.Length).ToString()),
-            FitsTestData.Card("PCOUNT", "0"), FitsTestData.Card("GCOUNT", "1"), FitsTestData.StringCard("EXTNAME", extName));
+            FitsTestData.Card("NAXIS", twoAxes ? "2" : "1"), FitsTestData.Card("NAXIS1", (declared ?? data.Length).ToString()),
+        };
+        if (twoAxes) cards.Add(FitsTestData.Card("NAXIS2", "1"));
+        cards.AddRange(new[] { FitsTestData.Card("PCOUNT", "0"), FitsTestData.Card("GCOUNT", "1"), FitsTestData.StringCard("EXTNAME", extName) });
+        byte[] header = FitsTestData.HeaderOnly(cards.ToArray());
         var padded = new byte[(data.Length + FitsTestData.BlockSize - 1) / FitsTestData.BlockSize * FitsTestData.BlockSize];
         data.CopyTo(padded, 0);
         return header.Concat(padded).ToArray();
@@ -543,6 +548,7 @@ public class FitsReaderTests
         {
             ("another name", ByteExtension("THUMBNAIL", icc)),
             ("not bytes", ByteExtension("ICCProfile", icc.Concat(new byte[icc.Length % 2]).ToArray(), bitpix: 16, declared: (icc.Length + 1) / 2)),
+            ("two axes", ByteExtension("ICCProfile", icc, twoAxes: true)),
             ("no ICC signature", ByteExtension("ICCProfile", noSignature)),
             ("shorter than an ICC header", ByteExtension("ICCProfile", icc.Take(100).ToArray())),
             ("longer than the limit", ByteExtension("ICCProfile", tooLong)),

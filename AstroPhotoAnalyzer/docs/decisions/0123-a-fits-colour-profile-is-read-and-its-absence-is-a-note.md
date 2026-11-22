@@ -11,12 +11,14 @@ never better than CAUTION. R-096 stated the rule without an exception for the fo
 sends to a lab. The code review of 2026-11-13 (CR-023) left the caution to the owner and asked
 for a measurement first: does Siril write a profile into a FITS at all?
 
-Measured on 2026-11-22 on the ten FITS of the reference folder
+Measured on 2026-11-22 on the nine FITS of the reference folder
 (`E:\Photografie\Astro\code-testdata\AstroPhotoAnalyzer`), by walking their HDUs: one,
 `Andromeda_WithStars_andWCS.fit` (written by Siril 1.4.4), holds after its image an `IMAGE`
 extension with `EXTNAME = 'ICCProfile'`, `BITPIX = 8`, `NAXIS = 1`, `NAXIS1 = 1256`: a whole
-ICC profile, version 4.3, named `sRGB-elle-V4-srgbtrc.icc`. The other nine have no extension.
-So a FITS can carry its profile, and most of the ones met here do not.
+ICC profile, version 4.3, named `sRGB-elle-V4-srgbtrc.icc`. The other eight have no extension.
+So a FITS can carry its profile, and most of the ones met here do not. (First written as ten
+files and nine without: the listing of the walk has ten lines, two of them the two HDUs of that
+one file; the review of the branch counted the files.)
 
 ## Decision
 
@@ -42,7 +44,7 @@ profile changes no measurement.
 
 ## Alternatives rejected
 
-- **Read the profile and keep the Attention for a FITS without one**: nine of the ten reference
+- **Read the profile and keep the Attention for a FITS without one**: eight of the nine reference
   FITS would still raise the verdict for something the file's kind explains.
 - **Read the profile and say nothing of a FITS without one**: the advice to include sRGB in the
   export is still worth one line, since the export is what the lab gets.

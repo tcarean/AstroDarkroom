@@ -32,8 +32,11 @@ recommendation or a refusal shows it. Two formatters in `Report/Fmt.cs`:
   refusal: the same, never without a decimal (`2.0`, `1.5`, `1.25`), as those texts always
   wrote them.
 
-Both write the shortest text that reads back as the same number (.NET's own conversion of a
-double), which is what was typed, without its trailing zeros. A figure the tool computes keeps
+Both write up to fifteen significant digits and never an exponent (the formats
+`0.###############` and `0.0##############`), which gives back what was typed, without its
+trailing zeros. The platform's own conversion of a double was the first choice and gives the
+same text for an ordinary value, but writes `1E-05` for 0.00001 and `1E+15` for a width no list
+holds; the review of the branch found it. A figure the tool computes keeps
 its rounding: the height, the outer size, the dpi. The size table's distance column keeps its
 two decimals on every row, given or computed; a distance typed with three is whole in the
 header, in the recommendation and in Appendix F.
@@ -50,8 +53,9 @@ moves.
 
 ## Consequences
 
-- The size table's width column stays six characters wide: a width over 999.99 cm with
-  decimals would push its row, a size no list holds.
+- The size table's width column stays six characters wide: a width written with more than six
+  characters (`100.125`, `59.4051`) pushes the rest of its row right by the extra ones, in the
+  report and in the Rezolutie tab, which shows the same rows.
 - Guards: `R101_AGivenLengthOrDistanceIsPrintedWithItsDecimals`,
   `R101_TheSizeRecommendationNamesTheWidthAndTheDistanceAsGiven`,
   `R101_TheNarrowPassepartoutRefusalShowsTheValuesAsGiven`.

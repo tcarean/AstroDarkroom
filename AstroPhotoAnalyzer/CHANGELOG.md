@@ -297,8 +297,8 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 ### Fixed
 
 - Widths over 100 cm no longer get texts that contradict the size table: a row over the limit
-  is never recommended (with `--sizes 120,150` the report said `Recommended: a 120 x 80 cm
-  image` on a row marked `(over the limit)`; it now says no size is recommended and to add
+  is never recommended (with `--sizes 120,150 --distance 5` the report said `Recommended: a
+  120 x 80 cm image` on a row marked `(over the limit)`; it now says no size is recommended and to add
   widths up to 100 cm); without stars, `the file can be printed up to ...` names the widest
   width of the list whose pixels do not show, and the note on the sizes over 100 cm says they
   have enough pixels, not enough detail (CR-026 of the code review of 2026-11-13, R-073,

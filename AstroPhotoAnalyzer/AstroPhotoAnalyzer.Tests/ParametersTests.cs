@@ -116,6 +116,14 @@ public class ParametersTests
         Assert.Equal("2.0", Fmt.Given1(2));
         Assert.Equal("1.5", Fmt.Given1(1.5));
         Assert.Equal("1.255", Fmt.Given1(1.255));
+        // No exponent, however small or large the value (the review of the branch): the
+        // platform's own conversion wrote 1E-05 and 1E+15.
+        Assert.Equal("0.00001", Fmt.Given(0.00001));
+        Assert.Equal("0.00001", Fmt.Given1(0.00001));
+        Assert.Equal("1000000000000000", Fmt.Given(1e15));
+        Assert.Equal("1000000000000000.0", Fmt.Given1(1e15));
+        Assert.Equal("100.4", Fmt.Given(100.4));
+        Assert.Equal("5.24", Fmt.Given1(2 * 2.62));
         Assert.Equal("n/a", Fmt.Given(double.NaN));
         Assert.Equal("n/a", Fmt.Given1(double.NaN));
     }
