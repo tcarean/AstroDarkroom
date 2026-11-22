@@ -237,6 +237,13 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- A lens profile that gives no value at the master's corner no longer turns the verdict to `REDO`
+  (R-016, R-017, ADR 0116, the review's CR-024). Measured with a profile made on APS-C and
+  `--crop 1.0`: the report printed `NaN stops ... [REDO]`, `VERDICT: REDO`, exit 3 and the advice
+  for a master that darkens less than the profile, on a master the five tests call good. Such a
+  row now reads `no usable value at your corner - not compared` and never decides; when no profile
+  can be read the block says so, names the lens and how far the corner lies beyond the profile's
+  own, and the verdict and exit code are the five tests'. The Split tab shows a dash in its cells.
 - `flatcheck --lenses tokina` lists the lenses that match `tokina`, as `--lenses --lens tokina`
   does: the word was taken for an input file and dropped, so the form the "no lens matches"
   refusal recommends printed every lens. Several words are joined (`--lenses tokina 11-20`), and

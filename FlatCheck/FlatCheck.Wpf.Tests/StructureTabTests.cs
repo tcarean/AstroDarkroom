@@ -411,6 +411,17 @@ public class StructureTabTests
 
     // ------------------------------------------ the vignetting against the lens profile
 
+    /// <summary>
+    /// A row the core did not compare (R-016: a profile with no value at the corner) carries no
+    /// error, and the difference cell shows its words alone, not "necomparat = ".
+    /// </summary>
+    [Fact]
+    public void R016_ARowThatWasNotComparedShowsItsWordsWithoutAnEqualsSign()
+    {
+        Assert.Equal("necomparat", new LensProfileRow { Diff = "necomparat", Error = "" }.DiffAndError);
+        Assert.Equal("+0.59 stopuri = 50.8 %", new LensProfileRow { Diff = "+0.59 stopuri", Error = "50.8 %" }.DiffAndError);
+    }
+
     static LoadedFrame RawFrame() => new LoadedFrame
     {
         Header = new Dictionary<string, string>(),

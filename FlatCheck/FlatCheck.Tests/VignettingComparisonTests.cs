@@ -325,6 +325,78 @@ public class VignettingComparisonTests
         Assert.False(c.Compared);
     }
 
+    // ------------------------------------------------------------ a profile that cannot be read
+
+    /// <summary>
+    /// The measured case of the review's CR-024 (2026-11-22, the shipped lensfun Tokina 11-20
+    /// with --crop 1.0): a profile measured on APS-C, asked at a full-frame corner, 1.61 times
+    /// its own, where its formula is below zero. The row used to carry a NaN difference with the
+    /// verdict REFA, which became the run's verdict. Such a row is not compared; with no other
+    /// row the comparison is not made and the verdict is the five tests'.
+    /// </summary>
+    [Fact]
+    public void R016_AProfileWithNoValueAtTheCornerIsNotComparedAndGivesNoVerdict()
+    {
+        using var ws = new TempWorkspace();
+        var sources = LensProfileTestData.Sources(ws);
+        var r = StructureAnalyzer.Analyze(ModelFlat(sources));
+        var shot = LensIdentification.Identify(Master(), Raw(), sources, crop: 1.0, rawName: "DSC_0001.NEF");
+        var lensfun = shot.Candidates.Where(l => l.Source == ProfileSource.Lensfun).ToList();
+
+        VignettingComparison c = VignettingComparer.Analyze(r, shot, sources.Catalog, lensfun);
+
+        ProfileDepth row = Assert.Single(c.Profiles);
+        Assert.False(double.IsFinite(row.DiffStops), $"the fixture's difference is {row.DiffStops}");
+        Assert.True(row.Extrapolation > 1.5, $"extrapolation {row.Extrapolation}");
+        Assert.False(row.Readable);
+        Assert.Equal(Stats.NotApplicable, row.Verdict);
+        Assert.False(c.Compared);
+        Assert.Null(c.Verdict);
+        Assert.Null(c.Deciding);
+        Assert.Equal(ComparisonGap.NoReadableProfile, c.Gap);
+
+        var o = new StructureOutcome(r, c, shot, null);
+        Assert.Equal(r.Verdict, o.Verdict);
+        Assert.False(o.DepthCarriesTheVerdict);
+    }
+
+    /// <summary>
+    /// R-016: beside a row that can be read, the one that cannot never decides and stays out of
+    /// the spread between the profiles, whether its difference is NaN or infinite (a model of
+    /// exactly zero at the corner).
+    /// </summary>
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void R016_ARowThatCannotBeReadNeverDecidesAndStaysOutOfTheSpread(double cornerStops)
+    {
+        using var ws = new TempWorkspace();
+        var (r, shot, sources) = Setup(ws);
+        VignettingComparison read = VignettingComparer.Analyze(r, shot, sources.Catalog);
+        ProfileDepth adobe = read.Profiles.First(p => p.Profile.Lens.Source == ProfileSource.Adobe);
+        ProfileDepth lensfun = read.Profiles.First(p => p.Profile.Lens.Source == ProfileSource.Lensfun);
+        var unreadable = new ProfileDepth(lensfun.Profile, cornerStops, read.MasterStops, lensfun.CameraCrop, lensfun.Extrapolation);
+
+        var c = new VignettingComparison(read.MasterStops, shot, new[] { unreadable, adobe }, ComparisonGap.None, null);
+
+        Assert.True(adobe.Readable);
+        Assert.False(unreadable.Readable);
+        Assert.Equal(Stats.NotApplicable, unreadable.Verdict);
+        Assert.True(c.Compared);
+        Assert.Equal(ComparisonGap.None, c.Gap);
+        Assert.Same(adobe, c.Deciding);
+        Assert.Equal(adobe.Verdict, c.Verdict);
+        Assert.Equal(1, c.ReadableCount);
+        Assert.Equal(0.0, c.SpreadStops);
+
+        // alone, in any order of construction, it is the gap
+        var alone = new VignettingComparison(read.MasterStops, shot, new[] { unreadable }, ComparisonGap.None, null);
+        Assert.False(alone.Compared);
+        Assert.Equal(ComparisonGap.NoReadableProfile, alone.Gap);
+        Assert.Equal(0, alone.ReadableCount);
+    }
+
     [Fact]
     public void TheDepthArithmeticIsTheOneAgainstUses()
     {

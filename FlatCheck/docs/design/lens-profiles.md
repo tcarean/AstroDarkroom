@@ -683,12 +683,17 @@ of shape and depth, and the note of 2026-09-23 that reads the same corner error 
 - The row that decides (R-128, ADR 0090): `VignettingComparison.Deciding`, with
   `AdobeDecides` true when an Adobe row is among lenses not found by range alone and none was
   chosen; `StructureRun.Compare` passes `lensesNamedByRaw` true only for the candidates the
-  raw's lens ID or name found (a `--lens` text is a search, so false there), and a degenerate
-  (NaN) Adobe row is no Adobe row.
+  raw's lens ID or name found (a `--lens` text is a search, so false there), and an Adobe row
+  that cannot be read (`ProfileDepth.Readable` false: a difference that is NaN or infinite) is
+  no Adobe row.
   Then the Adobe rows whose `OwnLensId` is the raw's `LensId` are taken first and the nearest
   of them decides (all the Adobe rows when none has it, as on a name match without the ID);
-  otherwise the nearest row of all, a NaN difference never winning either
-  way. With Adobe rows alone the summary gives the spread without lensfun as the reason. The report marks the row `<- Adobe, gives the verdict`, the summary says
+  otherwise the nearest row of all that can be read. A row that cannot be read gives no
+  verdict (`Stats.NotApplicable`), never decides and is left out of `SpreadStops`; when no row
+  can be read the comparison is the gap `ComparisonGap.NoReadableProfile`, set by
+  `VignettingComparison` itself, and the run's verdict is the five tests' (ADR 0116). It is what
+  a profile measured on a smaller sensor gives at the corner of a larger one: the polynomial
+  goes below zero there, and `log2` of the corner has no value. With Adobe rows alone the summary gives the spread without lensfun as the reason. The report marks the row `<- Adobe, gives the verdict`, the summary says
   `given by the Adobe profile` and why lensfun does not decide; the window's row note comes
   from `StructureReport.VerdictRowNote`; the Split tab's reference is the same row
   (`SplitResult.ReferenceByAdobe` picks its two texts); the log's comparison line carries

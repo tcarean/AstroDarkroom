@@ -114,7 +114,9 @@ namespace FlatCheck.Wpf
         public bool GivesVerdict { get; init; }
         public string Note { get; init; }
         public bool IsWarning { get; init; }
-        public string DiffAndError => $"{Diff} = {Error}";
+        /// <summary>The difference and the corner error it leaves; the difference's words alone
+        /// for a row that was not compared, which has no error (R-016).</summary>
+        public string DiffAndError => string.IsNullOrEmpty(Error) ? Diff : $"{Diff} = {Error}";
         public bool HasNote => !string.IsNullOrEmpty(Note);
     }
 

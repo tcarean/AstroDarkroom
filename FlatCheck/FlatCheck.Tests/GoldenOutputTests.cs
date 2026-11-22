@@ -674,6 +674,30 @@ public class GoldenOutputTests
     }
 
     /// <summary>
+    /// A full frame (--crop 1.0) on the lensfun profile measured on APS-C: the profile's formula
+    /// is below zero at that corner, so the block says it cannot compare and the verdict and
+    /// exit code are the five tests' own. It used to print "NaN stopuri", REFA and exit 3 (the
+    /// review of 2026-11-13, CR-024; ADR 0116).
+    /// </summary>
+    [Fact]
+    public void R017_Structure_AProfileWithNoValueAtTheCorner_ExplainsAndKeepsTheFiveTestVerdict()
+    {
+        using var ws = new TempWorkspace();
+        string profiles = LensProfileTestData.ProfilesDir(ws);
+        string reference = Reference(ws);
+
+        var (output, exit) = RunCli(ws, reference, "--lens", "Aspherical", "--source", "lensfun", "--fstop", "2.8", "--crop", "1.0",
+                                    "--profiles", profiles, "-o", ws.PathTo("out.png"));
+
+        AssertGolden("structure_profile_unreadable", output);
+        Assert.Equal(0, exit);
+        Assert.Contains("nu se poate compara", output);
+        Assert.Contains("nu da o valoare folosibila in coltul tau", output);
+        Assert.Contains("VERDICT: PERFECT", output);
+        Assert.DoesNotContain("NaN", output);
+    }
+
+    /// <summary>
     /// The whole synthetic report: which profile, requested vs used, the depth table, the
     /// caveat, the saved line. The lens is named exactly, the mount comes from INSTRUME.
     /// </summary>

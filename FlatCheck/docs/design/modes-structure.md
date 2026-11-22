@@ -89,7 +89,9 @@ do not spell out:
   for what is still unknown; the focal and aperture gaps say what became of the raw the same
   way, `StructureReport.RawPart`: read and silent, unreadable, or absent, and only the last
   offers `--raw`), an ID nothing matches, a `--lens` text nothing matches, lenses
-  found without a vignetting profile for raw files, no focal, no f-stop (Siril writes none), or
+  found without a vignetting profile for raw files, profiles of which none gives a value at the
+  master's corner (`NoReadableProfile`, `StructureReport.NoReadableProfileText`, ADR 0116),
+  no focal, no f-stop (Siril writes none), or
   lensfun-only profiles without a crop. Unknown is not a refusal, the `--light` rule.
 - What the search left out is said on the window's card only (R-113, ADR 0073):
   `StructureReport.AdobeMissing` and `AdobeSearched` take the sources the run searched and give

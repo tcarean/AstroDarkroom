@@ -638,11 +638,12 @@ is run on it, so the two sides share the half-pixel artefact and the 5 % box.
 | `MasterStops` | stops | `StructureResult.VignetteStops`, copied |
 | `Shot` | `ShotIdentity` | as in the outcome |
 | `Profiles` | list of `ProfileDepth`, catalog order; empty when not compared | one row per candidate lens |
-| `Deciding` | `ProfileDepth` or null | the row that gives the verdict: with `AdobeDecides`, the nearest of the Adobe rows whose `LensProfile.OwnLensId` is the raw's `LensId` (all the Adobe rows when none is); otherwise the row with the smallest magnitude of `DiffStops`; a `NaN` row never wins; null when not compared |
-| `AdobeDecides` | bool | an Adobe row that can be read (not NaN) is among the rows, the lenses are the candidates the raw's lens ID or name found (not by range alone, not a `--lens` text: `lensesNamedByRaw`) and none was chosen (R-128, ADR 0090); false: **the nearest profile decides, not the worst**, because the two profile bases differ by about 0.2 stops between themselves |
+| `Deciding` | `ProfileDepth` or null | the row that gives the verdict: with `AdobeDecides`, the nearest of the Adobe rows whose `LensProfile.OwnLensId` is the raw's `LensId` (all the Adobe rows when none is); otherwise the row with the smallest magnitude of `DiffStops`; only among the rows that can be read (`ProfileDepth.Readable`, ADR 0116); null when not compared |
+| `AdobeDecides` | bool | an Adobe row that can be read (a finite `DiffStops`) is among the rows, the lenses are the candidates the raw's lens ID or name found (not by range alone, not a `--lens` text: `lensesNamedByRaw`) and none was chosen (R-128, ADR 0090); false: **the nearest profile decides, not the worst**, because the two profile bases differ by about 0.2 stops between themselves |
 | `Verdict` | residual-scale word or null | `Deciding.Verdict`; null when not compared |
-| `SpreadStops` | stops, `max - min` of `CornerStops` across the rows | how far the candidates disagree in the corner; 0 with one row, `NaN` with none |
-| `Gap` | `ComparisonGap` | why nothing was compared; `None` when it was |
+| `SpreadStops` | stops, `max - min` of `CornerStops` across the rows that can be read | how far the candidates disagree in the corner; 0 with one such row, `NaN` with none |
+| `ReadableCount` | count | how many rows can be read; the summary's "the n profiles differ" counts these |
+| `Gap` | `ComparisonGap` | why nothing was compared; `None` when it was; `NoReadableProfile` when rows were made and none can be read, set by the constructor whatever the caller passed |
 | `SkippedForCrop` | list of `LensChoice` | lensfun lenses left out because the camera's crop is unknown; usually empty |
 | `LensText` | string or null | the `--lens` text the lenses were searched with, as given; null when none was |
 | `LensSource` | `ProfileSource` or null | the one source that search was narrowed to (`--source`); null when both were searched; only the `LensTextNoMatch` words read it |

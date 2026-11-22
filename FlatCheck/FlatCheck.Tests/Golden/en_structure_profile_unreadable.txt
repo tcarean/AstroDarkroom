@@ -1,0 +1,56 @@
+flatcheck <VERSIUNE>
+Copyright (C) 2026 Tudor Carean
+
+=== STRUCTURE: <TMP>/ref.fit ===
+    analysis size      : 120 x 80 (after 2x2 + downsample)
+    median / max ADU   : 26000 / 30000
+
+  INFORMATIVE (not tests)
+    vignetting to corner    : 0.76 stops (corner = 59% of centre)
+    illum. centre offset    :  0.00 %
+        illumination peak = (60, 39)  vs  sensor centre = (60, 40)
+        The figure is only indicative: on a lens with almost no vignetting it grows a lot
+        without the error growing, and once the brightest point leaves the frame it reads
+        undetermined. How large the imbalance is, "tilt" says.
+    local spots (dust etc.) : +0.13 % (brighter) at (10, 6)
+        The most pronounced small spot, after the large shapes are taken out.
+        The sign says which kind: minus = darker than its surroundings (dust,
+        condensation, something in front of the lens), plus = brighter (light leak, reflection).
+        Above 2 % a warning follows; below that the figure is informative only.
+
+  TESTS
+    spread of the 4 corners :  0.00 %   [PERFECT]
+        top-left      : 100.00 % of the corners' mean
+        top-right     : 100.00 % of the corners' mean
+        bottom-left   : 100.00 % of the corners' mean
+        bottom-right  : 100.00 % of the corners' mean
+    max azimuthal asymmetry :  0.05 %   [PERFECT]
+    residual (radial model) :  0.11 %   [PERFECT]  <- THE MOST IMPORTANT
+    tilt (gradient)         :  0.00 %   [PERFECT]
+    worst spot (one tile)   :  0.28 %   [PERFECT]
+
+  SCALE of the five deviation tests above
+    under 2 %    perfect quality
+    2 - 10 %     usable; background extraction removes what is left
+    10 - 20 %    usable, but confirm with the End-to-end test (--light) before a hard stretch
+    over 20 %    redo the flats
+    The most important one is "residual (radial model)": it says directly how much of
+    the frame does not look like a usual vignetting, symmetric about the centre. It is an
+    UPPER BOUND of the flat's error, not the error itself: it holds both what belongs to the
+    camera (the optics, divided out of the lights correctly) and what belongs to the world
+    (the illumination, which does not repeat); one master cannot tell them apart. The corner
+    spread, the azimuthal asymmetry and the tilt are pieces of the same deviation.
+    "Worst spot" catches what the others miss: a small compact defect, a light leak,
+    a condensation spot, which the residual sets aside as an extreme.
+
+  VIGNETTING against the lens profile
+    cannot compare: "Tokina AT-X 11-20 F2.8 PRO DX Aspherical 11-20mm f/2.8 (calibrated on APS-C Canon 1.61)" was found, but its profile gives no usable value at your corner: your corner is at 1.61 x the corner the profile was measured on, beyond what was measured. Take a profile measured on your format, or check --crop
+    The comparison would have said whether the master's vignetting is as deep as the lens's: a surplus symmetric
+    about the centre, from a panel seen at an angle or from the sky's dome, goes unnoticed through the five tests.
+
+  VERDICT: PERFECT
+    The flat looks like a clean vignetting; what departs from it is below the noise.
+
+    -> map saved: <TMP>/out.png
+
+[exit 0]

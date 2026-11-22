@@ -99,6 +99,12 @@ namespace FlatCheck
         NoFStop,
         /// <summary>Only lensfun profiles, and the camera's crop is not known.</summary>
         NoCrop,
+        /// <summary>
+        /// Rows were made, and none of them can be read: every profile's model gives zero or
+        /// less at the master's corner, so its depth there is not a number. What a profile
+        /// measured on a smaller sensor does at the corner of a larger one (ADR 0116).
+        /// </summary>
+        NoReadableProfile,
     }
 
     /// <summary>A profile set face to face with the master.</summary>
@@ -119,7 +125,17 @@ namespace FlatCheck
         /// the master, if the model is the truth.
         /// </summary>
         internal readonly double ErrorPct;
+        /// <summary>
+        /// The row's own verdict on the residual scale; <see cref="Stats.NotApplicable"/> for a
+        /// row that cannot be read.
+        /// </summary>
         internal readonly string Verdict;
+        /// <summary>
+        /// False when the difference is not a finite number: the model gave zero or less at the
+        /// corner (an extrapolated polynomial can), so its depth is NaN or infinite. Such a row
+        /// is shown, never compared: it gives no verdict and stays out of the spread (ADR 0116).
+        /// </summary>
+        internal bool Readable => double.IsFinite(DiffStops);
         /// <summary>
         /// The crop the model was built with (0 = the profile's calibration sensor).
         /// </summary>
@@ -137,10 +153,12 @@ namespace FlatCheck
 
         /// <summary>
         /// One profile's row: the difference and its verdict through
-        /// <see cref="Stats.DepthErrorPct"/> and <see cref="Stats.DepthVerdict"/>.
+        /// <see cref="Stats.DepthErrorPct"/> and <see cref="Stats.DepthVerdict"/>, or no verdict
+        /// when the difference is not a finite number.
         /// </summary>
         /// <param name="profile">The profile compared.</param>
-        /// <param name="cornerStops">The model's depth at the corner, stops.</param>
+        /// <param name="cornerStops">The model's depth at the corner, stops; NaN or infinite
+        /// when the model gives zero or less there.</param>
         /// <param name="masterStops">The master's depth at the corner, stops.</param>
         /// <param name="cameraCrop">The crop the model was built with; 0 for the calibration
         /// sensor.</param>
@@ -155,7 +173,9 @@ namespace FlatCheck
             CornerStops = cornerStops;
             DiffStops = masterStops - cornerStops;
             ErrorPct = Stats.DepthErrorPct(DiffStops);
-            Verdict = Stats.DepthVerdict(DiffStops);
+            // Stats.DepthVerdict puts NaN on the worst band, which is right for a master that
+            // cannot be measured and wrong here: what cannot be read is the reference.
+            Verdict = double.IsFinite(DiffStops) ? Stats.DepthVerdict(DiffStops) : Stats.NotApplicable;
             CameraCrop = cameraCrop;
             Extrapolation = extrapolation;
         }
@@ -192,10 +212,15 @@ namespace FlatCheck
         /// </summary>
         internal readonly string Verdict;
         /// <summary>
-        /// How much the profiles differ among themselves at the corner, in stops (max - min); 0
-        /// with a single profile.
+        /// How much the profiles that can be read differ among themselves at the corner, in
+        /// stops (max - min); 0 with a single one, NaN with none.
         /// </summary>
         internal readonly double SpreadStops;
+        /// <summary>How many of <see cref="Profiles"/> can be read
+        /// (<see cref="ProfileDepth.Readable"/>); the rows the spread and the summary count.</summary>
+        internal readonly int ReadableCount;
+        /// <summary>Why nothing was compared, or None. <see cref="ComparisonGap.NoReadableProfile"/>
+        /// is set here, whatever the caller passed, when rows were made and none can be read.</summary>
         internal readonly ComparisonGap Gap;
         /// <summary>
         /// The lensfun lenses skipped because the crop is not known; usually empty.
@@ -221,8 +246,9 @@ namespace FlatCheck
         internal bool Compared => Verdict != null;
 
         /// <summary>
-        /// A comparison: picks the row that decides (R-128; a NaN difference never wins) and the
-        /// spread between the profiles.
+        /// A comparison: picks the row that decides among those that can be read (R-128) and
+        /// their spread. Rows of which none can be read are the gap
+        /// <see cref="ComparisonGap.NoReadableProfile"/>: no row decides and there is no verdict.
         /// </summary>
         /// <param name="masterStops">The master's depth at the corner, stops.</param>
         /// <param name="shot">What is known of the shot; null when nothing.</param>
@@ -248,18 +274,22 @@ namespace FlatCheck
             MasterStops = masterStops;
             Shot = shot;
             Profiles = profiles ?? Array.Empty<ProfileDepth>();
-            Gap = gap;
+            // A row whose model gives no value at the corner is shown and not compared: its NaN
+            // used to read REFA and, alone, to become the run's verdict (the review of
+            // 2026-11-13, CR-024; measured on 2026-11-22 with an APS-C profile on a full frame).
+            var readable = Profiles.Where(p => p.Readable).ToList();
+            ReadableCount = readable.Count;
+            Gap = gap == ComparisonGap.None && Profiles.Count > 0 && readable.Count == 0 ? ComparisonGap.NoReadableProfile : gap;
             SkippedForCrop = skippedForCrop ?? Array.Empty<LensChoice>();
             LensText = lensText;
             LensSource = lensSource;
             Unprofiled = unprofiled ?? Array.Empty<LensChoice>();
-            if (Profiles.Count > 0)
+            if (readable.Count > 0)
             {
                 // By range alone, or among a --lens text's matches, the Adobe row may be another
                 // lens, and a chosen lens is a single row: there, and without an Adobe row, the
-                // nearest decides. A degenerate Adobe row (a NaN difference) is no Adobe row: NaN
-                // never decides.
-                var adobe = Profiles.Where(p => p.Profile.Lens.Source == ProfileSource.Adobe && !double.IsNaN(p.DiffStops)).ToList();
+                // nearest decides. An Adobe row that cannot be read is no Adobe row.
+                var adobe = readable.Where(p => p.Profile.Lens.Source == ProfileSource.Adobe).ToList();
                 bool named = lensesNamedByRaw ?? (shot != null && shot.RawNamesLens && !shot.CandidatesByRangeOnly);
                 AdobeDecides = adobe.Count > 0 && named && shot?.ChosenLens == null;
                 if (AdobeDecides)
@@ -270,21 +300,20 @@ namespace FlatCheck
                     var own = rawId == null ? adobe : adobe.Where(p => p.Profile.OwnLensId == rawId).ToList();
                     Deciding = NearestOf(own.Count > 0 ? own : adobe);
                 }
-                else Deciding = NearestOf(Profiles);
+                else Deciding = NearestOf(readable);
                 Verdict = Deciding.Verdict;
-                SpreadStops = Profiles.Max(p => p.CornerStops) - Profiles.Min(p => p.CornerStops);
+                SpreadStops = readable.Max(p => p.CornerStops) - readable.Min(p => p.CornerStops);
             }
             else SpreadStops = double.NaN;
         }
 
         /// <summary>
-        /// The row with the smallest difference in absolute value; a NaN difference (a
-        /// degenerate profile) never wins, which Min on a NaN key could let it.
+        /// The row with the smallest difference in absolute value.
         /// </summary>
-        /// <param name="rows">The rows to choose from; not empty.</param>
+        /// <param name="rows">The rows to choose from, all of them readable; not empty.</param>
         /// <returns>The nearest row, the first in order on a tie.</returns>
         static ProfileDepth NearestOf(IEnumerable<ProfileDepth> rows)
-            => rows.OrderBy(p => double.IsNaN(p.DiffStops) ? double.PositiveInfinity : Math.Abs(p.DiffStops)).First();
+            => rows.OrderBy(p => Math.Abs(p.DiffStops)).First();
     }
 
     /// <summary>
@@ -302,7 +331,8 @@ namespace FlatCheck
         /// the raw had a lens ID, RawWithoutLens when a raw was read but says nothing about the
         /// lens, NoRaw otherwise; a null catalog then gives NoProfiles; then NoFocal, NoFStop,
         /// and, when no row was made, NoCrop if a lensfun lens was skipped for want of a crop,
-        /// NoVignettingProfile otherwise (every lens found has no profile for raw files).
+        /// NoVignettingProfile otherwise (every lens found has no profile for raw files). Rows
+        /// of which none can be read give NoReadableProfile, set by the comparison itself.
         /// </summary>
         /// <param name="master">The master's structure result; its VignetteStops is
         /// compared.</param>
