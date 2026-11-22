@@ -44,6 +44,7 @@ scroll bar of its own. The owner chose it on 2026-11-22, the option recommended.
 
 - With many lights the table's header row scrolls out of view while its lower rows are read;
   the column hints are then a scroll away. Accepted with the choice.
-- The page's scroll bar takes 11 px of the tab's width when it shows.
+- The page's scroll bar takes some of the tab's width when it shows (17 px for the frames
+  table's viewer, measured for ADR 0074; not measured here).
 - `WindowSmokeTests` lay the tab out at the two measured sizes, in both languages, and scroll it
   to its end.

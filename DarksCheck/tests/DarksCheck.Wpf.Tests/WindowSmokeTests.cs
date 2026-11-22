@@ -464,6 +464,104 @@ public class WindowSmokeTests
         });
     }
 
+    /// <summary>
+    /// The frames table shows every column, the reason of a frame that was skipped or could not
+    /// be read, and its note (R-130, CR-024), at the width the tab has in a window 1360 wide
+    /// (1344) and in one of the minimum width, 1180 (1164), in both languages, and low enough
+    /// for the rows to need their scroll bar, which takes 17 px of the width. Until 2026-11-22
+    /// the columns needed 796 px of the 752 the table had at 1360: `>20` was cut off, and the
+    /// note and the reasons, in a thirteenth column that took what was left, had no width at all.
+    /// Here each of the twelve headers ends inside the card, each row's cells stand under their
+    /// headers and end inside the rows' view, the reasons and the note are whole on lines of
+    /// their own, and the charts' column is still inside the tab.
+    /// </summary>
+    [Theory]
+    [InlineData(true, 1344)]
+    [InlineData(false, 1344)]
+    [InlineData(true, 1164)]
+    [InlineData(false, 1164)]
+    public async Task R130_TheFramesTableShowsEveryColumnTheReasonsAndItsNote(bool english, int width)
+    {
+        using TestSettings.Own _ = new();
+        using SessionFixture f = WindowFixture.Session();
+        // a seventh dark, first by name, that cannot be read
+        File.WriteAllBytes(Path.Combine(f.DarksDir, "DSC_0000.fit"), new byte[100]);
+
+        await _sta.InvokeAsync(async () =>
+        {
+            using (Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian))
+            {
+                // four frames kept in memory at most: some of the seven are skipped
+                MainViewModel vm = new() { MaxFramesText = "4" };
+                await vm.OpenAsync(f.Root);
+                Assert.True(vm.HasResult);
+                List<string> reasons = vm.Frames.Select(r => r.Error ?? r.Skipped).OfType<string>().ToList();
+                Assert.Contains(vm.Frames, r => r.Error is not null);
+                Assert.Contains(vm.Frames, r => r.Skipped is not null);
+                Assert.False(string.IsNullOrWhiteSpace(vm.FrameTableNote));
+
+                using BindingErrors errors = new();
+                FramesView view = new() { DataContext = vm };
+                Render(view, width, 260, "tab-frames-" + (english ? "en" : "ro") + "-" + width);
+                Grid tab = (Grid)view.Content;
+                Border card = (Border)tab.Children[0];
+                double inside = card.ActualWidth - card.Padding.Right - card.BorderThickness.Right;
+
+                // the two columns of the tab lie inside it: the charts are not pushed out
+                Assert.True(tab.ColumnDefinitions.Sum(c => c.ActualWidth) <= tab.ActualWidth + 0.5, "the tab's columns are wider than the tab");
+                Assert.True(tab.ColumnDefinitions[1].ActualWidth >= 318);
+
+                // every header ends inside the card
+                Style head = (Style)view.FindResource("Head"), leftHead = (Style)view.FindResource("LeftHead");
+                List<TextBlock> headers = Descendants<TextBlock>(card).Where(t => (t.Style == head || t.Style == leftHead) && !string.IsNullOrEmpty(t.Text)).ToList();
+                Assert.Equal(12, headers.Count);
+                Grid headGrid = (Grid)headers[0].Parent;
+                Assert.Equal(12, headGrid.ColumnDefinitions.Count);
+                double headLeft = headGrid.TranslatePoint(new Point(0, 0), card).X;
+                double columns = headGrid.ColumnDefinitions.Sum(c => c.ActualWidth);
+                Assert.True(headLeft + columns <= inside + 0.5, $"the headers end at {headLeft + columns:F1}, the card's inside at {inside:F1}");
+
+                // the rows need their scroll bar here, and still every cell stands under its header and in view
+                ScrollViewer rowsView = Descendants<ScrollViewer>(card).Single();
+                Assert.Equal(Visibility.Visible, rowsView.ComputedVerticalScrollBarVisibility);
+                double viewRight = rowsView.TranslatePoint(new Point(rowsView.ViewportWidth, 0), card).X;
+                List<Grid> rows = Descendants<ContentPresenter>(rowsView).Where(p => p.Content is FrameRowVm).Select(p => Descendants<Grid>(p).First()).ToList();
+                Assert.Equal(vm.Frames.Count, rows.Count);
+                foreach (Grid row in rows)
+                {
+                    double left = row.TranslatePoint(new Point(0, 0), card).X;
+                    Assert.Equal(headLeft, left, 1.0);
+                    Assert.Equal(headGrid.ColumnDefinitions.Select(c => c.ActualWidth), row.ColumnDefinitions.Select(c => c.ActualWidth));
+                    Assert.True(left + columns <= viewRight + 0.5, $"a row's cells end at {left + columns:F1}, the rows' view at {viewRight:F1}");
+                }
+
+                // each reason is whole, on a line under its frame's cells, inside the rows' view
+                foreach (string reason in reasons.Distinct())
+                {
+                    List<TextBlock> shown = Descendants<TextBlock>(rowsView).Where(t => t.Text == reason && t.Visibility == Visibility.Visible).ToList();
+                    Assert.Equal(reasons.Count(r => r == reason), shown.Count);
+                    foreach (TextBlock t in shown)
+                    {
+                        Assert.Equal(TextWrapping.Wrap, t.TextWrapping);
+                        Assert.Equal(TextTrimming.None, t.TextTrimming);
+                        Assert.True(t.ActualWidth > 0 && t.ActualHeight > 0, "a reason has no room");
+                        Assert.Equal(2, Grid.GetRow(t));
+                        Assert.True(t.TranslatePoint(new Point(t.ActualWidth, 0), card).X <= viewRight + 0.5, "a reason ends outside the rows' view");
+                    }
+                }
+
+                // the note is whole, under the title, inside the card
+                TextBlock note = Descendants<TextBlock>(card).Single(t => t.Text == vm.FrameTableNote);
+                Assert.Equal(TextWrapping.Wrap, note.TextWrapping);
+                Assert.Equal(TextTrimming.None, note.TextTrimming);
+                Assert.True(note.ActualWidth > 0 && note.ActualHeight > 0, "the note has no room");
+                Assert.True(note.TranslatePoint(new Point(note.ActualWidth, 0), card).X <= inside + 0.5, "the note ends outside the card");
+                Assert.True(note.TranslatePoint(new Point(0, 0), card).Y < headGrid.TranslatePoint(new Point(0, 0), card).Y, "the note is not above the headers");
+                Assert.True(errors.Text.Length == 0, "binding errors:\n" + errors.Text);
+            }
+        });
+    }
+
     /// <summary>The problem card, when the folder cannot be analysed (R-070).</summary>
     [Fact]
     public async Task R070_TheProblemCardRendersForAFolderThatCannotBeAnalysed()

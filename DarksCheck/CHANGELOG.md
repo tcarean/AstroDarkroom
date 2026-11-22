@@ -366,6 +366,14 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The frames table of the `Frames` tab shows every column. On a window 1360 wide the last
+  column, `>20`, was cut off, and the reason of a frame that was skipped or could not be read
+  did not show at all; at the smallest window width `light` and `side` were lost too. The
+  `file` column is now 130 px (a longer name is cut with `…`, whole under the mouse), the table
+  gets the width its columns need, the charts beside it taking the rest, and the reason of a
+  frame and the table's note stand on lines of their own (R-130, ADR 0074; CR-024 of the code
+  review).
+
 - The `Match with lights` tab scrolls. It had no scroll bar, so on a window that is not
   maximised the lower rows of check 2, the verdict among them, and the whole lights table
   could not be reached: at 1360 x 820 the check 2 card alone needs more height than the tab

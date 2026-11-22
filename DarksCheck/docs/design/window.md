@@ -2,9 +2,9 @@
 
 **Covers:** `src/DarksCheck.Wpf/`, `tests/DarksCheck.Wpf.Tests/`, `Icon/make_icon.py`.
 
-The behaviour is R-070 to R-079, R-120, R-121, R-125 and R-127 to R-129; the reasons are ADR 0009 and, for
+The behaviour is R-070 to R-079, R-120, R-121, R-125 and R-127 to R-130; the reasons are ADR 0009 and, for
 About, ADR 0027, for Help, ADR 0061, for the dialogs' start folder, ADR 0071, for Stop, ADR 0072,
-for the Lights tab's scroll, ADR 0073. The pieces copied from LightsCheck (`Theme/Dark.xaml`,
+for the Lights tab's scroll, ADR 0073, for the frames table's widths, ADR 0074. The pieces copied from LightsCheck (`Theme/Dark.xaml`,
 `Presentation/*.cs` but five,
 `Views/AboutWindow.*`, `ViewModels/AboutViewModel.cs`, the test fixture `StaFixture`) are marked
 as such in their headers and are LightsCheck's to improve first; `Presentation/ScreenArea.cs` and
@@ -168,13 +168,14 @@ they only set it. The `Partner` and `LightsFrom` setters alone run nothing.
   `RowVm`, the `ReportRow` template) and `ScaleParagraphs` (`ScaleReport.Paragraphs`, one
   wrapped `TextBlock` each) under `ScaleTitle`, the core's title;
 - the two tables take `DarkReport.FrameRows` and `LightRows` as `FrameRowVm` / `LightRowVm`,
-  the console's cells as they are, with the unit note of the table header (`[pixelii verzi G1; ...]`, `[G1; ...]` for the lights) as
-  the last column's header, and the hints of `zgomot` and `>20` set from the core with it
+  the console's cells as they are, with the unit note of the table header (`[pixelii verzi G1; ...]`, `[G1; ...]` for the lights) on
+  a wrapped line under the frames table's title and as the lights table's last column's header, and the hints of `zgomot` and `>20` set from the core with it
   (`NoiseHeaderTip`, `HotHeaderTip`), since they name the series' pixels; a dark row's `Off` is set when the core gave it a `Note` (a frame
   off the end of the series, R-023), and `FramesView` then tints the row (`FrameRowGrid`, the note as
   its tooltip), colours the `sfarsit` cell bold (`EndCell`) and shows the note on a second
   row of the row's grid, under the cells and spanning them, all in the attention colour of
-  `VerdictPalette.Warn` as local brushes;
+  `VerdictPalette.Warn` as local brushes; a third row of that grid holds `Skipped` or `Error`,
+  why a frame was left out or could not be read, wrapped across the columns (R-130);
 - the Harti tab takes the three `BinnedMap`s of the reference plane through
   `DarkOutputs.MapRaster` and `RasterBitmaps.Grey`, each with its check-3 row (`master dark`,
   `master bias`, `dark - bias`) as its note under the titles `MASTER DARK`, `MASTER BIAS` and
@@ -226,6 +227,17 @@ a rerun, the problem card's run and the first open after the choice keep them. T
 card's buttons go through `LightsView`'s code-behind to `MainWindow.ChooseLightsFromView`
 (the `OpenFolderDialog` titled `ChooseLightsTitle`) and `ClearLightsFromView`, both ending in
 `ChooseLightsFromAsync`; the lead is `WindowTexts.LightsFromLead`.
+
+`FramesView` is two columns, the table's card and the charts, `3*` and `2*` with minimum
+widths of 806 and 318 px (R-130, ADR 0074). The table's twelve columns are fixed, the same
+widths in the header's grid and in each row's, and add up to 752 px; with the 4 px left margin
+of the header and of the rows, the 17 px the rows' `ScrollViewer` takes from its content for
+its scroll bar when the bar shows (measured in the layout; the theme draws the bar 11 px wide),
+and the card's 30 px of padding and border, the card needs 803 px. The minimum window (1180 px, its frame 16) leaves the tab 1164 px and, inside the
+view's margins, 1124 px for the two columns, so both minimums hold there. No column is a `*`:
+a star column would be resolved against the rows' viewer, 17 px narrower than the header when
+the bar shows, and the cells would leave their headers. The lights table has the tab's whole
+width and keeps its eleventh, `*` column for a light's error.
 
 `LightsView` is one `ScrollViewer` around its three rows (R-129, ADR 0073), as `SummaryView`
 and `IndexView` are: the card above, check 2 beside its chart, and the lights table each take
