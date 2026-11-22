@@ -108,11 +108,11 @@ each pair has the same defect unless the entry says otherwise.
 | CR-018 | 1 | rare | owner | The master's noise rests on the first two decoded frames alone | fixed 92309d5e |
 | CR-019 | 2 | slip | confirmed | `--out` is refused by the spelling of the folder given, not by the folder | fixed 27df0814 |
 | CR-020 | 2 | rare | confirmed | After a partner that failed, the window's export can write into the partner's folder | fixed b9c7411d |
-| CR-021 | 2 | rare | to measure | "Write the files..." can close the window when the session folder is unreachable or relative | open |
-| CR-022 | 3 | common | confirmed | Stop shows nothing, and the measuring steps ignore it | open |
-| CR-023 | 3 | common | to measure | The Lights tab cannot scroll: the lower rows of check 2 and the lights table are cut off | open |
-| CR-024 | 3 | common | to measure | The Frames table loses its `>20` column and the reason of an unread frame on a window under about 1440 wide | open |
-| CR-025 | 3 | common | confirmed | The charts' tick labels are rounded more coarsely than their gridlines | open |
+| CR-021 | 2 | rare | to measure | "Write the files..." can close the window when the session folder is unreachable or relative | fixed a27e9b38 |
+| CR-022 | 3 | common | confirmed | Stop shows nothing, and the measuring steps ignore it | fixed 0dcca6e1 |
+| CR-023 | 3 | common | to measure | The Lights tab cannot scroll: the lower rows of check 2 and the lights table are cut off | fixed fce8c63d |
+| CR-024 | 3 | common | to measure | The Frames table loses its `>20` column and the reason of an unread frame on a window under about 1440 wide | fixed 8d93c5ff |
+| CR-025 | 3 | common | confirmed | The charts' tick labels are rounded more coarsely than their gridlines | fixed f470f846 |
 | CR-026 | 3 | common | confirmed | The OK line of `match` says "the same exposure (X s)" when the lights' differs by up to 2 % | open |
 | CR-027 | 3 | common | confirmed | The console's report and the written report point at "the Maps tab" | open |
 | CR-028 | 3 | common | confirmed | A count of one gets a plural word | open |
@@ -558,7 +558,7 @@ five of them are of severity 1.
   crash").
 - Evidence: to measure (which error Windows gives for an offline share and for `.`); the
   missing guard is confirmed.
-- Status: open
+- Status: fixed a27e9b38 (the three folder dialogs propose a folder only when it exists, by its full path, `DialogFolder.StartIn`; measured through WPF's own check: both cases of the entry throw, and so do a folder written with `/`, with a `.` or `..` part or behind a `\\?\` prefix, which exist for `Directory.Exists`, the two sibling dialogs' guard; a folder removed between the check and the dialog is not covered; ADR 0071)
 
 ## Severity 3: a wrong text or a wrong display
 
@@ -581,7 +581,7 @@ five of them are of severity 1.
   LightsCheck's CR-022.
 - Test: no core test passes a token to `DarkSeriesRun.Run`.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 0dcca6e1 (the token reaches the inventory, the biases' and the darks' measuring and the partner's master, and the run looks at it between its steps; Stop says `Stopping...` at once and disables both buttons; measured before the fix: 11.5 s of work and a whole result after a stop at `Measuring the darks 1 / 30` on a library of 30; the two stacks at once cannot be reached with the mouse, since the buttons that start a run are disabled or covered during one; the console still passes no token, CR-059; ADR 0072)
 
 ### CR-023 The Lights tab cannot scroll: the lower rows of check 2 and the lights table are cut off
 
@@ -602,7 +602,7 @@ five of them are of severity 1.
   has a height and the verdict row lies inside the view.
 - Evidence: to measure (the missing scroll was read; the heights are estimates, a screenshot at
   1360 x 820 on a session with lights settles them).
-- Status: open
+- Status: fixed fce8c63d (the whole tab scrolls as one page and the table shows all its rows, the owner's choice; measured: at 1360 x 820 the check 2 card needs 708 px of the 470 left and the table got 0 px; ADR 0073)
 
 ### CR-024 The Frames table loses its `>20` column and the reason of an unread frame on a window under about 1440 wide
 
@@ -621,7 +621,7 @@ five of them are of severity 1.
   positions.
 - Evidence: to measure (the widths were added up; a screenshot at 1360 settles it). Kin to
   LightsCheck's CR-024.
-- Status: open
+- Status: fixed 8d93c5ff (`file` is 130 px, the table's card at least 806 px wide, the reasons and the table's note on lines of their own, no bar to scroll sideways, the owner's choice; measured: 752 px at 1360 wide for columns that need 796; ADR 0074)
 
 ### CR-025 The charts' tick labels are rounded more coarsely than their gridlines
 
@@ -636,7 +636,7 @@ five of them are of severity 1.
 - Should: ticks at round values, or labels with the decimals their values need.
 - Test: `TheChartRendersWithGapsGuidesAndAReference` only renders.
 - Evidence: confirmed. Same as LightsCheck's CR-026.
-- Status: open
+- Status: fixed f470f846 (LightsCheck's round gridlines of 2026-11-21, its R-096, taken as they are; here R-131)
 
 ### CR-026 The OK line of `match` says "the same exposure (X s)" when the lights' differs by up to 2 %
 
