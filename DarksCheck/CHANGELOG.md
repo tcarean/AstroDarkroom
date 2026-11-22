@@ -366,6 +366,12 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The charts' horizontal lines stand at round values, and each label says its line's value.
+  The lines used to stand at equal parts of the axis and their labels were rounded, so a line
+  labelled `1.1` stood above the guide drawn at 1.1, and evenly spaced lines read `1`, `3`,
+  `4`, `6`. The lights chart now has `0.0`, `0.5`, `1.0`, `1.5` (R-131; CR-025 of the code
+  review).
+
 - The frames table of the `Frames` tab shows every column. On a window 1360 wide the last
   column, `>20`, was cut off, and the reason of a frame that was skipped or could not be read
   did not show at all; at the smallest window width `light` and `side` were lost too. The

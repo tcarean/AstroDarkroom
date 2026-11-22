@@ -638,4 +638,113 @@ public class WindowSmokeTests
             Render(chart, 600, 200);
             Assert.NotNull(chart.PointAt(44 + 2));
         });
+
+    /// <summary>
+    /// A chart's gridlines stand at the values their labels say (R-131, CR-025; LightsCheck's
+    /// tests of its R-096): at most six of them, inside the axis, a step of 1, 2 or 5 times a
+    /// power of ten apart, each label its line's value when read back, and no two labels alike.
+    /// The first two axes are this window's, as the review read them: the lights chart with every
+    /// light under 1.4, whose lines at 0.378, 0.756, 1.134 and 1.512 read `0.4`, `0.8`, `1.1`
+    /// and `1.5`; and the chart of how much each frame differs, with a guide at 5.4, whose lines
+    /// at 1.458 to 5.832 read `1`, `3`, `4`, `6`. The last two are far from zero for their
+    /// length: there the room the ends are given must stay under a step, or lines come out off
+    /// the axis.
+    /// </summary>
+    [Theory]
+    [InlineData(0.0, 1.512, "0.0 0.5 1.0 1.5")]
+    [InlineData(0.0, 5.832, "0 1 2 3 4 5")]
+    [InlineData(1.006, 1.644, "1.1 1.2 1.3 1.4 1.5 1.6")]
+    [InlineData(0.0, 10.8, "0 2 4 6 8 10")]
+    [InlineData(0.00992, 0.01108, "0.0100 0.0102 0.0104 0.0106 0.0108 0.0110")]
+    [InlineData(1900.0, 2140.0, "1900 1950 2000 2050 2100")]
+    [InlineData(-0.3, 0.4, "-0.2 0.0 0.2 0.4")]
+    [InlineData(2.0, 3.0, "2.0 2.2 2.4 2.6 2.8 3.0")]
+    [InlineData(1000000.0, 1000001.0, "1000000.0 1000000.2 1000000.4 1000000.6 1000000.8 1000001.0")]
+    [InlineData(65000.0, 65000.5, "65000.0 65000.1 65000.2 65000.3 65000.4 65000.5")]
+    public void R131_AChartsGridlinesStandAtTheValuesTheirLabelsSay(double min, double max, string expected)
+    {
+        (double step, IReadOnlyList<double> lines) = ChartElement.Ticks(min, max);
+        List<string> labels = lines.Select(v => ChartElement.Num(v, step)).ToList();
+
+        Assert.Equal(expected, string.Join(" ", labels));
+        Assert.InRange(lines.Count, 2, 6);
+        Assert.Equal(labels.Count, labels.Distinct().Count());
+        double mantissa = step / Math.Pow(10, Math.Floor(Math.Log10(step) + 1e-9));
+        Assert.True(Math.Round(mantissa, 6) is 1.0 or 2.0 or 5.0, $"the step {step:R} is not 1, 2 or 5 times a power of ten");
+        for (int i = 0; i < lines.Count; i++)
+        {
+            Assert.InRange(lines[i], min - 1e-9, max + 1e-9);
+            double read = double.Parse(labels[i], System.Globalization.CultureInfo.InvariantCulture);
+            Assert.True(Math.Abs(read - lines[i]) <= 1e-9 * Math.Max(1, Math.Abs(lines[i])), $"the line at {lines[i]:R} is labelled {labels[i]}");
+        }
+    }
+
+    /// <summary>
+    /// An axis no round step can divide has no gridline, rather than an endless search for a
+    /// step or lines off the axis (R-131): one with no length, with an end that is not a number,
+    /// with a length too large for a number, a thousand million times shorter than its
+    /// distance from zero, or shorter than a step can be (the last two rows: a step 300 powers
+    /// of ten under 1 would come out as zero). The chart itself never asks for one: it widens a
+    /// flat series first, and its values are nowhere near the others.
+    /// </summary>
+    [Theory]
+    [InlineData(1.0, 1.0)]
+    [InlineData(2.0, 1.0)]
+    [InlineData(double.NaN, 1.0)]
+    [InlineData(0.0, double.PositiveInfinity)]
+    [InlineData(-1e308, 1e308)]
+    [InlineData(1e11, 1e11 + 1)]
+    [InlineData(0.0, 5e-307)]
+    [InlineData(1e-307, 2e-307)]
+    public void R131_AnAxisNoRoundStepCanDivideHasNoGridline(double min, double max)
+        => Assert.Empty(ChartElement.Ticks(min, max).Lines);
+
+    /// <summary>
+    /// The chart itself draws the round gridlines (R-131, CR-025), not only the helper that
+    /// finds them. The lights chart of the review, four lights at 1.25 to 1.4 with the five
+    /// bounds as guides and a minimum of 0, keeps the lines of its last drawing, and they are
+    /// `0.0`, `0.5`, `1.0`, `1.5`, each label its line's value, each line inside the plot and
+    /// above the one before, the first on the axis's own line at the bottom; a bar chart of
+    /// values up to 10 has `0` to `10` in twos; a line chart with a dashed reference series has
+    /// them over both series' values.
+    /// </summary>
+    [Fact]
+    public void R131_TheChartDrawsItsGridlinesAtRoundValues()
+        => _sta.Invoke(() =>
+        {
+            List<ChartPoint> lights = [new(1, 1.31, "1", VerdictPalette.Warn), new(2, 1.25, "2", VerdictPalette.Warn), new(3, 1.30, "3", VerdictPalette.Warn), new(4, 1.28, "4", VerdictPalette.Warn)];
+            List<GuideLine> bounds = [new(0.4, "a", VerdictPalette.Bad), new(0.7, "b", VerdictPalette.Warn), new(0.9, "c", VerdictPalette.Good), new(1.1, "d", VerdictPalette.Good), new(1.4, "e", VerdictPalette.Warn)];
+            SeriesChart line = new() { Points = lights, Guides = bounds, Minimum = 0 };
+            Assert.Empty(line.Gridlines);
+            Render(line, 600, 220, "chart-lights");
+            Assert.Equal(["0.0", "0.5", "1.0", "1.5"], line.Gridlines.Select(g => g.Label));
+            Assert.Equal(220 - 22, line.Gridlines[0].Y, 6);     // the bottom of the plot: the height less the bottom margin
+
+            List<ChartPoint> steps = [new(1, 0.5, "1", VerdictPalette.Neutral), new(2, 10, "2", VerdictPalette.Warn)];
+            SeriesChart bars = new() { Points = steps, Bars = true, Minimum = 0 };
+            Render(bars, 600, 220, "chart-steps");
+            Assert.Equal(["0", "2", "4", "6", "8", "10"], bars.Gridlines.Select(g => g.Label));
+
+            List<ChartPoint> noise = [new(1, 1.05, "1", VerdictPalette.Good), new(2, 1.30, "2", VerdictPalette.Good)];
+            List<ChartPoint> expected = [new(1, 1.10, "1", VerdictPalette.Neutral), new(2, 1.60, "2", VerdictPalette.Neutral)];
+            SeriesChart withReference = new() { Points = noise, Reference = expected };
+            Render(withReference, 600, 220, "chart-reference");
+            Assert.Equal(["1.1", "1.2", "1.3", "1.4", "1.5", "1.6"], withReference.Gridlines.Select(g => g.Label));
+
+            foreach (SeriesChart chart in new[] { line, bars, withReference })
+            {
+                double above = double.MaxValue;
+                foreach ((double value, string label, double y) in chart.Gridlines)
+                {
+                    Assert.Equal(value, double.Parse(label, System.Globalization.CultureInfo.InvariantCulture), 9);
+                    Assert.InRange(y, 10, 220 - 22);
+                    Assert.True(y < above, $"the line {label} is drawn at {y:F1}, not above the one before it at {above:F1}");
+                    above = y;
+                }
+            }
+
+            // A chart too small to draw has none left from a larger drawing.
+            Render(line, 40, 40);
+            Assert.Empty(line.Gridlines);
+        });
 }

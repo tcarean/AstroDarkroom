@@ -2,7 +2,7 @@
 
 **Covers:** `src/DarksCheck.Wpf/`, `tests/DarksCheck.Wpf.Tests/`, `Icon/make_icon.py`.
 
-The behaviour is R-070 to R-079, R-120, R-121, R-125 and R-127 to R-130; the reasons are ADR 0009 and, for
+The behaviour is R-070 to R-079, R-120, R-121, R-125 and R-127 to R-131; the reasons are ADR 0009 and, for
 About, ADR 0027, for Help, ADR 0061, for the dialogs' start folder, ADR 0071, for Stop, ADR 0072,
 for the Lights tab's scroll, ADR 0073, for the frames table's widths, ADR 0074. The pieces copied from LightsCheck (`Theme/Dark.xaml`,
 `Presentation/*.cs` but five,
@@ -269,10 +269,29 @@ restored on dispose.
 ## Drawing (`Charts.cs`)
 
 `SeriesChart` is LightsCheck's: a `FrameworkElement` that draws in `OnRender`, a line with
-dots or bars over x, five y ticks, guide lines with labels on a dark backing, a `Minimum`, and
-one owned `ToolTip` opened on hover over the point whose slot holds the cursor (`PointAt`).
-DarksCheck adds `Reference`, a second series drawn first as a dashed line without dots; the
-axes span both series.
+dots or bars over x, gridlines at round values, guide lines with labels on a dark backing, a
+`Minimum`, and one owned `ToolTip` opened on hover over the point whose slot holds the cursor
+(`PointAt`). DarksCheck adds `Reference`, a second series drawn first as a dashed line without
+dots; the axes span both series.
+
+The value axis runs from the smallest value or guide to the largest, with 8 % of that length
+added above and, for a line chart without a set minimum, below, so its ends are not round. Its
+gridlines are therefore not parts of the axis but the round values that lie on it (R-131,
+LightsCheck's R-096): `ChartElement.Ticks(min, max)` tries the steps 1, 2 and 5 times a power
+of ten in ascending order, from two powers of ten under the axis's length, and takes the first
+that leaves at most six multiples of itself between the ends. A step under 1 is written as a
+division by a power of ten, and so is each line's value, so that the line at 0.0102 is the
+double nearest it. `ChartElement.Num` then writes a label with the decimals of the step's first
+digit, which is every digit a multiple of that step has: the label read back is the line's
+value. An end that is itself a multiple keeps its line though the division that places it is
+rounded: the ends are given room, counted in steps, that grows with the axis's distance from
+zero and stops at a thousandth of a step. An axis without a finite length, shorter than 1e-300
+(its steps would come out as zero), with an end that is not finite, or a thousand million times
+shorter than its distance from zero gets no line; `OnRender` widens a flat series to a length
+of 1 before it asks. `SeriesChart.Gridlines` keeps the lines of the last drawing, value, label
+and place, for the tests: what the chart drew, not what `Ticks` would give. The code is
+LightsCheck's as it stood on 2026-11-21; only `Num` differs, which writes a number as this file
+always did where LightsCheck's goes through its report's formatter.
 
 ## Language
 
