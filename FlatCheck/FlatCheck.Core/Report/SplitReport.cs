@@ -274,8 +274,9 @@ namespace FlatCheck
         internal static string Pct(double v) => double.IsNaN(v) ? "n/a" : $"{v:F2} %";
 
         /// <summary>A depth cell.</summary>
-        /// <param name="s">The depth, stops; NaN when not measured.</param>
-        /// <returns>"N.NN stopuri", or "n/a" for NaN.</returns>
+        /// <param name="s">The depth, stops; NaN when not measured, NaN or infinite for a profile
+        /// with no value at the corner (ADR 0116).</param>
+        /// <returns>"N.NN stopuri", or "n/a" for a value that is not a finite number.</returns>
         static string Stops(double s) => !double.IsFinite(s) ? "n/a" : T($"{s:F2} stops", $"{s:F2} stopuri");
 
         /// <summary>How the frames were split into parts.</summary>

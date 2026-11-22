@@ -179,6 +179,13 @@ Every case also prints its measured figures as a JSON line, and appends it to th
 
 ## History
 
+- 2026-11-22: re-measured at the wrap-up of the review's CR-021 to CR-025, on
+  `claude/Fix-FlatCheck-CR-021-to-CR-025` from main 0467f8a4 (at bba5c674), which changed
+  texts of the series summary, the exposure reading and the format sentence, what `--lenses`
+  takes as its text, and one rule of the profile comparison: a profile with no value at the
+  master's corner is not compared (ADR 0116). The 36 large files present with their hashes, 44
+  passed (the 36 cases and the 8 raw samples), 4.8 min; so no recorded comparison meets such a
+  profile. The measured lines were not compared with `validation.json` case by case.
 - 2026-11-14: re-measured at the wrap-up of the review's CR-016 to CR-020, on
   `claude/Fix-FlatCheck-CR-016-to-CR-020` from main 9677ecf7, which changed texts of the
   structure comparison's reasons and when `--expo` prints its correction, without touching a

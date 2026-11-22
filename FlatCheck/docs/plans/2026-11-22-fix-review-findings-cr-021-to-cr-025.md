@@ -184,3 +184,32 @@ quotes). This plan saved as `docs/plans/2026-11-22-fix-review-findings-cr-021-to
   of 3) and `--lenses tokina` (68 lines).
 - Then a subagent review of the branch offered, its findings applied minimally, and the merge
   proposed and asked.
+
+## What deviated (written at wrap-up, 2026-11-22)
+
+- **Goldens.** The plan expected no golden line to change. Two did, both meant: the `--lenses`
+  line of the help text in `help.txt` and `en_help.txt` (`flatcheck --lenses [<text>]`, CR-023).
+  Two goldens are new, `structure_profile_unreadable.txt` and its English twin (CR-024). No
+  parity golden changed.
+- **An older assertion changed (CR-022).** `BothFailedConditionsAreSpelledOut` in
+  `LightSeriesReportTests` read "se misca odata cu cerul" on the real session's figures, whose
+  correlation is negative: it pinned the words the entry was about. It now reads "se misca
+  invers fata de cer", the text approved with this plan.
+- **CR-024, the fixtures.** On a square test frame the corner lies beyond every profile's own
+  corner (1.18 times for a profile measured on the same format), so the two tests that need one
+  row that can be read use 3:2 frames. The gap's sentence also has a form without a lens, for a
+  comparison built by hand without rows (`EveryGapHasWordsAndNoneOfThemUsesDiacritics` builds
+  one per gap).
+- **CR-024, `--synthetic`.** Checked as planned: from the same profile it prints `NaN % of the
+  axis (NaN stops)` for the corner, writes the flat and exits 0. Added to the list as CR-061,
+  open; not fixed here.
+- **CR-024, the README.** One sentence was added to the paragraph on a profile measured on
+  another format, saying that a profile with no value at the corner is not compared. It was not
+  shown to the owner with the plan.
+- **CR-023, the README.** The example and the Options line show `--lenses <text>`; the `--lens`
+  line says that with `--lenses` it is the same as the words after it.
+- **A stale count.** `docs/design/language.md` said `EnglishOutputTests` runs 31 main golden
+  scenarios; the list held 24 on `main` and holds 25 with the new one. Corrected to 25.
+- `/validate` on the real masters at the end: 36 of 36 large files present, 44 of 44 passed
+  (the 36 cases within their tolerances and the 8 raw samples), 4.8 min, on the binaries of
+  bba5c674.

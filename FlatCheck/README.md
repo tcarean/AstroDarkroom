@@ -564,7 +564,10 @@ it, so neither the sky's curvature nor the panel's fall-off.
 
 A profile calibrated on another format than yours is recomputed through millimetres and holds up
 to the corner of its calibration sensor; beyond it the polynomial extrapolates, and above 10 % the
-report says your corner is FAR beyond what was measured. Then take a profile calibrated on your format: Adobe keeps
+report says your corner is FAR beyond what was measured. Far enough beyond (a profile made on
+APS-C, a full-frame sensor) the polynomial falls to zero and the profile has no value at your
+corner at all: the structure report then does not compare with it, says so, and the verdict stays
+the five tests'. Then take a profile calibrated on your format: Adobe keeps
 files per body, such as "NIKON D750 (lens)", which the program prefers when the reference frame
 names that body. The lensfun camera database knows over a thousand bodies; for one that is
 missing, give `--crop` one of the six nominal crops (full frame 1.0, APS-C 1.5, APS-C Canon 1.6,
