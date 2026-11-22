@@ -397,6 +397,33 @@ public class VignettingComparisonTests
         Assert.Equal(0, alone.ReadableCount);
     }
 
+    /// <summary>
+    /// R-016: what cannot be read must be the profile, not the master. A master whose own depth
+    /// is not a number (corners at or below zero) makes every difference NaN too; its rows stay
+    /// readable and the NaN falls on REFA, as before ADR 0116 and as the residual scale wants,
+    /// instead of the gap that blames the profile.
+    /// </summary>
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void R016_AMasterWhoseOwnDepthIsNotANumberIsNotBlamedOnTheProfile(double masterStops)
+    {
+        using var ws = new TempWorkspace();
+        var (r, shot, sources) = Setup(ws);
+        VignettingComparison read = VignettingComparer.Analyze(r, shot, sources.Catalog);
+        var rows = read.Profiles.Select(p => new ProfileDepth(p.Profile, p.CornerStops, masterStops, p.CameraCrop, p.Extrapolation)).ToArray();
+
+        var c = new VignettingComparison(masterStops, shot, rows, ComparisonGap.None, null);
+
+        Assert.All(rows, row => Assert.False(double.IsFinite(row.DiffStops)));
+        Assert.All(rows, row => Assert.True(row.Readable));
+        Assert.All(rows, row => Assert.Equal("REFA", row.Verdict));
+        Assert.Equal(ComparisonGap.None, c.Gap);
+        Assert.True(c.Compared);
+        Assert.Equal(rows.Length, c.ReadableCount);
+        Assert.Equal("REFA", c.Verdict);
+    }
+
     [Fact]
     public void TheDepthArithmeticIsTheOneAgainstUses()
     {

@@ -109,6 +109,9 @@ five tests and REFA two seconds later. The catalog is awaited before the run (a 
 on the first open, under the busy overlay, which says so). Without a raw the run is the plain
 one, the report identical to `flatcheck master`, and the card under TESTE shows
 `StructureReport.GapText` computed by `StructureRun.Compare` on the master's header alone.
+A row the core did not compare (a profile with no value at the corner, ADR 0116) has no error,
+and `LensProfileRow.DiffAndError` then shows the difference's words alone; its chip reads
+`Stats.NotApplicable`, as the core gives it.
 The rows are `LensProfileRow` (public copy of the core's `ProfileRow`), rendered by a
 template local to `StructureView.xaml`; the row with `GivesVerdict` is drawn marked, and its
 note starts with `StructureReport.VerdictRowNote`, the console marker's words (the lens chosen,

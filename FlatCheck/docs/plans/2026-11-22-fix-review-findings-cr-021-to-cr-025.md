@@ -210,6 +210,17 @@ quotes). This plan saved as `docs/plans/2026-11-22-fix-review-findings-cr-021-to
   line says that with `--lenses` it is the same as the words after it.
 - **A stale count.** `docs/design/language.md` said `EnglishOutputTests` runs 31 main golden
   scenarios; the list held 24 on `main` and holds 25 with the new one. Corrected to 25.
+- **The review of the branch** (a subagent, read-only, 2026-11-22) found one defect of
+  behaviour, applied in the commit after a584d339: "cannot be read" was asked of the
+  difference, which is NaN for a master whose own depth is not a number too, so such a master
+  lost its `REFA` to the gap that blames the profile; it is asked of the profile's depth. Also
+  applied: the gap says "beyond what was measured" only for a corner that prints beyond `1.00
+  x`; two test comments back above their tests; tests for the gap's sentence without the corner
+  part and for an error of the mean that is not a number on several frames; R-093 says the
+  Split cell is a dash; notes, ADRs and comments the review found inexact. Left for the owner:
+  the grey `NOT APPLICABLE` chip on a row that was not compared, and the Split tab's reference
+  line, which gives `(no raw beside the master, or no profiles)` as the reason whatever the
+  reason was.
 - `/validate` on the real masters at the end: 36 of 36 large files present, 44 of 44 passed
   (the 36 cases within their tolerances and the 8 raw samples), 4.8 min, on the binaries of
   bba5c674.

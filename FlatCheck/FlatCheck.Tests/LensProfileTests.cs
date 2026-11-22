@@ -1536,11 +1536,6 @@ public class SyntheticRunTests
     }
 
     /// <summary>
-    /// CR-019: the --synthetic report's crop row, when the crop is not known and the Adobe
-    /// profile's own sensor stands in, said "unknown  (unknown - the profile's calibration
-    /// sensor is taken; SFF 1.5)". The word comes once.
-    /// </summary>
-    /// <summary>
     /// A corner at 1.0004 times the calibration corner prints as "1.00 x": "a little beyond what
     /// was measured" beside it contradicted the digits (the review of 2026-11-13, CR-025). It
     /// gets no sentence, as a corner that coincides; from 1.01 the sentence is back (ADR 0117).
@@ -1560,6 +1555,11 @@ public class SyntheticRunTests
         }
     }
 
+    /// <summary>
+    /// CR-019: the --synthetic report's crop row, when the crop is not known and the Adobe
+    /// profile's own sensor stands in, said "unknown  (unknown - the profile's calibration
+    /// sensor is taken; SFF 1.5)". The word comes once.
+    /// </summary>
     [Fact]
     public void R072_TheCropRowSaysUnknownOnce_WhenTheProfilesSensorStandsIn()
     {

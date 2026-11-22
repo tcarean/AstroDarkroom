@@ -337,6 +337,26 @@ public class LightSeriesReportTests
         Assert.Contains(reason, LightSeriesReport.ReasonsText(r));
     }
 
+    /// <summary>
+    /// R-032: an error of the mean that is not a number on several frames (a frame whose own
+    /// figure is not a number) gets the words without "from one frame", and no mark.
+    /// </summary>
+    [Theory]
+    [InlineData(true, "error of the mean         : cannot be computed", "the error of the mean cannot be computed, so nothing says how sure the figure is.")]
+    [InlineData(false, "eroarea mediei            : nu se poate calcula", "eroarea mediei nu se poate calcula, deci nimic nu spune cat de sigura e cifra.")]
+    public void R032_AnErrorThatIsNotANumberOnSeveralFramesSaysSoWithoutOneFrame(bool english, string line, string reason)
+    {
+        using var _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        LightSeriesResult r = Failed(double.NaN, 0.1, "sem");
+
+        string text = Summary(r);
+
+        Assert.Contains(line + Environment.NewLine, text);
+        Assert.Contains(reason, text);
+        Assert.DoesNotContain("NaN", text);
+        Assert.Equal(line.Substring(line.IndexOf(": ", StringComparison.Ordinal) + 2), LightSeriesReport.SemValue(r));
+    }
+
     /// <summary>The same for the correlation, on either side: 0.7004 prints as 0.70 and is at
     /// the threshold, -0.7004 at -0.70; a step further the old words are back.</summary>
     [Theory]

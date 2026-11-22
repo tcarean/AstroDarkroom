@@ -609,7 +609,8 @@ twice.
   `BothFailedConditionsAreSpelledOut` read "se misca odata cu cerul" on the real session's
   figures, whose correlation is negative, so it pinned the defect's words. Left as it is: a
   correlation of NaN while the sky moved keeps the positive side's words; it needs every frame
-  to have the very same radial figure.
+  to have the very same radial figure, or a frame whose own figure is not a number, and
+  neither comes from real frames.
 
 ### CR-023 `--lenses <text>` lists every lens, and a refusal recommends that form
 
@@ -649,6 +650,12 @@ twice.
   the golden `structure_profile_unreadable`. Left open: a model still above zero but far
   beyond its calibration corner gives a finite depth and a verdict, under the warning `FAR
   beyond what was measured`; and what `--synthetic` writes from the same profile is CR-061.
+  From the branch's review, in the commit after a584d339: "cannot be read" is asked of the
+  profile's own depth, not of the difference, so a master whose own depth is not a number
+  keeps its `REFA` instead of the gap that blames the profile; and the gap's sentence says
+  "beyond what was measured" only for a corner that prints as more than `1.00 x`. Left open
+  from that review: the Split tab's reference line says `(no raw beside the master, or no
+  profiles)` for every reason the whole was not compared, this one included.
 
 ### CR-025 A figure rounded at a boundary contradicts the word beside it
 

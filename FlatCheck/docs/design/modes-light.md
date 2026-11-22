@@ -94,7 +94,8 @@ default pattern that excludes registered frames). Two mechanics it does not spel
 - The correlation's condition is on `Math.Abs`, so the words follow the sign:
   `LightSeriesReport.CorrelationMark` writes `<- below the threshold of -0.70` for a negative
   figure, and the `"corelatie"` reason says the radial figure moves `opposite to the sky`. A
-  correlation of `NaN` while the sky moved (every frame with the very same radial figure) keeps
+  correlation of `NaN` while the sky moved (every frame with the very same radial figure, or a
+  frame whose own figure is not a number) keeps
   the positive side's words; no real series gives it.
 - The marks are worded on the figures as printed (ADR 0117): `SemMark` and `CorrelationMark`
   write `<- at the threshold of ...` when the figure shows the threshold's own digits

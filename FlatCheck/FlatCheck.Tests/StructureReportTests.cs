@@ -654,9 +654,10 @@ public class StructureReportTests
             .Replace("stCamera:CameraRawProfile=\"True\"", "stCamera:CameraRawProfile=\"False\"");
 
     /// <summary>
-    /// CR-017: a lens that was found but has no vignetting profile for raw files is not "no
-    /// lens matches the text given": the text matched. The gap names the lens and the reason,
-    /// one lens or several.
+    /// CR-024: a profile whose model gives no value at the master's corner (a profile made on
+    /// APS-C, a full-frame sensor) is not a REFA of the master: nothing was compared. The gap
+    /// names the lens, or how many, and how far the corner lies beyond the profile's own; the
+    /// whole report holds no NaN and its verdict is the five tests'.
     /// </summary>
     [Fact]
     public void R017_AProfileWithNoValueAtTheCornerIsSaidSo_NotAsRedo()
@@ -753,8 +754,54 @@ public class StructureReportTests
     }
 
     /// <summary>
-    /// When a lens was found, but the file that should describe its vignetting has none for raw
-    /// data (R-134), the gap names the lens and the reason, in both languages and for
+    /// R-017: the part about the corner is said only when every corner lies beyond its
+    /// profile's own, and beyond it as printed: a corner that prints as "1.00 x" is not
+    /// "beyond what was measured" (ADR 0117). Rows built by hand, since a real profile that
+    /// fails inside its own corner is a circular fisheye's.
+    /// </summary>
+    [Fact]
+    public void R017_TheCornerPartOfTheNoValueGapIsSaidOnlyWhenTheCornerPrintsBeyond()
+    {
+        using var ws = new TempWorkspace();
+        var r = Result(FitsTestData.Radial(240, 160), 240, 160);
+        StructureOutcome read = StructureRun.Compare(r, MasterFrame(), new StructureQuery
+        { Sources = LensProfileTestData.Sources(ws, tokinaOnTwoFormats: true), LensText = "Aspherical", Source = ProfileSource.Lensfun, FStop = 2.8, Crop = 1.0 });
+        Assert.Equal(2, read.Profiles.Profiles.Count);
+        ProfileDepth a = read.Profiles.Profiles[0], b = read.Profiles.Profiles[1];
+        string Gap(params (ProfileDepth Row, double At)[] rows)
+        {
+            var dead = rows.Select(x => new ProfileDepth(x.Row.Profile, double.NaN, r.VignetteStops, x.Row.CameraCrop, x.At)).ToArray();
+            var c = new VignettingComparison(r.VignetteStops, read.Shot, dead, ComparisonGap.None, null);
+            Assert.Equal(ComparisonGap.NoReadableProfile, c.Gap);
+            return StructureReport.GapText(new StructureOutcome(r, c, read.Shot, null));
+        }
+        const string remedy = "Ia un profil masurat pe formatul tau, sau verifica --crop";
+
+        // one lens: inside its own corner, and beyond it by less than the two decimals show
+        string plain = $"\"{a.Profile.Lens.Title}\" a fost gasit, dar profilul lui nu da o valoare folosibila in coltul tau. " + remedy;
+        Assert.Equal(plain, Gap((a, 0.98)));
+        Assert.Equal(plain, Gap((a, 1.0)));
+        Assert.Equal(plain, Gap((a, 1.003)));
+        Assert.Contains("coltul tau e la 1.01 x coltul pe care a fost masurat profilul, dincolo de ce s-a masurat.", Gap((a, 1.006)));
+
+        // several: one corner inside is enough to drop the part; the same figure twice is said once
+        string several = "s-au gasit 2 obiective, dar niciun profil nu da o valoare folosibila in coltul tau";
+        Assert.Equal(several + ". " + remedy, Gap((a, 0.98), (b, 1.61)));
+        Assert.Equal(several + ". " + remedy, Gap((a, 1.003), (b, 1.61)));
+        Assert.Equal(several + " (coltul tau e la 1.25 x colturile pe care au fost masurate). " + remedy, Gap((a, 1.25), (b, 1.251)));
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal($"\"{a.Profile.Lens.Title}\" was found, but its profile gives no usable value at your corner. "
+                         + "Take a profile measured on your format, or check --crop", Gap((a, 0.98)));
+            Assert.Equal("2 lenses were found, but none of their profiles gives a usable value at your corner "
+                         + "(your corner is at 1.25 x the corners they were measured on). Take a profile measured on your format, or check --crop",
+                         Gap((a, 1.25), (b, 1.251)));
+        }
+    }
+
+    /// <summary>
+    /// CR-017: a lens that was found but has no vignetting profile for raw files is not "no
+    /// lens matches the text given": the text matched. The gap names the lens and the reason,
     /// one lens or several.
     /// </summary>
     [Fact]

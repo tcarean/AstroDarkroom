@@ -633,7 +633,8 @@ is run on it, so the two sides share the half-pixel artefact and the 5 % box.
 | `CornerStops` | stops | the model's corner depth, `log2(centre / mean of corners)` on its raster |
 | `DiffStops` | stops, signed: master minus model | **plus** = the master falls more toward the corner than the model (source falls off with angle: panel without a real diffuser, too close); **minus** = less (source fills the corners: sky dome, ambient, a reflection) |
 | `ErrorPct` | percent, `Stats.DepthErrorPct(DiffStops)` | the error left in the corner of a light calibrated with this master, if the model is the truth |
-| `Verdict` | residual-scale word, `Stats.DepthVerdict(DiffStops)` | the depth verdict of this one profile |
+| `Verdict` | residual-scale word, `Stats.DepthVerdict(DiffStops)`; `Stats.NotApplicable` when not `Readable` | the depth verdict of this one profile |
+| `Readable` | bool, `double.IsFinite(CornerStops)` | false when the model gives zero or less at the corner, so that its depth there is not a number; such a row is shown and never compared (ADR 0116). Asked of the profile's depth, not of the difference: a master whose own depth is NaN leaves the rows readable and reads `REFA` |
 | `CameraCrop` | crop factor; 0 = the profile's own calibration sensor | the crop the model raster was built with |
 | `Extrapolation` | ratio; over 1 = the master's corner lies outside the profile's calibration corner, over `SyntheticFlatResult.SmallExtrapolation` (1.1) = a large one | how far the profile was extrapolated to reach this corner |
 
@@ -641,7 +642,7 @@ is run on it, so the two sides share the half-pixel artefact and the 5 % box.
 | --- | --- | --- |
 | `MasterStops` | stops | `StructureResult.VignetteStops`, copied |
 | `Shot` | `ShotIdentity` | as in the outcome |
-| `Profiles` | list of `ProfileDepth`, catalog order; empty when not compared | one row per candidate lens |
+| `Profiles` | list of `ProfileDepth`, catalog order; empty when no row was made (kept under `NoReadableProfile`, where nothing was compared) | one row per candidate lens |
 | `Deciding` | `ProfileDepth` or null | the row that gives the verdict: with `AdobeDecides`, the nearest of the Adobe rows whose `LensProfile.OwnLensId` is the raw's `LensId` (all the Adobe rows when none is); otherwise the row with the smallest magnitude of `DiffStops`; only among the rows that can be read (`ProfileDepth.Readable`, ADR 0116); null when not compared |
 | `AdobeDecides` | bool | an Adobe row that can be read (a finite `DiffStops`) is among the rows, the lenses are the candidates the raw's lens ID or name found (not by range alone, not a `--lens` text: `lensesNamedByRaw`) and none was chosen (R-128, ADR 0090); false: **the nearest profile decides, not the worst**, because the two profile bases differ by about 0.2 stops between themselves |
 | `Verdict` | residual-scale word or null | `Deciding.Verdict`; null when not compared |
@@ -662,6 +663,7 @@ is run on it, so the two sides share the half-pixel artefact and the 5 % box.
 | `NoLensMatch` | the raw names its lens (an ID or a name), no `--lens` text was given, and no catalog lens matches it |
 | `LensTextNoMatch` | a `--lens` text was given and matches no catalog lens, whatever the raw says; `LensText` holds it, and `LensSource` the source when `--source` narrowed the search, which the report then names |
 | `NoVignettingProfile` | lenses were found, by the text or by the raw, and none has a vignetting profile for raw files (R-134); `Unprofiled` names them |
+| `NoReadableProfile` | rows were made and none can be read (`ProfileDepth.Readable`): every profile's model gives zero or less at the master's corner; set by `VignettingComparison`'s constructor, and worded by `StructureReport.NoReadableProfileText` |
 | `NoFocal` | the focal length is unknown: no `FOCALLEN`, no `--focal`, and no raw gives it (none, one that could not be read, or one that carries none) |
 | `NoFStop` | the aperture is unknown: Siril does not write it, there was no `--fstop`, and no raw gives it (none, one that could not be read, or one that carries none) |
 | `NoCrop` | only lensfun profiles, and the camera's crop factor is unknown; the report says why with `SyntheticReport.WhyNoCrop` (the camera is not in lensfun's table, or nothing names it), never with `ShotIdentity.CropSource`, whose "the calibration sensor is taken" holds for an Adobe profile only |

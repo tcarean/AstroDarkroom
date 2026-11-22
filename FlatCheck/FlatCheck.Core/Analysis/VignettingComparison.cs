@@ -131,11 +131,14 @@ namespace FlatCheck
         /// </summary>
         internal readonly string Verdict;
         /// <summary>
-        /// False when the difference is not a finite number: the model gave zero or less at the
-        /// corner (an extrapolated polynomial can), so its depth is NaN or infinite. Such a row
-        /// is shown, never compared: it gives no verdict and stays out of the spread (ADR 0116).
+        /// False when the model's own depth at the corner is not a finite number: the model
+        /// gave zero or less there (an extrapolated polynomial can), so its depth is NaN or
+        /// infinite. Such a row is shown, never compared: it gives no verdict and stays out of
+        /// the spread (ADR 0116). Asked of the profile's side alone: a master whose own depth
+        /// is not a number leaves the rows readable, and its NaN falls on REFA as on the
+        /// residual scale.
         /// </summary>
-        internal bool Readable => double.IsFinite(DiffStops);
+        internal bool Readable => double.IsFinite(CornerStops);
         /// <summary>
         /// The crop the model was built with (0 = the profile's calibration sensor).
         /// </summary>
@@ -154,7 +157,7 @@ namespace FlatCheck
         /// <summary>
         /// One profile's row: the difference and its verdict through
         /// <see cref="Stats.DepthErrorPct"/> and <see cref="Stats.DepthVerdict"/>, or no verdict
-        /// when the difference is not a finite number.
+        /// when the model's depth is not a finite number.
         /// </summary>
         /// <param name="profile">The profile compared.</param>
         /// <param name="cornerStops">The model's depth at the corner, stops; NaN or infinite
@@ -174,8 +177,9 @@ namespace FlatCheck
             DiffStops = masterStops - cornerStops;
             ErrorPct = Stats.DepthErrorPct(DiffStops);
             // Stats.DepthVerdict puts NaN on the worst band, which is right for a master that
-            // cannot be measured and wrong here: what cannot be read is the reference.
-            Verdict = double.IsFinite(DiffStops) ? Stats.DepthVerdict(DiffStops) : Stats.NotApplicable;
+            // cannot be measured and wrong for a profile that cannot be read. So the question
+            // is put to the profile's depth, not to the difference, which is NaN for both.
+            Verdict = double.IsFinite(cornerStops) ? Stats.DepthVerdict(DiffStops) : Stats.NotApplicable;
             CameraCrop = cameraCrop;
             Extrapolation = extrapolation;
         }
@@ -191,7 +195,9 @@ namespace FlatCheck
         internal readonly double MasterStops;
         internal readonly ShotIdentity Shot;
         /// <summary>
-        /// One row per candidate lens, in catalog order; empty when it could not compare.
+        /// One row per candidate lens, in catalog order; empty when no row was made. Under
+        /// <see cref="ComparisonGap.NoReadableProfile"/> the rows are kept, though nothing was
+        /// compared: the gap's words name their lenses.
         /// </summary>
         internal readonly IReadOnlyList<ProfileDepth> Profiles;
         /// <summary>
@@ -308,7 +314,8 @@ namespace FlatCheck
         }
 
         /// <summary>
-        /// The row with the smallest difference in absolute value.
+        /// The row with the smallest difference in absolute value. For a master whose own
+        /// depth is not a number every difference is NaN, and the first row is taken.
         /// </summary>
         /// <param name="rows">The rows to choose from, all of them readable; not empty.</param>
         /// <returns>The nearest row, the first in order on a tie.</returns>

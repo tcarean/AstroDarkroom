@@ -354,7 +354,7 @@ namespace FlatCheck
         /// databases differ from each other by ~0.2 stops on the same lens, and a master that
         /// matches one of them is not wrong.
         /// </summary>
-        /// <param name="c">The comparison, with at least one row.</param>
+        /// <param name="c">The comparison, with at least one row that can be read.</param>
         /// <returns>Two or three lines joined by '\n'.</returns>
         internal static string ComparisonSummary(VignettingComparison c)
         {
@@ -560,9 +560,9 @@ namespace FlatCheck
         /// <summary>
         /// The <see cref="ComparisonGap.NoReadableProfile"/> gap in words: the lens found (or
         /// how many), that its profile gives no usable value at the corner, and, when every
-        /// such corner lies beyond the one its profile was measured on, how far beyond, which
-        /// is the cause in practice (a profile measured on APS-C, a full-frame sensor). The
-        /// remedy is the same either way (ADR 0116).
+        /// such corner lies beyond the one its profile was measured on, by enough to print as
+        /// more than 1.00 x, how far beyond, which is the cause in practice (a profile measured
+        /// on APS-C, a full-frame sensor). The remedy is the same either way (ADR 0116).
         /// </summary>
         /// <param name="c">The comparison, with rows of which none can be read; without rows
         /// the sentence names no lens.</param>
@@ -574,7 +574,9 @@ namespace FlatCheck
             // hand) there is no lens to name.
             if (c.Profiles.Count == 0)
                 return T("no profile gives a usable value at your corner. ", "niciun profil nu da o valoare folosibila in coltul tau. ") + remedy;
-            bool beyond = c.Profiles.All(p => p.Extrapolation > 1.0);
+            // Beyond as printed: "at 1.00 x ..., beyond what was measured" would contradict
+            // its own digits (ADR 0117).
+            bool beyond = c.Profiles.All(p => p.Extrapolation > 1.0 && !Numbers.ShowTheSame(p.Extrapolation, 1.0, 2));
             string lo = $"{c.Profiles.Min(p => p.Extrapolation):F2}", hi = $"{c.Profiles.Max(p => p.Extrapolation):F2}";
             if (c.Profiles.Count == 1)
             {

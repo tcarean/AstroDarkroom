@@ -37,7 +37,7 @@
 //     3  PROBLEMA / REFA; --expo too low or too high
 // The verdicts are monotonic, so "anything != 0" means "not clean, take a look".
 // --histeq, --synthetic and --lenses have no verdict: 0 only means they wrote their
-// output (--lenses always exits 0).
+// output (--lenses exits 0 whenever it lists).
 
 using System;
 using System.Collections.Generic;

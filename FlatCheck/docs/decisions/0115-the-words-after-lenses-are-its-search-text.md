@@ -38,6 +38,8 @@ and the hint is corrected":
 
 - A line that named a file beside `--lenses` (`flatcheck master.fit --lenses`) used to list
   everything and now searches for the file's name, which matches nothing; the list says so.
+  With `--lens` on the same line (`flatcheck master.fit --lenses --lens tokina`, which listed
+  the Tokinas) it is refused as a text given twice, the file's path quoted as the first.
 - `R070_...` in `OptionsTests` and `GoldenOutputTests` pin the two forms, the joined words and
   the refusal. The help text's line (`flatcheck --lenses [<text>]`) changed in `help.txt` and
   `en_help.txt`.

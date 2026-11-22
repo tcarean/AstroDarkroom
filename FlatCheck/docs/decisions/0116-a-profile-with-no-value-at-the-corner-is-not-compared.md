@@ -35,7 +35,9 @@ be redone because the reference cannot be read.
 The owner's choice of 2026-11-22, between "no verdict from such a profile" and "the verdict stays
 REDO and only the words change":
 
-1. A row whose difference is not a finite number cannot be read (`ProfileDepth.Readable`). It has
+1. A row whose model has no finite depth at the corner cannot be read (`ProfileDepth.Readable`,
+   asked of the profile's depth, so that a master whose own depth is not a number is not taken
+   for a profile that cannot be read: its difference is NaN too, and still reads `REFA`). It has
    no verdict of its own (`Stats.NotApplicable`), never gives the comparison's verdict, and is
    left out of the spread between the profiles and of the count the summary prints.
 2. Its row is shown, with words where the figures would be: `no usable value at your corner -
@@ -68,5 +70,7 @@ REDO and only the words change":
 - A model that is still positive at the corner but far beyond its calibration corner gives a
   finite depth that means little. That is not this decision's: the row carries the warning `FAR
   beyond what was measured, there the profile cannot be trusted`, and its verdict stands as before.
-- The window needs nothing of its own: the Structure tab shows the gap's text or the row's words
-  as the core gives them, and the Split table a dash in the cells of such a row.
+- The window composes no text of its own: the Structure tab shows the gap's text or the row's
+  words as the core gives them, with the grey `NOT APPLICABLE` chip of the row's verdict, and the
+  Split table a dash in the cells of such a row. One line of the window changed:
+  `LensProfileRow.DiffAndError` shows the difference's words alone when the row has no error.
