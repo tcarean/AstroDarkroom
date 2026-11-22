@@ -80,7 +80,8 @@ namespace FlatCheck
         internal bool Histeq;
         internal bool Rainbow;
 
-        // The synthetic flat and the comparison. --lenses needs no input file.
+        // The synthetic flat and the comparison. --lenses needs no input file: its positional
+        // words become Lens.
         internal string Synthetic;
         internal string Lens;
         internal ProfileSource? Source;
@@ -124,8 +125,9 @@ namespace FlatCheck
           "--synthetic", "--lens", "--source", "--focal", "--fstop", "--crop", "--profiles", "--against", "--raw" };
 
         /// <summary>
-        /// Parses the command line: flags anywhere, one positional input file (none needed with
-        /// --lenses), each value checked for its type and range. Does not throw.
+        /// Parses the command line: flags anywhere, one positional input file (with --lenses
+        /// none: the words that are not options are its search text), each value checked for
+        /// its type and range. Does not throw.
         /// </summary>
         /// <param name="args">The arguments as the process received them.</param>
         /// <returns>The options; <see cref="Help"/> set for no argument or -h/--help, and
@@ -220,11 +222,28 @@ namespace FlatCheck
                 positional.Add(a);
             }
 
-            // --lenses is a list, not an analysis: it needs no input file.
-            if (positional.Count == 0 && !o.Lenses) return o.Fail(T("missing input file", "lipseste fisierul de intrare"));
-            if (positional.Count > 1)
-                return o.Fail(T("expected a single input file, got: ", "astept un singur fisier de intrare, am primit: ") + string.Join(", ", positional));
-            o.Image = positional.Count > 0 ? positional[0] : null;
+            if (o.Lenses)
+            {
+                // --lenses is a list, not an analysis: it reads no input file, and the words
+                // that are not options are the text it searches, as --lens gives it. They used
+                // to be taken as an input file and dropped, so "--lenses tokina", the form the
+                // "no lens matches" refusal recommends, printed every lens (R-070, ADR 0115).
+                if (positional.Count > 0)
+                {
+                    string text = string.Join(" ", positional);
+                    if (o.Lens != null)
+                        return o.Fail(T($"--lenses got its text twice (\"{text}\" and --lens \"{o.Lens}\"); give it once",
+                                        $"--lenses a primit textul de doua ori (\"{text}\" si --lens \"{o.Lens}\"); da-l o singura data"));
+                    o.Lens = text;
+                }
+            }
+            else
+            {
+                if (positional.Count == 0) return o.Fail(T("missing input file", "lipseste fisierul de intrare"));
+                if (positional.Count > 1)
+                    return o.Fail(T("expected a single input file, got: ", "astept un singur fisier de intrare, am primit: ") + string.Join(", ", positional));
+                o.Image = positional[0];
+            }
 
             // The synthetic file is not written over the reference: it would destroy the only
             // master photographed, the one the synthetic is compared with.

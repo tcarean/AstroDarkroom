@@ -237,6 +237,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- `flatcheck --lenses tokina` lists the lenses that match `tokina`, as `--lenses --lens tokina`
+  does: the word was taken for an input file and dropped, so the form the "no lens matches"
+  refusal recommends printed every lens. Several words are joined (`--lenses tokina 11-20`), and
+  a text given both ways is refused (R-070, ADR 0115, the review's CR-023).
 - A negative sky correlation that stops the `--light` series verdict is no longer marked `<- above
   the threshold of 0.70` with the reason `moves together with the sky`: the mark reads `<- below
   the threshold of -0.70`, the reason `moves opposite to the sky`, and the End to end tab's line

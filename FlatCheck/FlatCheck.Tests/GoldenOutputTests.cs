@@ -782,6 +782,29 @@ public class GoldenOutputTests
     }
 
     /// <summary>
+    /// The form the tool recommends after "no lens matches", "--lenses &lt;text&gt;", gives the
+    /// list "--lenses --lens &lt;text&gt;" gives; it used to print every lens (the review of
+    /// 2026-11-13, CR-023).
+    /// </summary>
+    [Fact]
+    public void R070_Lenses_TheTextAfterTheFlagFiltersLikeTheLensOption()
+    {
+        using var ws = new TempWorkspace();
+        string profiles = LensProfileTestData.ProfilesDir(ws);
+
+        var (byOption, _) = RunCli(ws, "--lenses", "--lens", "tokina", "--profiles", profiles);
+        var (byWord, exit) = RunCli(ws, "--lenses", "tokina", "--profiles", profiles);
+        var (all, _) = RunCli(ws, "--lenses", "--profiles", profiles);
+        var (twice, twiceExit) = RunCli(ws, "--lenses", "tokina", "--lens", "samyang", "--profiles", profiles);
+
+        Assert.Equal(byOption, byWord);
+        Assert.Equal(0, exit);
+        Assert.NotEqual(all, byWord);
+        Assert.Equal(1, twiceExit);
+        Assert.Contains("--lenses a primit textul de doua ori (\"tokina\" si --lens \"samyang\"); da-l o singura data", twice);
+    }
+
+    /// <summary>
     /// R-115: a lensfun/ folder the user may not list does not fail the console: the list comes
     /// with the Adobe half, exit 0, and the lensfun line says the folder could not be read.
     /// Before, every mode that locates the profiles printed ERROR and exited 1 (2026-10-30).

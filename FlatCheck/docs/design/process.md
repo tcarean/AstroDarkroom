@@ -113,8 +113,10 @@ tests and documents; this section is that list, in the order the work goes.
   `auto`, `--source` `adobe` or `lensfun`).
 - Flags come before or after the path with the same result (R-003;
   `R003_FlagBeforePath_GivesTheSameResultAsFlagAfterPath` in `GoldenOutputTests`). The parser
-  collects every non-flag token as positional and, after the loop, wants exactly one; none
-  with `--lenses`, which is a list and needs no input.
+  collects every non-flag token as positional and, after the loop, wants exactly one. With
+  `--lenses`, which is a list and reads no input, those tokens are the search text instead,
+  joined by a space into `Options.Lens`, and a text given that way and with `--lens` too is
+  refused (R-070, ADR 0115).
 - Cross-argument checks come after the loop, in the same method: no output is written over a
   file the run reads (R-137, ADR 0108: `--synthetic` against the input and `--raw`, `-o`
   against the input, `--against` and `--raw`, by `SamePath`, full paths compared without case

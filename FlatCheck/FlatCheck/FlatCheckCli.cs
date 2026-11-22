@@ -291,8 +291,8 @@ namespace FlatCheck
                 ? ProfileLocator.Locate(new[] { o.Profiles }, Path.Combine(o.Profiles, ProfileLocator.LensfunFolderName))
                 : ProfileLocator.Locate();
 
-        /// <summary>--lenses: the list of the lenses with a profile (all, or those that contain
-        /// --lens). Always 0.</summary>
+        /// <summary>--lenses: the list of the lenses with a profile (all, or those that match
+        /// the text given after the flag or with --lens). Always 0.</summary>
         /// <param name="o">The parsed options.</param>
         /// <param name="w">Where the list is written.</param>
         /// <returns>0.</returns>
@@ -392,7 +392,7 @@ namespace FlatCheck
             w.WriteLine("  flatcheck <flat.NEF> --histeq -o <picture.png>   # Siril's \"Histogram\" view, per channel");
             w.WriteLine("  flatcheck <flat.NEF> --histeq --rainbow -o <picture.png>   # the same in Siril's false colours (one layer)");
             w.WriteLine("  flatcheck <reference.fit> --synthetic <synthetic.fit> --lens <text>   # synthetic flat from the lens profile");
-            w.WriteLine("  flatcheck --lenses [--lens <text>]      # the lenses with a vignetting profile (Adobe on disk, lensfun/ beside the exe)");
+            w.WriteLine("  flatcheck --lenses [<text>]             # the lenses with a vignetting profile (Adobe on disk, lensfun/ beside the exe)");
             w.WriteLine("  flatcheck <A.fit> --against <B.fit>     # how much and how two flats differ (e.g. real against synthetic)");
             w.WriteLine("  optional: -o, --out <output.png> | --sat <white> --black <lvl> (for --expo)");
             w.WriteLine("            --pattern <pattern> (for --light on a folder; default pp_light_*.fit)");
@@ -436,7 +436,7 @@ namespace FlatCheck
             w.WriteLine("  flatcheck <flat.NEF> --histeq -o <poza.png>   # vederea \"Histogram\" din Siril, pe canale");
             w.WriteLine("  flatcheck <flat.NEF> --histeq --rainbow -o <poza.png>   # la fel, in culorile false din Siril (un strat)");
             w.WriteLine("  flatcheck <referinta.fit> --synthetic <sintetic.fit> --lens <text>   # flat sintetic din profilul obiectivului");
-            w.WriteLine("  flatcheck --lenses [--lens <text>]      # obiectivele cu profil de vignetare (Adobe de pe disc, lensfun/ de langa exe)");
+            w.WriteLine("  flatcheck --lenses [<text>]             # obiectivele cu profil de vignetare (Adobe de pe disc, lensfun/ de langa exe)");
             w.WriteLine("  flatcheck <A.fit> --against <B.fit>     # cat si cum difera doua flaturi (ex. real fata de sintetic)");
             w.WriteLine("  optional: -o, --out <iesire.png> | --sat <white> --black <lvl> (pt --expo)");
             w.WriteLine("            --pattern <tipar> (pt --light pe folder; implicit pp_light_*.fit)");

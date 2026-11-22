@@ -530,7 +530,7 @@ the views does the same on Mosaic, on a channel and on mono, and is greyed out o
 ### 5. Synthetic flat: `--synthetic`, `--lenses`, `--against`
 
 ```bash
-flatcheck --lenses --lens "Tokina 11-20"                         # which lenses have a profile
+flatcheck --lenses Tokina 11-20                                  # which lenses have a profile
 flatcheck process/pp_flat_stacked.fit --synthetic process/pp_flat_stacked_synthetic.fit --lens "Tokina AT-X 11-20mm F2.8 PRO DX" --fstop 2.8
 flatcheck process/pp_flat_stacked.fit --against process/pp_flat_stacked_synthetic.fit   # how far the master is from the model
 ```
@@ -795,7 +795,7 @@ flatcheck <sky_flat.NEF> --expo --sky      # exposure for sky flats
 flatcheck <flat.NEF> --histeq              # Siril's "Histogram" view, per channel
 flatcheck <flat.NEF> --histeq --rainbow    # the same in Siril's false colours (one layer: the mosaic or the channel)
 flatcheck <reference.fit> --synthetic <synthetic.fit> --lens <text>   # a synthetic flat from the lens profile
-flatcheck --lenses [--lens <text>]         # the lenses with a profile (Adobe on the disk, lensfun/ beside the exe);
+flatcheck --lenses [<text>]                # the lenses with a profile (Adobe on the disk, lensfun/ beside the exe);
                                            # their focal lengths, apertures, distances and number of profiles, on a list of at most 40
 flatcheck <A.fit> --against <B.fit>        # how much and how two flats differ
 
@@ -808,8 +808,9 @@ flatcheck <A.fit> --against <B.fit>        # how much and how two flats differ
                            red = highest (--histeq; alone it is an error)
   --pattern <pattern>      which files of a folder it takes (--light; default pp_light_*.fit)
   --fov <degrees>          the field's diagonal, when the header does not give it (--light)
-  --lens <text>            the lens, by words of its name / maker / mount (--synthetic, --lenses;
-                           for structure, compares the master's vignetting with every lens that matches)
+  --lens <text>            the lens, by words of its name / maker / mount (--synthetic; with --lenses the
+                           same as the words after it; for structure, compares the master's vignetting
+                           with every lens that matches)
   --raw <file>             a raw beside the master (structure): the aperture and the lens are read from it
   --source adobe|lensfun   one of the two sources only (--synthetic, --lenses, structure with --lens/--raw)
   --focal <mm>, --fstop <f>, --crop <factor>   what cannot be read from the reference
