@@ -53,6 +53,32 @@ public class ValidationTests
             .ToList();
     }
 
+    /// <summary>
+    /// CR-023, ADR 0123: the one FITS of the reference folder Siril wrote with its colour
+    /// profile, as an IMAGE extension named ICCProfile after the image (1256 bytes); the reader
+    /// gives the profile and its name, and a reference FITS without the extension has none.
+    /// </summary>
+    [Fact]
+    public void TheReferenceFitsWithAProfileGivesItAndItsName()
+    {
+        string? with = TestData.Large("Andromeda_WithStars_andWCS.fit");
+        string? without = TestData.Large("Andromeda_starless_WithWCS.fit");
+        if (with == null || without == null)
+        {
+            _out.WriteLine($"NOT MEASURED: the two Andromeda frames are absent under {TestData.LargeDir()}");
+            return;
+        }
+
+        SourceInfo source = ImageLoader.Load(with).Source!;
+        _out.WriteLine($"MEASURED Andromeda_WithStars_andWCS.fit: icc {source.Icc?.Length} bytes, '{source.IccDescription}'");
+        Assert.Equal(1256, source.Icc!.Length);
+        Assert.Equal("sRGB-elle-V4-srgbtrc.icc", source.IccDescription);
+
+        SourceInfo plain = ImageLoader.Load(without).Source!;
+        Assert.Null(plain.Icc);
+        Assert.Null(plain.IccDescription);
+    }
+
     [Theory]
     [MemberData(nameof(Cases))]
     public void ValidationCase_MatchesRecordedFigures(string id)

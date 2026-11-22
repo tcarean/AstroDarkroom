@@ -558,9 +558,9 @@ namespace AstroPhotoAnalyzer
         // ------------------------------------------------------------ 6. warnings
 
         /// <summary>
-        /// Section 6, the warnings: an 8-bit file in disguise, no ICC profile or one that is not
-        /// sRGB, and the reader's note (the 16-bit master to keep is a fact of the Export tab,
-        /// ADR 0061).
+        /// Section 6, the warnings: an 8-bit file in disguise, no ICC profile (a note at Ok
+        /// level on a FITS, ADR 0123) or one that is not sRGB, and the reader's note (the 16-bit
+        /// master to keep is a fact of the Export tab, ADR 0061).
         /// </summary>
         /// <param name="r">The analysis.</param>
         /// <param name="o">The list the recommendations are added to.</param>
@@ -582,7 +582,14 @@ namespace AstroPhotoAnalyzer
                         ? Tr.Pick($"{Fmt.Pct(b.UpscaledFraction * 100)} of the values, pure black and pure white left out, are an 8-bit level copied into 16 bits (the value = the level x 257; threshold {Fmt.F0(Thresholds.UpscaledFraction * 100)} %); different levels used on each channel: {string.Join(" / ", b.DistinctLevels.Select(n => Fmt.Int(n)))}", $"{Fmt.Pct(b.UpscaledFraction * 100)} din valori, fara negrul pur si albul pur, sunt un nivel de 8 biti copiat in 16 biti (valoarea = nivelul x 257; prag {Fmt.F0(Thresholds.UpscaledFraction * 100)} %); niveluri diferite folosite pe fiecare canal: {string.Join(" / ", b.DistinctLevels.Select(n => Fmt.Int(n)))}")
                         : Tr.Pick($"different levels used on each channel: {string.Join(" / ", b.DistinctLevels.Select(n => Fmt.Int(n)))}, at most the {Thresholds.EightBitLevels} that 8 bits can hold, of the {Thresholds.EightBitLevels * Thresholds.EightBitLevels} a 16-bit file has", $"niveluri diferite folosite pe fiecare canal: {string.Join(" / ", b.DistinctLevels.Select(n => Fmt.Int(n)))}, cel mult cele {Thresholds.EightBitLevels} pe care le pot tine 8 biti, din cele {Thresholds.EightBitLevels * Thresholds.EightBitLevels} ale unui fisier pe 16 biti")));
 
-            if (!f.HasIcc)
+            // A FITS is not the file the lab gets, and Siril writes most without a profile:
+            // its absence there is a note with the advice for the export, not a caution (ADR
+            // 0123). A FITS that has one is judged below as any file is.
+            if (!f.HasIcc && f.Format == "FITS")
+                o.Add(new Recommendation(Topic.Warnings, Verdict.Ok,
+                    Tr.Pick("The FITS has no colour profile (ICC), which is normal for a FITS; the program measured it as sRGB. When you export the file for the lab, include the sRGB profile in it.", "FITS-ul nu are profil de culoare (ICC), ceea ce e normal la un FITS; programul l-a masurat ca sRGB. Cand exporti fisierul pentru laborator, include in el profilul sRGB."),
+                    Tr.Pick("the file has no profile; the program measured assuming sRGB", "fisierul nu are niciun profil; programul a masurat presupunand sRGB")));
+            else if (!f.HasIcc)
                 o.Add(new Recommendation(Topic.Warnings, Verdict.Attention,
                     Tr.Pick("The file has no colour profile (ICC): the lab will assume sRGB. Export with the sRGB profile included in the file, so that nobody assumes anything.", "Fisierul nu are profil de culoare (ICC): laboratorul va presupune sRGB. Exporta cu profilul sRGB inclus in fisier, ca sa nu presupuna nimeni nimic."),
                     Tr.Pick("the file has no profile; the program measured assuming sRGB", "fisierul nu are niciun profil; programul a masurat presupunand sRGB")));

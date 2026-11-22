@@ -61,7 +61,8 @@ Background, Colour, Size, Denoise, Warnings.
 | Denoise | `GoodForPrint` | Ok | exactly where it should be |
 | Denoise | otherwise | Ok | acceptable |
 | Warnings | `IsUpscaled` | Attention | 8 bits in disguise |
-| Warnings | no ICC | Attention | export with sRGB embedded |
+| Warnings | no ICC, not a FITS | Attention | export with sRGB embedded |
+| Warnings | no ICC, a FITS | Ok | normal for a FITS; include sRGB in the export (ADR 0123) |
 | Warnings | ICC not sRGB | Attention | tell the lab; L\* assumed sRGB |
 | Warnings | reader note | Ok | the note |
 

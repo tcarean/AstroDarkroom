@@ -71,8 +71,9 @@ namespace AstroPhotoAnalyzer
         /// Reads the first HDU with NAXIS 2 or more: its samples normalised to 0..1 by the BITPIX
         /// after BZERO and BSCALE, the values outside clipped and counted in the note, the rows
         /// flipped so that the file's last row is row 0 (as Siril shows every FITS, whatever
-        /// ROWORDER says; a TOP-DOWN keyword is noted as ignored), and the WCS attached when the
-        /// header has one.
+        /// ROWORDER says; a TOP-DOWN keyword is noted as ignored), the WCS attached when the
+        /// header has one, and the colour profile when an extension after the image holds one
+        /// (<see cref="ReadIccProfile"/>).
         /// Throws, with a message for the user, on a file with no image, cut short, with a
         /// BITPIX it does not know, with more than 3 axes or planes other than 1 or 3, with
         /// a size, a BZERO or a BSCALE that cannot be read as a number, or with a size that is
@@ -86,6 +87,7 @@ namespace AstroPhotoAnalyzer
             using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16);
             var (raster, hdr, bitpix, planes, note) = LoadFrom(fs);
             if (Log.IsDebugEnabled) Log.Debug("header of " + path + ": " + LogText.FitsKeys(hdr));
+            byte[] icc = ReadIccProfile(fs);
             raster.Source = new SourceInfo
             {
                 Path = path,
@@ -94,13 +96,62 @@ namespace AstroPhotoAnalyzer
                 IsFloat = bitpix < 0,
                 PlanesInFile = planes,
                 Compression = null,
-                Icc = null,
-                IccDescription = null,
+                Icc = icc,
+                IccDescription = icc == null ? null : IccProfileInfo.Describe(icc),
                 FileBytes = fs.Length,
                 Wcs = Wcs.TryFrom(hdr, raster.W, raster.H, rowsFlipped: true),
                 Note = note,
             };
             return raster;
+        }
+
+        /// <summary>
+        /// The colour profile Siril writes into a FITS (ADR 0123): the data of the first IMAGE
+        /// extension named <c>ICCProfile</c> among the HDUs that follow the image, when it is
+        /// one - bytes (BITPIX 8) on one axis, at least an ICC header (128 bytes) with the
+        /// <c>acsp</c> signature, at most <see cref="MaxIccBytes"/>. Never throws for what it
+        /// finds: the image was read by then and the profile changes no measurement, so a
+        /// header cut short, an impossible size or an extension that is not a profile all mean
+        /// "no profile".
+        /// </summary>
+        /// <param name="s">
+        /// The stream, at the first block after the image's data, where
+        /// <see cref="LoadFrom"/> leaves it; read forward only.
+        /// </param>
+        /// <returns>The profile's bytes, or null when the file holds none.</returns>
+        internal static byte[] ReadIccProfile(Stream s)
+        {
+            try
+            {
+                var block = new byte[2880];
+                while (true)
+                {
+                    var hdr = ReadHeader(s, block);
+                    if (hdr == null) return null;
+                    HduShape shape = Shape(hdr);
+                    bool named = string.Equals(HStr(hdr, "XTENSION", ""), "IMAGE", StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(HStr(hdr, "EXTNAME", ""), "ICCProfile", StringComparison.OrdinalIgnoreCase);
+                    if (!named)
+                    {
+                        if (!SkipExact(s, shape.DataBlocks)) return null;
+                        continue;
+                    }
+
+                    // The first extension of that name decides; one that is not a profile is
+                    // not searched past.
+                    if (shape.Bitpix != 8 || shape.Naxis != 1 || shape.DataBytes < IccHeaderBytes || shape.DataBytes > MaxIccBytes) return null;
+                    var icc = new byte[shape.DataBytes];
+                    if (!ReadExact(s, icc, icc.Length)) return null;
+                    return icc[36] == 'a' && icc[37] == 'c' && icc[38] == 's' && icc[39] == 'p' ? icc : null;
+                }
+            }
+            // The reader's own refusals are plain exceptions with a message for the user; here
+            // none of them is the user's concern, and neither is a read that fails this late.
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                Log.Debug("the HDUs after the image could not be walked; no colour profile is taken from them");
+                return null;
+            }
         }
 
         /// <summary>
@@ -135,7 +186,10 @@ namespace AstroPhotoAnalyzer
         /// planes in the file and a note for the report (or null). Throws as
         /// <see cref="Load"/> does.
         /// </summary>
-        /// <param name="s">The stream, at the start of the file; read forward only.</param>
+        /// <param name="s">
+        /// The stream, at the start of the file; read forward only, and left at the first block
+        /// after the image's data (at the end of the stream when the last block is not padded).
+        /// </param>
         /// <returns>
         /// The raster without its <see cref="Raster.Source"/>, the image HDU's header, its BITPIX,
         /// its planes (1 or 3) and the note: the values clipped, a TOP-DOWN row order ignored,
@@ -192,6 +246,11 @@ namespace AstroPhotoAnalyzer
                         note = (note == null ? "" : note + "; ") + Tr.Pick("ROWORDER = TOP-DOWN was ignored: the rows are shown as Siril shows them, the file's first row at the bottom",
                                                                            "ROWORDER = TOP-DOWN a fost ignorat: randurile sunt aratate cum le arata Siril, prima linie din fisier jos");
 
+                    // Past the padding of the last data block, to where the next HDU would
+                    // start (ReadIccProfile); a file that ends unpadded has no next HDU, and
+                    // then there is nothing to skip to.
+                    SkipExact(s, shape.DataBlocks - shape.DataBytes);
+
                     return (raster, hdr, bitpix, n3, note);
                 }
 
@@ -227,6 +286,16 @@ namespace AstroPhotoAnalyzer
 
         /// <summary>The largest NAXIS the FITS standard allows.</summary>
         const int MaxAxes = 999;
+
+        /// <summary>
+        /// The longest colour profile taken from a FITS, in bytes (16 MB): a guard against a
+        /// damaged header, far over any real profile (the one Siril wrote into the reference
+        /// file is 1256 bytes, the largest printer profile of the reference folder 3 MB).
+        /// </summary>
+        internal const int MaxIccBytes = 16 * 1024 * 1024;
+
+        /// <summary>The length of an ICC profile's header, in bytes; its signature sits at byte 36.</summary>
+        const int IccHeaderBytes = 128;
 
         /// <summary>
         /// The sizes of an HDU from its header, checked before any walk of the file uses them

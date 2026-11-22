@@ -296,6 +296,14 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- A FITS is no longer cautioned for having no colour profile: section 6 gives it a note at OK
+  level, `The FITS has no colour profile (ICC), which is normal for a FITS; ... When you export
+  the file for the lab, include the sRGB profile in it.`, so the missing profile alone no longer
+  makes the verdict of a FITS a CAUTION; a TIFF, a PNG or a JPEG without one keeps the caution.
+  And the profile Siril writes into a FITS (an extension named `ICCProfile`) is now read: it
+  is named in the report, judged as any file's is, and embedded in the TIFF of the Colours
+  for paper tab, which carried the standard sRGB profile instead (CR-023 of the code review of
+  2026-11-13, R-011, R-096, ADR 0123).
 - On the Soft proof tab, the tooltip of `Original` says `In full screen: key O.`, as the box
   beside it says of G; it said `Key O.`, a key the tab itself does not take (CR-021 of the
   code review of 2026-11-13, R-163).

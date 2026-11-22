@@ -179,6 +179,44 @@ public class RecommendationsTests
         Assert.Contains(Of(a, Topic.Warnings), x => x.Text.Contains("ProPhoto RGB"));
     }
 
+    /// <summary>
+    /// CR-023: every FITS was told "the file has no colour profile: the lab will assume sRGB"
+    /// as an Attention, though a FITS is not what the lab gets and most carry no profile. A
+    /// FITS without one gets a note at Ok level; a FITS with one (Siril writes it as an
+    /// extension, read since ADR 0123) is judged as any file is, and a TIFF without one keeps
+    /// the caution.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R096_AFitsWithoutAProfileGetsANoteNotACaution(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        static Raster As(string format, byte[]? icc, string? description)
+        {
+            Raster r = Scenes.CleanSky();
+            r.Source = r.Source! with { Format = format, Icc = icc, IccDescription = description };
+            return r;
+        }
+
+        Recommendation note = Assert.Single(Of(Run(As("FITS", null, null)), Topic.Warnings));
+        Assert.Equal(Verdict.Ok, note.Verdict);
+        Assert.Equal(english
+            ? "The FITS has no colour profile (ICC), which is normal for a FITS; the program measured it as sRGB. When you export the file for the lab, include the sRGB profile in it."
+            : "FITS-ul nu are profil de culoare (ICC), ceea ce e normal la un FITS; programul l-a masurat ca sRGB. Cand exporti fisierul pentru laborator, include in el profilul sRGB.",
+            note.Text);
+        Assert.Equal(english ? "the file has no profile; the program measured assuming sRGB" : "fisierul nu are niciun profil; programul a masurat presupunand sRGB", note.Because);
+
+        Recommendation caution = Assert.Single(Of(Run(As("TIFF", null, null)), Topic.Warnings));
+        Assert.Equal(Verdict.Attention, caution.Verdict);
+        Assert.StartsWith(english ? "The file has no colour profile (ICC): the lab will assume sRGB." : "Fisierul nu are profil de culoare (ICC): laboratorul va presupune sRGB.", caution.Text);
+
+        Assert.Empty(Of(Run(As("FITS", new byte[1], "sRGB-elle-V4-srgbtrc.icc")), Topic.Warnings));
+        Recommendation wide = Assert.Single(Of(Run(As("FITS", new byte[1], "ProPhoto RGB")), Topic.Warnings));
+        Assert.Equal(Verdict.Attention, wide.Verdict);
+        Assert.Contains("(ProPhoto RGB)", wide.Text);
+    }
+
     [Fact]
     public void R093_AFiveLevelGreenSkyIsACastNamedByItsDirection()
     {

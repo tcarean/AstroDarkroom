@@ -28,7 +28,9 @@ the figures do not.
   FITS whose values are not between 0 and 1 (a 32-bit file on a 0 to 65535 scale, as some
   stacking programs write) is refused the same way when more than half of its values are over
   1: save it from Siril as 32-bit on a 0 to 1 scale, or as 16-bit, and analyse that file. The
-  pixels are measured as sRGB; an embedded ICC profile is named in the report, not applied.
+  pixels are measured as sRGB; an embedded ICC profile is named in the report, not applied. A
+  file without one gets a caution, since the lab will assume sRGB; a FITS, which Siril mostly
+  writes without a profile, gets only a note to include sRGB in the file you export for the lab.
 - **The paper's Dmax**, the depth of its black, which decides how dark a tone can be and still
   print apart from black. It comes from the print medium, baryta (Dmax 2.4), canvas (1.5) or a
   C-print under acrylic (`acrilic`, 2.2); or from your paper's own Dmax; or, best, from the ICC
