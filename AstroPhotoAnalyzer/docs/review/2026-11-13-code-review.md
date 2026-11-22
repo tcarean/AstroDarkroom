@@ -96,12 +96,12 @@ entry gives. Paths are relative to the project folder.
 | CR-018 | 3 | common | confirmed | Three texts predate the files the tool now writes | fixed 09e7f601 |
 | CR-019 | 3 | common | owner | "Real detail across the width" shows a count of stars with the unit px | fixed b19e02ba |
 | CR-020 | 3 | common | confirmed | A section heading reads "1 .  Title", an About component "Name  -  role" | fixed 95e40330 |
-| CR-021 | 3 | common | confirmed | In the tab, the tooltip of `Original` promises a key only the full screen has | open |
+| CR-021 | 3 | common | confirmed | In the tab, the tooltip of `Original` promises a key only the full screen has | fixed fafb82cc |
 | CR-022 | 3 | common | confirmed | A disabled check box looks enabled | fixed 24933a57 |
-| CR-023 | 3 | common | owner | Every FITS gets the "no colour profile" caution, and its profile is never looked for | open |
-| CR-024 | 3 | some setups | confirmed | The description of "Under L* 15" is false on canvas | open |
-| CR-025 | 3 | some setups | confirmed | Parameters typed with decimals are reported rounded | open |
-| CR-026 | 3 | some setups | confirmed | A width over 100 cm gets three texts that contradict the table | open |
+| CR-023 | 3 | common | owner | Every FITS gets the "no colour profile" caution, and its profile is never looked for | fixed ccf32fd7 |
+| CR-024 | 3 | some setups | confirmed | The description of "Under L* 15" is false on canvas | fixed e3b2ad43 |
+| CR-025 | 3 | some setups | confirmed | Parameters typed with decimals are reported rounded | fixed 46dad6e6 |
+| CR-026 | 3 | some setups | confirmed | A width over 100 cm gets three texts that contradict the table | fixed 93b6e8fe |
 | CR-027 | 3 | some setups | confirmed | "with the passepartout and the frame" when there is none | open |
 | CR-028 | 3 | some setups | confirmed | On a mono image five texts still speak of colour and of three channels | open |
 | CR-029 | 3 | some setups | confirmed | A neutral edge darker than the sky is explained as "the Milky Way entering a corner" | open |
@@ -594,7 +594,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
   box says "In full screen: key G."
 - Should: "In full screen: key O.", in both languages.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed fafb82cc (R-163; the tooltip ends `In full screen: key O.`, the owner's choice of 2026-11-22 over a key in the tab; no ADR, nothing but the text was chosen)
 
 ### CR-022 A disabled check box looks enabled
 
@@ -621,7 +621,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
   than sRGB is measured as sRGB and its paper-fit TIFF gets `IccProfiles.Srgb`.
 - Should: the owner's call on the caution; the HDU, if it exists, read.
 - Evidence: owner.
-- Status: open
+- Status: fixed ccf32fd7 (ADR 0123, R-011, R-096; measured first: Siril 1.4.4 does write the profile, as an `IMAGE` extension named `ICCProfile`, in one of the ten reference FITS, `Andromeda_WithStars_andWCS.fit`, 1256 bytes, `sRGB-elle-V4-srgbtrc.icc`; the reader takes it, and a FITS without one gets a note at Ok level, the owner's answer of 2026-11-22; a TIFF, a PNG or a JPEG without one keeps the caution)
 
 ### CR-024 The description of "Under L* 15" is false on canvas
 
@@ -635,7 +635,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
 - Should: a text that says nothing about which of the two thresholds is lower.
 - Test: `R113_TheTonesTextsAreInPlainWords` checks the words on the default medium.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed e3b2ad43 (ADR 0124; the wording is the owner's choice of 2026-11-22)
 
 ### CR-025 Parameters typed with decimals are reported rounded
 
@@ -653,7 +653,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
 - Should: the values as given.
 - Test: none (`R101_ADmaxKeepsItsSecondDecimal...` covers the Dmax alone).
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 46dad6e6 (ADR 0125, R-101; `Fmt.Given` and `Fmt.Given1`, the shortest text that reads back as the number; also the refusal of a narrow passepartout, found beside the entry; the size table's distance column keeps its two decimals)
 
 ### CR-026 A width over 100 cm gets three texts that contradict the table
 
@@ -670,7 +670,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
   cap; with every candidate oversize nothing is called recommended.
 - Test: `AnOversizeRowIsNeverTheReferenceEvenIfItPasses` covers the analyzer, not these texts.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 93b6e8fe (ADR 0126, R-073, R-074, R-094; the wordings are the owner's choice of 2026-11-22: without stars the note says "enough pixels" and the reach is the widest width that passes, over the limit or not; a row over the limit is never recommended, and with every width over it section 4 says so at Ok level)
 
 ### CR-027 "with the passepartout and the frame" when there is none
 
