@@ -59,11 +59,13 @@ option recommended.
   fixed view: their column is 318 px at the minimum width, where it had 450, and 498 px at
   1360, where it had 522.
 - At every width, the widest included, a frame that was skipped or could not be read now takes
-  two lines, its reason under its number and name, where on a window over about 1440 px it took
-  one, the reason beside the name. A library of 200 darks read with the cap at 60 has 140 such
-  frames. Seen at the review of the branch: such a frame has no figure in its cells, so its
-  reason could stand on its own line from the `time` column on, as the console writes it; not
-  put to the owner, who chose the line underneath.
+  two lines, its reason under its number and name. It used to take one at every width, its
+  reason in the thirteenth column at the right end of its line, in sight only on a window over
+  about 1440 px. A library of 200 darks read with the cap at 60 has 140 such frames. Seen at the
+  review of the branch: such a frame has no figure in its cells, so its reason could stand on
+  its own line from the `time` column on, as the console writes it. The question was put to the
+  owner on 2026-11-22 and closed unanswered, so the choice above stands; it is said again with
+  the merge proposal.
 - The note moves from the right of the header row, where a wide window showed its first 292 px,
   to a line under the title, whole.
 - The two minimum widths, 806 and 318 px, add up to exactly the 1124 px the minimum window

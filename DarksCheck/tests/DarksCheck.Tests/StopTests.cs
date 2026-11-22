@@ -151,10 +151,11 @@ public class StopTests
 
     /// <summary>
     /// A stop asked after the last dark was measured still gives no result: the run looks at
-    /// the stop between its steps, the last time before it builds the result. The moment is
-    /// marked by the run's own log line of the verdicts, written once they are judged; the
-    /// session has no lights and no partner, so nothing after that line would end the run by
-    /// itself.
+    /// the stop between its steps, three times after the verdicts. The moment is marked by the
+    /// run's own log line of the verdicts, written once they are judged; the session has no
+    /// lights and no partner, so nothing after that line would end the run by itself. Any one
+    /// of the three looks catches this stop, so the test fails only with all three gone: which
+    /// of them is there cannot be seen from outside.
     /// </summary>
     [Fact]
     public void R128_AStopAskedOnceTheVerdictsAreJudgedStillGivesNoResult()

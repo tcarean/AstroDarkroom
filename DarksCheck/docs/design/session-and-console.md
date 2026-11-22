@@ -47,7 +47,9 @@ given, made full (`LightsChosen` true), for the `lights` row, which prints the f
 refuses `--out` inside it as it does inside the session and the partner
 (`DarkOutputs.OutFolder`). A folder without darks and with the flag is lights-only whether its
 own `lights\` holds frames or the lights were chosen. `InventoryRun.Run(folder, lightsFrom)` and
-`DarkOptions.LightsFrom` carry it; the log's `opened` line adds `chosenLights=`.
+`DarkOptions.LightsFrom` carry it; the log's `opened` line adds `chosenLights=`. `Run` and
+`ReadAll` also take the run's stop and look at it before each file's metadata is read (R-128;
+`dark-analysis.md`, "The records of the run").
 
 ## The metadata
 

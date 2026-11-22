@@ -52,8 +52,9 @@ LightsCheck had the window's half of this (its CR-022) and settled it on 2026-11
    the wait line to `Stopping... The frames being worked on now are finished first.` (`Se
    opreste... Cadrele la care se lucreaza acum se termina intai.`), takes `CanStop` false, which
    both buttons bind as `IsEnabled`, and cancels. The line stays until the run has returned;
-   then `The analysis was stopped.` as before. A run that fails once Stop was pressed on it is a
-   stopped run: the window shows no problem card for it, and the log keeps the failure.
+   then `The analysis was stopped.` as before. A run that fails once it was asked to stop (Stop
+   pressed, or the window closing) is a stopped run: the window shows no problem card for it,
+   and the log keeps the failure.
 
 The line says `worked on`, where LightsCheck's says `read`: here a frame may be read or
 measured at that moment. The owner approved the two wordings with the plan of 2026-11-22.
@@ -78,6 +79,7 @@ measured at that moment. The owner approved the two wordings with the plan of 20
   read are tried, while the partner is read, at the start of each step on its own, and once the
   verdicts are judged, which only the run's looks between its steps can catch. Those looks, and
   the two between the darks' single-threaded steps, cannot be told apart from outside: with one
-  taken out the stop is caught at the next. The tests hold that the last one is there. The
+  taken out the stop is caught at the next. The tests hold only that the three after the
+  verdicts are not all gone. The
   build's analyzer (CA2016, an error here) holds that a call which can take the token is given
   it.

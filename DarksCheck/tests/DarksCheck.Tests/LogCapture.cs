@@ -59,7 +59,9 @@ internal sealed class LogCapture : IDisposable
     /// <summary>
     /// Called with each event of this call tree as it is written, on the thread that writes it,
     /// after it was kept: lets a test act at a point of a run that only a log line marks (a stop
-    /// asked between two steps, R-128). Null for none.
+    /// asked between two steps, R-128). Null for none. It runs inside the log's own write, which
+    /// every test of the process shares and which swallows what a target throws: it must not
+    /// assert, throw, or wait for another thread that writes to the log.
     /// </summary>
     internal Action<Captured>? Seen { get; set; }
 

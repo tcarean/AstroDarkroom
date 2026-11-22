@@ -346,13 +346,15 @@ public class MainViewModelTests
     /// A run that fails after Stop was pressed on it is a stopped run, not a problem (R-128): the
     /// window says the analysis was stopped and shows no problem card beside it. The folder here
     /// does not exist, so the run has failed by the time its outcome is queued; Stop is pressed
-    /// before the outcome is delivered.
+    /// before the outcome is delivered. The log keeps the failure, on a line of its own, and has
+    /// no line that says a problem card shows.
     /// </summary>
     [Fact]
     public void R128_AFailureOfARunThatWasStoppedIsNotShownAsAProblem()
     {
         using TempWorkspace ws = new();
         MainViewModel vm = new();
+        using LogCapture log = LogCapture.Start();
         using QueuedContext ctx = new();
 
         Task run = vm.OpenAsync(Path.Combine(ws.Dir, "missing"));
@@ -365,6 +367,10 @@ public class MainViewModelTests
         Assert.False(vm.HasResult);
         Assert.False(vm.IsRunning);
         Assert.Equal("Analiza a fost oprita.", vm.Status);
+        LogCapture.Captured line = Assert.Single(log.Events, e => e.Message.EndsWith(", once it was asked to stop; the window says it was stopped", StringComparison.Ordinal));
+        Assert.StartsWith("run 1 failed after ", line.Message, StringComparison.Ordinal);
+        Assert.IsAssignableFrom<IOException>(line.Exception);
+        Assert.DoesNotContain(log.Messages, m => m.Contains("the problem card shows", StringComparison.Ordinal));
     }
 
     /// <summary>

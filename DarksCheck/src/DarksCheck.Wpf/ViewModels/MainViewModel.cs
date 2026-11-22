@@ -613,9 +613,9 @@ public sealed class MainViewModel : ObservableObject
             }
             else if (cts.IsCancellationRequested)
             {
-                // Stop was pressed on this run, and it then failed, or had failed a moment before
-                // its outcome arrived here: a stopped run, as the status line will say, with no
-                // problem card beside it (R-128).
+                // This run was asked to stop (Stop pressed, or the window closing) and then
+                // failed, or had failed a moment before its outcome arrived here: a stopped run,
+                // as the status line will say, with no problem card beside it (R-128).
                 Log.Info(e, "run " + LogText.Int(run) + " failed after " + LogText.Seconds(clock.Elapsed) + ", once it was asked to stop; the window says it was stopped");
             }
             else
