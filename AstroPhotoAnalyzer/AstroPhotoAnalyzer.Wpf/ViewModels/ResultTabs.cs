@@ -184,17 +184,17 @@ namespace AstroPhotoAnalyzer.Wpf
         /// <summary>
         /// The note under the chart. Each sentence says what lies left of one line and never
         /// which line is left of the other: on canvas (Dmax 1.5) paper black is L* 20.7, right of
-        /// the threshold, and the text must hold there too. The second sentence speaks only of
-        /// the tones the paper still separates, since part of what is left of the threshold is
-        /// also under paper black, on every paper.
+        /// the threshold, and the text must hold there too. The second sentence says what the
+        /// eye does left of the threshold and leaves open whether the paper separates those
+        /// tones: on canvas it separates none of them (ADR 0124).
         /// </summary>
         public string HistogramNote => Tr.Pick(
             "Left of the red line everything comes out on paper as the same black. "
-            + $"Left of the dashed yellow line (under L* {Fmt.F0(Thresholds.LowSeparationLstar)}) the paper still tells the tones apart, "
-            + "but the eye, in ordinary room light, almost does not. The histogram shows percentages of the pixels, counted on a reduced copy of the image.",
+            + $"Left of the dashed yellow line (under L* {Fmt.F0(Thresholds.LowSeparationLstar)}) the eye, in ordinary room light, almost cannot tell the tones apart, "
+            + "even where the paper still prints them differently. The histogram shows percentages of the pixels, counted on a reduced copy of the image.",
             "La stanga liniei rosii totul iese pe hartie cu acelasi negru. "
-            + $"La stanga liniei galbene intrerupte (sub L* {Fmt.F0(Thresholds.LowSeparationLstar)}) hartia inca deosebeste tonurile, "
-            + "dar ochiul, in lumina obisnuita de camera, aproape ca nu. Histograma arata procente din pixeli, numarati pe o copie redusa a imaginii.");
+            + $"La stanga liniei galbene intrerupte (sub L* {Fmt.F0(Thresholds.LowSeparationLstar)}) ochiul, in lumina obisnuita de camera, aproape ca nu mai deosebeste tonurile, "
+            + "chiar si acolo unde hartia inca le tipareste diferit. Histograma arata procente din pixeli, numarati pe o copie redusa a imaginii.");
 
         /// <summary>
         /// The simulation table: the header, then a row per target, each with its preview

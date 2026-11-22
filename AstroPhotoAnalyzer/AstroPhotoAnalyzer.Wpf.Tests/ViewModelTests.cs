@@ -319,6 +319,33 @@ public class ViewModelTests
     }
 
     /// <summary>
+    /// CR-085: the note under the histogram said "Left of the dashed yellow line (under L* 15)
+    /// the paper still tells the tones apart". On canvas paper black is L* 20.7, right of that
+    /// line: everything left of it prints as the same black. The sentence says what the eye
+    /// does there, in the words of the row beside it (ADR 0124).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R113_TheHistogramNoteHoldsOnCanvas(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        var canvas = new TonesTabViewModel();
+        canvas.Populate(AnalysisRun.Execute(Scenes.DarkSky(), "memorie", new Parameters { Medium = PrintMedium.Canvas }));
+        Assert.True(canvas.PaperBlack > canvas.LowSeparation, $"canvas {canvas.PaperBlack}");
+
+        Assert.Equal(
+            Tr.Pick("Left of the red line everything comes out on paper as the same black. "
+                + "Left of the dashed yellow line (under L* 15) the eye, in ordinary room light, almost cannot tell the tones apart, "
+                + "even where the paper still prints them differently. The histogram shows percentages of the pixels, counted on a reduced copy of the image.",
+                "La stanga liniei rosii totul iese pe hartie cu acelasi negru. "
+                + "La stanga liniei galbene intrerupte (sub L* 15) ochiul, in lumina obisnuita de camera, aproape ca nu mai deosebeste tonurile, "
+                + "chiar si acolo unde hartia inca le tipareste diferit. Histograma arata procente din pixeli, numarati pe o copie redusa a imaginii."),
+            canvas.HistogramNote);
+        Assert.DoesNotContain(Tr.Pick("the paper still tells the tones apart", "hartia inca deosebeste tonurile"), canvas.HistogramNote);
+    }
+
+    /// <summary>
     /// R-146: the curves follow the analysis without a press, so the gallery is there when the
     /// tab is opened; the run itself does not wait for them, and a run that fails starts none.
     /// </summary>

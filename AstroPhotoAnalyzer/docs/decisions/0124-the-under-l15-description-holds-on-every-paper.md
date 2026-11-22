@@ -1,4 +1,4 @@
-# 0124. The description of "Under L* 15" holds on every paper
+# 0124. The description of "Under L* 15" and the note under the histogram hold on every paper
 
 Date: 2026-11-22
 Status: accepted 2026-11-22
@@ -12,9 +12,10 @@ black is under L\* 15. On canvas (Dmax 1.5), or with any Dmax under 1.72, paper 
 it (L\* 20.7 on canvas): the paper tells none of the tones under 15 apart, and the share holds
 only a part of the pixels under paper black. The histogram's note beside it was written to hold
 on canvas (R-113); the row's description was not (CR-024 of the code review of 2026-11-13).
-(The review of this branch found that the note does not hold there either: its second sentence
-says of everything left of the L\* 15 line that "the paper still tells the tones apart". That
-text was not part of the entry; it is CR-085.)
+The review of this branch found that the note does not hold there either: its second sentence
+said of everything left of the L\* 15 line that "the paper still tells the tones apart", and on
+canvas all of that is under paper black (CR-085). R-113 and the member's own comment held that
+the sentence "speaks only of the tones the paper still separates"; the words did not say so.
 
 ## Decision
 
@@ -31,7 +32,21 @@ says nothing about which of the two thresholds is lower:
 > Randul acesta si cel de deasupra pot numara acelasi pixel. Un procent mare inseamna un cer
 > care va parea o pata uniforma.
 
-The number stays `Thresholds.LowSeparationLstar` (the rule "Explanation is not diagnosis").
+The note under the histogram takes the same words for the same fact (the owner's choice on
+2026-11-22, of two shown beside the old one):
+
+> Left of the red line everything comes out on paper as the same black. Left of the dashed
+> yellow line (under L\* 15) the eye, in ordinary room light, almost cannot tell the tones
+> apart, even where the paper still prints them differently. The histogram shows percentages
+> of the pixels, counted on a reduced copy of the image.
+
+> La stanga liniei rosii totul iese pe hartie cu acelasi negru. La stanga liniei galbene
+> intrerupte (sub L\* 15) ochiul, in lumina obisnuita de camera, aproape ca nu mai deosebeste
+> tonurile, chiar si acolo unde hartia inca le tipareste diferit. Histograma arata procente din
+> pixeli, numarati pe o copie redusa a imaginii.
+
+The number stays `Thresholds.LowSeparationLstar` in both (the rule "Explanation is not
+diagnosis").
 
 ## Alternatives rejected
 
@@ -39,8 +54,13 @@ The number stays `Thresholds.LowSeparationLstar` (the rule "Explanation is not d
   two shares overlap, which is worth keeping; only its direction was wrong.
 - **Two texts, chosen by which threshold is lower**: a second text to keep true, for a
   distinction the reader does not need here.
+- **The note's sentence without the paper** (`... the eye, in ordinary room light, barely tells
+  the tones apart`): shorter, but the row and the note would then say one thing in two ways.
 
 ## Consequences
 
 - No figure changes; the report does not hold this text.
-- Guard: `R113_TheUnderLowSeparationDescriptionHoldsOnCanvas`.
+- `R113_TheHistogramMarksPaperBlackAndTheVisibilityThresholdInEitherOrder` held the note's old
+  sentence and asked for the same one on canvas; it holds the new one.
+- Guards: `R113_TheUnderLowSeparationDescriptionHoldsOnCanvas`,
+  `R113_TheHistogramNoteHoldsOnCanvas`.
