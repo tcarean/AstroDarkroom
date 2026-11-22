@@ -283,6 +283,42 @@ public class ViewModelTests
     }
 
     /// <summary>
+    /// CR-024: the description of "Under L* 15" said "The paper still tells these tones apart"
+    /// and "The share includes the pixels under paper black". On canvas paper black is L* 20.7,
+    /// above 15: the paper tells none of them apart, and the share holds only a part of the
+    /// pixels under paper black. One text, true on every paper (ADR 0124).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R113_TheUnderLowSeparationDescriptionHoldsOnCanvas(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        var canvas = new TonesTabViewModel();
+        canvas.Populate(AnalysisRun.Execute(Scenes.DarkSky(), "memorie", new Parameters { Medium = PrintMedium.Canvas }));
+        var baryta = new TonesTabViewModel();
+        baryta.Populate(AnalysisRun.Execute(Scenes.DarkSky(), "memorie", new Parameters()));
+        // The premise: on canvas paper black is above the threshold, on baryta under it.
+        Assert.Contains(canvas.Rows, r => r.Label.StartsWith(Tr.Pick("Under paper black (L* 20.7,", "Sub negrul hartiei (L* 20.7,")));
+        Assert.Contains(baryta.Rows, r => r.Label.StartsWith(Tr.Pick("Under paper black (L* 3.6,", "Sub negrul hartiei (L* 3.6,")));
+
+        string label = Tr.Pick("Under L* 15 (the eye barely tells apart)", "Sub L* 15 (ochiul abia deosebeste)");
+        string onCanvas = canvas.Rows.Single(r => r.Label == label).Description;
+        Assert.Equal(
+            Tr.Pick("How many of the pixels, in percent, are under L* 15. Tones this dark the eye, in ordinary room light, almost cannot tell apart, "
+                + "even where the paper still prints them differently. This row and the one above can count the same pixel. "
+                + "A large share means a sky that will look like a uniform patch.",
+                "Cat la suta din pixeli sunt sub L* 15. Tonuri atat de inchise ochiul, in lumina obisnuita de camera, aproape ca nu le deosebeste, "
+                + "chiar si acolo unde hartia inca le tipareste diferit. Randul acesta si cel de deasupra pot numara acelasi pixel. "
+                + "Un procent mare inseamna un cer care va parea o pata uniforma."),
+            onCanvas);
+        Assert.Equal(onCanvas, baryta.Rows.Single(r => r.Label == label).Description);
+        // The row above the one described is the paper-black row, as the text says.
+        var labels = canvas.Rows.Select(r => r.Label).ToList();
+        Assert.StartsWith(Tr.Pick("Under paper black", "Sub negrul hartiei"), labels[labels.IndexOf(label) - 1]);
+    }
+
+    /// <summary>
     /// R-146: the curves follow the analysis without a press, so the gallery is there when the
     /// tab is opened; the run itself does not wait for them, and a run that fails starts none.
     /// </summary>

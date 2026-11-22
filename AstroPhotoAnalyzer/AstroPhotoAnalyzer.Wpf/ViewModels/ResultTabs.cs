@@ -357,11 +357,13 @@ namespace AstroPhotoAnalyzer.Wpf
                         + "Toti acestia ies pe hartie cu acelasi negru, deci nuantele dintre ei se pierd. Procentul e doar o masura "
                         + "a imaginii, nu verdictul: verdictul se da pe praf si pe cer, in simularea de mai jos.")),
                 Row(Tr.Pick($"Under L* {Fmt.F0(Thresholds.LowSeparationLstar)} (the eye barely tells apart)", $"Sub L* {Fmt.F0(Thresholds.LowSeparationLstar)} (ochiul abia deosebeste)"), Fmt.Pct(t.PctBelowLowSeparation),
-                    description: Tr.Pick($"How many of the pixels, in percent, are under L* {Fmt.F0(Thresholds.LowSeparationLstar)}. The paper still tells these tones apart, "
-                        + "but the eye, in ordinary room light, almost does not. The share includes the pixels under paper black. "
+                    // Nothing here says which of the two thresholds is lower: on canvas paper
+                    // black is above this one, and the text must hold there too (ADR 0124).
+                    description: Tr.Pick($"How many of the pixels, in percent, are under L* {Fmt.F0(Thresholds.LowSeparationLstar)}. Tones this dark the eye, in ordinary room light, almost cannot tell apart, "
+                        + "even where the paper still prints them differently. This row and the one above can count the same pixel. "
                         + "A large share means a sky that will look like a uniform patch.",
-                        $"Cat la suta din pixeli sunt sub L* {Fmt.F0(Thresholds.LowSeparationLstar)}. Hartia inca deosebeste tonurile astea, "
-                        + "dar ochiul, in lumina obisnuita de camera, aproape ca nu. Procentul ii cuprinde si pe cei de sub negrul hartiei. "
+                        $"Cat la suta din pixeli sunt sub L* {Fmt.F0(Thresholds.LowSeparationLstar)}. Tonuri atat de inchise ochiul, in lumina obisnuita de camera, aproape ca nu le deosebeste, "
+                        + "chiar si acolo unde hartia inca le tipareste diferit. Randul acesta si cel de deasupra pot numara acelasi pixel. "
                         + "Un procent mare inseamna un cer care va parea o pata uniforma.")),
                 Row(Tr.Pick($"Over L* {Fmt.F0(Thresholds.HighlightLstar)}", $"Peste L* {Fmt.F0(Thresholds.HighlightLstar)}"), Fmt.Pct(t.PctAboveHighlight),
                     description: Tr.Pick("How many of the pixels, in percent, are lighter than middle grey: stars, a galaxy's core, bright nebulosity. "

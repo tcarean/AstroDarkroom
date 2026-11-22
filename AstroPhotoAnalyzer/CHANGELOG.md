@@ -296,6 +296,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- On the Tones tab, the description of `Under L* 15` is true on every paper: it said the paper
+  still tells those tones apart and that the share includes the pixels under paper black,
+  both false on canvas, whose black is L\* 20.7 (CR-024 of the code review of 2026-11-13,
+  R-113, ADR 0124).
 - A FITS is no longer cautioned for having no colour profile: section 6 gives it a note at OK
   level, `The FITS has no colour profile (ICC), which is normal for a FITS; ... When you export
   the file for the lab, include the sRGB profile in it.`, so the missing profile alone no longer
