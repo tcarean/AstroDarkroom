@@ -2,8 +2,9 @@
 
 **Covers:** `src/DarksCheck.Wpf/`, `tests/DarksCheck.Wpf.Tests/`, `Icon/make_icon.py`.
 
-The behaviour is R-070 to R-079, R-120, R-121, R-125, R-127 and R-128; the reasons are ADR 0009 and, for
-About, ADR 0027, for Help, ADR 0061, for the dialogs' start folder, ADR 0071, for Stop, ADR 0072. The pieces copied from LightsCheck (`Theme/Dark.xaml`,
+The behaviour is R-070 to R-079, R-120, R-121, R-125 and R-127 to R-129; the reasons are ADR 0009 and, for
+About, ADR 0027, for Help, ADR 0061, for the dialogs' start folder, ADR 0071, for Stop, ADR 0072,
+for the Lights tab's scroll, ADR 0073. The pieces copied from LightsCheck (`Theme/Dark.xaml`,
 `Presentation/*.cs` but five,
 `Views/AboutWindow.*`, `ViewModels/AboutViewModel.cs`, the test fixture `StaFixture`) are marked
 as such in their headers and are LightsCheck's to improve first; `Presentation/ScreenArea.cs` and
@@ -225,6 +226,13 @@ a rerun, the problem card's run and the first open after the choice keep them. T
 card's buttons go through `LightsView`'s code-behind to `MainWindow.ChooseLightsFromView`
 (the `OpenFolderDialog` titled `ChooseLightsTitle`) and `ClearLightsFromView`, both ending in
 `ChooseLightsFromAsync`; the lead is `WindowTexts.LightsFromLead`.
+
+`LightsView` is one `ScrollViewer` around its three rows (R-129, ADR 0073), as `SummaryView`
+and `IndexView` are: the card above, check 2 beside its chart, and the lights table each take
+the height they need, and the tab scrolls as a page. The table's rows are a plain
+`ItemsControl`, with no viewer of their own: a viewer inside a scrolling page is measured
+without a height limit, so it would never scroll, and one of a fixed height would take the
+wheel from the page.
 
 The three dialogs that propose a folder (the export's the open folder, the partner's the
 current partner, the lights' the current choice) set `InitialDirectory` only from

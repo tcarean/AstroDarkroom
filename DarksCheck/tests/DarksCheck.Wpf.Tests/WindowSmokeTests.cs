@@ -402,6 +402,68 @@ public class WindowSmokeTests
         }
     }
 
+    /// <summary>
+    /// The Lights tab scrolls as one page to every row of check 2 and of the lights table
+    /// (R-129, CR-023), at the size the tab has in a window of 1360 x 820 (1344 x 673) and in one
+    /// of the minimum size, 1180 x 560 (1164 x 408), in both languages. Until 2026-11-22 the tab
+    /// had no scroll: at the first size check 2's rows from `what is left` down, the verdict
+    /// included, were cut off, and the lights table had no height at either. Here the page is
+    /// longer than the view, holds every row whole, shows the first at the top and, scrolled to
+    /// its end, the table's last.
+    /// </summary>
+    [Theory]
+    [InlineData(true, 1344, 673)]
+    [InlineData(false, 1344, 673)]
+    [InlineData(true, 1164, 408)]
+    [InlineData(false, 1164, 408)]
+    public async Task R129_TheLightsTabScrollsToEveryRowOfCheckTwoAndOfTheLightsTable(bool english, int width, int height)
+    {
+        using TestSettings.Own _ = new();
+        using SessionFixture f = WindowFixture.Session();
+
+        await _sta.InvokeAsync(async () =>
+        {
+            using (Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian))
+            {
+                MainViewModel vm = new();
+                await vm.OpenAsync(f.Root);
+                Assert.True(vm.HasLights);
+
+                using BindingErrors errors = new();
+                LightsView view = new() { DataContext = vm };
+                Render(view, width, height, "tab-lights-" + (english ? "en" : "ro") + "-" + width);
+                ScrollViewer page = Assert.IsType<ScrollViewer>(view.Content);
+                FrameworkElement content = (FrameworkElement)page.Content;
+                List<ContentPresenter> rows = Descendants<ContentPresenter>(view).Where(p => p.Content is RowVm or LightRowVm).ToList();
+                Assert.Equal(vm.LightRows.Count + vm.Lights.Count, rows.Count);
+                Assert.Equal(9, vm.LightRows.Count);
+                Assert.Equal(4, vm.Lights.Count);
+
+                Assert.True(page.ScrollableHeight > 0, "the page is not longer than the view");
+                Assert.Single(Descendants<ScrollViewer>(view));
+                double above = 0;
+                foreach (ContentPresenter row in rows)
+                {
+                    Assert.True(row.ActualHeight > 0, "a row has no height");
+                    double top = row.TranslatePoint(new Point(0, 0), content).Y;
+                    Assert.True(top >= above - 0.5, $"a row starts at {top:F2}, above the end of the one before it at {above:F2}");
+                    above = top + row.ActualHeight;
+                    Assert.True(above <= page.ExtentHeight, "a row ends outside the page");
+                }
+
+                // at the top the first row of check 2 is in view; the table's last row is not yet
+                Assert.InRange(rows[0].TranslatePoint(new Point(0, rows[0].ActualHeight), view).Y, 0, height);
+                Assert.True(rows[^1].TranslatePoint(new Point(0, rows[^1].ActualHeight), view).Y > height);
+
+                page.ScrollToVerticalOffset(page.ScrollableHeight);
+                view.UpdateLayout();
+                Assert.Equal(page.ScrollableHeight, page.VerticalOffset, 3);
+                Assert.InRange(rows[^1].TranslatePoint(new Point(0, rows[^1].ActualHeight), view).Y, 0, height);
+                Assert.True(errors.Text.Length == 0, "binding errors:\n" + errors.Text);
+            }
+        });
+    }
+
     /// <summary>The problem card, when the folder cannot be analysed (R-070).</summary>
     [Fact]
     public async Task R070_TheProblemCardRendersForAFolderThatCannotBeAnalysed()

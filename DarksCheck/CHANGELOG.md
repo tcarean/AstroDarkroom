@@ -366,6 +366,12 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The `Match with lights` tab scrolls. It had no scroll bar, so on a window that is not
+  maximised the lower rows of check 2, the verdict among them, and the whole lights table
+  could not be reached: at 1360 x 820 the check 2 card alone needs more height than the tab
+  has. The tab now scrolls as one page, like `Summary`, and the lights table shows all its
+  rows (R-129, ADR 0073; CR-023 of the code review).
+
 - `Stop` in the window stops the analysis whatever it is doing, and says so at once. Pressed
   while the darks were being measured it used to change nothing on screen: the count stood
   still, the analysis went on to its end (11.5 s on a library of 30 darks, measured) and only
