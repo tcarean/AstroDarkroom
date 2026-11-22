@@ -78,6 +78,78 @@ public class ParametersTests
         Assert.Contains("printat pe baryta, Dmax 2.35 (dat)", w.ToString());
     }
 
+    /// <summary>
+    /// CR-025: a parameter given with decimals was printed rounded while the figures were
+    /// computed on it as given: `--distance 1.25` read "1.3 m" beside a formula that gives 67
+    /// with 1.3 and prints 70, `--sizes 60.2,60.4` two rows "60", `--passepartout 7.5 --frame
+    /// 2.5` "8 cm" and "3 cm" in the appendix of the parameters as used.
+    /// </summary>
+    [Fact]
+    public void R101_AGivenLengthOrDistanceIsPrintedWithItsDecimals()
+    {
+        var p = new Parameters
+        {
+            ViewingDistanceM = 1.25,
+            CandidateWidthsCm = new[] { 59.4, 60.2, 60.4, 84.1, 100.4 },
+            PassepartoutCm = 7.5,
+            FrameCm = 2.5,
+        };
+        // A scene without stars: section 4 gives the threshold's formula with the distance.
+        var w = new StringWriter();
+        ReportWriter.WriteBody(AnalysisRun.Execute(Scenes.MonoSky(), "memorie", p), w);
+        string report = w.ToString();
+
+        Assert.Contains("Distanta de privire: 1.25 m.", report);
+        Assert.Contains("x 1.25 m), dupa cat de fin vede ochiul de la 1.25 m", report);
+        Assert.Contains("de la 1.25 m pixelii nu se mai vad", report);
+        Assert.Contains("latimile incercate 59.4, 60.2, 60.4, 84.1, 100.4 cm; passepartout 7.5 cm, rama 2.5 cm", report);
+        Assert.Contains("  distanta: 1.25 m; proportia:", report);
+        string[] rows = report.Split('\n').Select(l => l.TrimStart()).ToArray();
+        foreach (string width in new[] { "59.4", "60.2", "60.4", "84.1", "100.4" })
+            Assert.Single(rows, l => l.StartsWith(width + " "));
+        Assert.Single(rows, l => l.StartsWith("100.4 ") && l.TrimEnd().EndsWith("(peste limita)"));
+
+        // Whole values read as they always did: no trailing zero on a length, one on a distance.
+        Assert.Equal("60", Fmt.Given(60));
+        Assert.Equal("7.5", Fmt.Given(7.5));
+        Assert.Equal("59.405", Fmt.Given(59.405));
+        Assert.Equal("2.0", Fmt.Given1(2));
+        Assert.Equal("1.5", Fmt.Given1(1.5));
+        Assert.Equal("1.255", Fmt.Given1(1.255));
+        Assert.Equal("n/a", Fmt.Given(double.NaN));
+        Assert.Equal("n/a", Fmt.Given1(double.NaN));
+    }
+
+    /// <summary>
+    /// CR-025: with stars, the recommendation and its evidence name the width and the distance
+    /// as given too.
+    /// </summary>
+    [Fact]
+    public void R101_TheSizeRecommendationNamesTheWidthAndTheDistanceAsGiven()
+    {
+        var a = AnalysisRun.Execute(Scenes.CleanSky(), "memorie", new Parameters { ViewingDistanceM = 3.25, CandidateWidthsCm = new[] { 10.5 } });
+
+        Recommendation size = a.Recommendations.First(r => r.Topic == Topic.Size);
+        Assert.StartsWith("Recomandat: imaginea de 10.5 x ", size.Text);
+        Assert.Contains("la 10.5 cm o stea are", size.Because);
+        Assert.EndsWith("distanta data 3.25 m", size.Because);
+    }
+
+    /// <summary>
+    /// CR-025: the refusal of a narrow passepartout printed both lengths with one decimal, so
+    /// 5.95 cm against a 3 cm frame read "6.0 cm is under twice 3.0 cm", and the advice could
+    /// name a width that is refused again.
+    /// </summary>
+    [Fact]
+    public void R101_TheNarrowPassepartoutRefusalShowsTheValuesAsGiven()
+    {
+        string refusal = new Parameters { PassepartoutCm = 5.95, FrameCm = 3 }.Validate();
+        Assert.StartsWith("passepartout-ul (5.95 cm) e sub dublul latimii ramei (3.0 cm)", refusal);
+
+        string advice = new Parameters { PassepartoutCm = 5, FrameCm = 2.62 }.Validate();
+        Assert.Contains("la cel putin 5.24 cm", advice);
+    }
+
     [Fact]
     public void R021_TheDefaultsAreTheOnesFromTheConversation()
     {

@@ -88,6 +88,33 @@ namespace AstroPhotoAnalyzer
         internal static string Dmax(double v) => double.IsNaN(v) ? "n/a" : v.ToString("0.0#", I);
 
         /// <summary>
+        /// A length the user gave, with every decimal it was given and no trailing zero: "60",
+        /// "59.4", "7.5" - a print width, the passepartout, the frame (R-101, ADR 0125). The
+        /// shortest text that reads back as the same number, so what was typed comes back.
+        /// With <see cref="F0"/>, --sizes 60.2,60.4 gave two rows "60" and --passepartout 7.5
+        /// read "8 cm" among the parameters "as used".
+        /// </summary>
+        /// <param name="v">The value as given; NaN allowed.</param>
+        /// <returns>The value, or "n/a" for NaN.</returns>
+        internal static string Given(double v) => double.IsNaN(v) ? "n/a" : v.ToString(I);
+
+        /// <summary>
+        /// A value the user gave, as <see cref="Given"/> writes it but never without a decimal:
+        /// "2.0", "1.5", "1.25" - the viewing distance, which the report always wrote with one
+        /// (R-101, ADR 0125). With <see cref="F1"/>, --distance 1.25 read "1.3 m" beside a
+        /// threshold computed at 1.25.
+        /// </summary>
+        /// <param name="v">The value as given; NaN allowed.</param>
+        /// <returns>The value with at least one decimal, or "n/a" for NaN.</returns>
+        internal static string Given1(double v)
+        {
+            string s = Given(v);
+            // Whole and finite: digits alone, with a sign at most. An exponent ("1E+20") or
+            // "Infinity" is left as it is.
+            return s.TrimStart('-').All(char.IsDigit) ? s + ".0" : s;
+        }
+
+        /// <summary>
         /// A value of any size with at most two decimals and no trailing zeros: "65535", "1.5",
         /// "1.14". For a figure whose size is not known beforehand, such as the largest sample
         /// of a file on another scale (R-013).

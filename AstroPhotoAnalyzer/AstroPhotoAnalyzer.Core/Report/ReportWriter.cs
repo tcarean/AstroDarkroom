@@ -104,7 +104,7 @@ namespace AstroPhotoAnalyzer
                 : Tr.Pick("no colour profile (ICC)", "fara profil de culoare (ICC)");
             w.WriteLine($"  {f.Format} {bits} {(f.IsColor ? "RGB" : "mono")}, {Fmt.Dim(f.W, f.H)} ({Fmt.F1(f.Megapixels)} MP), {f.Compression ?? "-"}, {Fmt.Mb(f.FileMegabytes)}, {icc}");
             Parameters p = r.Parameters;
-            string dist = p.ViewingDistanceM.HasValue ? Fmt.F1(p.ViewingDistanceM.Value) + " m" : Tr.Pick($"{Fmt.F1(Thresholds.ViewingDistanceFactor)} x the print's diagonal", $"{Fmt.F1(Thresholds.ViewingDistanceFactor)} x diagonala printului");
+            string dist = p.ViewingDistanceM.HasValue ? Fmt.Given1(p.ViewingDistanceM.Value) + " m" : Tr.Pick($"{Fmt.F1(Thresholds.ViewingDistanceFactor)} x the print's diagonal", $"{Fmt.F1(Thresholds.ViewingDistanceFactor)} x diagonala printului");
             w.WriteLine(Tr.Pick($"  Medium: {Parameters.NameOf(p.Medium)} (Dmax {Fmt.Dmax(p.Dmax)}, paper black L* {Fmt.F1(r.Tonal.PaperBlackLstar)}). Viewing distance: {dist}.",
                                 $"  Mediu: {Parameters.NameOf(p.Medium)} (Dmax {Fmt.Dmax(p.Dmax)}, negrul hartiei L* {Fmt.F1(r.Tonal.PaperBlackLstar)}). Distanta de privire: {dist}."));
             w.WriteLine();
@@ -566,12 +566,12 @@ namespace AstroPhotoAnalyzer
         /// </summary>
         /// <param name="row">The row.</param>
         /// <returns>
-        /// The width (" *" on the recommended row), the height, the dpi, the star in mm, the
+        /// The width as given (" *" on the recommended row), the height, the dpi, the star in mm, the
         /// distance from which it is a point, the distance used and the outer size, with
         /// "(over the limit)" ("(peste limita)") over <see cref="Thresholds.OversizeCm"/>.
         /// </returns>
         internal static string SizeTableRow(SizeRow row) =>
-            $"{Fmt.F0(row.WidthCm),6}{(row.Recommended ? " *" : "  ")}    {Fmt.F1(row.HeightCm),8}   {Fmt.F0(row.Dpi),3}   {Fmt.F2(row.StarMm),7}   {Fmt.F2(row.MinDistanceM) + " m",11}   {Fmt.F2(row.ViewingDistanceM) + " m",14}   {Fmt.F0(row.OuterWidthCm)} x {Fmt.F0(row.OuterHeightCm)}{(row.Oversize ? Tr.Pick("  (over the limit)", "  (peste limita)") : "")}";
+            $"{Fmt.Given(row.WidthCm),6}{(row.Recommended ? " *" : "  ")}    {Fmt.F1(row.HeightCm),8}   {Fmt.F0(row.Dpi),3}   {Fmt.F2(row.StarMm),7}   {Fmt.F2(row.MinDistanceM) + " m",11}   {Fmt.F2(row.ViewingDistanceM) + " m",14}   {Fmt.F0(row.OuterWidthCm)} x {Fmt.F0(row.OuterHeightCm)}{(row.Oversize ? Tr.Pick("  (over the limit)", "  (peste limita)") : "")}";
 
         /// <summary>
         /// The table's legend: the asterisk when there is a recommended row; otherwise why there
@@ -634,12 +634,12 @@ namespace AstroPhotoAnalyzer
             Parameters p = r.Parameters;
             w.WriteLine();
             w.WriteLine(Tr.Pick("Appendix F. Parameters", "Anexa F. Parametri"));
-            string widths = string.Join(", ", p.CandidateWidthsCm.Select(Fmt.F0));
-            w.WriteLine(Tr.Pick($"  printed on {Parameters.NameOf(p.Medium)}, Dmax {Fmt.Dmax(p.Dmax)}{DmaxOrigin(p)}; widths tried {widths} cm; passepartout {Fmt.F0(p.PassepartoutCm)} cm, frame {Fmt.F0(p.FrameCm)} cm",
-                                $"  printat pe {Parameters.NameOf(p.Medium)}, Dmax {Fmt.Dmax(p.Dmax)}{DmaxOrigin(p)}; latimile incercate {widths} cm; passepartout {Fmt.F0(p.PassepartoutCm)} cm, rama {Fmt.F0(p.FrameCm)} cm"));
+            string widths = string.Join(", ", p.CandidateWidthsCm.Select(Fmt.Given));
+            w.WriteLine(Tr.Pick($"  printed on {Parameters.NameOf(p.Medium)}, Dmax {Fmt.Dmax(p.Dmax)}{DmaxOrigin(p)}; widths tried {widths} cm; passepartout {Fmt.Given(p.PassepartoutCm)} cm, frame {Fmt.Given(p.FrameCm)} cm",
+                                $"  printat pe {Parameters.NameOf(p.Medium)}, Dmax {Fmt.Dmax(p.Dmax)}{DmaxOrigin(p)}; latimile incercate {widths} cm; passepartout {Fmt.Given(p.PassepartoutCm)} cm, rama {Fmt.Given(p.FrameCm)} cm"));
             if (p.DmaxProfile != null && p.DmaxOverride.HasValue && p.DmaxProfileNote != null)
                 w.WriteLine(Tr.Pick("  the profile's note: ", "  nota profilului: ") + p.DmaxProfileNote);
-            string distance = p.ViewingDistanceM.HasValue ? Fmt.F1(p.ViewingDistanceM.Value) + " m"
+            string distance = p.ViewingDistanceM.HasValue ? Fmt.Given1(p.ViewingDistanceM.Value) + " m"
                 : Tr.Pick($"{Fmt.F1(Thresholds.ViewingDistanceFactor)} x the diagonal of each size", $"{Fmt.F1(Thresholds.ViewingDistanceFactor)} x diagonala fiecarei marimi");
             string aspect = p.TargetAspect.HasValue ? Fmt.F3(p.TargetAspect.Value) : Tr.Pick("the image's own", "cea a imaginii");
             string target = p.TargetBackground.HasValue ? Fmt.Level(p.TargetBackground.Value) : Tr.Pick("none", "niciunul");
