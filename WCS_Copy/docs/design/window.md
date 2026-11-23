@@ -106,7 +106,8 @@ window's `Activated`, calls `LookAgain` (R-054).
   is reached through `RunCore`, `WcsCopy.Run` unless a test puts a run there that waits for
   it, and `IsRunning` is raised as a run starts and again after its outcome is shown, for the
   window's close (R-050). `CanPreview` is "both paths name existing files and no run is in flight",
-  `CanCopy` adds "the output path is not blank when a new file is chosen"; both are raised
+  `CanCopy` adds "the output path is not blank when a new file is chosen", the path as the
+  run gets it, through `Clean`, so a box holding `""` leaves Copy off (ADR 0036); both are raised
   whenever a path, the choice, the running state or a look's result changes, and the buttons
   bind them, so a second click during a run finds the buttons off. The view-model never guards
   the commands itself: a run on a missing file is the core's refusal, in the core's words.

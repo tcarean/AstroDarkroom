@@ -89,6 +89,23 @@ public class OptionsTests
         Assert.Equal("--output cere un nume de fisier.", ex.Message);
     }
 
+    /// <summary>
+    /// An empty or blank value after `-o`, as cmd passes `-o ""`, names no file: the usage error,
+    /// as `-o` with no value, where it reached the copy and ended in a write error on an empty
+    /// path (R-002, ADR 0036; CR-025 of the review of 2026-11-16).
+    /// </summary>
+    /// <param name="value">What follows `-o`.</param>
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData("\t")]
+    public void R002_Parse_OutputFollowedByABlankValue_Throws(string value)
+    {
+        var ex = Assert.Throws<ArgumentException>(() => Options.Parse(["src.fit", "dest.fit", "-o", value]));
+
+        Assert.Equal("--output cere un nume de fisier.", ex.Message);
+    }
+
     [Fact]
     public void Parse_OutputValueWithADashInside_IsTheFileName()
     {

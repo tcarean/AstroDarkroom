@@ -270,6 +270,29 @@ public class CopyWcsCliTests
         Assert.False(File.Exists(Path.Combine(ws.Dir, "--dry-run")));
     }
 
+    /// <summary>
+    /// `-o ""`, as cmd passes it (R-002, ADR 0036; CR-025 of the review of 2026-11-16): the usage
+    /// error and exit 2, where the copy ran and ended in a write error on an empty path; the
+    /// destination untouched.
+    /// </summary>
+    [Fact]
+    public void R002_Run_OutputFollowedByAnEmptyValue_IsAUsageErrorAndWritesNothing()
+    {
+        using var ws = new TempWorkspace();
+        using IDisposable _ = Ui.Use(UiLanguage.English);
+        var sourcePath = ws.WriteFile("source.fit", FitsTestData.MinimalFitsFile(FitsTestData.PlateSolvedCards()));
+        var destBytesOriginal = FitsTestData.MinimalFitsFile(FitsTestData.ProcessedCards());
+        var destPath = ws.WriteFile("dest.fit", destBytesOriginal);
+
+        var result = Run(sourcePath, destPath, "-o", "");
+
+        Assert.Equal(2, result.ExitCode);
+        Assert.Equal("--output needs a file name.", result.Stderr.Trim());
+        Assert.Contains("Options:", result.Stdout);
+        Assert.Equal(destBytesOriginal, File.ReadAllBytes(destPath));
+        Assert.Equal(["dest.fit", "source.fit"], Directory.GetFiles(ws.Dir).Select(f => Path.GetFileName(f)).Order());
+    }
+
     /// <summary>A forced copy from a source with no NAXIS1 (R-060): the line on stderr, exit 1, the destination unchanged.</summary>
     [Fact]
     public void R060_Run_ASourceWithNoImageSize_ReturnsOneWithTheLineOnStderr()

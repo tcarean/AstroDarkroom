@@ -112,6 +112,28 @@ public class MainViewModelTests
         Assert.False(vm.CanCopy);
     }
 
+    /// <summary>
+    /// The new file's path is tested as the run takes it, without its whitespace and its pair of
+    /// quotes (R-030, ADR 0036; CR-025 of the review of 2026-11-16): `""` turned Copy on, and the
+    /// run ended in a write error on an empty path.
+    /// </summary>
+    [Fact]
+    public async Task R030_ANewFilesPathOfQuotesAloneLeavesCopyOff()
+    {
+        using WindowFixture f = new();
+        MainViewModel vm = Open(f);
+        await vm.FactsRead;
+        vm.WriteInPlace = false;
+
+        vm.Output = "\"\"";
+        Assert.False(vm.CanCopy);
+        vm.Output = " \"  \" ";
+        Assert.False(vm.CanCopy);
+        vm.Output = "\"" + f.FilePath("out.fit") + "\"";
+        Assert.True(vm.CanCopy);
+        Assert.True(vm.CanPreview);
+    }
+
     /// <summary>The run goes off the window's thread, and both commands are off until it ends (R-030).</summary>
     [Fact]
     public async Task R030_TheCommandsAreOffWhileARunIsInFlight()

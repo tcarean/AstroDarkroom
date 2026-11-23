@@ -202,8 +202,8 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>True when both paths name existing files and no run is in flight, so a preview can run (R-030).</summary>
     public bool CanPreview => !_running && _sourceExists && _destExists;
 
-    /// <summary>True when a preview can run and, for a new file, its path is set (R-030).</summary>
-    public bool CanCopy => CanPreview && (_writeInPlace || !string.IsNullOrWhiteSpace(_output));
+    /// <summary>True when a preview can run and, for a new file, its path is set as the run takes it, without its whitespace and its quotes: <c>""</c> is a text and no path (R-030, ADR 0036).</summary>
+    public bool CanCopy => CanPreview && (_writeInPlace || !string.IsNullOrWhiteSpace(Clean(_output)));
 
     /// <summary>True while a Preview or a Copy runs; the window holds a close until it is false again (R-050).</summary>
     public bool IsRunning => _running;

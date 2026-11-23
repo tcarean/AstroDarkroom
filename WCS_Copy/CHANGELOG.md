@@ -59,6 +59,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The window's Copy stays off while the new file's box holds only `""`, and `copywcs ... -o ""`
+  is the usage error `--output needs a file name.`, where both ran the copy into an empty path
+  and ended in a write error (R-002, R-030, ADR 0036; CR-025 of the review of 2026-11-16).
 - At `COPYWCS_LOG=warn`, `error` or `fatal` the log still begins with its first line (the
   version, the command line, the folders) and ends with `exit <code> after <s> s`, where it left
   both out; a copy that broke off with an error writes `copy ended without an outcome` as a
