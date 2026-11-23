@@ -359,6 +359,49 @@ public partial class WindowSmokeTests
         });
 
     /// <summary>
+    /// A check box whose label, a plain string as the window gives it, is longer than its column
+    /// breaks the label onto a second line instead of cutting it (R-030; CP-1 of the review of
+    /// 2026-11-16): the theme's template, LightsCheck's, said so in a comment while the text block
+    /// WPF makes for a string did not wrap. The window's own labels fit on one line at its minimum
+    /// width, in both languages (its content 704 px wide, measured on 2026-11-23), so the test
+    /// draws one check box of the theme alone, narrower than its label.
+    /// </summary>
+    [Fact]
+    public void R030_ALongCheckBoxLabelBreaksOntoASecondLine()
+        => _sta.Invoke(() =>
+        {
+            foreach (UiLanguage language in new[] { UiLanguage.English, UiLanguage.Romanian })
+            {
+                using IDisposable _ = Ui.Use(language);
+                FrameworkElement window = (FrameworkElement)new MainWindow().Content;
+                Render(window, 704, 641);
+                double[] heights = Descendants(window).OfType<CheckBox>()
+                    .Select(c => Assert.Single(Descendants(c).OfType<TextBlock>()).ActualHeight).ToArray();
+                Assert.Equal(2, heights.Length);
+                Assert.True(heights.All(h => h < 20), $"{language}: the labels are {string.Join(" and ", heights)} px high");
+            }
+
+            CheckBox box = new() { Content = "Continue even when the dimensions differ or the image is mirrored" };
+            double HeightAt(double width)
+            {
+                box.Measure(new Size(width, double.PositiveInfinity));
+                box.Arrange(new Rect(0, 0, width, box.DesiredSize.Height));
+                box.UpdateLayout();
+                return box.ActualHeight;
+            }
+
+            double wide = HeightAt(2000);
+            double narrow = HeightAt(200);
+
+            // the theme's template, not WPF's: its drawn box is there
+            Assert.Contains(Descendants(box).OfType<Border>(), b => b.Name == "box");
+            TextBlock label = Assert.Single(Descendants(box).OfType<TextBlock>());
+            Assert.Equal(TextWrapping.Wrap, label.TextWrapping);
+            Assert.True(narrow > wide, $"{narrow} px high at 200 px wide, {wide} px at 2000");
+            Assert.True(Box(label, box).Right <= 200, $"the label ends at {Box(label, box).Right} px in a check box 200 px wide");
+        });
+
+    /// <summary>
     /// The files from the command line fill the boxes, either one alone too (R-034); their looks
     /// end back on this thread (R-052), which the test lets them reach by awaiting.
     /// </summary>

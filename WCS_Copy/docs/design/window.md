@@ -200,7 +200,9 @@ run, which the core logs itself.
 amber and `BadBr` red for the two outcome colours), the text styles, the card, the tooltip,
 the Help icon (`HelpIcon`, FlatCheck's drawing as AstroDarkroom's `App.xaml` holds it: a disc
 of `AccentBr` and a question mark stroked and dotted in `WindowBg`, on 16 units), the button,
-the text field, the check box, the radio button (this project's, drawn after the
+the text field, the check box (its label in the grid's "*" column, and a string label's text
+block made to wrap by a style in the presenter's resources based on the theme's text style,
+which it would otherwise replace; ADR 0039), the radio button (this project's, drawn after the
 check box), the list and the scroll bar, and DarksCheck's `ComponentRowTemplate` (a component's
 name and role, its licence and copyright under them in the wrapping `Faint` style, its link),
 which the About window's third-party card lists `AboutViewModel.Components` with; the link's
