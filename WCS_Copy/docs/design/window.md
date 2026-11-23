@@ -36,6 +36,13 @@ its handle, `FitInto` caps its height and its minimum at the work area of its sc
 its top inside it (`ScreenArea.WorkAreaOf` and `WindowFit.Top`, both copied from AstroDarkroom,
 ADR 0007); the window stays resizable and its maximum is left alone.
 
+The process is system DPI aware, as WPF makes an application whose manifest says nothing of
+DPI, and as its siblings are: it takes the scale of the primary screen when it starts, and on a
+second screen of another scale Windows scales the window as a bitmap (not seen here, the PC's
+three screens being all at 100 %). The project file names no DPI mode: `ApplicationHighDpiMode`, which it held until
+2026-11-23, is read by the Windows Forms build alone, and the window built without it was the
+same, byte for byte (ADR 0038, which has the measurement).
+
 The second row is the form, one column with the margin `20,16`: the three file rows (a label,
 a `TextBox` bound to the path with `UpdateSourceTrigger=PropertyChanged`, a Browse button, and
 under the two inputs the fact line read from the header), the two radio buttons for in place

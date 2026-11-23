@@ -162,6 +162,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Internal
 
+- The window's project file no longer names `ApplicationHighDpiMode`, which only Windows Forms
+  reads: the window was and stays system DPI aware, as its siblings, and builds the same, byte
+  for byte (ADR 0038; CR-027 of the review of 2026-11-16).
 - NLog 6.2.2 and NLog.Targets.AtomicFile 6.2.2, the tool's first package, at FlatCheck's
   versions (the Astro Darkroom suite's folder holds one of each); `Logging/` adapted from
   FlatCheck's, and every test runs its log lines into a capture.
