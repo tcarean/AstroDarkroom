@@ -268,7 +268,8 @@ public class LoggingTests
         ("WcsCopy", LogLevel.Warn, "dimensions differ: source 100x80, destination 200x80; not forced, nothing is written"),
         ("WcsCopy", LogLevel.Error, "the write of b.fit failed"),
         (LogSetup.ProcessLogger, LogLevel.Error, "a task failed and nobody awaited it"),
-        ("WcsCopy", LogLevel.Fatal, "unhandled exception"),
+        ("WcsCopy", LogLevel.Fatal, "a fatal line of a run"),
+        (LogSetup.ProcessLogger, LogLevel.Fatal, "unhandled exception, the process ends"),
         (LogSetup.ProcessLogger, LogLevel.Info, "exit 1 after 0.1 s"),
     ];
 
@@ -300,36 +301,33 @@ public class LoggingTests
     /// R-044, ADR 0035; CR-024 of the review of 2026-11-16: at warn the log held a lone WARN line,
     /// with no version and no exit).
     /// </summary>
+    /// <param name="level">The level asked.</param>
+    /// <param name="expected">The indexes in <see cref="FramedLines"/> of the lines written, by hand.</param>
     [Theory]
-    [InlineData("Warn")]
-    [InlineData("Error")]
-    [InlineData("Fatal")]
-    public void R041_AboveInfoTheFirstAndLastLinesAreStillWritten(string level)
+    [InlineData("Warn", new[] { 0, 3, 4, 5, 6, 7, 8 })]
+    [InlineData("Error", new[] { 0, 4, 5, 6, 7, 8 })]
+    [InlineData("Fatal", new[] { 0, 6, 7, 8 })]
+    public void R041_AboveInfoTheFirstAndLastLinesAreStillWritten(string level, int[] expected)
     {
-        LogLevel minimum = LogLevel.FromString(level);
+        var written = WriteFramedLines(LogLevel.FromString(level));
 
-        var written = WriteFramedLines(minimum);
-
-        var expected = FramedLines
-            .Where(l => l.Level >= minimum || (l.Logger == LogSetup.ProcessLogger && l.Level == LogLevel.Info))
-            .ToList();
-        Assert.Equal(expected, written);
+        Assert.Equal(expected.Select(i => FramedLines[i]).ToList(), written);
         Assert.StartsWith("copywcs 1.0.0 starting", written[0].Message, StringComparison.Ordinal);
         Assert.Equal("exit 1 after 0.1 s", written[^1].Message);
     }
 
     /// <summary>At Info and below the level alone decides, and the first and last lines are written once each (R-041, R-044, ADR 0035).</summary>
+    /// <param name="level">The level asked.</param>
+    /// <param name="expected">The indexes in <see cref="FramedLines"/> of the lines written, by hand.</param>
     [Theory]
-    [InlineData("Info")]
-    [InlineData("Debug")]
-    [InlineData("Trace")]
-    public void R041_AtInfoAndBelowEveryLineOfTheLevelIsWrittenOnce(string level)
+    [InlineData("Info", new[] { 0, 2, 3, 4, 5, 6, 7, 8 })]
+    [InlineData("Debug", new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8 })]
+    [InlineData("Trace", new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8 })]
+    public void R041_AtInfoAndBelowEveryLineOfTheLevelIsWrittenOnce(string level, int[] expected)
     {
-        LogLevel minimum = LogLevel.FromString(level);
+        var written = WriteFramedLines(LogLevel.FromString(level));
 
-        var written = WriteFramedLines(minimum);
-
-        Assert.Equal(FramedLines.Where(l => l.Level >= minimum).ToList(), written);
+        Assert.Equal(expected.Select(i => FramedLines[i]).ToList(), written);
     }
 
     /// <summary>A crash the window's dispatcher sees and then the process sees again is written

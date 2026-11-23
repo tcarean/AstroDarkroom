@@ -37,5 +37,5 @@ No code changes. The README's console section and R-002 say how to write the opt
 whose name starts with a dash. Guarded by `OptionsTests.R002_Parse_APathThatStartsWithADash_IsAnUnknownOption`,
 `R002_Parse_APathThatStartsWithADash_IsGivenFromTheCurrentFolder`,
 `R002_Parse_AnOptionWrittenOtherwiseThanTheUsage_IsUnknown` and
-`CopyWcsCliTests.R002_Run_APathThatStartsWithADash_IsAnUnknownOptionUnlessGivenFromItsFolder`;
+`CopyWcsCliTests.R002_Run_APathThatStartsWithADash_IsAnUnknownOptionUnlessItsFolderComesFirst`;
 `LanguageTests.R020_Extract_SpacedAndEqualsForms_InAnyCase_NameRomanian` keeps `--lang`'s forms.

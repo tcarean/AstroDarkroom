@@ -295,11 +295,13 @@ public class CopyWcsCliTests
 
     /// <summary>
     /// A source whose name starts with a dash, given as it is, is an unknown option: the line on
-    /// stderr, the usage, exit 2, nothing written; given as `.\-stack.fit` it is copied (R-002,
-    /// ADR 0037; CR-026 of the review of 2026-11-16).
+    /// stderr, the usage, exit 2, nothing written; given with its folder in front, here the
+    /// workspace's whole path and `.\` (the test has no working folder of its own), it is
+    /// previewed (R-002, ADR 0037; CR-026 of the review of 2026-11-16). `.\-stack.fit` typed
+    /// relative is the parse's to see, in `OptionsTests`.
     /// </summary>
     [Fact]
-    public void R002_Run_APathThatStartsWithADash_IsAnUnknownOptionUnlessGivenFromItsFolder()
+    public void R002_Run_APathThatStartsWithADash_IsAnUnknownOptionUnlessItsFolderComesFirst()
     {
         using var ws = new TempWorkspace();
         using IDisposable _ = Ui.Use(UiLanguage.English);

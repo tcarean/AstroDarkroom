@@ -37,7 +37,7 @@ its top inside it (`ScreenArea.WorkAreaOf` and `WindowFit.Top`, both copied from
 ADR 0007); the window stays resizable and its maximum is left alone.
 
 The process is system DPI aware, as WPF makes an application whose manifest says nothing of
-DPI, and as its siblings are: it takes the scale of the primary screen when it starts, and on a
+DPI, and as its siblings are: it is drawn at the system's scale, which Windows gives it, and on a
 second screen of another scale Windows scales the window as a bitmap (not seen here, the PC's
 three screens being all at 100 %). The project file names no DPI mode: `ApplicationHighDpiMode`, which it held until
 2026-11-23, is read by the Windows Forms build alone, and the window built without it was the
