@@ -259,16 +259,20 @@ public class LoggingTests
         Assert.False(rule.IsLoggingEnabledForLevel(LogLevel.Trace));
     }
 
-    /// <summary>One line of each level through two loggers, the process's and a run's, in the order a process writes them.</summary>
+    /// <summary>
+    /// The lines of a process, of every level, through the process's logger and a run's, as the
+    /// code writes them: the first line, a run's Trace, Debug, Info, Warn and Error lines, the
+    /// process's Error and Fatal lines, the last line.
+    /// </summary>
     private static readonly (string Logger, LogLevel Level, string Message)[] FramedLines =
     [
         (LogSetup.ProcessLogger, LogLevel.Info, "copywcs 1.0.0 starting; args=[\"a.fit\", \"b.fit\"]"),
+        ("FitsHeader", LogLevel.Trace, "a.fit card 1: SIMPLE  = T"),
         ("WcsCopy", LogLevel.Debug, "selected 15 keys"),
         ("WcsCopy", LogLevel.Info, "copy start source=a.fit dest=b.fit"),
         ("WcsCopy", LogLevel.Warn, "dimensions differ: source 100x80, destination 200x80; not forced, nothing is written"),
         ("WcsCopy", LogLevel.Error, "the write of b.fit failed"),
         (LogSetup.ProcessLogger, LogLevel.Error, "a task failed and nobody awaited it"),
-        ("WcsCopy", LogLevel.Fatal, "a fatal line of a run"),
         (LogSetup.ProcessLogger, LogLevel.Fatal, "unhandled exception, the process ends"),
         (LogSetup.ProcessLogger, LogLevel.Info, "exit 1 after 0.1 s"),
     ];
@@ -304,9 +308,9 @@ public class LoggingTests
     /// <param name="level">The level asked.</param>
     /// <param name="expected">The indexes in <see cref="FramedLines"/> of the lines written, by hand.</param>
     [Theory]
-    [InlineData("Warn", new[] { 0, 3, 4, 5, 6, 7, 8 })]
-    [InlineData("Error", new[] { 0, 4, 5, 6, 7, 8 })]
-    [InlineData("Fatal", new[] { 0, 6, 7, 8 })]
+    [InlineData("Warn", new[] { 0, 4, 5, 6, 7, 8 })]
+    [InlineData("Error", new[] { 0, 5, 6, 7, 8 })]
+    [InlineData("Fatal", new[] { 0, 7, 8 })]
     public void R041_AboveInfoTheFirstAndLastLinesAreStillWritten(string level, int[] expected)
     {
         var written = WriteFramedLines(LogLevel.FromString(level));
@@ -316,12 +320,17 @@ public class LoggingTests
         Assert.Equal("exit 1 after 0.1 s", written[^1].Message);
     }
 
-    /// <summary>At Info and below the level alone decides, and the first and last lines are written once each (R-041, R-044, ADR 0035).</summary>
+    /// <summary>
+    /// At Info and below the level alone decides which lines are written, each once (R-041, R-044,
+    /// ADR 0035). A second rule for the process's lines would not double them, NLog writing an
+    /// event once into a target; that one rule is kept there is
+    /// <see cref="R041_TheConfigurationHasOneFileTargetAndNoConsole"/>'s to see.
+    /// </summary>
     /// <param name="level">The level asked.</param>
     /// <param name="expected">The indexes in <see cref="FramedLines"/> of the lines written, by hand.</param>
     [Theory]
-    [InlineData("Info", new[] { 0, 2, 3, 4, 5, 6, 7, 8 })]
-    [InlineData("Debug", new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8 })]
+    [InlineData("Info", new[] { 0, 3, 4, 5, 6, 7, 8 })]
+    [InlineData("Debug", new[] { 0, 2, 3, 4, 5, 6, 7, 8 })]
     [InlineData("Trace", new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8 })]
     public void R041_AtInfoAndBelowEveryLineOfTheLevelIsWrittenOnce(string level, int[] expected)
     {

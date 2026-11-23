@@ -29,9 +29,10 @@ process:
 2. `Build` makes the configuration, one `AtomicFileTarget` and one rule from the level up,
    with a second rule above Info, Info alone on the `Process` logger (`LogSetup.ProcessLogger`),
    so that the first and last lines are written at `warn`, `error` and `fatal` too while every
-   other Info line is not (ADR 0035; at Info and below the one rule takes them, and a second
-   would write each twice; the process's own Error line for a task nobody awaited follows the
-   level). `Apply` sets it **before any logger exists**: `LogSetup`'s own logger and `App`'s are
+   other Info line is not (ADR 0035; at Info and below the one rule already takes them and no
+   second rule is added, though NLog 6.2.2 writes an event once into a target even when two
+   rules send it there, measured on 2026-11-23; the process's own Error line for a task nobody
+   awaited follows the level). `Apply` sets it **before any logger exists**: `LogSetup`'s own logger and `App`'s are
    properties fetched on use, not static fields, because a logger created first would make NLog
    load an `NLog.config` it finds beside the executable (FlatCheck measured a stray one killing
    the process before `Main`'s body). `Off`, or no folder, gives a configuration without targets,

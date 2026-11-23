@@ -247,8 +247,10 @@ internal static class LogSetup
         // The process's first and last lines frame every log, whatever its level but Off: above
         // Info they get a rule of their own, Info alone on the process's logger, so a log at warn
         // still says which version wrote it and how the process ended (R-041, ADR 0035; CR-024 of
-        // the review of 2026-11-16). At Info and below the one rule takes them, and a second would
-        // write them twice.
+        // the review of 2026-11-16). At Info and below the one rule already takes them, so the
+        // second is added only where it adds lines; NLog 6.2.2 writes an event once into a target
+        // even when two rules send it there (measured on 2026-11-23), so no line would be doubled,
+        // but the configuration stays one rule there, as before.
         if (minimum > LogLevel.Info)
         {
             config.AddRule(LogLevel.Info, LogLevel.Info, file, ProcessLogger);

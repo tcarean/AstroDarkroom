@@ -535,7 +535,7 @@ write through a temporary file.
 - **Should:** the two lines written at every level but `off`, or R-041 and the README say
   they are Info lines.
 - **Evidence:** confirmed.
-- **Status:** fixed 1bc0d3a9 (the first and last lines are written at every level but `off`, through a second rule above Info, Info alone on the `Process` logger, so no other Info line comes back and neither is written twice at Info and below; `copy ended without an outcome` is written at Warn, the run having broken off; the owner's answer of 2026-11-23, the recommended option. Shown red before the fix through the applications' configuration at `warn`, `error` and `fatal`; with the branch's Release console on 2026-11-23, a copy refused for different dimensions at `COPYWCS_LOG=warn` left three lines, the first line, the Warn line and `exit 1 after 0.3 s`; R-041, R-042, R-044, ADR 0035).
+- **Status:** fixed 1bc0d3a9 (the first and last lines are written at every level but `off`, through a second rule above Info, Info alone on the `Process` logger, so no other Info line comes back, and at Info and below the one rule keeps taking them; `copy ended without an outcome` is written at Warn, the run having broken off; the owner's answer of 2026-11-23, the recommended option. Shown red before the fix through the applications' configuration at `warn`, `error` and `fatal`; with the branch's Release console on 2026-11-23, a copy refused for different dimensions at `COPYWCS_LOG=warn` left three lines, the first line, the Warn line and `exit 1 after 0.3 s`; R-041, R-042, R-044, ADR 0035).
 
 ### CR-025 `Copy` is enabled with two quote characters as the new file's path
 

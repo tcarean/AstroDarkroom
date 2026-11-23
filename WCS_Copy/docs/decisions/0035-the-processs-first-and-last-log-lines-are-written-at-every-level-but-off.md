@@ -34,8 +34,10 @@ off. The owner chose this on 2026-11-23, the recommended option.
 ## Consequences
 
 A log at `warn` reads as one of `debug` does, shorter: the first line, the warnings and errors,
-the exit line. At Info and below nothing changes, the one rule taking the two lines, so neither
-is written twice. The `ended without an outcome` line now shows as `WARN` at every level.
+the exit line. At Info and below nothing changes: the one rule takes the two lines and no second
+rule is added (NLog 6.2.2 writes an event once into a target even when two rules send it there,
+measured on 2026-11-23, so the second rule there would add nothing). The `ended without an outcome` line now shows as `WARN` at every level.
 Guarded by `LoggingTests.R041_AboveInfoTheFirstAndLastLinesAreStillWritten`,
-`R041_AtInfoAndBelowEveryLineOfTheLevelIsWrittenOnce` and
+`R041_AtInfoAndBelowEveryLineOfTheLevelIsWrittenOnce`, `R041_TheConfigurationHasOneFileTargetAndNoConsole`
+(one rule at Debug) and
 `R042_ARunThatEndsWithoutAnOutcomeIsAWarning`.
