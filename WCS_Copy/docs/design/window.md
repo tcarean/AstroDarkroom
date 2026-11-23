@@ -6,7 +6,8 @@ The behaviour is R-030 to R-039 and R-050 to R-054; the reasons are ADR 0007, AD
 the About window's third-party card and the window's log lines ADR 0009, for Help and F1 ADR
 0016, for a close during a run ADR 0019, for the paths made whole ADR 0023, for the files
 looked at off the window's thread ADR 0025, for the card emptied on a change and during a run
-ADR 0026, and for the files looked at again ADR 0027. The pieces
+ADR 0026, for the files looked at again ADR 0027, for a check box's label that wraps ADR 0039,
+and for the dialogs shown through a seam and the start no test runs ADR 0041. The pieces
 copied from the siblings (`Presentation/DarkTitleBar.cs`, `Presentation/TExtension.cs`,
 `Presentation/Mvvm.cs`, `Presentation/AppIcon.cs`, `Theme/Dark.xaml`, `Views/AboutWindow.*`,
 the band at the top of `MainWindow.xaml`, the test fixture `StaFixture`) are marked as such in
@@ -67,7 +68,8 @@ reaches nothing.
 `MainWindow.xaml.cs` owns what needs a window: the two `OpenFileDialog`s and the
 `SaveFileDialog`, made by `OpenDialog` and `SaveDialog` (the FITS filter first, every file
 second, the folder of the current path proposed, and `RestoreDirectory`, so that no dialog moves
-the working folder a path typed relative is taken from, R-051), the About window (`ShowAbout`, About's click, through `OpenAbout`, which a test
+the working folder a path typed relative is taken from, R-051) and shown through
+`ShowFileDialog`, which a test replaces (ADR 0041), the About window (`ShowAbout`, About's click, through `OpenAbout`, which a test
 replaces), the manual (`ShowHelp`, behind
 `HelpClick` and `OnPreviewKeyDown`: `Manual.SectionFor` over the view-model's `HasOutcome`,
 `HasError` and `HasWarnings`, `Manual.Url`, the log line, then `OpenAddress`, which is
@@ -254,7 +256,9 @@ and ask a look again during a held run, which starts no look before the run ends
 `WindowLoggingTests.R054_AClosedWindowLooksAtNoFile` closes a window over a held run and finds
 no read line after the window's last;
 `WindowSmokeTests` raise WPF's own `OnActivated` by reflection, a test window being never shown.
-`WindowSmokeTests` lay out and render both windows to a bitmap on the `StaFixture` thread
+`WindowSmokeTests` lay out and render both windows to a bitmap on the `StaFixture` thread,
+the main window by default at its content's size at its minimum, 704 x 641, which
+`R055_TheRendersAreDrawnAtTheWindowsContentAtItsMinimum` pins on a shown window
 (the window's background drawn first, or the labels on transparency come out dim in a PNG; the
 About window at its content's height, measured over two layout passes since the third-party
 card's items exist only after the first, as the real window sizes to its content),
@@ -278,6 +282,14 @@ not the Help key, About's click opens About once while F1 does not open it, and
 `ExternalLink` refuses a relative, `file:` or `mailto:` address with a Debug line.
 `IsHelpKey` is tested on its own; that the key handler hands it the keyboard's modifiers is
 not, since a test's key event reads the real keyboard's state.
+The window's handlers are run as a click runs them, a `Click` raised on the button: Preview and
+Copy, the core's request recorded through `RunCore`, the test waiting for `IsRunning` to fall;
+the three Browse buttons with `ShowFileDialog` replaced, once picking a file and once closing
+the dialog, the boxes and the window's log lines read after. Two windows shown off screen and
+never activated read DWM's attribute 20 back (R-037); About's one button is its default and its
+cancel; `BindingErrors` is shown to fill on a broken binding; and every `{l:T ...}` label in
+the XAML is read for both wordings, the check shown first on a label with one. `App.OnStartup`
+runs in no test: a test process has one `Application`, `StaFixture`'s (ADR 0041).
 `AboutTests` bind the About view-model to `VersionInfo` and `LicenseInfo`, check the console
 prints the same five warranty lines and that the card lists `ThirdParty.Components`, in both
 languages;

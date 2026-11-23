@@ -57,6 +57,13 @@ public partial class MainWindow : Window
     /// </summary>
     internal Action<Window> OpenAbout { get; set; } = owner => new AboutWindow { Owner = owner }.ShowDialog();
 
+    /// <summary>
+    /// Shows a file dialog of a Browse button, modal, over the window given, and gives its answer:
+    /// true when a file was picked, its path then in the dialog's <c>FileName</c>. A test replaces
+    /// it so that no modal dialog blocks it (ADR 0041).
+    /// </summary>
+    internal Func<CommonDialog, Window, bool?> ShowFileDialog { get; set; } = (dialog, owner) => dialog.ShowDialog(owner);
+
     /// <summary>The window over a new view-model.</summary>
     public MainWindow() : this(new MainViewModel())
     {
@@ -194,7 +201,7 @@ public partial class MainWindow : Window
     private void BrowseSource(object sender, RoutedEventArgs e)
     {
         OpenFileDialog dlg = OpenDialog(T("Plate-solved source (FITS)", "Sursa plate-solved (FITS)"), _vm.Source);
-        if (dlg.ShowDialog(this) == true)
+        if (ShowFileDialog(dlg, this) == true)
         {
             Log.Info("source picked in the dialog: " + dlg.FileName);
             _vm.PickSource(dlg.FileName);
@@ -211,7 +218,7 @@ public partial class MainWindow : Window
     private void BrowseDest(object sender, RoutedEventArgs e)
     {
         OpenFileDialog dlg = OpenDialog(T("Destination (FITS)", "Destinatia (FITS)"), _vm.Dest);
-        if (dlg.ShowDialog(this) == true)
+        if (ShowFileDialog(dlg, this) == true)
         {
             Log.Info("destination picked in the dialog: " + dlg.FileName);
             _vm.PickDest(dlg.FileName);
@@ -228,7 +235,7 @@ public partial class MainWindow : Window
     private void BrowseOutput(object sender, RoutedEventArgs e)
     {
         SaveFileDialog dlg = SaveDialog(_vm.Dest);
-        if (dlg.ShowDialog(this) == true)
+        if (ShowFileDialog(dlg, this) == true)
         {
             Log.Info("new file picked in the dialog: " + dlg.FileName);
             _vm.Output = dlg.FileName;
