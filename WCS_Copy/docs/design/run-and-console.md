@@ -93,7 +93,9 @@ counting, and returns the language, a bad value if any, and the rest; the consol
 bad value in English with exit 1 (R-022) and runs the rest inside `Ui.Use(chosen)` when one
 was given (R-020, R-021). The test assembly sets `Ui.Default` to Romanian once
 (`RomanianByDefault`), so the tests written before the English interface assert the Romanian
-wordings unchanged, and `LanguageTests` opens English scopes or passes `--lang en`.
+wordings unchanged, and `LanguageTests` opens English scopes or passes `--lang en`; the
+language with no `--lang` at all is seen on `copywcs.exe`, built beside the tests, run as a
+process of its own (ADR 0040).
 `Ui.RoCount(n)` writes a count the way Romanian puts it before a noun, with "de" from 20 on
 unless the last two digits are 01 to 19; the copy's closing line and the drop line use it, each
 choosing its own singular for one key (ADR 0013).

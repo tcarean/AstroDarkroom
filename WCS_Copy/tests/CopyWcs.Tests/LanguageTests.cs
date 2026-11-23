@@ -15,6 +15,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 
 namespace CopyWcs.Tests;
@@ -95,6 +96,38 @@ public class LanguageTests
             Assert.Contains("ABSOLUTELY NO WARRANTY", help.Stdout, StringComparison.Ordinal);
             Assert.DoesNotContain("optiuni", help.Stdout, StringComparison.Ordinal);
         }
+    }
+
+    /// <summary>
+    /// The real console, with no `--lang`, speaks English (R-021; CR-029 of the review of
+    /// 2026-11-16): the test above runs inside an English scope, and this assembly sets
+    /// <c>Ui.Default</c> to Romanian before any test, so neither could see a wrong initial
+    /// <c>Ui.Default</c>. The executable built beside the tests is a process of its own, whose
+    /// language no test has touched (ADR 0040, as LightsCheck's R-060 test).
+    /// </summary>
+    [Fact]
+    public void R021_WithoutLangTheRealConsoleSpeaksEnglish()
+    {
+        string exe = Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "copywcs.exe" : "copywcs");
+        Assert.True(File.Exists(exe), "the console's executable is not beside the tests: " + exe);
+        using var ws = new TempWorkspace();
+        ProcessStartInfo start = new(exe, "--help")
+        {
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            WorkingDirectory = ws.Dir,
+        };
+        start.Environment[LogSetup.LevelVariable] = "off";
+
+        using Process p = Process.Start(start)!;
+        string stdout = p.StandardOutput.ReadToEnd();
+        Assert.True(p.WaitForExit(30_000), "copywcs.exe --help did not end within 30 s");
+
+        Assert.Equal(0, p.ExitCode);
+        Assert.Contains("copywcs <source.fit> <destination.fit> [options]", stdout, StringComparison.Ordinal);
+        Assert.Contains("ABSOLUTELY NO WARRANTY", stdout, StringComparison.Ordinal);
+        Assert.DoesNotContain("optiuni", stdout, StringComparison.Ordinal);
     }
 
     [Fact]
