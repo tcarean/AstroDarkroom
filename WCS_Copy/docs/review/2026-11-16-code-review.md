@@ -111,9 +111,9 @@ original and proposal side by side.
 | CR-026 | 4 | slip | owner | A path that starts with a dash cannot be given; flags are case-sensitive, `--lang` is not | fixed 929b7548 |
 | CR-027 | 4 | some setups | to measure | `ApplicationHighDpiMode` does nothing in a WPF project | fixed 8d4e3de4 |
 | CR-028 | 4 | - | confirmed | Weak tests of the header engine: the data offset, the padding, `Distinct` | fixed 8e8e8ce5 |
-| CR-029 | 4 | - | confirmed | Weak tests of the run and the console | open |
-| CR-030 | 4 | - | confirmed | Weak and missing tests of the window | open |
-| CR-031 | 4 | - | confirmed | Weak tests of the log | open |
+| CR-029 | 4 | - | confirmed | Weak tests of the run and the console | fixed 530e022a |
+| CR-030 | 4 | - | confirmed | Weak and missing tests of the window | fixed bfa7e0c3 |
+| CR-031 | 4 | - | confirmed | Weak tests of the log | fixed 77d5556d |
 
 6 of severity 1, 2 of severity 2, 9 of severity 3, 14 of severity 4; 4 `to measure`, 5 `owner`.
 
@@ -596,6 +596,7 @@ write through a temporary file.
 - `VersionTests.TheBannerIsTheNameAndTheVersion` restates the implementation's expression.
 - **Evidence:** confirmed by reading; the copyright test and the `-o` test were opened, the
   others taken from the reviewer.
+- **Status:** fixed 530e022a (tests only: a mismatch in `NAXIS2` alone, refused and forced, in the core and through the console, `WcsCopyTests.R005_Run_AHeightMismatchAlone_IsRefusedAndForcedWarns` and `CopyWcsCliTests.R005_Run_HeightMismatchAloneWithoutForce_ReturnsOneWritesNothing`; `TheCopyrightComesFromTheBuildProps` compares the assembly's `AssemblyCopyrightAttribute` itself with the props; `LanguageTests.R021_WithoutLangTheRealConsoleSpeaksEnglish` runs `copywcs.exe --help`, built beside the tests, as a process of its own, whose `Ui.Default` no test has set (ADR 0040, as LightsCheck's R-060 test); `R003_Run_AnUnknownOptionBeforeHelpIsAUsageError_OneAfterItIsNotRead`; the banner compared with `copywcs ` and the props' `<Version>`. The `--output needs a file name.` point was already closed by CR-025's fix, bba9615e, whose two console tests assert the line exactly. Shown with mutations on 2026-11-23, each taken out: `NAXIS1` compared alone red in the two new size tests alone; `GenerateAssemblyCopyrightAttribute` false in the core's project red in the copyright test alone, on the attribute's line, the fallback still matching; `Ui.Default` starting in Romanian red in the real-console test alone; `--help` found before the parser reaches it red in the new R-003 test alone. The banner test got no mutation of its own: what it now sees and the old one let pass, a wrong `VersionInfo.Value`, `TheVersionComesFromTheBuildProps` already caught).
 
 ### CR-030 Weak and missing tests of the window
 
@@ -608,6 +609,7 @@ write through a temporary file.
   narrower.
 - Not covered: the two `async void` handlers, the three Browse handlers, `App.OnStartup`.
 - **Evidence:** confirmed by the reviewer's reading; spot-checked, not opened one by one.
+- **Status:** fixed bfa7e0c3 (the main window and the About window, shown off screen and never activated, read DWM's attribute 20 back as on, `R037_BothWindowsAskForTheDarkTitleBar`, measured working on this PC's Windows 10 19045; About's one button is `IsDefault` and `IsCancel` and its click closes the window; `R037_TheBindingErrorCatcherSeesABrokenBinding`; `R036_EveryLabelInTheXamlHasBothWordings` reads every `{l:T}` of `src/CopyWcs.Wpf` for a non-empty `En` and `Ro`, the check shown first on a label with one wording and on an empty one; `Render` draws by default at the window's content at its minimum, 704 x 641, measured on a shown window and pinned by `R055_TheRendersAreDrawnAtTheWindowsContentAtItsMinimum`, and every layout test passed there; Preview and Copy clicked through their `async void` handlers, `R031_PreviewAndCopyClickedRunTheCore`; the three Browse handlers clicked with the dialog replaced through the new seam `MainWindow.ShowFileDialog`, once picking a file and once not, the boxes and their six log lines read, `R043_EachBrowseButtonPutsThePickedFileInItsBoxAndLogsIt`. `App.OnStartup` runs in no test: a test process has one `Application`, `StaFixture`'s, and each part it calls is tested; the owner's answer of 2026-11-23, the recommended option, ADR 0041. Shown with mutations on 2026-11-23, run together and taken out, each red in its own test alone: `DarkTitleBar.Apply` returning at once, About's button not `IsCancel`, Preview's handler running a copy, a picked destination logged at Debug).
 
 ### CR-031 Weak tests of the log
 
@@ -619,6 +621,7 @@ write through a temporary file.
   `RunClock.Start(...)`, which become log lines too.
 - `R046_TheLogIsTheSameInBothLanguages` has no scenario of R-016 or R-017.
 - **Evidence:** confirmed; the first two were opened.
+- **Status:** fixed 77d5556d (tests only: `R041_TheRealConsoleBeginsAndEndsItsLogWithItsFirstAndLastLines` runs `copywcs.exe --help`, built beside the tests, as a process of its own, with `COPYWCS_LOG` unset and at `warn`, and reads its lines from the log beside it by the process id: the first is `copywcs <version> starting; ...` naming its arguments and level, the last `exit 0 after <n.n> s`, and at `warn` those two alone (ADR 0040); `NoLogLineGoesThroughTheTranslation` looks at the texts handed to `RunClock.Start`, `Lap` and `Done` too, the check shown first on each kind; `R046_TheLogIsTheSameInBothLanguages` runs a destination whose old plate solve is dropped (R-016) and a mirrored one, refused and forced (R-017). Shown with mutations on 2026-11-23, taken out: `Main` without `LogSetup.Close` red in the real-console test at both levels; the drop line and the refused mirror's Warn line composed through `T(...)` red in the three new R-046 scenarios, the seven others green; a `clock.Done(T(...))` alone red in the static check, naming `src/CopyWcs.Core/WcsCopy.cs:138`).
 
 ## The copied pieces
 
@@ -629,8 +632,17 @@ list by that name, as far as this review looked.
   template's comment says a long label breaks into two lines; a string `Content`, which this
   window passes, gets a `TextBlock` that does not wrap and would be cut. Area 3 measured 17 px
   to spare at the minimum width at 100 %, so nothing is cut today.
+  **Status:** fixed 6626252d, after LightsCheck's 838b5c46 and DarksCheck's 0a7e68ab (the
+  template's presenter holds a `TextBlock` style based on the theme's text style, which a nearer
+  style would otherwise replace, with `TextWrapping` `Wrap`; the same lines in the three copies,
+  each with its gate, the owner's answer of 2026-11-23; R-030, ADR 0039. Seen red first: a check
+  box of the theme 200 px wide laid its label out `NoWrap`. Every screen the window tests draw
+  compared pixel for pixel before and after: the same, but for the tests' random temporary
+  folder names in the paths. Neither LightsCheck nor DarksCheck shows a check box).
 - **CP-2** `src/CopyWcs.Wpf/Theme/Dark.xaml:83-84` (from LightsCheck): the Hyperlink's hover
   trigger sets `Foreground` to the value it already has.
+  **Status:** fixed 6626252d, after LightsCheck's 838b5c46 and DarksCheck's 0a7e68ab (the setter
+  goes, the underline stays; no test, nothing on screen changing; ADR 0039).
 - **CP-3** `src/CopyWcs.Wpf/Presentation/DarkTitleBar.cs:69-71` (from AstroDarkroom): an empty
   catch with no comment, and neither catch writes a log line, where ADR 0009 says the window's
   quiet catches got one.
