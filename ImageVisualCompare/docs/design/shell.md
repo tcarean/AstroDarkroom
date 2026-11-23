@@ -59,7 +59,10 @@ field `_opening`, set for the length of a call, makes a second call return at on
 ADR 0036).
 Both ways in, `OnPreviewKeyDown` and the button's `Click`, go through it. `MainWindowTests`
 clicks the button twice on the WPF test thread, with dialogs and a loader of its own given
-through the internal constructor (ADR 0032).
+through the internal constructor (ADR 0032). The change of one image and the switch of mode
+check the same field, and so does `About`'s click (`OpenAbout`, ADR 0069), the one other
+action whose window would stay over the load: About's modal loop would see the load end, a
+failure's message and the file dialogs open over it.
 
 A failed open, change or switch shows its message through `ShowFailure`, which then, when the
 load had begun to decode (`ImagePairLoadResult.FailedAfterDecoding`), calls
@@ -265,7 +268,8 @@ return, and a refusal writes one `Debug` line with the address. Any other text, 
 above all, is only logged (`IsWebAddress`): the shell would resolve it against the working folder
 and the PATH. `ExternalLinkTests` holds every address the two windows open to that test. The
 constructor applies the dark caption, as every window does. `MainWindow` writes `About opened` and
-shows it modal over itself.
+shows it modal over itself, through its `ShowAbout` delegate, which a test replaces; while a pair
+is being opened, changed or switched the click does nothing (R-072, ADR 0069).
 
 ## The icon
 

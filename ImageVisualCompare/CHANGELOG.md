@@ -87,6 +87,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- `About`, reached with Tab and Space while a pair was loading, opened over the load, which
+  then ended inside it: a failure's message and the file dialogs stacked on it, and cancelling
+  them could close the window under it. Now it does nothing during a load, as `Open…` does
+  (R-072, ADR 0069).
 - An option typed almost right on the command line, such as `-lang=ro` with one dash, or a
   dash a document turned into `–`, is no longer taken for image A's path in silence: an
   `Unknown option` message names it, and the two images after it open (R-103, ADR 0068).
