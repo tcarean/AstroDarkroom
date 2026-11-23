@@ -39,7 +39,8 @@ namespace ImageVisualCompare.Wpf.Logging;
 /// <param name="ExecutableName">The start of every file's name.</param>
 /// <param name="Folder">The folder of the files; null when the level is <c>off</c>.</param>
 /// <param name="FellBack">
-/// True when the folder beside the executable could not be written and the fallback was taken.
+/// True when the folder beside the executable, or the file the log would write next there, could
+/// not be written and the fallback was taken.
 /// </param>
 /// <param name="Level">The lowest level written.</param>
 internal sealed record LogPlace(string ExecutableName, string? Folder, bool FellBack, LogLevel Level);
@@ -410,7 +411,9 @@ internal static class LogSetup
         line.Append("; log=").Append(folder);
         if (fellBack)
         {
-            line.Append(" (fallback: the folder beside the executable cannot be written)");
+            // ResolveFolder falls back for the folder and for the file NLog would write next, a
+            // read-only or locked one, alike: the words name both.
+            line.Append(" (fallback: the log folder beside the executable, or the file it would write next, cannot be written)");
         }
 
         line.Append("; level=").Append(level.Name);

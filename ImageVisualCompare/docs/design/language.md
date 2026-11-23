@@ -73,8 +73,10 @@ file; the About window's notice that points to it is translated. The messages of
 
 A new text is a new member of `UiText` in both languages, never a literal where it is shown. A
 text that exists per image, the dialog title and the change button of A and of B, has a member
-for each and a method that picks one by `ImageSide` (`SelectImage`, `ChangeImage`), so the
-window and the dialogs never choose a side by hand.
+for each and a method that picks one by `ImageSide` (`SelectImage`, `ChangeImage`). The dialogs
+take the title through `SelectImage`, so `FileDialogService` never chooses a side by hand; the
+window's two buttons are built one for each side and take `ChangeA` and `ChangeB` themselves,
+and nothing calls `ChangeImage`.
 
 ## Tests
 

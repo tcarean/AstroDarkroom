@@ -24,6 +24,9 @@ another rendering on the same canvas: the same files decoded again in another di
 their pixel sizes and the thumbnail change, nothing else is touched, so `Viewport` and
 `DividerModel` keep the zoom, the pan and the line where they were; the caller guarantees the
 canvas size, since the backdrops and `Viewport`'s content size are not touched.
+There is no `Clear`, though ADR 0010 and ADR 0013 name one: a pair once shown stays on the
+surface until the next `SetPair` or `ReplacePair`, nothing collapses the backdrops, and
+`Viewport`'s content size is 0 only before the first pair.
 Either way the two `Image` elements keep the outgoing bitmaps in their render content until
 the next render pass, whatever their `Source` says: measured in the application on the real
 FITS pair (2026-10-26), a forced collection run before that pass freed nothing, and the

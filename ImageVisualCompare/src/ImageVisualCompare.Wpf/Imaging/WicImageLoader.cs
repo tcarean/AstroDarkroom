@@ -383,8 +383,8 @@ public sealed class WicImageLoader : IImageLoader
                 }
             }
 
-            // The whole band in one write: each WritePixels locks the bitmap, and a row at a time
-            // would be thousands of locks per pass.
+            // The band is already in one buffer, so it goes to the bitmap in one write.
+            // FitsImageLoader writes a row a write; neither was measured against the other.
             bitmap?.WritePixels(new Int32Rect(0, top, width, rows), levels, stride, 0);
         }
 
@@ -417,7 +417,9 @@ public sealed class WicImageLoader : IImageLoader
     private static FileFormatException Rejected(COMException ex) => new(ex.Message, ex);
 
     /// <summary>
-    /// Opens a file for one read from start to end, sharing it with other readers.
+    /// Opens a file to be read from start to end, sharing it with other readers. A float TIFF's
+    /// load reads the one stream through up to three times (<see cref="LoadFloat"/>), so the
+    /// sequential-scan hint holds for each pass, not for the whole load.
     /// </summary>
     /// <param name="path">The file.</param>
     /// <returns>The open stream, with a 64 KB buffer.</returns>

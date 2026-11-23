@@ -427,7 +427,7 @@ public partial class MainWindow : Window
     /// no pair is shown closes the window; with a pair shown, that pair stays as it was. A call
     /// made while another is still opening a pair returns at once and asks for nothing.
     /// </summary>
-    /// <param name="from">What asked for the open, in English, for the diagnostic log: <c>the start</c>, <c>Ctrl+O</c>.</param>
+    /// <param name="from">What asked for the open, in English, for the diagnostic log: <c>the start</c>, <c>the Open button</c>, <c>Ctrl+O</c>.</param>
     private async Task OpenPairAsync(string from)
     {
         // The loading overlay stops only the mouse: Ctrl+O, or Space on the focused Open

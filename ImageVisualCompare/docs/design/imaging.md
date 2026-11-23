@@ -222,6 +222,9 @@ came back 0, and a sample of 0.3 at an alpha of 0.25 came back 1.2; asked for as
 `FitsScale.IsRescaled` decides whether the image counts to 65 535, and if it does the bands
 are decoded again on that scale; a mode that counts first counts them again and renders after,
 three passes in all. A size WPF makes no bitmap of is the too-large message.
+`FloatSamples.ToBgra32`, which ADR 0035 names as the application's path, is the tests' only:
+it keeps the linear rule in one call for them, and the application goes through
+`ToSixteenBit` and the renderer as above.
 
 ## Memory, measured
 

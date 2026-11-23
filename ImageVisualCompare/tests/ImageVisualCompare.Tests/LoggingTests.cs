@@ -110,8 +110,11 @@ public sealed class LoggingTests : IDisposable
         Assert.True(fellBack);
         Assert.Equal(Path.Combine(fallbackRoot, "ImageVisualCompare", "log"), folder);
         Assert.Empty(Directory.GetFileSystemEntries(folder));
+        // The same words when the folder could be written and the file the log would write next
+        // could not, read-only or locked (CR-028 of the review of 2026-11-13: the line named the
+        // folder alone).
         Assert.Contains(
-            "; log=" + folder + " (fallback: the folder beside the executable cannot be written); level=Debug",
+            "; log=" + folder + " (fallback: the log folder beside the executable, or the file it would write next, cannot be written); level=Debug",
             LogSetup.StartupLine(Exe, [], folder, fellBack: true, LogLevel.Debug));
     }
 

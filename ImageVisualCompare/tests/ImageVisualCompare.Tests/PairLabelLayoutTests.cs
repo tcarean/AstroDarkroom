@@ -91,4 +91,20 @@ public class PairLabelLayoutTests
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => PairLabelLayout.For(500, nameA, nameB, fixedWidth));
     }
+
+    // CR-028 of the review of 2026-11-13: the negative check caught double.NaN only because .NET's
+    // NaN has the sign bit set; a NaN without it, which arithmetic can give, passed.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void R065_ANaNWithoutTheSignBit_IsRejected(int which)
+    {
+        double nan = BitConverter.Int64BitsToDouble(0x7FF8000000000000);
+        Assert.True(double.IsNaN(nan) && !double.IsNegative(nan));
+        double[] widths = [10, 10, 10];
+        widths[which] = nan;
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => PairLabelLayout.For(500, widths[0], widths[1], widths[2]));
+    }
 }

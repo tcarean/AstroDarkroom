@@ -48,7 +48,8 @@ public sealed class DisplayRenderer
         _planes = planes;
 
         // The histogram mode counts each plane; the false colours count one layer, the mean of
-        // the planes; the linear mode counts nothing and looks every plane up the same way.
+        // the planes; the linear mode counts nothing and reads no lookup: it shifts each sample
+        // to its high byte (RenderLinear), and its one lookup is only the placeholder below.
         int layers = mode == DisplayMode.Histogram ? planes : 1;
         _histograms = new SampleHistogram[mode == DisplayMode.Linear ? 0 : layers];
         for (int i = 0; i < _histograms.Length; i++)

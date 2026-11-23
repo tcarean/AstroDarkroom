@@ -106,7 +106,8 @@ public sealed class UiText
         _ => null,
     };
 
-    // The status bar's hint (R-054): what each gesture does, shortest first to go when trimmed.
+    // The status bar's hint (R-054): what each gesture does, in one line the status bar trims
+    // from its end with an ellipsis when the window is too narrow for it.
     public string Hint => Pick(
         "wheel to zoom · drag the line to move it · drag to pan · ←/→ nudge · Ctrl+O open · H histogram · F false colours · M minimap · F1 help",
         "rotița: zoom · trage linia: o muți · trage în afara liniei: pan · ←/→: mută linia fin · Ctrl+O: deschide · H: histogramă · F: culori false · M: minimap · F1: ajutor");
