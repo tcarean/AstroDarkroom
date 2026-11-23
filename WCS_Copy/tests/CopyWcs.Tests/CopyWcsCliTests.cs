@@ -293,6 +293,34 @@ public class CopyWcsCliTests
         Assert.Equal(["dest.fit", "source.fit"], Directory.GetFiles(ws.Dir).Select(f => Path.GetFileName(f)).Order());
     }
 
+    /// <summary>
+    /// A source whose name starts with a dash, given as it is, is an unknown option: the line on
+    /// stderr, the usage, exit 2, nothing written; given as `.\-stack.fit` it is copied (R-002,
+    /// ADR 0037; CR-026 of the review of 2026-11-16).
+    /// </summary>
+    [Fact]
+    public void R002_Run_APathThatStartsWithADash_IsAnUnknownOptionUnlessGivenFromItsFolder()
+    {
+        using var ws = new TempWorkspace();
+        using IDisposable _ = Ui.Use(UiLanguage.English);
+        ws.WriteFile("-stack.fit", FitsTestData.MinimalFitsFile(FitsTestData.PlateSolvedCards()));
+        var destBytesOriginal = FitsTestData.MinimalFitsFile(FitsTestData.ProcessedCards());
+        var destPath = ws.WriteFile("dest.fit", destBytesOriginal);
+
+        var refused = Run("-stack.fit", destPath, "--dry-run");
+
+        Assert.Equal(2, refused.ExitCode);
+        Assert.Equal("Unknown option: -stack.fit", refused.Stderr.Trim());
+        Assert.Contains("Options:", refused.Stdout);
+        Assert.Equal(destBytesOriginal, File.ReadAllBytes(destPath));
+
+        var previewed = Run(Path.Combine(ws.Dir, ".", "-stack.fit"), destPath, "--dry-run");
+
+        Assert.Equal(0, previewed.ExitCode);
+        Assert.Equal("", previewed.Stderr);
+        Assert.Contains("CTYPE1", previewed.Stdout);
+    }
+
     /// <summary>A forced copy from a source with no NAXIS1 (R-060): the line on stderr, exit 1, the destination unchanged.</summary>
     [Fact]
     public void R060_Run_ASourceWithNoImageSize_ReturnsOneWithTheLineOnStderr()
