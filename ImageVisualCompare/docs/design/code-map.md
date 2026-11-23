@@ -71,7 +71,8 @@
   - `Imaging/WicImageLoader.cs` — decodes via WIC. `Probe` reads the header only;
     `Load` realises the pixels and converts to Bgra32. `Classify` maps a WIC pixel format to
     words for the status bar, and falls through to raw bits-per-pixel rather than rejecting
-    anything it does not recognise. See ADR 0022. Float samples are found by
+    anything it does not recognise; `Bgr565`, whose channels differ in depth, is the layout
+    `ColorChannels.Rgb565`, which `UiText.Format` words by itself (ADR 0074). See ADR 0022. Float samples are found by
     `FloatSamplesOf` and shown as stored (ADR 0035); WIC's own failures become the message
     types (ADR 0031).
   - `Imaging/FitsImageLoader.cs` — decodes FITS with the reader in Core, row by row into a

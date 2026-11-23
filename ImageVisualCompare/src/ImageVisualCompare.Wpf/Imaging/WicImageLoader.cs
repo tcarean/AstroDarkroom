@@ -539,7 +539,8 @@ public sealed class WicImageLoader : IImageLoader
 
         if (format == PixelFormats.Bgr24 || format == PixelFormats.Rgb24) return (8, ColorChannels.Rgb);
         if (format == PixelFormats.Bgr32) return (8, ColorChannels.Rgb);
-        if (format == PixelFormats.Bgr555 || format == PixelFormats.Bgr565) return (5, ColorChannels.Rgb);
+        if (format == PixelFormats.Bgr555) return (5, ColorChannels.Rgb);
+        if (format == PixelFormats.Bgr565) return (16, ColorChannels.Rgb565);
         if (format == PixelFormats.Rgb48) return (16, ColorChannels.Rgb);
         if (format == PixelFormats.Bgr101010) return (10, ColorChannels.Rgb);
 

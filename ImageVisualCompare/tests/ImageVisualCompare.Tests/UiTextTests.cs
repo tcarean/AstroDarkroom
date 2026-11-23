@@ -130,6 +130,7 @@ ot-here.png"]);
     [InlineData(64, true, ColorChannels.Rgb, null, "RGB float pe 64 de biți")]
     [InlineData(96, false, ColorChannels.Unknown, null, "96 de biți")]
     [InlineData(1, false, ColorChannels.Unknown, null, "1 bit")]
+    [InlineData(16, false, ColorChannels.Rgb565, null, "RGB pe 5/6/5 biți")]
     public void R101_TheFormat_InRomanian(int bits, bool isFloat, ColorChannels channels, string? range, string expected)
     {
         var info = new ImageInfo(@"C:\a.fit", 2, 2, bits, channels, isFloat, range);

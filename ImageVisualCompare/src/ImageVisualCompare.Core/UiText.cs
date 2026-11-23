@@ -362,12 +362,19 @@ public sealed class UiText
     /// </summary>
     /// <param name="bits">
     /// Bits of one channel; for a format the table does not know, the bits of a whole pixel.
+    /// Not read for <see cref="ColorChannels.Rgb565"/>, whose layout names its depths.
     /// </param>
     /// <param name="isFloat">True when the samples are floating point.</param>
     /// <param name="channels">The channel layout; Unknown words the depth alone.</param>
     /// <returns>For example "16-bit RGB" or "RGB pe 16 biți".</returns>
     public string Format(int bits, bool isFloat, ColorChannels channels)
     {
+        // Red and blue on 5 bits, green on 6: one depth would be wrong for one or the other.
+        if (channels == ColorChannels.Rgb565)
+        {
+            return Pick("5/6/5-bit RGB", "RGB pe 5/6/5 biți");
+        }
+
         string? englishChannels = channels switch
         {
             ColorChannels.Gray => "gray",

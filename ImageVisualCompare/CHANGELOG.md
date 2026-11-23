@@ -94,6 +94,8 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 - A FITS whose header has lost its `END` card is refused within the first block of its data,
   with the same message, instead of being read to the end of the file first: a card whose
   keyword is not printable ASCII ends the header, as cfitsio stops there (R-019, ADR 0073).
+- A 16-bit BMP whose green has 6 bits, red and blue 5, is reported as `5/6/5-bit RGB`
+  (`RGB pe 5/6/5 biți`), not `5-bit RGB` (R-011, ADR 0074).
 - On an image so long and thin that its minimap is a line under 2 pixels across, a click on
   the minimap no longer jumps the view to the image's top-left corner, and the rectangle of the
   pair shown before no longer stays on it (R-041, R-042).
