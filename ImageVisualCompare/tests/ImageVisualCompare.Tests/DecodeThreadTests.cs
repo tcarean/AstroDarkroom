@@ -64,6 +64,43 @@ public sealed class DecodeThreadTests : IDisposable
     }
 
     /// <summary>
+    /// The review of the branch: WPF ends an operation whose work throws an
+    /// <see cref="OperationCanceledException"/> as cancelled, and its task throws a new
+    /// <see cref="TaskCanceledException"/> without the load's token (measured on 2026-11-23),
+    /// where <c>Task.Run</c> gave back the work's own.
+    /// </summary>
+    [Fact]
+    public async Task R082_ADecodeCancelledWhileItRuns_ComesBackWithTheLoadsToken()
+    {
+        using var load = new CancellationTokenSource();
+
+        OperationCanceledException cancelled = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => DecodeThread.RunAsync<int>(
+            () =>
+            {
+                load.Cancel();
+                load.Token.ThrowIfCancellationRequested();
+                return 0;
+            },
+            load.Token));
+
+        Assert.Equal(load.Token, cancelled.CancellationToken);
+    }
+
+    [Fact]
+    public async Task R082_ADecodeCancelledBeforeItRuns_ComesBackWithTheLoadsToken()
+    {
+        using var load = new CancellationTokenSource();
+        load.Cancel();
+        bool ran = false;
+
+        OperationCanceledException cancelled = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => DecodeThread.RunAsync(() => ran = true, load.Token));
+
+        Assert.False(ran);
+        Assert.Equal(load.Token, cancelled.CancellationToken);
+    }
+
+    /// <summary>
     /// The decode wrote its bitmap on that thread, so the thread holds WPF's window, and every
     /// top-level window of the thread answers a sent message.
     /// </summary>

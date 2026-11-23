@@ -258,8 +258,12 @@ dispatcher loop answers it in milliseconds between decodes. The PNG and integer 
 no `WriteableBitmap`, and leaves no such window on any thread. `DispatcherOperation` runs each
 decode in the execution context of the call that queued it, so a decode's log lines stay with
 its load, which `LogCapture` and the tests of R-121 rely on; the thread itself is started
-without the first caller's context. A failing decode's exception, cancellation included, comes
-back through the task as it did through `Task.Run`.
+without the first caller's context. A failing decode's exception comes back through the task as
+it did through `Task.Run`, a cancellation included, with the load's token, which takes two steps
+in `RunAsync`: WPF ends an operation whose work throws an `OperationCanceledException` as
+cancelled, and its task then throws a new `TaskCanceledException` with no token (measured on
+2026-11-23), so the work's exception is caught inside the operation and thrown again after it;
+and a load stopped before its decode ran is said with the load's token, as `Task.Run` says it.
 
 ## The pair loader, and one image changed
 

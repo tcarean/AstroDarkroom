@@ -91,9 +91,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   the minimap no longer jumps the view to the image's top-left corner, and the rectangle of the
   pair shown before no longer stays on it (R-041, R-042).
 - Decoding a FITS or a float TIFF no longer leaves a hidden window on a thread that never
-  answers: for up to 20 s after each such decode, a program announcing a changed setting to
-  every window could wait for it. Every decode now runs on one thread of its own, which answers
-  between decodes, at the same speed (R-082, ADR 0070).
+  answers: for about 20 s after each such decode, and longer while the system kept that thread
+  busy, a program announcing a changed setting to every window could wait for it. Every decode
+  now runs on one thread of its own, which answers between decodes; a FITS and a float TIFF
+  decode there as fast as before, and the real pairs load in the times and memory they did
+  (R-082, ADR 0070).
 - `About`, reached with Tab and Space while a pair was loading, opened over the load, which
   then ended inside it: a failure's message and the file dialogs stacked on it, and cancelling
   them could close the window under it. Now it does nothing during a load, as `Open…` does

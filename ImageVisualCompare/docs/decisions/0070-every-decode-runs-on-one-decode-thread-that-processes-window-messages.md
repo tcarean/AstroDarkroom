@@ -43,6 +43,10 @@ only.
   probes stay on the thread pool: a probe makes no bitmap.
 - The thread is started without the caller's execution context; each decode runs in the context
   of the load that asked for it, as a `Task.Run` did, so its log lines stay with that load.
+- A decode's exception comes back as `Task.Run` gave it back, a cancellation with the load's
+  token: `RunAsync` keeps the work's exception and throws it again, since WPF turns an
+  `OperationCanceledException` of the work into a new `TaskCanceledException` with no token
+  (measured on 2026-11-23, after the branch's review).
 
 ## Alternatives rejected
 
@@ -63,8 +67,9 @@ only.
 - Decodes cannot overlap even if a caller asked for two at once; ADR 0015 kept them apart by
   the pair loader's order, and now the thread does too.
 - Guards: `DecodeThreadTests.R082_*`, a FITS and a float TIFF decoded through `LoadAsync`, after
-  which the decode thread holds windows and each answers a sent `WM_NULL` within 2 s, and a
-  failed decode that comes back through the task.
+  which the decode thread holds windows and each answers a sent `WM_NULL` within 2 s, a failed
+  decode that comes back through the task, and a decode cancelled while it runs or before it
+  starts, which comes back with the load's token.
 
 Source: docs/review/2026-11-13-code-review.md (CR-025);
 src/ImageVisualCompare.Wpf/Imaging/DecodeThread.cs;

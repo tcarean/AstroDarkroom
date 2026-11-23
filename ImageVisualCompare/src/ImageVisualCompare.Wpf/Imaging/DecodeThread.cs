@@ -15,6 +15,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Runtime.ExceptionServices;
 using System.Windows.Threading;
 using ImageVisualCompare.Wpf.Logging;
 using NLog;
@@ -42,16 +43,50 @@ internal static class DecodeThread
     /// run one at a time, in the order they were asked for.
     /// </summary>
     /// <typeparam name="T">What the work gives back.</typeparam>
-    /// <param name="work">The work, a decode; not null. Its exceptions come back through the task.</param>
+    /// <param name="work">
+    /// The work, a decode; not null. Its exceptions come back through the task as themselves,
+    /// a cancellation with the token it was thrown with, as <c>Task.Run</c> gives them back.
+    /// </param>
     /// <param name="cancellationToken">
-    /// A load stopped before the work starts ends the task as cancelled; once it runs, the work
-    /// looks at the token itself.
+    /// A load stopped before the work starts ends the task as cancelled, with this token; once
+    /// it runs, the work looks at the token itself.
     /// </param>
     /// <returns>The work's result, on the thread that awaits it.</returns>
-    public static Task<T> RunAsync<T>(Func<T> work, CancellationToken cancellationToken = default)
+    public static async Task<T> RunAsync<T>(Func<T> work, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(work);
-        return Instance.Value.InvokeAsync(work, DispatcherPriority.Normal, cancellationToken).Task;
+
+        // WPF ends an operation whose work throws an OperationCanceledException as cancelled, and
+        // its task then throws a new TaskCanceledException without the load's token (measured on
+        // 2026-11-23). The work's exception is kept here instead, and thrown again below.
+        ExceptionDispatchInfo? failure = null;
+        T result;
+        try
+        {
+            result = await Instance.Value.InvokeAsync(
+                () =>
+                {
+                    try
+                    {
+                        return work();
+                    }
+                    catch (Exception ex)
+                    {
+                        failure = ExceptionDispatchInfo.Capture(ex);
+                        return default!;
+                    }
+                },
+                DispatcherPriority.Normal,
+                cancellationToken).Task.ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Stopped before it ran: said with the load's token, as Task.Run says it.
+            throw new OperationCanceledException(cancellationToken);
+        }
+
+        failure?.Throw();
+        return result;
     }
 
     /// <summary>
