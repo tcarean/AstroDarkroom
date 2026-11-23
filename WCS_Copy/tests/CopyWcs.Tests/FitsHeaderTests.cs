@@ -562,6 +562,59 @@ public class FitsHeaderTests
         Assert.Equal(data, targetBytes[^data.Length..]);
     }
 
+    /// <summary>
+    /// A file whose header spans two blocks is written with its data right after the new header,
+    /// and nothing else: the data is read from the end of the header the reader found, not from the
+    /// end of the first block (R-013; CR-028 of the review of 2026-11-16: a data offset fixed at
+    /// 2880 passed every test, every test file with data having a one-block header).
+    /// </summary>
+    [Fact]
+    public void R013_WriteWithDataFrom_AHeaderOfTwoBlocks_IsFollowedByItsDataAlone()
+    {
+        using var ws = new TempWorkspace();
+        var data = FitsTestData.DeterministicData(500);
+        var cards = new List<string> { FitsTestData.Card("SIMPLE", "T"), FitsTestData.Card("OBJECT", "'orig'") };
+        cards.AddRange(Enumerable.Range(0, 40).Select(i => FitsTestData.Card($"KEY{i:00}", i.ToString())));
+        var sourcePath = ws.WriteFile("dest.fit", FitsTestData.MinimalFitsFile(cards, data));
+        Assert.Equal(2 * 2880 + data.Length, new FileInfo(sourcePath).Length);
+
+        var header = FitsHeader.ReadPrimary(sourcePath);
+        header.SetCard("OBJECT", FitsTestData.Card("OBJECT", "'changed'"));
+        var targetPath = ws.FilePath("out.fit");
+        header.WriteWithDataFrom(sourcePath, targetPath);
+
+        var bytes = File.ReadAllBytes(targetPath);
+        Assert.Equal(2 * 2880 + data.Length, bytes.Length);
+        Assert.Equal(data, bytes[(2 * 2880)..]);
+        Assert.Contains("changed", FitsHeader.ReadPrimary(targetPath).GetCard("OBJECT"));
+    }
+
+    /// <summary>
+    /// END is padded with spaces, and so is the rest of its block, up to the data (R-013; CR-028
+    /// of the review of 2026-11-16: the tests read the file back through the reader, which stops
+    /// at END, so a fill of zeros passed).
+    /// </summary>
+    [Fact]
+    public void R013_WriteWithDataFrom_EndAndTheRestOfItsBlockAreSpaces()
+    {
+        using var ws = new TempWorkspace();
+        var data = FitsTestData.DeterministicData(300);
+        var sourcePath = ws.WriteFile("dest.fit", FitsTestData.MinimalFitsFile(
+            new[] { FitsTestData.Card("SIMPLE", "T"), FitsTestData.Card("OBJECT", "'orig'") }, data));
+
+        var header = FitsHeader.ReadPrimary(sourcePath);
+        header.AddHistory("WCS copied from source.fit");
+        var targetPath = ws.FilePath("out.fit");
+        header.WriteWithDataFrom(sourcePath, targetPath);
+
+        var bytes = File.ReadAllBytes(targetPath);
+        const int end = 3 * 80;   // SIMPLE, OBJECT and HISTORY, then END
+        Assert.Equal("END" + new string(' ', 77), System.Text.Encoding.Latin1.GetString(bytes, end, 80));
+        Assert.All(bytes[(end + 80)..2880], b => Assert.Equal((byte)' ', b));
+        Assert.Equal(2880 + data.Length, bytes.Length);
+        Assert.Equal(data, bytes[2880..]);
+    }
+
     [Fact]
     public void R012_WriteWithDataFrom_InPlaceOverwrite_NoLeftoverTempFileAndDataPreserved()
     {
@@ -580,7 +633,10 @@ public class FitsHeaderTests
         var rewritten = FitsHeader.ReadPrimary(path);
         Assert.Contains("changed", rewritten.GetCard("OBJECT"));
 
+        // The whole file, not only its end: one header block and the data (CR-028 of the review
+        // of 2026-11-16: a write that put more before the data passed).
         var bytes = File.ReadAllBytes(path);
+        Assert.Equal(2880 + data.Length, bytes.Length);
         Assert.Equal(data, bytes[^data.Length..]);
     }
 

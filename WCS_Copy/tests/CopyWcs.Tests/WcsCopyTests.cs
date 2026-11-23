@@ -149,6 +149,33 @@ public class WcsCopyTests
         Assert.Equal(destBytes, File.ReadAllBytes(dest));
     }
 
+    /// <summary>
+    /// A copy in place into a destination whose header spans three blocks, as the real stacks'
+    /// headers do (three and four in the two fixtures), keeps the destination's data whole right
+    /// after the new header of three blocks (R-012, R-013; CR-028 of the review of 2026-11-16).
+    /// </summary>
+    [Fact]
+    public void R013_Run_InPlaceIntoAHeaderOfThreeBlocks_KeepsTheDataWholeAfterTheNewHeader()
+    {
+        using var ws = new TempWorkspace();
+        var data = FitsTestData.DeterministicData(1000);
+        var destCards = FitsTestData.ProcessedCards();
+        destCards.AddRange(Enumerable.Range(0, 74).Select(i => FitsTestData.Card($"NOTE{i:00}", i.ToString())));
+        var source = ws.WriteFile("source.fit", FitsTestData.MinimalFitsFile(FitsTestData.PlateSolvedCards()));
+        var dest = ws.WriteFile("dest.fit", FitsTestData.MinimalFitsFile(destCards, data));
+        Assert.Equal(3 * 2880 + data.Length, new FileInfo(dest).Length);
+
+        var outcome = WcsCopy.Run(Request(source, dest));
+
+        Assert.Equal(WcsCopyKind.Copied, outcome.Kind);
+        var bytes = File.ReadAllBytes(dest);
+        // 80 cards, 14 new ones (OBJECT, the 15th, replaced where it stands) and HISTORY: 95 and
+        // END, still three blocks.
+        Assert.Equal(3 * 2880 + data.Length, bytes.Length);
+        Assert.Equal(data, bytes[(3 * 2880)..]);
+        Assert.Equal(80 + 14 + 1, FitsTestData.HeaderCards(bytes).Count);
+    }
+
     [Fact]
     public void R012_Run_Copy_WritesTheTargetAndEndsWithTheCountAndTheReminder()
     {
