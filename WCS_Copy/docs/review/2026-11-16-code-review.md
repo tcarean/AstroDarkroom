@@ -106,11 +106,11 @@ original and proposal side by side.
 | CR-021 | 4 | crafted | shown | A keyword ending in a line feed passes for a SIP coefficient and splits a log line | fixed 8b67f05d |
 | CR-022 | 4 | rare | shown | Control characters reach the HISTORY card | fixed fc24bc0d |
 | CR-023 | 4 | common | shown | The usage block is written with LF line ends inside CRLF output | fixed f965fa3d |
-| CR-024 | 4 | rare | confirmed | At `COPYWCS_LOG=warn` or higher the process's first and last lines are not written | open |
-| CR-025 | 4 | slip | confirmed | `Copy` is enabled with two quote characters as the new file's path | open |
-| CR-026 | 4 | slip | owner | A path that starts with a dash cannot be given; flags are case-sensitive, `--lang` is not | open |
-| CR-027 | 4 | some setups | to measure | `ApplicationHighDpiMode` does nothing in a WPF project | open |
-| CR-028 | 4 | - | confirmed | Weak tests of the header engine: the data offset, the padding, `Distinct` | open |
+| CR-024 | 4 | rare | confirmed | At `COPYWCS_LOG=warn` or higher the process's first and last lines are not written | fixed 1bc0d3a9 |
+| CR-025 | 4 | slip | confirmed | `Copy` is enabled with two quote characters as the new file's path | fixed bba9615e |
+| CR-026 | 4 | slip | owner | A path that starts with a dash cannot be given; flags are case-sensitive, `--lang` is not | fixed 929b7548 |
+| CR-027 | 4 | some setups | to measure | `ApplicationHighDpiMode` does nothing in a WPF project | fixed 8d4e3de4 |
+| CR-028 | 4 | - | confirmed | Weak tests of the header engine: the data offset, the padding, `Distinct` | fixed 8e8e8ce5 |
 | CR-029 | 4 | - | confirmed | Weak tests of the run and the console | open |
 | CR-030 | 4 | - | confirmed | Weak and missing tests of the window | open |
 | CR-031 | 4 | - | confirmed | Weak tests of the log | open |
@@ -535,6 +535,7 @@ write through a temporary file.
 - **Should:** the two lines written at every level but `off`, or R-041 and the README say
   they are Info lines.
 - **Evidence:** confirmed.
+- **Status:** fixed 1bc0d3a9 (the first and last lines are written at every level but `off`, through a second rule above Info, Info alone on the `Process` logger, so no other Info line comes back and neither is written twice at Info and below; `copy ended without an outcome` is written at Warn, the run having broken off; the owner's answer of 2026-11-23, the recommended option. Shown red before the fix through the applications' configuration at `warn`, `error` and `fatal`; with the branch's Release console on 2026-11-23, a copy refused for different dimensions at `COPYWCS_LOG=warn` left three lines, the first line, the Warn line and `exit 1 after 0.3 s`; R-041, R-042, R-044, ADR 0035).
 
 ### CR-025 `Copy` is enabled with two quote characters as the new file's path
 
@@ -542,6 +543,7 @@ write through a temporary file.
 - **The case:** `""` in the third box: Copy is enabled, and the run is refused with a write
   error from an empty path. Nothing is written.
 - **Evidence:** confirmed.
+- **Status:** fixed bba9615e (`CanCopy` tests the new file's path as the run takes it, without its whitespace and its pair of quotes, so `""` and `"  "` leave Copy off; the console's `-o ""`, which cmd passes as an empty argument and which ended in the same write error with exit 1, and any blank value after `-o`, are R-002's usage error `--output needs a file name.` with exit 2, the owner's answer of 2026-11-23 to take the console too; run by hand from cmd that day with the branch's Release console: exit 2 and that line; R-002, R-030, ADR 0036).
 
 ### CR-026 A path that starts with a dash cannot be given
 
@@ -550,6 +552,7 @@ write through a temporary file.
   `--` to end the options. `--DRY-RUN` and `--output=x.fit` are unknown, while `--LANG RO` and
   `--lang=ro` are accepted. All fail safely with exit 2.
 - **Evidence:** owner.
+- **Status:** fixed 929b7548 (the owner chose on 2026-11-23, the recommended option, to keep the parse and write it down: the options are written exactly as the usage shows them, in small letters and with a space before a value, any other argument that starts with a dash is an unknown option, a path included, and such a file is given as `.\-stack.fit`, as ADR 0030 said for `-o`; `--lang` alone keeps any case and the `=` form, which AstroDarkroom's launcher passes (`--lang=ro`). No code changed; tests pin the four cases, and from cmd that day `-solved.fit` gave exit 2 with `Unknown option: -solved.fit` and `.\-solved.fit` was previewed; R-002, README, ADR 0037).
 
 ### CR-027 `ApplicationHighDpiMode` does nothing in a WPF project
 
@@ -558,6 +561,7 @@ write through a temporary file.
   installed SDK), so the window is not per-monitor aware as the line suggests: dragged to a
   second monitor with another scale, Windows stretches it as a picture.
 - **Evidence:** to measure, on two monitors of different scale.
+- **Status:** fixed 8d4e3de4 (measured on 2026-11-23: SDK 9.0.321 reads the property only in `System.Windows.Forms.Analyzers.props`, under `UseWindowsForms`; the window built in Release with `--no-incremental`, with the line and without it, gave the same 12 files, byte for byte by SHA-256; the built `CopyWcs.Wpf.exe`, started minimised and asked by `GetProcessDpiAwareness`, is system DPI aware (1). The line goes and `window.md` says the window is system DPI aware, as its siblings, the owner's answer of that day, the recommended option; per-monitor awareness is left to the whole suite. The second monitor of another scale was not measured, the PC's three screens being all at 100 %; ADR 0038).
 
 ### CR-028 Weak tests of the header engine
 
@@ -576,6 +580,7 @@ write through a temporary file.
   (`WcsMetadataKeysTests.cs:108-118`) cannot fail: the lists and the pattern never overlap,
   and a SIP keyword twice in the source is in no test.
 - **Evidence:** confirmed by reading.
+- **Status:** fixed 8e8e8ce5 (tests only: a file whose header spans two blocks is written with its data right after the new header and its length exactly the header and the data, `FitsHeaderTests.R013_WriteWithDataFrom_AHeaderOfTwoBlocks_IsFollowedByItsDataAlone`, and an in-place copy into a destination of three header blocks keeps its data whole, `WcsCopyTests.R013_Run_InPlaceIntoAHeaderOfThreeBlocks_KeepsTheDataWholeAfterTheNewHeader`; `END` and the rest of its block are read as bytes and must be spaces, `R013_WriteWithDataFrom_EndAndTheRestOfItsBlockAreSpaces`; the in-place test also checks the length; `R007_SelectKeysToCopy_ResultHasNoDuplicates` holds a SIP coefficient twice, so it can fail. Shown with mutations on 2026-11-23, each run against the whole core suite and taken out: the data offset fixed at 2880 passed the whole suite before (393 and 100 tests), and after it is red in the two new data tests alone; a fill of zeros is red in the padding test alone; data copied from the file's start is red in seven, the in-place test now among them; `Distinct` removed is red in the duplicates test alone; `END` padded otherwise was already red in 37).
 
 ### CR-029 Weak tests of the run and the console
 
