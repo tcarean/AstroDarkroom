@@ -44,9 +44,13 @@ process:
 4. The first line, `StartupLine`, at Info.
 
 `CopyWcsCli.Run` configures nothing, so the tests call it in process; the window's test fixture
-(`StaFixture`) builds a plain `Application`, not `App`, for the same reason. No test therefore
-runs `Program.Main`, `App`'s constructor (with its dispatcher hook), `OnStartup` and `OnExit`
-(ADR 0041); `ShowAbout` runs with the About window replaced, `ShowHelp` with the browser
+(`StaFixture`) builds a plain `Application`, not `App`, for the same reason. `Program.Main` runs
+in the two tests that start `copywcs.exe`, built beside the tests, as a process of its own (ADR
+0040), and `LogSetup.Apply` and `Close` write their lines in one of them,
+`R041_TheRealConsoleBeginsAndEndsItsLogWithItsFirstAndLastLines`, which reads the lines from the
+log beside the executable by the process id. No test runs `App`'s constructor
+(with its dispatcher hook), `OnStartup` and `OnExit` (ADR 0041); `ShowAbout` runs with the About
+window replaced, `ShowHelp` with the browser
 replaced, and the dialogs' handlers of `MainWindow` with the dialog replaced (`ShowFileDialog`),
 their six lines read back. The tests cover the text `App.StartLine` builds,
 `LogSetup.Fatal` called directly, and `AboutWindow.OpenLink`'s catch through a raised navigation to
