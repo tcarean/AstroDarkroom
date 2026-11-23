@@ -855,7 +855,11 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
   branch, and twice with the two loaders put back on `Task.Run` (uncommitted, restored): V-005
   measured 229.9 to 237.8 MB on both, against 204.9 recorded, V-006 195.8 to 214.2 against 179.2,
   inside the 60 MB tolerance and alike on both paths, so a drift of the machine and not of the
-  decode thread. The real window, off the desktop and never activated, on the real pairs:
+  decode thread. The cases' decode times, in seconds, branch (three runs) against `Task.Run`
+  (two runs), files on the hard disk E:: V-001 5.99, 2.80, 3.07 against 5.41, 2.76; V-002 3.93,
+  2.67, 2.11 against 3.37, 1.88; V-003 2.24, 1.42, 1.18 against 2.38, 1.46; V-004 2.82, 2.17,
+  2.03 against 2.24, 1.96; V-005 4.64, 4.31, 2.94 against 4.66, 2.71; V-006 3.73, 1.92, 2.39
+  against 2.94, 2.13: the ranges overlap in every case. The real window, off the desktop and never activated, on the real pairs:
   `-lang=ro` with the PNG and TIFF pair showed the `Unknown option` message and opened the pair;
   `About` raised while the FITS pair loaded did nothing, and once loaded opened; after the FITS
   decode the process had 8 top-level windows, none on a pool thread, each answering; the log had
@@ -864,7 +868,13 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
   the decode thread a cancellation came back as a new `TaskCanceledException` without the
   load's token (measured), so `DecodeThread.RunAsync` now gives the work's own exception back,
   as `Task.Run` did, with two tests; and four doc findings (R-121, `logging.md` and `code-map.md`
-  without the new lines; the CHANGELOG's "up to 20 s" and "same speed").
+  without the new lines; the CHANGELOG's "up to 20 s" and "same speed"); applied in 8e9c0251.
+  A second review, of that commit alone, found no defect but that its tests passed without the
+  inner catch (the outer one gave the token too), that a cancellation before the start was a
+  plain `OperationCanceledException` where `Task.Run` gives a `TaskCanceledException`, and that
+  the CHANGELOG's load times had no figure here; the tests now check the work's own instance,
+  also for an `OperationCanceledException` thrown with the load going on (seen failing with the
+  inner catch taken out), and the type is `Task.Run`'s.
 - **Where:** `src/ImageVisualCompare.Wpf/Imaging/FitsImageLoader.cs:87`, `:316`;
   `src/ImageVisualCompare.Wpf/Imaging/WicImageLoader.cs:76`, `:364`;
   `src/ImageVisualCompare.Wpf/Imaging/Bitmaps.cs`.

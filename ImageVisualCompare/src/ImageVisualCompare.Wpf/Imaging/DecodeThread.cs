@@ -48,8 +48,9 @@ internal static class DecodeThread
     /// a cancellation with the token it was thrown with, as <c>Task.Run</c> gives them back.
     /// </param>
     /// <param name="cancellationToken">
-    /// A load stopped before the work starts ends the task as cancelled, with this token; once
-    /// it runs, the work looks at the token itself.
+    /// A load stopped before the work starts ends the task as cancelled, with a
+    /// <see cref="TaskCanceledException"/> that carries this token; once it runs, the work looks
+    /// at the token itself.
     /// </param>
     /// <returns>The work's result, on the thread that awaits it.</returns>
     public static async Task<T> RunAsync<T>(Func<T> work, CancellationToken cancellationToken = default)
@@ -81,8 +82,9 @@ internal static class DecodeThread
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            // Stopped before it ran: said with the load's token, as Task.Run says it.
-            throw new OperationCanceledException(cancellationToken);
+            // Stopped before it ran: said with the load's token, as Task.Run says it, whose task
+            // throws a TaskCanceledException then.
+            throw new TaskCanceledException(null, null, cancellationToken);
         }
 
         failure?.Throw();

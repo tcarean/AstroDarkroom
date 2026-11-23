@@ -263,7 +263,10 @@ it did through `Task.Run`, a cancellation included, with the load's token, which
 in `RunAsync`: WPF ends an operation whose work throws an `OperationCanceledException` as
 cancelled, and its task then throws a new `TaskCanceledException` with no token (measured on
 2026-11-23), so the work's exception is caught inside the operation and thrown again after it;
-and a load stopped before its decode ran is said with the load's token, as `Task.Run` says it.
+and a load stopped before its decode ran is said as `Task.Run` says it, a `TaskCanceledException`
+with the load's token. `DecodeThreadTests` pins the three cases: the work's own exception, the
+same instance, whether or not the load's token was cancelled, and the cancellation before the
+start.
 
 ## The pair loader, and one image changed
 

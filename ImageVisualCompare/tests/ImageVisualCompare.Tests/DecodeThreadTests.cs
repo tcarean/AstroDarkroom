@@ -70,30 +70,50 @@ public sealed class DecodeThreadTests : IDisposable
     /// where <c>Task.Run</c> gave back the work's own.
     /// </summary>
     [Fact]
-    public async Task R082_ADecodeCancelledWhileItRuns_ComesBackWithTheLoadsToken()
+    public async Task R082_ADecodeCancelledWhileItRuns_ComesBackAsItsOwnException()
     {
         using var load = new CancellationTokenSource();
+        OperationCanceledException? thrown = null;
 
         OperationCanceledException cancelled = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => DecodeThread.RunAsync<int>(
             () =>
             {
                 load.Cancel();
-                load.Token.ThrowIfCancellationRequested();
-                return 0;
+                thrown = new OperationCanceledException(load.Token);
+                throw thrown;
             },
             load.Token));
 
+        Assert.Same(thrown, cancelled);
         Assert.Equal(load.Token, cancelled.CancellationToken);
     }
 
+    /// <summary>
+    /// The second review of the branch: an <see cref="OperationCanceledException"/> the work
+    /// throws while the load goes on is the one case where only the work's own exception, kept
+    /// inside the operation, reaches the caller; WPF alone would give a new one.
+    /// </summary>
     [Fact]
-    public async Task R082_ADecodeCancelledBeforeItRuns_ComesBackWithTheLoadsToken()
+    public async Task R082_AnOperationCanceledExceptionOfTheWorkAlone_ComesBackAsItself()
+    {
+        using var load = new CancellationTokenSource();
+        var thrown = new OperationCanceledException("a stream gave up");
+
+        OperationCanceledException cancelled = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => DecodeThread.RunAsync<int>(() => throw thrown, load.Token));
+
+        Assert.Same(thrown, cancelled);
+        Assert.False(load.IsCancellationRequested);
+    }
+
+    [Fact]
+    public async Task R082_ADecodeCancelledBeforeItRuns_ComesBackAsTaskRunGivesIt()
     {
         using var load = new CancellationTokenSource();
         load.Cancel();
         bool ran = false;
 
-        OperationCanceledException cancelled = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+        TaskCanceledException cancelled = await Assert.ThrowsAsync<TaskCanceledException>(
             () => DecodeThread.RunAsync(() => ran = true, load.Token));
 
         Assert.False(ran);
