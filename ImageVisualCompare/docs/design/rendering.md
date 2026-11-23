@@ -156,7 +156,11 @@ a click through `TranslatePoint` onto the overlay before `MinimapGeometry.Conten
 188-DIP thumbnail of a 5938-pixel image, the 1 DIP the border adds is 31 image pixels. Until
 2026-10-22 both used the minimap's own size and position (R-041, R-042). `MinimapGeometry.Layout`
 floors the rectangle at 2 DIPs after clamping it, then moves it in by what the floor added, so
-by the right or bottom edge it stays on the thumbnail.
+by the right or bottom edge it stays on the thumbnail. A canvas so long that the minimap is under
+2 DIPs across (9600 × 100 gives 190 × 1.98) leaves an overlay with no width or no height inside
+the border: `Refresh` then applies `Layout`'s hidden answer, so the previous pair's rectangle does
+not stay, and `RequestCentre` raises nothing, since `ContentPointAt` would answer the image's
+origin (R-041, R-042; CR-026 of the review of 2026-11-13).
 
 **The surface keeps the keyboard focus.** Its shortcuts work while it has the focus (R-063), and
 two things took it away or failed to give it back (CR-014 of the review of 2026-11-13).

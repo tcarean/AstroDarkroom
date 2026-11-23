@@ -77,6 +77,64 @@ public class MinimapViewTests
         Assert.Equal(height, bottom, 6);
     }
 
+    /// <summary>
+    /// CR-026: 9600 x 100 gives a minimap 1.98 DIPs high, and inside its border a thumbnail with
+    /// no height, where a click was taken for the image's top-left corner.
+    /// </summary>
+    [Fact]
+    public async Task R042_AThumbnailWithNoHeight_TakesNoClick()
+    {
+        double height = -1;
+        PointD? centre = null;
+
+        await WpfThread.RunAsync(() =>
+        {
+            Viewport viewport = Fitted(9600, 100);
+            viewport.ZoomTo(16, 1000, 600);
+            MinimapView minimap = Shown(viewport);
+            minimap.CentreRequested += (_, point) => centre = point;
+            height = minimap.Overlay.ActualHeight;
+
+            minimap.RequestCentre(new Point(95, 1));
+        });
+
+        Assert.Equal(0, height);
+        Assert.Null(centre);
+    }
+
+    /// <summary>
+    /// CR-026: 100 x 7600 gives a thumbnail with no width, and the rectangle the previous pair
+    /// left stayed on screen.
+    /// </summary>
+    [Fact]
+    public async Task R041_AThumbnailWithNoWidth_HidesTheRectangleThePreviousPairLeft()
+    {
+        Visibility before = Visibility.Collapsed;
+        Visibility after = Visibility.Visible;
+        double width = -1;
+        double height = -1;
+
+        await WpfThread.RunAsync(() =>
+        {
+            Viewport first = Fitted(5938, 3888);
+            first.ZoomTo(16, 1000, 600);
+            MinimapView minimap = Shown(first);
+            before = minimap.ViewportRect.Visibility;
+
+            Viewport second = Fitted(100, 7600);
+            second.ZoomTo(16, 1000, 600);
+            Show(minimap, second);
+            width = minimap.Overlay.ActualWidth;
+            height = minimap.Overlay.ActualHeight;
+            after = minimap.ViewportRect.Visibility;
+        });
+
+        Assert.Equal(Visibility.Visible, before);
+        Assert.Equal(0, width);
+        Assert.Equal(148, height, 6);
+        Assert.Equal(Visibility.Collapsed, after);
+    }
+
     /// <summary>A view of an image of this size, 2000 x 1200 physical pixels, at fit.</summary>
     private static Viewport Fitted(double width, double height)
     {
@@ -91,11 +149,17 @@ public class MinimapViewTests
     private static MinimapView Shown(Viewport viewport)
     {
         var minimap = new MinimapView();
+        Show(minimap, viewport);
+        return minimap;
+    }
+
+    /// <summary>Shows the view on a minimap, as a pair on screen does, and lays it out again.</summary>
+    private static void Show(MinimapView minimap, Viewport viewport)
+    {
         BitmapSource thumbnail = BitmapSource.Create(4, 4, 96, 96, PixelFormats.Bgra32, null, new byte[64], 16);
         minimap.Show(thumbnail, viewport.ContentWidth, viewport.ContentHeight, viewport);
         minimap.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         minimap.Arrange(new Rect(minimap.DesiredSize));
         minimap.UpdateLayout();
-        return minimap;
     }
 }

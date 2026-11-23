@@ -87,6 +87,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- On an image so long and thin that its minimap is a line under 2 pixels across, a click on
+  the minimap no longer jumps the view to the image's top-left corner, and the rectangle of the
+  pair shown before no longer stays on it (R-041, R-042).
 - Decoding a FITS or a float TIFF no longer leaves a hidden window on a thread that never
   answers: for up to 20 s after each such decode, a program announcing a changed setting to
   every window could wait for it. Every decode now runs on one thread of its own, which answers
