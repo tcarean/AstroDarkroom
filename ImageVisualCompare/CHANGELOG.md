@@ -87,6 +87,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- An option typed almost right on the command line, such as `-lang=ro` with one dash, or a
+  dash a document turned into `–`, is no longer taken for image A's path in silence: an
+  `Unknown option` message names it, and the two images after it open (R-103, ADR 0068).
 - A message too long for its dialog scrolls behind the dark thin bar of the image, not behind
   Windows' light one with an arrow at each end. The scrollbars over the image are 9 pixels
   across, as they were meant to be: Windows' own minimum made them 17, which hid 8 more pixels

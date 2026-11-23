@@ -134,7 +134,7 @@ public partial class MainWindow : Window
 
         Loaded += async (_, _) =>
         {
-            ReportUnknownLanguage();
+            ReportCommandLine();
             await OpenPairAsync("the start");
         };
         PreviewKeyDown += OnPreviewKeyDown;
@@ -156,15 +156,22 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Says, before anything is asked, that the <c>--lang</c> of the command line named no
-    /// language this program has, and that the interface is English (R-102); does nothing when
-    /// there is nothing to say.
+    /// Says, before anything is asked, what the command line held that the program did not
+    /// take, in the dialog of <see cref="ShowMessage"/>: first a <c>--lang</c> that named no
+    /// language this program has, with the interface now English (R-102), then the arguments
+    /// that begin with a dash and are neither an option nor a file (R-103), each once; does
+    /// nothing when there is nothing to say.
     /// </summary>
-    private void ReportUnknownLanguage()
+    internal void ReportCommandLine()
     {
         if (App.TakeUnknownLanguage() is { } value)
         {
-            MessageDialog.Show(this, UiText.UnknownLanguageTitle, UiText.UnknownLanguage(value));
+            ShowMessage(UiText.UnknownLanguageTitle, UiText.UnknownLanguage(value));
+        }
+
+        if (App.TakeUnknownOptions() is { Count: > 0 } options)
+        {
+            ShowMessage(UiText.Current.UnknownOptionTitle, UiText.Current.UnknownOptions(options));
         }
     }
 

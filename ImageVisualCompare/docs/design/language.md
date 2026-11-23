@@ -10,18 +10,25 @@
 
 `App.OnStartup` hands the command line to `App.ApplyCommandLine`, a static method a test can
 run without an application. `StartupArguments.Parse` takes `--lang` and its value out (`--lang=ro`, or `--lang ro` with the next argument as the value, the last one
-counting) and leaves the other arguments, in their order, as the candidates for the pair. It
+counting), sets aside as unknown options the arguments that begin with a dash and name no file
+(R-103, ADR 0068), and leaves the other arguments, in their order, as the candidates for the
+pair. Core reads no file, so `ApplyCommandLine` hands the parser `File.Exists`, which it asks of
+the dash arguments only; a file whose name begins with a dash stays a path. `ApplyCommandLine`
 sets `UiText.Current` to the table of the language before `StartupUri` builds the main window,
-keeps the pair (R-002), and keeps a value it did not understand for the main window. The pair
+keeps the pair (R-002), and keeps a value it did not understand and the unknown options for the
+main window. The pair
 is kept by the two files' full paths, made with `Path.GetFullPath` once the two are known to
 exist: the window reads those paths again at every switch of display mode and takes the folder
 of its dialogs from them, and a name relative to the current folder would mean another file, or
 no folder at all, once an open dialog has moved that folder.
-`MainWindow`'s `Loaded` handler takes that value (`App.TakeUnknownLanguage`) and shows the
-message of R-102 before it opens the pair or asks for one; the message and its title are static
-members of `UiText`, English only, because the interface they announce is English.
-`ApplyCommandLine` also writes the language, a value it refused and the pair or its absence in
-the diagnostic log (`logging.md`, ADR 0043).
+`MainWindow`'s `Loaded` handler calls `ReportCommandLine`, which takes the value
+(`App.TakeUnknownLanguage`) and the options (`App.TakeUnknownOptions`) and shows, through
+`ShowMessage`, the message of R-102, then that of R-103, before it opens the pair or asks for
+one. R-102's message and its title are static members of `UiText`, English only, because the
+interface they announce is English; R-103's are members of the table, in the language chosen,
+since a correct `--lang` may stand on the same line as the option misspelt.
+`ApplyCommandLine` also writes the language, a value it refused, each unknown option and the
+pair or its absence in the diagnostic log (`logging.md`, ADR 0043).
 
 The log is not translated: its words are English whatever `--lang` says, composed through
 `LogText` and never through `UiText`, which `NoLogLineGoesThroughTheInterfaceTexts` checks on

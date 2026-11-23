@@ -48,6 +48,12 @@ public sealed class UiText
     /// </summary>
     public static string UnknownLanguageTitle => "Unknown language";
 
+    /// <summary>
+    /// The title of the message about an argument that looks like an option this program does
+    /// not have (R-103), in the interface's language: the language was chosen, or not, apart.
+    /// </summary>
+    public string UnknownOptionTitle => Pick("Unknown option", "Opțiune necunoscută");
+
     // The toolbar, right of the pair's names (R-060).
     public string Navigation => Pick("Navigation", "Navigare");
 
@@ -224,6 +230,28 @@ public sealed class UiText
                 : $"The language \"{value}\" is not one this program has, so the interface is in English.",
             string.Empty,
             "Use --lang=en for English or --lang=ro for Romanian.");
+    }
+
+    /// <summary>
+    /// Words the message about the arguments of the command line that begin with a dash and are
+    /// neither an option this program has nor a file (R-103): one line for each, then the one
+    /// option there is.
+    /// </summary>
+    /// <param name="arguments">The arguments, as typed, in their order; at least one.</param>
+    /// <returns>The lines, a blank line, and the line that names <c>--lang</c>.</returns>
+    public string UnknownOptions(IReadOnlyList<string> arguments)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+
+        IEnumerable<string> lines = arguments.Select(argument => Pick(
+            $"\"{argument}\" is not an option this program has, so it was ignored.",
+            $"„{argument}” nu este o opțiune a acestui program, așa că a fost ignorată."));
+
+        return string.Join(
+            Environment.NewLine,
+            lines.Append(string.Empty).Append(Pick(
+                "The one option is --lang: --lang=en for English, --lang=ro for Romanian.",
+                "Singura opțiune este --lang: --lang=en pentru engleză, --lang=ro pentru română.")));
     }
 
     /// <summary>Words the overlay's line while one image decodes (R-006).</summary>

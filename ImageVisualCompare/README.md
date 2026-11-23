@@ -179,7 +179,10 @@ ImageVisualCompare.Wpf.exe --lang=ro "A.png" "B.png"
 `--lang ro`, with a space, works too, and the option can stand anywhere among the arguments, in
 capitals or not. Without `--lang` the interface is English. A language the application does not
 have (`--lang=de`), or none (`--lang=`), shows a message first; then the interface starts in
-English. Opened from the Astro Darkroom launcher, the tool starts in the launcher's language.
+English. `--lang` is the one option: an argument that begins with a dash and is not a file, such
+as `-lang=ro` with one dash, is named in an `Unknown option` message and ignored, and the two
+images after it still open. Opened from the Astro Darkroom launcher, the tool starts in the
+launcher's language.
 
 Every text is translated: the buttons, the titles, the status bar, the messages and the
 questions, the titles and the file types of the open dialogs. Numbers read the same in both
