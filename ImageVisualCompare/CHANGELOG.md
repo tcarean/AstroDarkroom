@@ -91,6 +91,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   below about 1100 DIPs in English and 1170 in Romanian (at half of a 1920 screen the button was
   gone): it is at least 1180 wide, which keeps both `Change` buttons and every tool whole in both
   languages; it no longer snaps to half of a 1920 screen (R-065, ADR 0072).
+- A FITS whose header has lost its `END` card is refused within the first block of its data,
+  with the same message, instead of being read to the end of the file first: a card whose
+  keyword is not printable ASCII ends the header, as cfitsio stops there (R-019, ADR 0073).
 - On an image so long and thin that its minimap is a line under 2 pixels across, a click on
   the minimap no longer jumps the view to the image's top-left corner, and the rectangle of the
   pair shown before no longer stays on it (R-041, R-042).

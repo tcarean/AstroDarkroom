@@ -93,6 +93,9 @@ public static class FitsHeader
 
     private const int CardSize = 80;
 
+    /// <summary>The bytes of a card's keyword field, its columns 1 to 8.</summary>
+    private const int KeywordSize = 8;
+
     /// <summary>The most axes the standard allows a unit.</summary>
     private const int MaxAxes = 999;
 
@@ -329,7 +332,9 @@ public static class FitsHeader
     /// their own data after the last unit).
     /// </returns>
     /// <exception cref="EndOfStreamException">
-    /// The stream ends inside the primary header, or inside any header after its first block.
+    /// The header's cards end before END: the stream ends inside the primary header, or inside
+    /// any header after its first block, or a card's keyword holds a byte that is not printable
+    /// ASCII.
     /// </exception>
     private static Dictionary<string, string>? ReadCards(Stream stream, bool primary)
     {
@@ -358,6 +363,16 @@ public static class FitsHeader
             first = false;
             for (int offset = 0; offset < BlockSize; offset += CardSize)
             {
+                // A keyword is printable ASCII; a byte outside it says the header is over and what
+                // follows is data, a header that lost its END. cfitsio stops there too, with "this
+                // may indicate a missing END keyword", and so binary data ends the read within its
+                // first block instead of the whole file being taken for cards (ADR 0073). Read on
+                // the bytes: Encoding.ASCII would turn one over 127 into a printable '?'.
+                if (!IsKeyword(block.AsSpan(offset, KeywordSize)))
+                {
+                    throw new EndOfStreamException(UiText.Current.FitsHeaderEndsEarly);
+                }
+
                 string card = Encoding.ASCII.GetString(block, offset, CardSize);
                 string key = card[..8].TrimEnd();
                 if (key == "END")
@@ -375,6 +390,26 @@ public static class FitsHeader
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Tells whether the keyword field of a card holds only printable ASCII, 32 to 126, as the
+    /// standard asks of every byte of a header; the value and the comment are not looked at,
+    /// as cfitsio does not look at them while it searches for END.
+    /// </summary>
+    /// <param name="keyword">The card's first <see cref="KeywordSize"/> bytes.</param>
+    /// <returns>True when every byte is printable ASCII.</returns>
+    private static bool IsKeyword(ReadOnlySpan<byte> keyword)
+    {
+        foreach (byte b in keyword)
+        {
+            if (b is < 32 or > 126)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>

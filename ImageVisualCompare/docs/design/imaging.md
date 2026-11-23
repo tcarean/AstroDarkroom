@@ -74,7 +74,11 @@ Added on 2026-10-05 (ADR 0029). The path of a FITS file, from the dialog to the 
    size, planes, `BITPIX`, `BZERO`, `BSCALE`, and the offset of the first sample; `ROWORDER`
    is not read (ADR 0039). `ReadCards` takes a card as a value card when its ninth character
    is `=` and hands `Value` everything after it, so the space the standard puts in column 10
-   is trimmed when it is there and not missed when it is not (ADR 0057). The length of the stream is checked here, so a file cut short fails
+   is trimmed when it is there and not missed when it is not (ADR 0057). Before that it reads
+   each card's keyword field on the bytes, and a byte outside 32 to 126 ends the header there
+   with the message of a header cut short: a header that lost its `END` stops within the first
+   block of its data instead of the whole file being read as cards, as cfitsio stops (ADR
+   0073); the value and the comment are not checked. The length of the stream is checked here, so a file cut short fails
    at the probe, before the padding question and before any decode.
 
    The header is input from outside and is not trusted. `Count` reads every keyword the
