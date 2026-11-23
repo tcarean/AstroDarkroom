@@ -87,7 +87,11 @@ Added on 2026-10-05 (ADR 0029). The path of a FITS file, from the dialog to the 
    every level black or white. cfitsio takes the default for a value it cannot convert, so Siril opens such a file;
    this reader does not (ADR 0058). The size of a unit's data is multiplied in a `checked` block, the number of axes
    is capped at the standard's 999, and an image's width is capped so that a row of its
-   samples fits one array. The first version had none of this, and a negative axis sent the
+   samples, at the 8 bytes of the widest `BITPIX`, fits one array: `Array.MaxLength / 8`,
+   268 435 448 (ADR 0071). Until 2026-11-23 the cap was `int.MaxValue / 8`, and the seven
+   widths above it passed the header; in the application `Bitmaps.Create` refused them next,
+   with the same message, and only `FitsRowDecoder` used alone would have failed to allocate
+   the row. The first version had none of this, and a negative axis sent the
    walk back to the header it had just read, for ever.
 3. `FitsRowDecoder.ReadFileRow` fills one row of 16-bit samples, the planes one after another.
    FITS is plane-sequential (all of red, then all of green, then all of blue), so the row

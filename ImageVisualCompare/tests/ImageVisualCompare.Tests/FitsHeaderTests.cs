@@ -412,6 +412,33 @@ public class FitsHeaderTests
         Assert.Equal($"FITS: an image of {width} × {height} is too large to show.", ex.Message);
     }
 
+    /// <summary>
+    /// CR-027: 268 435 449 to 268 435 455 doubles a row fit an int's count of bytes but not one
+    /// array, so the limit passed them and the decoder's row allocation failed. The header is
+    /// refused at once now, where before it reached the check of the data's length.
+    /// </summary>
+    [Theory]
+    [InlineData(268435449)]
+    [InlineData(268435455)]
+    public void R019_AWidthWhoseRowOfDoublesIsLargerThanAnArray_IsTooLarge(int width)
+    {
+        byte[] file = FitsFixture.Header([FitsFixture.Card("SIMPLE", "T"), .. FitsFixture.ImageCards(-64, width, 1, 1)]);
+
+        Exception? ex = Failure(file);
+
+        Assert.IsType<NotSupportedException>(ex);
+        Assert.Equal($"FITS: an image of {width} × 1 is too large to show.", ex.Message);
+    }
+
+    [Fact]
+    public void R019_TheWidestRowThatFitsAnArray_IsNotTooLarge()
+    {
+        // 268 435 448 x 8 = 2 147 483 584, under Array.MaxLength: only the missing data refuses it.
+        byte[] file = FitsFixture.Header([FitsFixture.Card("SIMPLE", "T"), .. FitsFixture.ImageCards(-64, 268435448, 1, 1)]);
+
+        Assert.Equal("FITS: the file ends before the image data does.", Failure(file)?.Message);
+    }
+
     [Fact]
     public void R019_BytesAfterTheLastUnit_AreNotAHeaderCutShort()
     {
