@@ -72,7 +72,10 @@ public sealed class FitsImageLoader : IImageLoader
         }
     }
 
-    /// <summary>Decodes a FITS on a background thread, as <see cref="Load"/> does.</summary>
+    /// <summary>
+    /// Decodes a FITS on the decode thread, as <see cref="Load"/> does: the thread that writes
+    /// a bitmap must answer window messages (<see cref="DecodeThread"/>, R-082).
+    /// </summary>
     /// <param name="path">The file.</param>
     /// <param name="mode">How the samples become pixels; every mode is honoured.</param>
     /// <param name="cancellationToken">
@@ -84,7 +87,7 @@ public sealed class FitsImageLoader : IImageLoader
     /// </returns>
     public Task<LoadedImage> LoadAsync(
         string path, DisplayMode mode = DisplayMode.Linear, CancellationToken cancellationToken = default) =>
-        Task.Run(() => Load(path, mode, cancellationToken), cancellationToken);
+        DecodeThread.RunAsync(() => Load(path, mode, cancellationToken), cancellationToken);
 
     /// <summary>
     /// Decodes a FITS on the calling thread into a frozen Bgra32 bitmap, the values as stored

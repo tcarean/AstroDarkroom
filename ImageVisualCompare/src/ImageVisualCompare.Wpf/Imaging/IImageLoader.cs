@@ -56,7 +56,8 @@ public interface IImageLoader
     ImageInfo Probe(string path);
 
     /// <summary>
-    /// Decodes the full image on a background thread. A file that cannot be read or decoded
+    /// Decodes the full image off the calling thread: the two loaders of the application decode
+    /// on <see cref="DecodeThread"/> (R-082). A file that cannot be read or decoded
     /// throws an exception of a type <see cref="ImagePairLoader"/> turns into a message, as
     /// <see cref="Probe"/> does.
     /// </summary>

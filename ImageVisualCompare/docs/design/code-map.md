@@ -78,6 +78,8 @@
     See ADR 0029.
   - `Imaging/Bitmaps.cs` — the Bgra32 bitmap the two loaders above write rows into, and the
     too-large refusal both say, once. See `imaging.md`.
+  - `Imaging/DecodeThread.cs` — the one thread every decode of the two loaders runs on, which
+    processes window messages between decodes. See ADR 0070, `imaging.md`.
   - `Imaging/RoutingImageLoader.cs` — the loader the application constructs: FITS, by the
     file's first bytes, to `FitsImageLoader`, everything else to `WicImageLoader`.
   - `Imaging/ImagePairLoader.cs` — probes **both** headers and settles the canvas before

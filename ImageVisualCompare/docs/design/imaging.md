@@ -9,6 +9,7 @@
 > `src/ImageVisualCompare.Wpf/Imaging/RoutingImageLoader.cs`,
 > `src/ImageVisualCompare.Wpf/Imaging/MemoryHousekeeping.cs`,
 > `src/ImageVisualCompare.Wpf/Imaging/Bitmaps.cs`,
+> `src/ImageVisualCompare.Wpf/Imaging/DecodeThread.cs`,
 > `src/ImageVisualCompare.Core/FitsHeader.cs`,
 > `src/ImageVisualCompare.Core/FitsScale.cs`,
 > `src/ImageVisualCompare.Core/FitsRowDecoder.cs`,
@@ -59,7 +60,7 @@ Added on 2026-10-05 (ADR 0029). The path of a FITS file, from the dialog to the 
    with `SIMPLE  =`. A match goes to `FitsImageLoader`, anything else to `WicImageLoader`. The
    name of the file is never looked at. `LoadAsync` does this on the thread pool: the pair
    loader can resume on the UI thread after the padding question, and opening a file is disk
-   work.
+   work. The loader it chose then decodes on the decode thread (below).
 2. `FitsHeader.ReadLayout` walks the header-data units: 2880-byte blocks of 80-byte cards up to
    `END`, then the unit's data, padded to a block. It stops at the first unit that can hold an
    image (the primary, or an `IMAGE` extension) and has two axes or more, and steps over the
@@ -240,6 +241,21 @@ forces a finaliser pass and does *not* bother with large object heap compaction.
 
 The same table is kept, as the history of the figures, in `../validation.md`; the figures
 measured since on a real pair are its cases.
+
+## The decode thread
+
+The probes run on the thread pool, the decodes on `DecodeThread` (R-082, ADR 0070): both
+loaders' `LoadAsync` hand their `Load` to `DecodeThread.RunAsync`, which queues it on the one
+dispatcher of a background thread in a single-threaded apartment, started at the first decode
+and kept for the run. WPF gives the thread that first writes a `WriteableBitmap` (the FITS
+reader's rows, a float TIFF's bands) a hidden top-level window for its media context, and a
+`WM_NULL` sent to it on a pool thread waited 18.6 s, until the pool ended its idle thread; the
+dispatcher loop answers it in milliseconds between decodes. The PNG and integer TIFF path makes
+no `WriteableBitmap`, and leaves no such window on any thread. `DispatcherOperation` runs each
+decode in the execution context of the call that queued it, so a decode's log lines stay with
+its load, which `LogCapture` and the tests of R-121 rely on; the thread itself is started
+without the first caller's context. A failing decode's exception, cancellation included, comes
+back through the task as it did through `Task.Run`.
 
 ## The pair loader, and one image changed
 
