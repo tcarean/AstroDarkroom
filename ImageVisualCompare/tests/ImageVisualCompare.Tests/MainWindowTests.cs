@@ -294,6 +294,47 @@ public class MainWindowTests
         Assert.Equal(1, dialogs.Asked);
     }
 
+    /// <summary>
+    /// CR-024: the overlay stops only the mouse, so Space on a focused About reached its click
+    /// while a pair loaded, and the load then ended inside About's modal loop.
+    /// </summary>
+    [Fact]
+    public async Task R072_About_WhileAPairIsBeingOpened_DoesNothing()
+    {
+        int shown = 0;
+
+        await WpfThread.RunAsync(() =>
+        {
+            var window = new MainWindow(new CountingDialogs(), new ImagePairLoader(new StalledLoader()))
+            {
+                ShowAbout = () => shown++,
+            };
+
+            // The first open is still loading, suspended at its decode, when About is clicked.
+            window.OpenButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            window.AboutButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        });
+
+        Assert.Equal(0, shown);
+    }
+
+    [Fact]
+    public async Task R072_About_WithNoLoadRunning_OpensTheAboutWindow()
+    {
+        int shown = 0;
+
+        await WpfThread.RunAsync(() =>
+        {
+            var window = new MainWindow(new CountingDialogs(), new ImagePairLoader(new StalledLoader()))
+            {
+                ShowAbout = () => shown++,
+            };
+            window.AboutButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        });
+
+        Assert.Equal(1, shown);
+    }
+
     [Fact]
     public async Task R065_ChangingImageB_ReplacesItAlone_AndKeepsTheView()
     {

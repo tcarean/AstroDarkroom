@@ -71,9 +71,13 @@ public sealed class WicImageLoader : IImageLoader
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// On <see cref="DecodeThread"/>: a float file is written into a bitmap row band by row band,
+    /// and the thread that writes a bitmap must answer window messages (R-082).
+    /// </remarks>
     public Task<LoadedImage> LoadAsync(
         string path, DisplayMode mode = DisplayMode.Linear, CancellationToken cancellationToken = default) =>
-        Task.Run(() => Load(path, mode, cancellationToken), cancellationToken);
+        DecodeThread.RunAsync(() => Load(path, mode, cancellationToken), cancellationToken);
 
     /// <summary>
     /// Decodes the full image on the calling thread: the file's own format first, reported as

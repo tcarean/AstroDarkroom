@@ -19,6 +19,7 @@
 > `tests/ImageVisualCompare.Tests/CompareViewTests.cs`,
 > `tests/ImageVisualCompare.Tests/AboutWindowTests.cs`,
 > `tests/ImageVisualCompare.Tests/Win32Resources.cs`,
+> `tests/ImageVisualCompare.Tests/DecodeThreadTests.cs`,
 > and the WPF files it names, `src/ImageVisualCompare.Wpf/MainWindow.xaml.cs`,
 > `src/ImageVisualCompare.Wpf/MessageDialog.xaml.cs`,
 > `src/ImageVisualCompare.Wpf/Interop/DarkTitleBar.cs`,
@@ -98,7 +99,9 @@ image. `FitsImageLoaderTests` and `WicImageLoaderTests` then load fixtures in ea
 compare bytes, and `ImagePairLoaderTests` checks the fallback to linear for a pair one file of
 which is not shown as stored. `MinimapViewTests` lays the minimap out with `Measure`, `Arrange` and
 `UpdateLayout` at the size it gives itself, then checks a click on the thumbnail's corner and
-the rectangle at the far edge against the thumbnail inside the border. `CompareViewTests` lays
+the rectangle at the far edge against the thumbnail inside the border, and the two canvases so
+long that the thumbnail has no height (9600 × 100: no click) or no width (100 × 7600: no
+rectangle, after a pair that had one), shown again on the same minimap as a new pair is. `CompareViewTests` lays
 the comparison surface out the same way at 764 × 450, shows a pair whose every pixel carries its
 coordinates in its colour, renders the surface with `RenderTargetBitmap`, and compares, on one
 row and one column of screen pixels, the image pixel drawn with the one `ReportPointer` reports
@@ -122,12 +125,17 @@ by calling `OnDpiChanged` itself. `UiTextTests` builds the
 main window in Romanian there and reads its toolbar and hint; it and the other Romanian tests run
 alone, in a collection with parallelisation off (`language.md`). `MessageDialogTests` builds the dialog
 through its private constructor, never shown, and lays its content out to read the bar of a long
-message (R-062); `MainWindowTests` replaces the window's `ShowMessage` and `ReleaseImageBuffers`
-delegates, since a window never shown can own no dialog, and reads that a failed open, change or
-switch releases after its message (R-005). `DarkTitleBar`, `FileDialogService` and
-`MemoryHousekeeping.ReleaseImageBuffers` itself have no test, nor has the main
-window's message about an unknown `--lang` (a modal dialog, checked by launching); the start-up
-that sets the language and keeps that value, `App.ApplyCommandLine`, has one. Of the diagnostic
+message (R-062); `MainWindowTests` replaces the window's `ShowMessage`, `ShowAbout` and
+`ReleaseImageBuffers` delegates, since a window never shown can own no dialog, and reads that a
+failed open, change or switch releases after its message (R-005) and that `About` does nothing
+while a pair loads (R-072). `DarkTitleBar`, `FileDialogService` and
+`MemoryHousekeeping.ReleaseImageBuffers` itself have no test. The start-up, `App.ApplyCommandLine`,
+has its tests in `UiTextTests`, which also reads the window's messages about the command line
+through `ShowMessage` (`ReportCommandLine`, R-102, R-103); the dialog itself is seen by launching.
+`DecodeThreadTests` asks the decode thread its own Win32 thread id through `RunAsync`, then lists
+that thread's top-level windows with `EnumThreadWindows` and sends each a `WM_NULL` with
+`SendMessageTimeout`: a decode that ran elsewhere leaves the list empty, which is how the test
+failed before the loaders used the thread (R-082). Of the diagnostic
 log, `Program.Main`, `LogSetup.Apply` and `LogSetup.Close` with their real file and their hooks,
 the lines a window writes around a modal dialog (a failed open, a declined padding, About), and the
 repeats of `Ctrl+O` and of the zoom keys are checked by launching (`logging.md`); a test cannot make

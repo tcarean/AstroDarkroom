@@ -176,3 +176,16 @@ files above. They are kept here as they were written, as the history of the figu
   load of the process; V-003 in 1.06 s, +177.7 and 0 MB; V-002 in 1.81 s, +171.6 and 0.6 MB;
   V-001 in 2.73 s, +178.3 and -0.3 MB; V-006 in 2.37 s, +178.4 and 1.1 MB; V-004 in 1.99 s,
   +177.4 and 0.4 MB.
+- 2026-11-23: after every decode moved to one decode thread (ADR 0070), all six cases ran three
+  times in the task's worktree and passed against the figures above, left as they are, and twice
+  with the two loaders put back on `Task.Run` (uncommitted), as `main` decodes, for a baseline.
+  Branch, the three runs: V-001 +178.8 to 179.2 MB, -0.6 to 1 MB after the release, 2.80 to 5.99
+  s; V-002 +170.8 to 171.4, -1.7 to -0.9, 2.11 to 3.93 s; V-003 +195.4 to 199, -3.6 to -0.3,
+  1.18 to 2.24 s; V-004 +171.6 to 177.3, -5.6 to 0.1, 2.03 to 2.82 s; V-005 +236.5 to 237.8, 29.7
+  to 30.8, 2.94 to 4.64 s; V-006 +195.8 to 213.1, 2.3 to 5.5, 1.92 to 3.73 s. `Task.Run`, the two
+  runs: V-001 +178 to 178.8, -0.8 to 0.6, 2.76 to 5.41 s; V-002 +173.6 to 174.2, -0.4 to 0.3,
+  1.88 to 3.37 s; V-003 +199.7 to 199.8, 0.6 to 0.8, 1.46 to 2.38 s; V-004 +171.6 to 174.1, -5.7
+  to -3.8, 1.96 to 2.24 s; V-005 +229.9 to 236.3, 28.4 to 28.6, 2.71 to 4.66 s; V-006 +211.9 to
+  214.2, 6.1 to 6.8, 2.13 to 2.94 s. V-005 lies some 30 MB over its 204.9 and V-006 up to 35 MB
+  over its 179.2 on both paths, inside the 60 MB tolerance: the machine's drift since
+  2026-10-30, not the decode thread's.

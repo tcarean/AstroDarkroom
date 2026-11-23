@@ -103,6 +103,53 @@ public class StartupArgumentsTests
         Assert.Equal(new[] { "A.png", "B.png" }, parsed.Paths);
     }
 
+    [Theory]
+    [InlineData("-lang=ro")]
+    [InlineData("--language=ro")]
+    [InlineData("–lang=ro")]
+    [InlineData("—lang=ro")]
+    [InlineData("−lang=ro")]
+    [InlineData("‐x")]
+    [InlineData("-")]
+    public void R103_AnArgumentThatBeginsWithADash_IsAnUnknownOption_NotAPath(string option)
+    {
+        StartupArguments parsed = StartupArguments.Parse([option, "A.png", "B.png"]);
+
+        Assert.Equal(UiLanguage.English, parsed.Language);
+        Assert.Null(parsed.UnknownLanguage);
+        Assert.Equal(new[] { option }, parsed.UnknownOptions);
+        Assert.Equal(new[] { "A.png", "B.png" }, parsed.Paths);
+    }
+
+    [Fact]
+    public void R103_UnknownOptions_AreKeptInTheirOrder_AndASlashIsStillAPath()
+    {
+        StartupArguments parsed = StartupArguments.Parse(["/lang:ro", "-a", "A.png", "—b", "--lang=ro"]);
+
+        Assert.Equal(UiLanguage.Romanian, parsed.Language);
+        Assert.Equal(new[] { "-a", "—b" }, parsed.UnknownOptions);
+        Assert.Equal(new[] { "/lang:ro", "A.png" }, parsed.Paths);
+    }
+
+    [Fact]
+    public void R103_AnArgumentThatBeginsWithADashAndNamesAFile_StaysAPath()
+    {
+        StartupArguments parsed = StartupArguments.Parse(["-x.png", "-y", "B.png"], isFile: name => name == "-x.png");
+
+        Assert.Equal(new[] { "-y" }, parsed.UnknownOptions);
+        Assert.Equal(new[] { "-x.png", "B.png" }, parsed.Paths);
+    }
+
+    [Fact]
+    public void R103_TheValueAfterLang_IsALanguage_NeverAnOption()
+    {
+        StartupArguments parsed = StartupArguments.Parse(["--lang", "-ro", "A.png", "B.png"]);
+
+        Assert.Equal("-ro", parsed.UnknownLanguage);
+        Assert.Empty(parsed.UnknownOptions);
+        Assert.Equal(new[] { "A.png", "B.png" }, parsed.Paths);
+    }
+
     [Fact]
     public void R102_TheMessage_NamesTheValue_AndTheTwoLanguages()
     {

@@ -9,6 +9,7 @@
 > `src/ImageVisualCompare.Wpf/Imaging/RoutingImageLoader.cs`,
 > `src/ImageVisualCompare.Wpf/Imaging/MemoryHousekeeping.cs`,
 > `src/ImageVisualCompare.Wpf/Imaging/Bitmaps.cs`,
+> `src/ImageVisualCompare.Wpf/Imaging/DecodeThread.cs`,
 > `src/ImageVisualCompare.Core/FitsHeader.cs`,
 > `src/ImageVisualCompare.Core/FitsScale.cs`,
 > `src/ImageVisualCompare.Core/FitsRowDecoder.cs`,
@@ -59,7 +60,7 @@ Added on 2026-10-05 (ADR 0029). The path of a FITS file, from the dialog to the 
    with `SIMPLE  =`. A match goes to `FitsImageLoader`, anything else to `WicImageLoader`. The
    name of the file is never looked at. `LoadAsync` does this on the thread pool: the pair
    loader can resume on the UI thread after the padding question, and opening a file is disk
-   work.
+   work. The loader it chose then decodes on the decode thread (below).
 2. `FitsHeader.ReadLayout` walks the header-data units: 2880-byte blocks of 80-byte cards up to
    `END`, then the unit's data, padded to a block. It stops at the first unit that can hold an
    image (the primary, or an `IMAGE` extension) and has two axes or more, and steps over the
@@ -86,7 +87,11 @@ Added on 2026-10-05 (ADR 0029). The path of a FITS file, from the dialog to the 
    every level black or white. cfitsio takes the default for a value it cannot convert, so Siril opens such a file;
    this reader does not (ADR 0058). The size of a unit's data is multiplied in a `checked` block, the number of axes
    is capped at the standard's 999, and an image's width is capped so that a row of its
-   samples fits one array. The first version had none of this, and a negative axis sent the
+   samples, at the 8 bytes of the widest `BITPIX`, fits one array: `Array.MaxLength / 8`,
+   268 435 448 (ADR 0071). Until 2026-11-23 the cap was `int.MaxValue / 8`, and the seven
+   widths above it passed the header; in the application `Bitmaps.Create` refused them next,
+   with the same message, and only `FitsRowDecoder` used alone would have failed to allocate
+   the row. The first version had none of this, and a negative axis sent the
    walk back to the header it had just read, for ever.
 3. `FitsRowDecoder.ReadFileRow` fills one row of 16-bit samples, the planes one after another.
    FITS is plane-sequential (all of red, then all of green, then all of blue), so the row
@@ -240,6 +245,28 @@ forces a finaliser pass and does *not* bother with large object heap compaction.
 
 The same table is kept, as the history of the figures, in `../validation.md`; the figures
 measured since on a real pair are its cases.
+
+## The decode thread
+
+The probes run on the thread pool, the decodes on `DecodeThread` (R-082, ADR 0070): both
+loaders' `LoadAsync` hand their `Load` to `DecodeThread.RunAsync`, which queues it on the one
+dispatcher of a background thread in a single-threaded apartment, started at the first decode
+and kept for the run. WPF gives the thread that first writes a `WriteableBitmap` (the FITS
+reader's rows, a float TIFF's bands) a hidden top-level window for its media context, and a
+`WM_NULL` sent to it on a pool thread waited 18.6 s, until the pool ended its idle thread; the
+dispatcher loop answers it in milliseconds between decodes. The PNG and integer TIFF path makes
+no `WriteableBitmap`, and leaves no such window on any thread. `DispatcherOperation` runs each
+decode in the execution context of the call that queued it, so a decode's log lines stay with
+its load, which `LogCapture` and the tests of R-121 rely on; the thread itself is started
+without the first caller's context. A failing decode's exception comes back through the task as
+it did through `Task.Run`, a cancellation included, with the load's token, which takes two steps
+in `RunAsync`: WPF ends an operation whose work throws an `OperationCanceledException` as
+cancelled, and its task then throws a new `TaskCanceledException` with no token (measured on
+2026-11-23), so the work's exception is caught inside the operation and thrown again after it;
+and a load stopped before its decode ran is said as `Task.Run` says it, a `TaskCanceledException`
+with the load's token. `DecodeThreadTests` pins the three cases: the work's own exception, the
+same instance, whether or not the load's token was cancelled, and the cancellation before the
+start.
 
 ## The pair loader, and one image changed
 

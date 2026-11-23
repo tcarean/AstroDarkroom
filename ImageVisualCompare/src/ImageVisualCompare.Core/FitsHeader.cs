@@ -96,8 +96,12 @@ public static class FitsHeader
     /// <summary>The most axes the standard allows a unit.</summary>
     private const int MaxAxes = 999;
 
-    /// <summary>The widest row whose samples, at 8 bytes each, still fit one array.</summary>
-    private const int MaxWidth = int.MaxValue / 8;
+    /// <summary>
+    /// The widest row whose samples, at 8 bytes each, still fit one array: 268 435 448.
+    /// <see cref="int.MaxValue"/> / 8 let seven wider rows through whose bytes fit an
+    /// <see cref="int"/> but not <see cref="Array.MaxLength"/> (ADR 0071).
+    /// </summary>
+    private static readonly int MaxWidth = Array.MaxLength / 8;
 
     private static readonly byte[] Signature = "SIMPLE  ="u8.ToArray();
 

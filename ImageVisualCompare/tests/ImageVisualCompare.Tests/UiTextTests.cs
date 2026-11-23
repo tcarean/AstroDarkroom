@@ -303,6 +303,89 @@ ot-here.png"]);
         }
     }
 
+    [Fact]
+    public void R103_TheMessage_NamesEachArgument_AndTheOneOption_InBothLanguages()
+    {
+        Assert.Equal("Unknown option", UiText.English.UnknownOptionTitle);
+        Assert.Equal("Opțiune necunoscută", UiText.Romanian.UnknownOptionTitle);
+        Assert.Equal(
+            string.Join(
+                Environment.NewLine,
+                "\"-lang=ro\" is not an option this program has, so it was ignored.",
+                "\"—x\" is not an option this program has, so it was ignored.",
+                string.Empty,
+                "The one option is --lang: --lang=en for English, --lang=ro for Romanian."),
+            UiText.English.UnknownOptions(["-lang=ro", "—x"]));
+        Assert.Equal(
+            string.Join(
+                Environment.NewLine,
+                "„–x” nu este o opțiune a acestui program, așa că a fost ignorată.",
+                string.Empty,
+                "Singura opțiune este --lang: --lang=en pentru engleză, --lang=ro pentru română."),
+            UiText.Romanian.UnknownOptions(["–x"]));
+    }
+
+    [Fact]
+    public void R103_TheStartUp_SetsAnUnknownOptionAside_AndKeepsThePairAfterIt()
+    {
+        string before = _images.PathFor("a.png");
+        string after = _images.PathFor("b.png");
+        File.WriteAllBytes(before, [0]);
+        File.WriteAllBytes(after, [0]);
+        UiText previous = UiText.Current;
+        try
+        {
+            App.ApplyCommandLine(["-lang=ro", before, after]);
+
+            Assert.Same(UiText.English, UiText.Current);
+            Assert.Null(App.TakeUnknownLanguage());
+            Assert.Equal(new[] { "-lang=ro" }, App.TakeUnknownOptions());
+            Assert.Empty(App.TakeUnknownOptions());
+            Assert.Equal(new ImagePairSelection(before, after), App.TakeStartupSelection());
+        }
+        finally
+        {
+            UiText.Current = previous;
+            App.TakeUnknownOptions();
+            App.TakeStartupSelection();
+        }
+    }
+
+    [Fact]
+    public async Task R103_TheWindow_SaysTheUnknownLanguage_ThenTheUnknownOptions()
+    {
+        var shown = new List<string>();
+        UiText previous = UiText.Current;
+        try
+        {
+            App.ApplyCommandLine(["--lang=de", "-x", @"C:\not-here.png"]);
+
+            await WpfThread.RunAsync(() =>
+            {
+                var window = new MainWindow(new NoDialogs(), new ImagePairLoader(new WicImageLoader()))
+                {
+                    ShowMessage = (title, text) => shown.Add(title + ": " + text),
+                };
+                window.ReportCommandLine();
+                window.ReportCommandLine();
+            });
+        }
+        finally
+        {
+            UiText.Current = previous;
+            App.TakeUnknownLanguage();
+            App.TakeUnknownOptions();
+        }
+
+        Assert.Equal(
+            new[]
+            {
+                "Unknown language: " + UiText.UnknownLanguage("de"),
+                "Unknown option: " + UiText.English.UnknownOptions(["-x"]),
+            },
+            shown);
+    }
+
     /// <summary>Never asked: the window is only built.</summary>
     private sealed class NoDialogs : IFileDialogService
     {

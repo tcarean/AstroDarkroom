@@ -69,6 +69,7 @@ public partial class MainWindow : Window
         _dialogs = dialogs;
         _loader = loader;
         ShowMessage = (title, message) => MessageDialog.Show(this, title, message);
+        ShowAbout = () => new AboutWindow { Owner = this }.ShowDialog();
 
         InitializeComponent();
 
@@ -110,11 +111,7 @@ public partial class MainWindow : Window
         ChangeBeforeButton.Click += async (_, _) => await ChangeImageAsync(ImageSide.A, "the Change A button");
         ChangeAfterButton.Click += async (_, _) => await ChangeImageAsync(ImageSide.B, "the Change B button");
         HelpButton.Click += (_, _) => ShowHelp();
-        AboutButton.Click += (_, _) =>
-        {
-            Log.Info("About opened");
-            new AboutWindow { Owner = this }.ShowDialog();
-        };
+        AboutButton.Click += (_, _) => OpenAbout();
 
         // Every button is focusable, so a click leaves the keyboard focus on it and the
         // surface's shortcuts would go nowhere until the image is clicked again. One handler on
@@ -134,7 +131,7 @@ public partial class MainWindow : Window
 
         Loaded += async (_, _) =>
         {
-            ReportUnknownLanguage();
+            ReportCommandLine();
             await OpenPairAsync("the start");
         };
         PreviewKeyDown += OnPreviewKeyDown;
@@ -156,15 +153,22 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Says, before anything is asked, that the <c>--lang</c> of the command line named no
-    /// language this program has, and that the interface is English (R-102); does nothing when
-    /// there is nothing to say.
+    /// Says, before anything is asked, what the command line held that the program did not
+    /// take, in the dialog of <see cref="ShowMessage"/>: first a <c>--lang</c> that named no
+    /// language this program has, with the interface now English (R-102), then the arguments
+    /// that begin with a dash and are neither an option nor a file (R-103), each once; does
+    /// nothing when there is nothing to say.
     /// </summary>
-    private void ReportUnknownLanguage()
+    internal void ReportCommandLine()
     {
         if (App.TakeUnknownLanguage() is { } value)
         {
-            MessageDialog.Show(this, UiText.UnknownLanguageTitle, UiText.UnknownLanguage(value));
+            ShowMessage(UiText.UnknownLanguageTitle, UiText.UnknownLanguage(value));
+        }
+
+        if (App.TakeUnknownOptions() is { Count: > 0 } options)
+        {
+            ShowMessage(UiText.Current.UnknownOptionTitle, UiText.Current.UnknownOptions(options));
         }
     }
 
@@ -238,6 +242,32 @@ public partial class MainWindow : Window
     /// since a window never shown can own no dialog. The failures of a load go through it.
     /// </summary>
     internal Action<string, string> ShowMessage { get; set; }
+
+    /// <summary>
+    /// Shows the About window, modal over this window, and waits for it to be closed: a new
+    /// <see cref="AboutWindow"/>, which a test replaces, since a window never shown can own no
+    /// dialog.
+    /// </summary>
+    internal Action ShowAbout { get; set; }
+
+    /// <summary>
+    /// The About button (R-072): the About window, through <see cref="ShowAbout"/>; nothing
+    /// while a pair is being opened, changed or switched (ADR 0069).
+    /// </summary>
+    private void OpenAbout()
+    {
+        // The loading overlay stops only the mouse, so Space on a focused About gets here during
+        // a load. The load would then end inside About's modal loop: a failure's message and the
+        // file dialogs over it, and a cancel with no pair shown closing this window under it.
+        if (_opening)
+        {
+            Log.Debug("About asked while a pair is being opened: ignored");
+            return;
+        }
+
+        Log.Info("About opened");
+        ShowAbout();
+    }
 
     /// <summary>
     /// Gives back the memory of the images nothing holds any more:
