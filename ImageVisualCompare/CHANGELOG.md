@@ -87,6 +87,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The window can no longer be made so narrow that the toolbar cuts `Change B…` away, as it did
+  below about 1100 DIPs in English and 1170 in Romanian (at half of a 1920 screen the button was
+  gone): it is at least 1180 wide, which keeps both `Change` buttons and every tool whole in both
+  languages; it no longer snaps to half of a 1920 screen (R-065, ADR 0072).
 - On an image so long and thin that its minimap is a line under 2 pixels across, a click on
   the minimap no longer jumps the view to the image's top-left corner, and the rectangle of the
   pair shown before no longer stays on it (R-041, R-042).

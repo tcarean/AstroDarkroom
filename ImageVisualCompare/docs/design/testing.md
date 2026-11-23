@@ -10,6 +10,7 @@
 > `tests/ImageVisualCompare.Tests/WpfThread.cs`,
 > `tests/ImageVisualCompare.Tests/WpfThreadTests.cs`,
 > `tests/ImageVisualCompare.Tests/MainWindowTests.cs`,
+> `tests/ImageVisualCompare.Tests/MainWindowWidthTests.cs`,
 > `tests/ImageVisualCompare.Tests/PairLabelLayoutTests.cs`,
 > `tests/ImageVisualCompare.Tests/PairLabelPanelTests.cs`,
 > `tests/ImageVisualCompare.Tests/DisplayRendererTests.cs`,

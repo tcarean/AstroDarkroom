@@ -133,7 +133,11 @@ the panel's whole width and measures again only to trim: WPF re-measures a child
 changed with its last constraint, and asks the panel only when the child's desired size changed,
 so a name last measured at its own width could never grow, and the names, empty when the
 toolbar is first laid out, stayed invisible (`PairLabelPanelTests` sets the text after the
-first layout). The buttons leave the clip only at the floor, where both names are at 48 DIPs.
+first layout). The buttons leave the clip only at the floor, where both names are at 48 DIPs,
+and the window's `MinWidth`, 1180 with its 16-DIP frame, keeps that floor beside the tools in
+both languages (ADR 0072, where the widths measured are). `MainWindowWidthTests` lays the window
+out, never shown, at `MinWidth` less the frame, in English and in Romanian, and reads how much of
+each `Change` button, `Navigation` and `About` the layout clips leave.
 
 ## The status bar on a narrow window
 

@@ -79,7 +79,8 @@ window and the dialogs never choose a side by hand.
 ## Tests
 
 The tests of each area pin the English texts and run in parallel, with `UiText.Current` at its
-default. The Romanian tests (`UiTextTests`) switch it with `InRomanian`, which restores the
+default. The Romanian tests (`UiTextTests`, and `MainWindowWidthTests`, which lays the window
+out in both languages) switch it with `InRomanian`, which restores the
 previous table when disposed; because `Current` is one value for the process, they belong to the
 collection `UiLanguageCollection`, whose parallelisation is off, so xUnit runs them alone after
 the others. `R101_EveryText_IsWordedInBothLanguages` reads every string property of the two

@@ -5,9 +5,14 @@
         WindowState="Maximized"
         Height="820"
         Width="1320"
+        MinWidth="1180"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource ChromeBrush}">
 
+    <!-- MinWidth counts the window's 16 DIP frame. Measured on 2026-11-23 with a long name, the
+         pair label at its floor, both Change buttons whole, beside the tools on the right needs
+         a window of 1097 in English and 1169 in Romanian; 1180 leaves 11 to spare in Romanian.
+         Below it the toolbar cut Change B… away (R-065, ADR 0072). -->
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />

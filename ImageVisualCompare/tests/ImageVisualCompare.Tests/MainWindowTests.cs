@@ -246,7 +246,7 @@ public class MainWindowTests
     /// lays an element that got less room than it needs out at the size it needs and clips it,
     /// so its <c>ActualWidth</c> alone does not say what is seen.
     /// </summary>
-    private static double VisibleWidth(FrameworkElement element, FrameworkElement root)
+    internal static double VisibleWidth(FrameworkElement element, FrameworkElement root)
     {
         var box = new Rect(0, 0, element.ActualWidth, element.ActualHeight);
         Visual current = element;
@@ -644,7 +644,7 @@ public class MainWindowTests
     /// folder for A; counts the asking and keeps the folders asked for; with
     /// <see cref="CancelsTheChange"/> the dialog for one image is cancelled.
     /// </summary>
-    private sealed class CountingDialogs : IFileDialogService
+    internal sealed class CountingDialogs : IFileDialogService
     {
         public int Asked { get; private set; }
 
@@ -675,7 +675,7 @@ public class MainWindowTests
     }
 
     /// <summary>Probes every file as the same small image and never finishes a decode.</summary>
-    private sealed class StalledLoader : IImageLoader
+    internal sealed class StalledLoader : IImageLoader
     {
         public ImageInfo Probe(string path) => new(path, 4, 4, 8, ColorChannels.Rgb);
 
