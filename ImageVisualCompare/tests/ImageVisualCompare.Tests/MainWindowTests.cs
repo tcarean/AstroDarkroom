@@ -1171,6 +1171,25 @@ public class MainWindowTests
     }
 
     /// <summary>
+    /// A cleanup item of the review of 2026-11-13: Ctrl+O was any chord that held Ctrl, so
+    /// Ctrl+Shift+O and AltGr+O, which Windows gives as Ctrl and Alt, opened a pair too, where
+    /// H and F ask for no modifier at all. The window reads <c>Keyboard.Modifiers</c>, which a
+    /// test cannot set, and hands it to this check.
+    /// </summary>
+    [Theory]
+    [InlineData(Key.O, ModifierKeys.Control, true)]
+    [InlineData(Key.O, ModifierKeys.Control | ModifierKeys.Shift, false)]
+    [InlineData(Key.O, ModifierKeys.Control | ModifierKeys.Alt, false)]
+    [InlineData(Key.O, ModifierKeys.Control | ModifierKeys.Windows, false)]
+    [InlineData(Key.O, ModifierKeys.None, false)]
+    [InlineData(Key.O, ModifierKeys.Shift, false)]
+    [InlineData(Key.P, ModifierKeys.Control, false)]
+    public void R063_CtrlO_OpensAPairWithCtrlAlone(Key key, ModifierKeys modifiers, bool opens)
+    {
+        Assert.Equal(opens, MainWindow.IsOpenChord(key, modifiers));
+    }
+
+    /// <summary>
     /// CR-014 of the review of 2026-11-13. The surface left Up and Down to WPF, whose arrow-key
     /// navigation, which runs for a key-down nothing handled, then moved the keyboard focus from
     /// the surface to a toolbar button (<c>Change A…</c>, by <c>PredictFocus</c> on the real

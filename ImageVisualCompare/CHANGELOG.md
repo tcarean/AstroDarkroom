@@ -96,6 +96,8 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   keyword is not printable ASCII ends the header, as cfitsio stops there (R-019, ADR 0073).
 - A 16-bit BMP whose green has 6 bits, red and blue 5, is reported as `5/6/5-bit RGB`
   (`RGB pe 5/6/5 biți`), not `5-bit RGB` (R-011, ADR 0074).
+- `Ctrl+O` opens a pair only with Ctrl alone: `Ctrl+Shift+O` and `AltGr+O`, which types a
+  character on some keyboard layouts, opened the file dialogs too (R-063, ADR 0075).
 - On an image so long and thin that its minimap is a line under 2 pixels across, a click on
   the minimap no longer jumps the view to the image's top-left corner, and the rectangle of the
   pair shown before no longer stays on it (R-041, R-042).
