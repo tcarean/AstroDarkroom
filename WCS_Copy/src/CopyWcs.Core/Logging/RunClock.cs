@@ -87,8 +87,8 @@ internal sealed class RunClock : IDisposable
         _log.Info(_run + " done " + outcome + " in " + LogText.Ms(_total.ElapsedMilliseconds) + Stages());
     }
 
-    /// <summary>Writes the last line of a run that left without an outcome, at <c>Info</c>, with
-    /// the stages it reached; nothing after <see cref="Done"/>.</summary>
+    /// <summary>Writes the last line of a run that left without an outcome, at <c>Warn</c>, since
+    /// the run broke off, with the stages it reached; nothing after <see cref="Done"/>.</summary>
     public void Dispose()
     {
         if (_ended)
@@ -96,8 +96,10 @@ internal sealed class RunClock : IDisposable
             return;
         }
 
+        // A warning, not an Info line: the run broke off, and a log asked at warn must show it
+        // (R-042, ADR 0035; CR-024 of the review of 2026-11-16).
         _ended = true;
-        _log.Info(_run + " ended without an outcome after " + LogText.Ms(_total.ElapsedMilliseconds) + Stages());
+        _log.Warn(_run + " ended without an outcome after " + LogText.Ms(_total.ElapsedMilliseconds) + Stages());
     }
 
     /// <summary>The stages timed, in parentheses; nothing when none was.</summary>

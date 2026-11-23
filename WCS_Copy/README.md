@@ -204,8 +204,9 @@ setx COPYWCS_LOG trace
 ```
 
 `debug`, the default, writes everything above; `trace` adds every card of every header read and
-written; `info`, `warn`, `error` and `fatal` write less and less; `off` writes nothing and
-creates no folder.
+written; `info`, `warn`, `error` and `fatal` write less and less, but always the first line and
+the last, so a short log still says which version wrote it and how it ended; `off` writes
+nothing and creates no folder.
 
 ## Building from the checkout
 

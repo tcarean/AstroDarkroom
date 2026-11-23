@@ -59,6 +59,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- At `COPYWCS_LOG=warn`, `error` or `fatal` the log still begins with its first line (the
+  version, the command line, the folders) and ends with `exit <code> after <s> s`, where it left
+  both out; a copy that broke off with an error writes `copy ended without an outcome` as a
+  warning, so it shows there too (R-041, R-042, ADR 0035; CR-024 of the review of 2026-11-16).
 - `copywcs --help`, and the usage after a wrong command line, end every line in CR LF on
   Windows, as the rest of the console's output, where the usage's own lines ended in a bare LF
   (R-003; CR-023 of the review of 2026-11-16).
