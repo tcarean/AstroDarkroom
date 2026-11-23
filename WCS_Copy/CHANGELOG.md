@@ -59,6 +59,13 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The window's Copy stays off while the new file's box holds only `""`, and `copywcs ... -o ""`
+  is the usage error `--output needs a file name.`, where both ran the copy into an empty path
+  and ended in a write error (R-002, R-030, ADR 0036; CR-025 of the review of 2026-11-16).
+- At `COPYWCS_LOG=warn`, `error` or `fatal` the log still begins with its first line (the
+  version, the command line, the folders) and ends with `exit <code> after <s> s`, where it left
+  both out; a copy that broke off with an error writes `copy ended without an outcome` as a
+  warning, so it shows there too (R-041, R-042, ADR 0035; CR-024 of the review of 2026-11-16).
 - `copywcs --help`, and the usage after a wrong command line, end every line in CR LF on
   Windows, as the rest of the console's output, where the usage's own lines ended in a bare LF
   (R-003; CR-023 of the review of 2026-11-16).
@@ -155,6 +162,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Internal
 
+- The window's project file no longer names `ApplicationHighDpiMode`, which only Windows Forms
+  reads: the window was and stays system DPI aware, as its siblings, and builds the same, byte
+  for byte (ADR 0038; CR-027 of the review of 2026-11-16).
 - NLog 6.2.2 and NLog.Targets.AtomicFile 6.2.2, the tool's first package, at FlatCheck's
   versions (the Astro Darkroom suite's folder holds one of each); `Logging/` adapted from
   FlatCheck's, and every test runs its log lines into a capture.

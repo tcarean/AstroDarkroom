@@ -27,7 +27,11 @@ as a `List<string>` of raw 80-character cards, in order, END excluded, and remem
   exactly 36 cards with no END or one shorter than a card, is "truncated or not FITS", and so
   is a header with no END in its first `MaxHeaderBlocks` (1,000) blocks, where the reading
   stops: the owner's 5,200 FITS files of 2026-11-18 took 1 to 4 blocks. Only the primary HDU is
-  read; extensions, if any, are part of what is copied as data.
+  read; extensions, if any, are part of what is copied as data. `FitsHeaderTests` and
+  `WcsCopyTests` write files whose headers span two and three blocks with data after them, and
+  read the bytes after `END` as bytes, so a data offset taken as one block, a fill of zeros or
+  data read from the file's start fails them; on 2026-11-23 the first two passed every test
+  before them (CR-028).
 - `KeywordOf` is the first eight characters trimmed of spaces only (`Trim(' ')`, as `GetInt`
   trims a value: with Latin-1 the bytes 0x85 and 0xA0 read as white space that `Trim()` would
   strip, as it stripped the control characters 0x09 to 0x0D, while FITS pads with the space

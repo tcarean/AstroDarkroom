@@ -259,6 +259,86 @@ public class LoggingTests
         Assert.False(rule.IsLoggingEnabledForLevel(LogLevel.Trace));
     }
 
+    /// <summary>
+    /// The lines of a process, of every level, through the process's logger and a run's, as the
+    /// code writes them: the first line, a run's Trace, Debug, Info, Warn and Error lines, the
+    /// process's Error and Fatal lines, the last line.
+    /// </summary>
+    private static readonly (string Logger, LogLevel Level, string Message)[] FramedLines =
+    [
+        (LogSetup.ProcessLogger, LogLevel.Info, "copywcs 1.0.0 starting; args=[\"a.fit\", \"b.fit\"]"),
+        ("FitsHeader", LogLevel.Trace, "a.fit card 1: SIMPLE  = T"),
+        ("WcsCopy", LogLevel.Debug, "selected 15 keys"),
+        ("WcsCopy", LogLevel.Info, "copy start source=a.fit dest=b.fit"),
+        ("WcsCopy", LogLevel.Warn, "dimensions differ: source 100x80, destination 200x80; not forced, nothing is written"),
+        ("WcsCopy", LogLevel.Error, "the write of b.fit failed"),
+        (LogSetup.ProcessLogger, LogLevel.Error, "a task failed and nobody awaited it"),
+        (LogSetup.ProcessLogger, LogLevel.Fatal, "unhandled exception, the process ends"),
+        (LogSetup.ProcessLogger, LogLevel.Info, "exit 1 after 0.1 s"),
+    ];
+
+    /// <summary>Writes <see cref="FramedLines"/> through the applications' configuration at <paramref name="minimum"/> and reads back each line's level, logger and message.</summary>
+    private static List<(string Logger, LogLevel Level, string Message)> WriteFramedLines(LogLevel minimum)
+    {
+        using var ws = new TempWorkspace();
+        string folder = ws.FilePath("log");
+        using (LogFactory factory = Factory(LogSetup.Build("copywcs", folder, minimum)))
+        {
+            foreach ((string logger, LogLevel level, string message) in FramedLines)
+            {
+                factory.GetLogger(logger).Log(level, message);
+            }
+
+            factory.Shutdown();
+        }
+
+        var line = new Regex(@"^\S+ \S+ (?<level>[A-Z]+) +\[\d+:\d+\] (?<logger>\S+) (?<message>.*)$");
+        return File.ReadAllLines(Path.Combine(folder, "copywcs.log"))
+                   .Select(l => line.Match(l))
+                   .Select(m => (m.Groups["logger"].Value, LogLevel.FromString(m.Groups["level"].Value), m.Groups["message"].Value))
+                   .ToList();
+    }
+
+    /// <summary>
+    /// Above Info, the process's first and last lines still frame its log, the only Info lines
+    /// written; every other line follows the level, the process's own Error line included (R-041,
+    /// R-044, ADR 0035; CR-024 of the review of 2026-11-16: at warn the log held a lone WARN line,
+    /// with no version and no exit).
+    /// </summary>
+    /// <param name="level">The level asked.</param>
+    /// <param name="expected">The indexes in <see cref="FramedLines"/> of the lines written, by hand.</param>
+    [Theory]
+    [InlineData("Warn", new[] { 0, 4, 5, 6, 7, 8 })]
+    [InlineData("Error", new[] { 0, 5, 6, 7, 8 })]
+    [InlineData("Fatal", new[] { 0, 7, 8 })]
+    public void R041_AboveInfoTheFirstAndLastLinesAreStillWritten(string level, int[] expected)
+    {
+        var written = WriteFramedLines(LogLevel.FromString(level));
+
+        Assert.Equal(expected.Select(i => FramedLines[i]).ToList(), written);
+        Assert.StartsWith("copywcs 1.0.0 starting", written[0].Message, StringComparison.Ordinal);
+        Assert.Equal("exit 1 after 0.1 s", written[^1].Message);
+    }
+
+    /// <summary>
+    /// At Info and below the level alone decides which lines are written, each once (R-041, R-044,
+    /// ADR 0035). A second rule for the process's lines would not double them, NLog writing an
+    /// event once into a target; that one rule is kept there is
+    /// <see cref="R041_TheConfigurationHasOneFileTargetAndNoConsole"/>'s to see.
+    /// </summary>
+    /// <param name="level">The level asked.</param>
+    /// <param name="expected">The indexes in <see cref="FramedLines"/> of the lines written, by hand.</param>
+    [Theory]
+    [InlineData("Info", new[] { 0, 3, 4, 5, 6, 7, 8 })]
+    [InlineData("Debug", new[] { 0, 2, 3, 4, 5, 6, 7, 8 })]
+    [InlineData("Trace", new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8 })]
+    public void R041_AtInfoAndBelowEveryLineOfTheLevelIsWrittenOnce(string level, int[] expected)
+    {
+        var written = WriteFramedLines(LogLevel.FromString(level));
+
+        Assert.Equal(expected.Select(i => FramedLines[i]).ToList(), written);
+    }
+
     /// <summary>A crash the window's dispatcher sees and then the process sees again is written
     /// once with its stack: the second Fatal line names the first (FlatCheck's ADR 0072).</summary>
     [Fact]
@@ -819,6 +899,22 @@ public class LoggingTests
 
         Assert.Equal("copy start source=a.fit dest=b.fit", capture.Messages[0]);
         Assert.Matches(@"^copy ended without an outcome after \d+ ms \(source \d+ ms\)$", capture.Messages[1]);
+    }
+
+    /// <summary>A run that ends without an outcome broke off, so its last line is a warning, shown at <c>warn</c> too (R-042, ADR 0035; CR-024 of the review of 2026-11-16).</summary>
+    [Fact]
+    public void R042_ARunThatEndsWithoutAnOutcomeIsAWarning()
+    {
+        Logger log = LogManager.GetLogger("RunClockTest");
+        using var capture = LogCapture.Start();
+
+        using (RunClock clock = RunClock.Start(log, "copy", "source=a.fit dest=b.fit"))
+        {
+            clock.Lap("source");
+        }
+
+        Assert.Equal([LogLevel.Info, LogLevel.Warn], capture.Events.Select(e => e.Level));
+        Assert.StartsWith("copy ended without an outcome after ", capture.Events[1].Message, StringComparison.Ordinal);
     }
 
     // ---------------------------------------------------------------- R-043: the console's own lines

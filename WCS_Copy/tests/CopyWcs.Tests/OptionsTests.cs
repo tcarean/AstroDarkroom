@@ -89,6 +89,66 @@ public class OptionsTests
         Assert.Equal("--output cere un nume de fisier.", ex.Message);
     }
 
+    /// <summary>
+    /// An empty or blank value after `-o`, as cmd passes `-o ""`, names no file: the usage error,
+    /// as `-o` with no value, where it reached the copy and ended in a write error on an empty
+    /// path (R-002, ADR 0036; CR-025 of the review of 2026-11-16).
+    /// </summary>
+    /// <param name="value">What follows `-o`.</param>
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData("\t")]
+    public void R002_Parse_OutputFollowedByABlankValue_Throws(string value)
+    {
+        var ex = Assert.Throws<ArgumentException>(() => Options.Parse(["src.fit", "dest.fit", "-o", value]));
+
+        Assert.Equal("--output cere un nume de fisier.", ex.Message);
+    }
+
+    /// <summary>
+    /// A path that starts with a dash is an unknown option, as any argument that starts with one;
+    /// it is given as `.\-stack.fit` (R-002, ADR 0037; CR-026 of the review of 2026-11-16, the
+    /// owner's choice to keep it and write it down).
+    /// </summary>
+    [Fact]
+    public void R002_Parse_APathThatStartsWithADash_IsAnUnknownOption()
+    {
+        var ex = Assert.Throws<ArgumentException>(() => Options.Parse(["-stack.fit", "out.fit"]));
+
+        Assert.Equal("Optiune necunoscuta: -stack.fit", ex.Message);
+    }
+
+    /// <summary>The same path written from the current folder is the source (R-002, ADR 0037).</summary>
+    [Fact]
+    public void R002_Parse_APathThatStartsWithADash_IsGivenFromTheCurrentFolder()
+    {
+        var opt = Options.Parse([@".\-stack.fit", "out.fit"]);
+
+        Assert.Equal(@".\-stack.fit", opt.Source);
+        Assert.Equal("out.fit", opt.Dest);
+    }
+
+    /// <summary>
+    /// The options are written exactly as the usage shows them: in small letters, and with a space
+    /// before a value; anything else is an unknown option (R-002, ADR 0037). `--lang` alone is
+    /// lenient (R-020), taken out before this parse.
+    /// </summary>
+    /// <param name="option">An option written otherwise than the usage shows it.</param>
+    [Theory]
+    [InlineData("--DRY-RUN")]
+    [InlineData("--Force")]
+    [InlineData("--No-Optical")]
+    [InlineData("-O")]
+    [InlineData("--output=x.fit")]
+    [InlineData("-H")]
+    public void R002_Parse_AnOptionWrittenOtherwiseThanTheUsage_IsUnknown(string option)
+    {
+        var ex = Assert.Throws<ArgumentException>(() => Options.Parse(["src.fit", "dest.fit", option]));
+
+        Assert.Equal("Optiune necunoscuta: " + option, ex.Message);
+    }
+
     [Fact]
     public void Parse_OutputValueWithADashInside_IsTheFileName()
     {

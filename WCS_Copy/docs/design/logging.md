@@ -26,8 +26,13 @@ process:
    NLog will write next when there is one (`NewestLog`: the highest-numbered `<name>_NN.log`,
    else `<name>.log`), with the share mode that lets another process of the same executable hold
    it open; when any of these fails it does the same under `%LOCALAPPDATA%\CopyWcs\log`.
-2. `Build` makes the configuration, one `AtomicFileTarget` and one rule from the level up, and
-   `Apply` sets it **before any logger exists**: `LogSetup`'s own logger and `App`'s are
+2. `Build` makes the configuration, one `AtomicFileTarget` and one rule from the level up,
+   with a second rule above Info, Info alone on the `Process` logger (`LogSetup.ProcessLogger`),
+   so that the first and last lines are written at `warn`, `error` and `fatal` too while every
+   other Info line is not (ADR 0035; at Info and below the one rule already takes them and no
+   second rule is added, though NLog 6.2.2 writes an event once into a target even when two
+   rules send it there, measured on 2026-11-23; the process's own Error line for a task nobody
+   awaited follows the level). `Apply` sets it **before any logger exists**: `LogSetup`'s own logger and `App`'s are
    properties fetched on use, not static fields, because a logger created first would make NLog
    load an `NLog.config` it finds beside the executable (FlatCheck measured a stray one killing
    the process before `Main`'s body). `Off`, or no folder, gives a configuration without targets,
@@ -143,7 +148,7 @@ same two figures, `none` for a missing one: `same orientation: source det -9.302
 destination det -9.28E-8`, `orientation not compared: source det -9.3025E-8, destination det
 none`; a mirrored copy that slips through the check still leaves its figures. A run that
 throws leaves the clock without `Done`, and `Dispose` writes `copy ended without an outcome after
-N ms (<stages>)`. `LogSelection` runs before any card is dropped or set: the counts per list
+N ms (<stages>)` at Warn, the run having broken off (ADR 0035). `LogSelection` runs before any card is dropped or set: the counts per list
 (`WcsKeys`, `OpticalKeys`, the rest being SIP coefficients), then per key the source's cards and
 what the destination held (`none`, `same`, or its cards), a long string's cards joined by ` + `
 (`card OBJECT: OBJECT  = 'NGC 6960 &' + CONTINUE  'Veil' | dest: none`, R-010), counted into the done line's `(new,
@@ -162,11 +167,11 @@ a build that does not.
 
 | Seam | Level | What |
 | --- | --- | --- |
-| `LogSetup` | Info, Fatal, Error | the first line, the last line (`exit <code> after <s> s`); the unhandled exceptions; a task nobody awaited |
+| `LogSetup` | Info, Fatal, Error | the first line, the last line (`exit <code> after <s> s`), both at every level but `Off` (ADR 0035); the unhandled exceptions; a task nobody awaited |
 | `FitsHeader.ReadPrimary` | Info, Trace | `read <path> (<size>) bytes cards blocks dataOffset data` and the keys of `LogText.Keys` (`size unknown`, `bytes=none`, `data=none` when `FitsHeader.LengthOf` has no length: a stream that cannot seek, a named pipe, is not asked, and whatever a seekable file's query throws is taken as none); at Trace `<path> card <n>: <card>`, every card from 1 |
 | `FitsHeader.AddHistory` | Debug | `appended <card>` |
 | `FitsHeader.WriteWithDataFrom` | Debug, Trace, Info, Warn, Error | `write <target> through <target>.copywcs-<8 hex digits>.tmp, the data from byte <offset> of <source>` (the target's name shortened in the temporary one when it is too long for both) before the temporary file is created, every card to be written at Trace, `wrote <target> (<size>) bytes cards blocks data` after the rename; after a failed write `removed <temporary file>, the temporary file of the failed write` at Debug, or at Warn, with the exception, `the temporary file <path> of the failed write could not be removed`; at Warn, with the exception, `the backup <path> of the replaced file could not be removed` after a replace that succeeded; after a replace that failed halfway (ADR 0031) `the replace of <target> failed halfway; the old file was put back from <backup>` at Warn, or at Error `the old file could not be put back from <backup> to <target>` with the exception and `the replace of <target> failed halfway; the old file is kept as <backup> and the new one as <temporary file>` |
-| `WcsCopy.Run` | Info, Warn, Error, Debug | the start and done lines; `cannot read the source` / `the destination <path>` with the exception; the three warnings and the refusals without one (the three paths of R-019, no image size, the size, the mirror, no key); `the write of <target> failed` with the exception; at Debug `selected <n> keys: <w> WCS, <s> SIP, <o> optical`, `card <KEY>: <card> \| dest: <none, same or card>` (a long string's cards joined by ` + `) and `drop <KEY>: <card>` per card dropped, the destination's `CHECKSUM` included |
+| `WcsCopy.Run` | Info, Warn, Error, Debug | the start and done lines, or at Warn `copy ended without an outcome` (`RunClock.Dispose`); `cannot read the source` / `the destination <path>` with the exception; the three warnings and the refusals without one (the three paths of R-019, no image size, the size, the mirror, no key); `the write of <target> failed` with the exception; at Debug `selected <n> keys: <w> WCS, <s> SIP, <o> optical`, `card <KEY>: <card> \| dest: <none, same or card>` (a long string's cards joined by ` + `) and `drop <KEY>: <card>` per card dropped, the destination's `CHECKSUM` included |
 | `CopyWcsCli` | Warn, Info | `refused (exit 1): <the --lang message>`, `usage error (exit 2): <the line on stderr>`, `help shown (exit 0)` |
 | `App` | Info, Warn | `language=<en or ro> source from the command line: <path or none> dest: <path or none>` (`StartLine`), each path made whole (R-051); a `--lang` refused, before its message box |
 | `MainWindow` | Info, Debug, Warn | the file picked in each of the three dialogs, or the dialog closed without one; `About opened`; `Help opened: <address>`, for the Help button and F1 alike (R-039); `close asked while a run is in flight: the window closes when it ends`, once however many closes, and `the run ended: the window closes` after the run's done line (R-050); at Warn `the window closed while a run is in flight: Windows ended the session, the run is cut short`, when Windows closes the window during a run (a logoff, a shutdown) |
@@ -182,7 +187,7 @@ its done line the outcome, and a copy from the window writes what the console's 
 ## Reading a log
 
 A process begins at its `Process <name> <version> starting` line and ends at `Process exit <code>
-after <s> s`. A crash writes a `FATAL` line with its stack; what follows depends on the error mode
+after <s> s`, at every level but `off`. A crash writes a `FATAL` line with its stack; what follows depends on the error mode
 the process inherits from what started it (measured by the second review of 2026-10-30 with a
 probe): started from cmd, PowerShell or Explorer, Windows Error Reporting takes the crash and the
 log ends at the `FATAL` line; started from Git Bash, whose children inherit the crash dialog

@@ -13,7 +13,6 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>CopyWcs.Wpf</RootNamespace>
     <AssemblyName>CopyWcs.Wpf</AssemblyName>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <!-- The executable's icon (Explorer, the taskbar); the windows take the same file through
          the <Resource> below and Icon= in their XAML. Drawn per size by Icon/make_icon.py. -->
     <ApplicationIcon>..\..\Icon\copywcs.ico</ApplicationIcon>

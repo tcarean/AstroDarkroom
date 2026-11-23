@@ -36,6 +36,13 @@ its handle, `FitInto` caps its height and its minimum at the work area of its sc
 its top inside it (`ScreenArea.WorkAreaOf` and `WindowFit.Top`, both copied from AstroDarkroom,
 ADR 0007); the window stays resizable and its maximum is left alone.
 
+The process is system DPI aware, as WPF makes an application whose manifest says nothing of
+DPI, and as its siblings are: it is drawn at the system's scale, which Windows gives it, and on a
+second screen of another scale Windows scales the window as a bitmap (not seen here, the PC's
+three screens being all at 100 %). The project file names no DPI mode: `ApplicationHighDpiMode`, which it held until
+2026-11-23, is read by the Windows Forms build alone, and the window built without it was the
+same, byte for byte (ADR 0038, which has the measurement).
+
 The second row is the form, one column with the margin `20,16`: the three file rows (a label,
 a `TextBox` bound to the path with `UpdateSourceTrigger=PropertyChanged`, a Browse button, and
 under the two inputs the fact line read from the header), the two radio buttons for in place
@@ -106,7 +113,8 @@ window's `Activated`, calls `LookAgain` (R-054).
   is reached through `RunCore`, `WcsCopy.Run` unless a test puts a run there that waits for
   it, and `IsRunning` is raised as a run starts and again after its outcome is shown, for the
   window's close (R-050). `CanPreview` is "both paths name existing files and no run is in flight",
-  `CanCopy` adds "the output path is not blank when a new file is chosen"; both are raised
+  `CanCopy` adds "the output path is not blank when a new file is chosen", the path as the
+  run gets it, through `Clean`, so a box holding `""` leaves Copy off (ADR 0036); both are raised
   whenever a path, the choice, the running state or a look's result changes, and the buttons
   bind them, so a second click during a run finds the buttons off. The view-model never guards
   the commands itself: a run on a missing file is the core's refusal, in the core's words.

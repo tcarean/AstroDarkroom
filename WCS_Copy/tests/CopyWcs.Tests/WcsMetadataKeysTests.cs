@@ -162,13 +162,19 @@ public class WcsMetadataKeysTests
     [Fact]
     public void R007_SelectKeysToCopy_ResultHasNoDuplicates()
     {
+        // A SIP coefficient twice in the source is the one case that can repeat a key: the lists
+        // hold each key once and the pattern matches none of them (CR-028 of the review of
+        // 2026-11-16: without it, this test could not fail).
         var header = Header(
             FitsTestData.Card("CTYPE1", "'RA---TAN'"),
+            FitsTestData.Card("A_0_2", "1.2e-06"),
+            FitsTestData.Card("A_0_2", "1.3e-06"),
             FitsTestData.Card("TELESCOP", "'My Scope'"));
 
         var selected = WcsMetadataKeys.SelectKeysToCopy(header, includeOptical: true);
 
         Assert.Equal(selected.Count, selected.Distinct().Count());
+        Assert.Equal(["CTYPE1", "A_0_2", "TELESCOP"], selected);
     }
 
     private static FitsHeader Read(List<string> cards) => FitsHeader.ReadFrom(new MemoryStream(FitsTestData.HeaderBlock(cards)));
