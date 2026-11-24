@@ -171,3 +171,19 @@ tab beside a CD value is no number for R-017 either. No user-visible text change
   "nothing else" beside the NUL sentence and let the NUL rule read as the owner's choice, now a
   paragraph of its own saying it was the session's; this outcome's test count. Two rounds, the
   owner's usual limit.
+- **Opus review at the owner's word (2026-11-24, max effort), applied in 8abbdb08:** one severity
+  3. The first "tab before the digits" file given to Siril had the tab followed by spaces
+  (`<tab>     100`), which Siril refuses; the tests used a tab right before the digits
+  (`<tab>100`), which Siril reads as 100 (the review's probe through Siril's own cfitsio, then
+  `siril-cli` on ten layouts: it also reads a line feed or a carriage return right before the
+  digits, `100` and a NUL, and `100` followed by a space and a NUL, a tab or `abc`; it refuses
+  `<tab> 100` and `100<tab>`). None of the 4,856 headers holds a NUL in a value or a value of two
+  words. Put to the owner as a new question: spaces only, strict, the recommended option, so a NUL
+  is refused too (`NumberText`), and the docs say where the rule is stricter than Siril. Also
+  applied: `R017_GetDouble_ReadsANumberTheSameInAnyCulture` (GetDouble in the current culture was
+  caught by no test, red now under that mutation alone); the NUL tests turned to refusals and
+  renamed (`R060_GetInt_ANulBesideTheDigits_IsNoInteger`,
+  `R017_GetDouble_ANulAfterTheNumber_IsNoNumber`); the run theory renamed
+  `R060_Run_ADestinationWhoseNAXIS1HoldsMoreThanSpacesAndDigits_IsRefused` with four cases, two
+  that Siril refuses and two it reads; ADR 0043 rewritten and renamed (its title no longer says
+  "as Siril reads them"). Core tests 424, window tests 108.

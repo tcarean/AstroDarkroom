@@ -667,17 +667,18 @@ that next touches the file.
 - `FitsHeader.cs:237-241`: `GetInt`'s comment says "trimmed of spaces only", but
   `int.TryParse` accepts 0x09 to 0x0D around the digits, and it parses with the current
   culture where `GetDouble` names the invariant one.
-  **Status:** fixed d8ba5f1e (an integer is an optional sign and digits, the value's spaces
-  alone trimmed, read invariant; `GetDouble` the same, its summary saying it reads like `GetInt`;
-  the owner's answer of 2026-11-24. Measured that day: Siril 1.4.4 refuses a file with a tab
-  before or after NAXIS1's digits, astropy 8.0.1 reads 100; none of the owner's 4,856 FITS
-  headers under `E:\Photografie` holds 0x09 to 0x0D in a value. Such a NAXIS1 is now R-060's
-  refusal, where it passed as 100 and was copied; R-060, ADR 0043. The review of the branch found
-  that .NET's parse still ignores NULs after the digits whatever the styles; Siril 1.4.4 loads
-  such a file too, so the code stays and the docs say so, pinned by
-  `R060_GetInt_ANulAfterTheDigits_IsIgnoredAsSirilReadsIt`; and that R-060's line says "is
-  missing" for a card present but unreadable, as it did for `NAXIS1 = 'abc'`: the owner kept the
-  line).
+  **Status:** fixed d8ba5f1e and 8abbdb08 (an integer is an optional sign and digits with spaces
+  alone around them, no other white space and no NUL, read invariant; `GetDouble` the same, its
+  summary saying it reads like `GetInt`; the owner's answers of 2026-11-24. Measured that day with
+  Siril 1.4.4: it refuses a tab right after NAXIS1's digits, or a tab then spaces before them,
+  and reads a tab, a line feed or a carriage return right before them, a NUL after them and
+  anything after a space after them as 100, so the rule is stricter than Siril there, which the
+  owner chose after the Opus review of the branch found that the first "tab before" file had
+  spaces between the tab and the digits; astropy 8.0.1 reads a tab before or after as 100; none of
+  the owner's 4,856 FITS headers under `E:\Photografie` holds 0x09 to 0x0D or a NUL in a value.
+  Such a NAXIS1 is now R-060's refusal, where it passed as 100 and was copied; R-060's line says
+  "is missing" for a card present but unreadable, as it did for `NAXIS1 = 'abc'`: the owner kept
+  the line; R-060, ADR 0043).
 - `FitsHeader.cs:201-202`: `Trim(' ')` trims both ends, so a keyword with spaces in front
   passes for the left-justified one; the comment describes padding, which is `TrimEnd`.
   **Status:** fixed c2e6b147 (`TrimEnd(' ')`: the keyword starts in column 1, the owner's answer
