@@ -138,6 +138,27 @@ public class FitsHeaderTests
         Assert.Equal("2 × 2", rgb.Describe(@"C:\a.fit").Dimensions);
     }
 
+    // The review of 2026-11-13, its cleanup list: a string value ended at its first quote, so a
+    // quote written twice, as FITS writes one inside a string ('O''HARA' is O'HARA), cut it there.
+    // The one string the reader compares is XTENSION's: 'IMAGE'' ' is the extension IMAGE', which
+    // is not an image, and was read as IMAGE.
+    [Fact]
+    public void R014_AStringValue_KeepsAQuoteWrittenTwice_AsOneQuote()
+    {
+        byte[] emptyPrimary = FitsFixture.Header(
+            [FitsFixture.Card("SIMPLE", "T"), FitsFixture.Card("BITPIX", 8), FitsFixture.Card("NAXIS", 0)]);
+        byte[] file =
+        [
+            .. emptyPrimary,
+            .. FitsFixture.Header([FitsFixture.Text("XTENSION", "IMAGE''"), .. FitsFixture.ImageCards(16, 4, 2, 1)]),
+            .. FitsFixture.Data(16, new double[8]),
+        ];
+
+        var ex = Assert.Throws<NotSupportedException>(() => Read(file));
+
+        Assert.Equal("FITS: no image found in the file.", ex.Message);
+    }
+
     [Fact]
     public void R019_AFileWithNoImage_IsRefusedWithItsOwnMessage()
     {

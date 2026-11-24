@@ -72,19 +72,30 @@ internal static class VersionInfo
     private static string Read()
     {
         Assembly assembly = typeof(VersionInfo).Assembly;
+        return Shorten(
+            assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,
+            assembly.GetName().Version);
+    }
 
-        // InformationalVersion comes straight from <Version> and keeps the "1.0.0" form.
-        // AssemblyVersion would give "1.0.0.0", which is not what should be shown.
-        string? version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
-                          ?? assembly.GetName().Version?.ToString();
-
-        if (string.IsNullOrWhiteSpace(version))
+    /// <summary>
+    /// Turns what the assembly says into the three-part version shown (R-070): the
+    /// informational version, which comes straight from &lt;Version&gt; and keeps the "1.0.0"
+    /// form, cut at any "+metadata"; failing it, the first three parts of the assembly
+    /// version, which has four ("1.0.0.0").
+    /// </summary>
+    /// <param name="informational">The informational version; null or blank when the assembly has none.</param>
+    /// <param name="assembly">The assembly version; null when there is none.</param>
+    /// <returns>The version, "1.1.1"; "0.0.0" when neither gives one.</returns>
+    internal static string Shorten(string? informational, Version? assembly)
+    {
+        if (!string.IsNullOrWhiteSpace(informational))
         {
-            return "0.0.0";
+            // Some builds append source metadata: "1.0.0+9a8b7c6". Cut at the '+'.
+            int plus = informational.IndexOf('+', StringComparison.Ordinal);
+            return plus >= 0 ? informational[..plus] : informational;
         }
 
-        // Some builds append source metadata: "1.0.0+9a8b7c6". Cut at the '+'.
-        int plus = version.IndexOf('+', StringComparison.Ordinal);
-        return plus >= 0 ? version[..plus] : version;
+        // A version of two parts has no build number: -1, written as 0.
+        return assembly is null ? "0.0.0" : $"{assembly.Major}.{assembly.Minor}.{Math.Max(assembly.Build, 0)}";
     }
 }

@@ -105,6 +105,13 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   (R-063, ADR 0078).
 - On a window that leaves the status bar's memory only part of its room, the memory ends in `…`,
   as the hint and the pair line do, instead of being cut mid-word (R-054, ADR 0079).
+- The zoom badge stands clear of the vertical scrollbar, whose thumb at its top covered the
+  badge's right edge by 2 DIPs.
+- A FITS string with a quote written twice inside it, as the standard writes one, keeps it as one
+  quote instead of ending there: `XTENSION= 'IMAGE'' '` is no longer taken for an image
+  extension (R-014).
+- In the log, a quote inside a quoted text is written `\"`, and a carriage return alone ends no
+  line of a message (R-121).
 - `Ctrl+O` opens a pair only with Ctrl alone: `Ctrl+Shift+O` and `AltGr+O`, which types a
   character on some keyboard layouts, opened the file dialogs too (R-063, ADR 0075).
 - On an image so long and thin that its minimap is a line under 2 pixels across, a click on

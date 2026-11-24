@@ -74,7 +74,6 @@ public static class MemoryHousekeeping
     public static MemorySnapshot Snapshot()
     {
         using var process = Process.GetCurrentProcess();
-        process.Refresh();
         return new MemorySnapshot(GC.GetTotalMemory(forceFullCollection: false), process.PrivateMemorySize64);
     }
 }

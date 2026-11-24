@@ -76,7 +76,9 @@ zoom. A `Canvas` measures with infinite space and the transform alone decides wh
 
 **The clip goes on the layer, never on the image.** A clip set on the `Image` is measured in
 image coordinates and travels with the pan; on the layer it stays put on screen, which is
-what a before/after slider needs. See ADR 0013.
+what a before/after slider needs. See ADR 0013. It is one `RectangleGeometry`, set on
+`BeforeLayer` once, whose `Rect` each `Sync` moves to the divider, rather than a new geometry a
+frame.
 
 **Both layers need the same opaque backdrop.** A is drawn over B, so wherever A does not cover
 its layer, B would show through on the left of the line while the control's background shows on
@@ -126,6 +128,11 @@ with gives an edge to the pixel after it. See ADR 0052.
 
 **Scrollbars float over the image.** Putting them in the layout would shrink the viewport when
 they appear, which changes the fit scale, which can change whether they are needed. See ADR 0019.
+The zoom badge stands 16 DIPs from the right edge, clear of the vertical bar, which is 9 across
+at 3 from it; at 10 the bar's thumb at its top covered the badge's right 2 DIPs
+(`CompareViewTests.R053_TheZoomBadge_ClearsTheVerticalBar`). The badge's text and the toolbar's
+readout are both `UiText.ZoomPercent`, and the divider handle's corner radius is
+`DividerModel.HandleCornerRadius`, half its width, set from code like its size.
 
 **Whether the image overflows the view is asked in one place, with a slack.** At the fit the
 scale is the view over the image and the visible extent the view over the scale, and in doubles

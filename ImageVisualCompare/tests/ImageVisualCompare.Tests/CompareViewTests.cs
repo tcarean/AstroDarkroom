@@ -379,6 +379,37 @@ public class CompareViewTests
     }
 
     /// <summary>
+    /// The review of 2026-11-13, its cleanup list: the zoom badge stood 10 DIPs from the right
+    /// edge and the vertical bar, 9 across, 3 from it, so the bar's thumb at its top covered the
+    /// badge's right 2 DIPs.
+    /// </summary>
+    [Fact]
+    public async Task R053_TheZoomBadge_ClearsTheVerticalBar()
+    {
+        Rect badge = default;
+        Rect vertical = default;
+
+        await WpfThread.RunAsync(() =>
+        {
+            var view = new CompareView();
+            view.Measure(new Size(SurfaceWidth, SurfaceHeight));
+            view.Arrange(new Rect(0, 0, SurfaceWidth, SurfaceHeight));
+            view.UpdateLayout();
+            view.SetPair(CodedPair(1854, 800));
+            view.ZoomToActualSize();
+            view.UpdateLayout();
+
+            Rect Box(FrameworkElement element) =>
+                new(element.TranslatePoint(new Point(0, 0), view), new Size(element.ActualWidth, element.ActualHeight));
+            badge = Box(view.ZoomBadge);
+            vertical = Box(view.VerticalBar);
+        });
+
+        Assert.True(badge.Width > 0, "the badge has no width");
+        Assert.True(badge.Right <= vertical.Left, $"the badge {badge} reaches into the bar {vertical}");
+    }
+
+    /// <summary>
     /// The review of 2026-11-13, its cleanup list: after Ctrl+O took Ctrl alone (ADR 0075), the
     /// surface's Ctrl+0 and Ctrl+1 still took any chord that held Ctrl, Ctrl+Shift+0 and AltGr+1
     /// too. The surface reads <c>Keyboard.Modifiers</c>, which a test cannot set, and hands it to

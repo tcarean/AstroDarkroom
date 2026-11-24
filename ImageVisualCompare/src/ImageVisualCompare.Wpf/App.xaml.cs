@@ -116,6 +116,10 @@ public partial class App : Application
     /// <param name="args">The command line's arguments, as the process received them.</param>
     internal static void ApplyCommandLine(IReadOnlyList<string> args)
     {
+        // A call that names no pair leaves none: only a test calls this twice, and the pair of
+        // an earlier call is not this command line's.
+        _startupSelection = null;
+
         // File.Exists tells a file whose name begins with a dash, a path, from a mistyped option.
         StartupArguments arguments = StartupArguments.Parse(args, File.Exists);
         UiText.Current = UiText.For(arguments.Language);

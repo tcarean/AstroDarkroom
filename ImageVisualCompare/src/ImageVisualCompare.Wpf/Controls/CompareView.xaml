@@ -10,6 +10,13 @@
              UseLayoutRounding="False">
 
     <Grid>
+        <!-- SnapsToDevicePixels and UseLayoutRounding are false above, the defaults, written so
+             that a true on an ancestor is not inherited: the bars of the main window are laid
+             out rounded (ADR 0053). The shared transform alone puts the image where Viewport
+             says, on whole physical pixels at a whole scale, and a rounding of WPF's own would
+             move what is drawn away from the pixel the read-out names (ADR 0012, CR-002 of
+             the review of 2026-11-13). The two Images say it again for the same reason. -->
+
         <!-- Image B fills the surface; image A is drawn over it and clipped to the left of
              the divider. Both share one transform instance, so no code path exists that
              could let them disagree about zoom or pan.

@@ -140,19 +140,24 @@ internal static class LogText
         "float samples counted in " + (rescaled ? FitsScale.SixteenBitRange : "0..1") + ": "
         + Int(above) + " of " + Int(samples) + " above " + Num(FitsScale.RescaleThreshold);
 
-    /// <summary>Writes a text between double quotes, so that spaces at its ends can be seen.</summary>
+    /// <summary>
+    /// Writes a text between double quotes, so that spaces at its ends can be seen; a quote
+    /// inside it is written <c>\"</c>, so that it does not read as the end. A backslash stays
+    /// as it is, since the texts quoted are mostly paths.
+    /// </summary>
     /// <param name="text">The text.</param>
-    /// <returns>The text in quotes: <c>"de"</c>.</returns>
-    internal static string Quoted(string text) => "\"" + text + "\"";
+    /// <returns>The text in quotes: <c>"de"</c>, <c>"a\"b"</c>.</returns>
+    internal static string Quoted(string text) => "\"" + text.Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
 
     /// <summary>
     /// Writes a text of several lines, a message the user was shown, on one line of the log, so
     /// that the message stays on the line that begins with its time; only an exception's text
     /// goes on the lines below.
     /// </summary>
-    /// <param name="text">The text, its lines ended by <c>\r\n</c> or <c>\n</c>.</param>
+    /// <param name="text">The text, its lines ended by <c>\r\n</c>, <c>\n</c> or a lone <c>\r</c>.</param>
     /// <returns>The same text with each line break written as <c> | </c>.</returns>
-    internal static string OneLine(string text) => text.Replace("\r\n", " | ").Replace("\n", " | ");
+    internal static string OneLine(string text) =>
+        text.Replace("\r\n", " | ", StringComparison.Ordinal).Replace("\n", " | ", StringComparison.Ordinal).Replace("\r", " | ", StringComparison.Ordinal);
 
     /// <summary>Writes a Windows result code, an HRESULT, as Windows documents them.</summary>
     /// <param name="result">The code; 0 for success.</param>

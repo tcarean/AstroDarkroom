@@ -25,7 +25,9 @@ The single source of truth is `<Version>` in `src/ImageVisualCompare.Wpf/ImageVi
 (`Directory.Build.props` since 2026-10-02, ADR 0004).
 `Version.cs` does **not** hardcode it: `VersionInfo.Value` reads the assembly's
 `AssemblyInformationalVersion`, which MSBuild derives from `<Version>`, and trims any
-`+sourcerevision` suffix. Don't reintroduce a literal there. See ADR 0023.
+`+sourcerevision` suffix; without that attribute, which an SDK build always writes, it takes the
+first three parts of the assembly version (`VersionInfo.Shorten`, tested on its own). Don't
+reintroduce a literal there. See ADR 0023.
 
 **The user bumps the version manually**, per feature or fix, choosing the increment
 themselves. **Never bump it on your own initiative** — not as part of a change, not "while
