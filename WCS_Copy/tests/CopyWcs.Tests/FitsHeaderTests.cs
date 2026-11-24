@@ -268,17 +268,21 @@ public class FitsHeaderTests
     /// <summary>
     /// A NUL after the digits is ignored, as .NET's parse ignores trailing NULs whatever the styles
     /// and as Siril 1.4.4 reads it (it loaded a 100 x 80 file whose NAXIS1 was written so,
-    /// measured on 2026-11-24, ADR 0043); a NUL before the digits makes the value no integer.
-    /// The review of the branch found the docs saying "nothing else".
+    /// measured on 2026-11-24, ADR 0043); a NUL before the digits, or one after a space after
+    /// them, makes the value no integer (R-060's "nothing after them but NULs"). The review of
+    /// the branch found the docs saying "nothing else". This pins .NET's parse; Siril was
+    /// measured on the first case alone.
     /// </summary>
     [Fact]
     public void R060_GetInt_ANulAfterTheDigits_IsIgnoredAsSirilReadsIt()
     {
         var nul = ((char)0).ToString();
-        var header = ReadHeader(FitsTestData.Card("NAXIS1", "100" + nul), FitsTestData.Card("NAXIS2", nul + "80"));
+        var header = ReadHeader(FitsTestData.Card("NAXIS1", "100" + nul), FitsTestData.Card("NAXIS2", nul + "80"),
+            FitsTestData.Card("NAXIS3", "3 " + nul));
 
         Assert.Equal(100, header.GetInt("NAXIS1"));
         Assert.Equal(-1, header.GetInt("NAXIS2"));
+        Assert.Equal(-1, header.GetInt("NAXIS3"));
     }
 
     /// <summary>
@@ -367,6 +371,15 @@ public class FitsHeaderTests
         var header = ReadHeader(FitsTestData.Card("CD1_1", before ? tab + "-0.000264" : "-0.000264" + tab));
 
         Assert.Null(header.GetDouble("CD1_1"));
+    }
+
+    /// <summary>A NUL that ends a number is ignored, as for an integer (ADR 0043; the second review of the branch): .NET's parse, not measured with Siril for a CD value.</summary>
+    [Fact]
+    public void R017_GetDouble_ANulAfterTheNumber_IsIgnored()
+    {
+        var header = ReadHeader(FitsTestData.Card("CD1_1", "-1.0E-05" + (char)0));
+
+        Assert.Equal(-1.0e-05, header.GetDouble("CD1_1")!.Value, 15);
     }
 
     [Theory]

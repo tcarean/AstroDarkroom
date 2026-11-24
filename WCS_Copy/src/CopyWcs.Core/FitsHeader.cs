@@ -71,12 +71,13 @@ internal sealed class FitsHeader
     /// <summary>
     /// How <see cref="GetInt"/> reads an integer: a leading sign and digits, no white space, which
     /// .NET's default styles would allow as 0x09 to 0x0D around the digits; the value's spaces, the
-    /// one character FITS pads with, are trimmed before (ADR 0043). NULs after the digits are still
-    /// ignored, as .NET's parse ignores them whatever the styles and Siril 1.4.4 reads them.
+    /// one character FITS pads with, are trimmed before (ADR 0043). NULs that end the value, with
+    /// nothing after them, are still ignored, as .NET's parse ignores them whatever the styles and
+    /// as Siril 1.4.4 read <c>100</c> and a NUL.
     /// </summary>
     private const NumberStyles IntegerStyle = NumberStyles.AllowLeadingSign;
 
-    /// <summary>How <see cref="GetDouble"/> reads a number: <see cref="NumberStyles.Float"/> without its two white-space styles (ADR 0043).</summary>
+    /// <summary>How <see cref="GetDouble"/> reads a number: <see cref="NumberStyles.Float"/> without its two white-space styles, NULs that end the value ignored as for <see cref="IntegerStyle"/> (ADR 0043).</summary>
     private const NumberStyles NumberStyle = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent;
 
     /// <summary>
@@ -344,7 +345,7 @@ internal sealed class FitsHeader
     /// whose determinant R-017 compares. Invariant whatever the culture.
     /// </summary>
     /// <param name="key">The keyword, case-sensitive.</param>
-    /// <returns>The value; null when the card is missing, has no '=' or does not hold a finite number (a string, a logical, nothing, a character 0x09 to 0x0D beside it).</returns>
+    /// <returns>The value; null when the card is missing, has no '=' or does not hold a finite number (a string, a logical, nothing, a character 0x09 to 0x0D beside it); NULs that end the value are ignored.</returns>
     public double? GetDouble(string key)
     {
         var value = ValueText(key)?.Replace('D', 'E').Replace('d', 'e');

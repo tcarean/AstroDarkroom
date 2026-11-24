@@ -139,7 +139,7 @@ tab beside a CD value is no number for R-017 either. No user-visible text change
 - Commits: c5f0ac15 (CP-3, R-043), d8ba5f1e (Cleanup 1, R-060, ADR 0043), c2e6b147 (Cleanup 2,
   R-010, ADR 0043 completed, superseding ADR 0010's trim at both ends), d7b6eb18 (Cleanup 3, ADR
   0044), c787e64e (Cleanup 4, ADR 0044 completed); the five entries closed in the commit that adds
-  this file. Core tests 405 to 419, window tests 108.
+  this file. Core tests 405 to 419, window tests 108; 421 core tests after the two reviews.
 - What differed from the plan:
   - Commit 5's claim that the CR-028 tests would catch a short card held for `AddHistory` only.
     Measured with mutations: `AddHistory` without its `Pad`, 4 red while the write padded, 40
@@ -159,7 +159,15 @@ tab beside a CD value is no number for R-017 either. No user-visible text change
   on .NET 8.0.34) and Siril 1.4.4 loads a file whose NAXIS1 is `100` and a NUL, so the code stays,
   the docs say so and `R060_GetInt_ANulAfterTheDigits_IsIgnoredAsSirilReadsIt` pins it; the
   culture test renamed `R060_GetInt_ReadsASignTheSameInAnyCulture`, R-060 saying "in any
-  culture"; `GetInt`'s summary and the CHANGELOG no longer cite Siril for the characters 0x0A to
+  culture"; `GetInt`'s `<returns>` and the CHANGELOG no longer cite Siril for the characters 0x0A to
   0x0D and 0xA0, which it was not measured on. Rejected: a surrogate pair in a card set through
   `SetCard` is not written one byte short; `Encoding.Latin1` writes it as `??`, 80 bytes for 80
   characters (measured on .NET 8.0.34).
+- **Second review (592c3bb0 alone, 2026-11-24):** no severity 1 to 3, five of severity 4, all
+  applied: the design note still cited Siril for 0x0A to 0x0D; `GetDouble` ignores NULs that end
+  its number too, now said in its docs and pinned by `R017_GetDouble_ANulAfterTheNumber_IsIgnored`;
+  R-060 and the note said "NULs after them ignored" where the code ignores only NULs that end the
+  value (`100`, a space, a NUL is no integer, now in the NUL test); ADR 0043's Decision kept
+  "nothing else" beside the NUL sentence and let the NUL rule read as the owner's choice, now a
+  paragraph of its own saying it was the session's; this outcome's test count. Two rounds, the
+  owner's usual limit.

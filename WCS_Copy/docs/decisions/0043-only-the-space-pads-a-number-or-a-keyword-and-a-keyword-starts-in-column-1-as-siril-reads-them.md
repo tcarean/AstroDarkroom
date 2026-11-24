@@ -29,14 +29,17 @@ and `HEALPIX` (13).
 
 ## Decision
 
-An integer is its digits after an optional `+` or `-`, with the value's spaces trimmed and nothing
-else (`NumberStyles.AllowLeadingSign`), read in the invariant culture; a number is read the same
-way with a decimal point and an exponent. NULs after the digits stay ignored: .NET's parse ignores
-them whatever the styles, and Siril 1.4.4 loads a 100 x 80 file whose NAXIS1 is `100` followed by
-a NUL (measured on 2026-11-24, after the review of the branch found the first wording saying
-"nothing else"). A keyword is the card's columns 1 to 8 without their
-trailing spaces (`TrimEnd(' ')`). Both as Siril reads them: the owner's choices of 2026-11-24, the
-recommended options.
+An integer is its digits after an optional `+` or `-`, with the value's spaces trimmed and no
+other white space (`NumberStyles.AllowLeadingSign`), read in the invariant culture; a number is
+read the same way with a decimal point and an exponent. A keyword is the card's columns 1 to 8
+without their trailing spaces (`TrimEnd(' ')`). Both as Siril reads them: the owner's choices of
+2026-11-24, the recommended options.
+
+NULs at the end of the value, after the spaces are trimmed, stay ignored, in an integer and in a
+number: .NET's parse ignores them whatever the styles, and Siril 1.4.4 loaded a 100 x 80 file
+whose NAXIS1 is `100` followed by a NUL (measured on 2026-11-24). The review of the branch found
+the first wording of this decision saying "nothing else"; the code was kept and the docs say so,
+which the session decided as following the decision above, without a question to the owner.
 
 ## Alternatives rejected
 
@@ -59,8 +62,9 @@ number, so R-017's determinant of that solve is unknown and the two orientations
 like FITS (R-015), and `  END` does not end the header. A card with a space in front of its keyword
 is neither copied, replaced nor dropped. `R060_GetInt_ACharacter0x09To0x0DBesideTheDigits_IsNoInteger`,
 `R060_GetInt_ReadsASignTheSameInAnyCulture`, `R060_GetInt_ANulAfterTheDigits_IsIgnoredAsSirilReadsIt`,
-`R017_GetDouble_ATabBesideTheNumber_IsNoNumber`,
+`R017_GetDouble_ATabBesideTheNumber_IsNoNumber`, `R017_GetDouble_ANulAfterTheNumber_IsIgnored`,
 `R010_ReadFrom_AKeywordWithSpacesInFront_IsNotThatKeyword`,
 `R015_ReadFrom_SimpleWithASpaceInFront_DoesNotLookLikeFits` and
-`R060_Run_ADestinationWhoseNAXIS1SirilCannotRead_IsRefused` guard it. Siril was not measured on a
-tab beside a CD value, nor on a space in front of `SIMPLE` or `END`.
+`R060_Run_ADestinationWhoseNAXIS1SirilCannotRead_IsRefused` guard it (the NUL test pins .NET's parse, not Siril). Siril was not
+measured on a tab or a NUL beside a CD value, on the characters 0x0A to 0x0D, on a NUL after a
+space, nor on a space in front of `SIMPLE` or `END`.
