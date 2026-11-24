@@ -231,6 +231,26 @@ public class CopyWcsCliTests
         Assert.Equal(destBytesOriginal, File.ReadAllBytes(destPath));
     }
 
+    /// <summary>
+    /// A difference in `NAXIS2` alone, through the console: exit 1, both sizes named, the
+    /// destination untouched (R-005; CR-029 of the review of 2026-11-16).
+    /// </summary>
+    [Fact]
+    public void R005_Run_HeightMismatchAloneWithoutForce_ReturnsOneWritesNothing()
+    {
+        using var ws = new TempWorkspace();
+        var sourcePath = ws.WriteFile("source.fit",
+            FitsTestData.MinimalFitsFile(FitsTestData.PlateSolvedCards(naxis1: 100, naxis2: 80)));
+        var destBytesOriginal = FitsTestData.MinimalFitsFile(FitsTestData.ProcessedCards(naxis1: 100, naxis2: 60));
+        var destPath = ws.WriteFile("dest.fit", destBytesOriginal);
+
+        var result = Run(sourcePath, destPath);
+
+        Assert.Equal(1, result.ExitCode);
+        Assert.Contains("Dimensiuni diferite: sursa (100, 80) vs destinatie (100, 60).", result.Stderr);
+        Assert.Equal(destBytesOriginal, File.ReadAllBytes(destPath));
+    }
+
     [Fact]
     public void R005_Run_DimensionMismatchWithForce_WarnsButSucceeds()
     {
@@ -585,6 +605,27 @@ public class CopyWcsCliTests
         Assert.Equal(2, result.ExitCode);
         Assert.Contains("Sunt necesare exact doua fisiere", result.Stderr);
         Assert.Contains("copywcs <sursa.fit>", result.Stdout);
+    }
+
+    /// <summary>
+    /// `--help` is taken once the parser reaches it (R-003; CR-029 of the review of 2026-11-16):
+    /// an unknown option before it is still the usage error, exit 2, and one after it is never
+    /// read, the help shown with exit 0.
+    /// </summary>
+    [Fact]
+    public void R003_Run_AnUnknownOptionBeforeHelpIsAUsageError_OneAfterItIsNotRead()
+    {
+        using IDisposable _ = Ui.Use(UiLanguage.English);
+
+        var before = Run("--bogus", "--help");
+        var after = Run("--help", "--bogus");
+
+        Assert.Equal(2, before.ExitCode);
+        Assert.Equal("Unknown option: --bogus", before.Stderr.Trim());
+        Assert.Contains("Options:", before.Stdout);
+        Assert.Equal(0, after.ExitCode);
+        Assert.Equal("", after.Stderr);
+        Assert.Contains("Options:", after.Stdout);
     }
 
     [Fact]

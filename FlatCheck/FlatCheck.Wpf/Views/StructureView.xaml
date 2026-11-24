@@ -192,7 +192,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
                    nothing and the card keeps only the master's depth and the paragraph at its end.
                    Flipping it redoes the comparison on the kept result, so it is locked while
                    the tab runs. Its state is the folder's, in flatcheck.json (R-119). The label is
-                   a TextBlock so it can wrap. -->
+                   a TextBlock that wraps, written when the theme's check box did not wrap a plain
+                   string; since CopyWcs's review of 2026-11-16 (CP-1) a string would wrap too. -->
               <CheckBox Margin="0,0,0,14" IsChecked="{Binding NoFilters, Mode=TwoWay}"
                         IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}">
                 <TextBlock Text="{l:T En='I didn\'t use any filters on my lens', Ro='Nu am folosit niciun filtru pe obiectiv'}"

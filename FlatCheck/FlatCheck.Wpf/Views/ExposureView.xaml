@@ -45,8 +45,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
       <DockPanel Margin="16,16,16,16">
 
         <StackPanel DockPanel.Dock="Top">
-          <!-- Content as a TextBlock, not as a string: the label is too long for the column and
-               must be able to break into two lines. -->
+          <!-- Content as a TextBlock: the label is too long for the column and must be able to
+               break into two lines. Written when the theme's check box did not wrap a plain string;
+               since CopyWcs's review of 2026-11-16 (CP-1) a string would wrap too. -->
           <CheckBox IsChecked="{Binding Sky, Mode=TwoWay}">
             <TextBlock Text="{l:T En='Sky flat - thresholds for the sky, not for a panel', Ro='Sky flat - praguri pentru cer, nu pentru panou'}"
                        TextWrapping="Wrap" />

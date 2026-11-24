@@ -69,10 +69,20 @@ public class VersionTests
         Assert.Equal(3, VersionInfo.Value.Split('.').Length);
     }
 
+    /// <summary>
+    /// The banner is the tool's name and the version Directory.Build.props states, compared with
+    /// the props rather than with the expression that builds it (CR-029 of the review of
+    /// 2026-11-16).
+    /// </summary>
     [Fact]
     public void TheBannerIsTheNameAndTheVersion()
     {
-        Assert.Equal($"copywcs {VersionInfo.Value}", VersionInfo.Banner);
+        var props = File.ReadAllText(Path.Combine(RepoDir(), "Directory.Build.props"));
+
+        var m = Regex.Match(props, @"<Version>([^<]+)</Version>");
+
+        Assert.True(m.Success, "Directory.Build.props has no <Version>");
+        Assert.Equal("copywcs " + m.Groups[1].Value.Trim(), VersionInfo.Banner);
     }
 
     [Fact]

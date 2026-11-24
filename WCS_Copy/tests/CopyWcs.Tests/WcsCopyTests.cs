@@ -81,6 +81,32 @@ public class WcsCopyTests
         Assert.True(FitsHeader.ReadPrimary(dest).Contains("CTYPE1"));
     }
 
+    /// <summary>
+    /// A difference in `NAXIS2` alone is a mismatch as one in `NAXIS1` is: refused, the destination
+    /// untouched, and forced, the warning (R-005; CR-029 of the review of 2026-11-16: every
+    /// mismatch test differed in `NAXIS1`, so a run that compared `NAXIS1` alone passed them all).
+    /// </summary>
+    [Fact]
+    public void R005_Run_AHeightMismatchAlone_IsRefusedAndForcedWarns()
+    {
+        using var ws = new TempWorkspace();
+        var source = ws.WriteFile("source.fit", FitsTestData.MinimalFitsFile(FitsTestData.PlateSolvedCards(100, 80)));
+        var destBytes = FitsTestData.MinimalFitsFile(FitsTestData.ProcessedCards(100, 60));
+        var dest = ws.WriteFile("dest.fit", destBytes);
+
+        var refused = WcsCopy.Run(Request(source, dest));
+
+        Assert.Equal(WcsCopyKind.Refused, refused.Kind);
+        Assert.Contains("(100, 80)", refused.Error, StringComparison.Ordinal);
+        Assert.Contains("(100, 60)", refused.Error, StringComparison.Ordinal);
+        Assert.Equal(destBytes, File.ReadAllBytes(dest));
+
+        var forced = WcsCopy.Run(Request(source, dest, force: true));
+
+        Assert.Equal(WcsCopyKind.Copied, forced.Kind);
+        Assert.StartsWith("ATENTIE: Dimensiuni diferite", Assert.Single(forced.Warnings), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void R006_Run_SourceWithoutCtype1_WarnsBeforeTheOutcome()
     {

@@ -44,14 +44,19 @@ process:
 4. The first line, `StartupLine`, at Info.
 
 `CopyWcsCli.Run` configures nothing, so the tests call it in process; the window's test fixture
-(`StaFixture`) builds a plain `Application`, not `App`, for the same reason. No test therefore
-runs `Program.Main`, `App`'s constructor (with its dispatcher hook), `OnStartup` and `OnExit`, or
-the dialogs' handlers of `MainWindow`; `ShowAbout` runs with the About window replaced, and so
-does `ShowHelp` with the browser replaced. The tests cover the text `App.StartLine` builds,
+(`StaFixture`) builds a plain `Application`, not `App`, for the same reason. `Program.Main` runs
+in the two tests that start `copywcs.exe`, built beside the tests, as a process of its own (ADR
+0040), and `LogSetup.Apply` and `Close` write their lines in one of them,
+`R041_TheRealConsoleBeginsAndEndsItsLogWithItsFirstAndLastLines`, which reads the lines from the
+log beside the executable by the process id. No test runs `App`'s constructor
+(with its dispatcher hook), `OnStartup` and `OnExit` (ADR 0041); `ShowAbout` runs with the About
+window replaced, `ShowHelp` with the browser
+replaced, and the dialogs' handlers of `MainWindow` with the dialog replaced (`ShowFileDialog`),
+their six lines read back. The tests cover the text `App.StartLine` builds,
 `LogSetup.Fatal` called directly, and `AboutWindow.OpenLink`'s catch through a raised navigation to
 a relative link (its `InvalidOperationException`). The runs by hand of 2026-10-30 (the plan's
 Outcome) wrote the process's first and last lines of both applications, `App`'s start line and
-`About opened`. The dialogs' lines, a refused `--lang` in the window, the window's dispatcher hook,
+`About opened`. A refused `--lang` in the window, the window's dispatcher hook,
 `LogSetup`'s "a task failed and nobody awaited it" and a link with no program to open it
 (`OpenLink`'s `Win32Exception`) have not run anywhere yet, nor has a link that opens.
 
