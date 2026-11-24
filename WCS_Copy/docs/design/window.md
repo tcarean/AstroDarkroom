@@ -237,10 +237,12 @@ processed destination of a given width into a temp folder; `RomanianByDefault` s
 assembly's language as the console's tests do; `AssemblyInfo` turns parallel collections off.
 `MainViewModelTests` run the console in process (`CopyWcsCli.Run`, through the console's
 `InternalsVisibleTo`) and compare: the preview's cards with the dry run's lines, the copy's
-bytes with the console's on a second fixture, the refusal line with the console's stderr. A
-test that reads a fact line or `CanPreview` after setting a path awaits `FactsRead` first, and one
-that ends right after setting one awaits it last, so `WindowFixture` deletes its folder with no
-file open: a look still reading it left the folder in `%TEMP%`, its delete's error swallowed; the
+bytes with the console's on a second fixture, the refusal line with the console's stderr. A test
+ends with no look in flight: one that changes a path after its last run, or overtakes a look with a
+newer path (a run waits only for each box's latest look), awaits `FactsRead` before it ends, since
+`WindowFixture` then deletes its folder, the delete fails on a file a look still has open,
+`TempWorkspace` swallows the error and the folder would stay in `%TEMP%`. A test that reads a fact
+line or `CanPreview` after setting a path awaits `FactsRead` first; the
 R-052 tests put `HeldLook` in `LookCore`, which waits for the test on one path, and check that
 the setter comes back at once with the line empty and the commands off, that a look overtaken
 by a newer text is dropped though it ends last, that a Preview waits for a held look, whose

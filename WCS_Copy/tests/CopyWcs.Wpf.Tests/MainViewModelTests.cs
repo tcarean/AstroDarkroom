@@ -458,6 +458,10 @@ public class MainViewModelTests
         Assert.Equal("Nicio cheie relevanta gasita in sursa. Nimic de copiat.", vm.Error);
         Assert.False(vm.HasHeading);
         Assert.False(vm.HasCards);
+
+        // The first look at the fixture's source, overtaken by the missing file's, is one no run
+        // waits for: wait for every look, so none holds a file when the fixture's folder goes.
+        await vm.FactsRead;
     }
 
     /// <summary>
@@ -722,8 +726,9 @@ public class MainViewModelTests
         Assert.False(vm.HasError);
         Assert.False(vm.HasWarnings);
 
-        // A changed box starts a look that reads its file off the window's thread: wait for it, or
-        // the fixture's folder is deleted while the file is open and stays in %TEMP%.
+        // A new source or destination starts a look that reads its file off the window's thread:
+        // wait for it, or deleting the fixture's folder fails on the open file, the error is
+        // swallowed and the folder stays in %TEMP%.
         await vm.FactsRead;
     }
 
