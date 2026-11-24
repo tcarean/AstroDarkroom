@@ -224,7 +224,9 @@ outcome, the window's otherwise: before any run, after a box or an option change
 run goes, when the card holds no outcome (R-053). `Presentation/ExternalLink.cs` hands the shell (`UseShellExecute`) only an absolute
 http or https address (`IsWebAddress`), disposes the process it may get back, and logs at Debug
 an address it refused or could not open; the About window keeps its own `OpenLink`, a copied
-piece. `DarkTitleBar.Apply` is called on `SourceInitialized` of each window.
+piece. `DarkTitleBar.Apply` is called on `SourceInitialized` of each window; a call into
+`dwmapi.dll` that cannot be made, the library or its entry point missing, leaves the bar light
+and writes a Debug line, as AstroDarkroom's copy does (CP-3 of the review).
 `AppIcon.Largest` decodes the 256 px frame of `Icon/copywcs.ico` for the About window's logo;
 both windows take the same resource through `Icon=`, both executables through
 `ApplicationIcon`.
