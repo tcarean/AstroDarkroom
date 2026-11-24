@@ -41,7 +41,9 @@ by byte (`TempImages.WriteFloatTiff`), laid out as libtiff writes the 32-bit exp
 and GraXpert, since WPF's own encoder writes float sources as 16-bit integers. FITS files are
 built in memory, card by card, by `FitsFixture` (`tests/ImageVisualCompare.Tests/FitsFixture.cs`):
 the Core tests read them from a `MemoryStream`, and `FitsImageLoaderTests` writes them to disk
-with `TempImages.WriteBytes`, whole or cut short. `ImagePairLoaderTests` covers valid,
+with `TempImages.WriteBytes`, whole or cut short; `WicImageLoaderTests` writes a 16-bit BMP the
+same way, byte by byte, with the masks that make WIC decode it as `Bgr565` or `Bgr555`.
+`ImagePairLoaderTests` covers valid,
 mismatched, missing and corrupt inputs, the two failures WIC reports with types of its own (ADR
 0031: a PNG whose header claims 40000 x 30000, from `TempImages.WritePngWithHeaderSize`, and a
 WebP with a garbage bitstream, from `WriteDamagedWebP`), progress reporting (recorded on the

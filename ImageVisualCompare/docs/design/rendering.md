@@ -181,7 +181,9 @@ back is in `shell.md`.
 `Track` with a `Thumb` and no repeat buttons, so there is no arrow and no track to click, and
 they set `ContextMenu` to null, so a right click opens nothing: WPF gives a `ScrollBar` its own
 menu, light and in English, wherever that property is still at its default (ADR 0061).
-`CompareView.OnScrollBarMoved` therefore hears of a thumb's drag only. The bars' `SmallChange`
+`CompareView.OnScrollBarMoved` therefore hears of a thumb's drag only, and never of the surface
+setting the bars from the viewport in `UpdateScrollBars`, which raises no `Scroll`: no flag
+guards it (`CompareViewTests.R043_TheSurfaceSettingItsBars_RaisesNoScrollEvent`). The bars' `SmallChange`
 and `LargeChange` are WPF's, 0.1 and 1 image pixel, and nothing reaches them. The two styles
 also set the minimum across to 0 (ADR 0064): WPF's own style for a scrollbar lies under any
 style of the theme and sets a minimum of 17 DIPs, the system's scrollbar width, which beat the

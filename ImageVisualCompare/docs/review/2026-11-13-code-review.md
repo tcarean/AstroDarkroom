@@ -102,7 +102,7 @@ numbers are those of 2026-11-13; a task finds its lines again by the names the e
 | CR-026 | 4 | crafted | confirmed | A canvas so long that its minimap has no height: a click jumps to the top-left | fixed fb8590f4 |
 | CR-027 | 4 | crafted | to measure | `MaxWidth` lets through seven widths whose row is larger than .NET's largest array | fixed 2d186c86; measured, the application already refused them |
 | CR-028 | 4 | - | confirmed | Notes, requirements and comments that describe code that is gone | fixed b238490d |
-| CR-029 | 3 | some setups | confirmed | On a narrow window the toolbar cuts `Change B…` away | fixed 23ef64b4 |
+| CR-029 | 3 | some setups | confirmed | On a narrow window the toolbar cuts `Change B…` away | fixed 23ef64b4, befc51fb, e4fd88df |
 
 9 entries of severity 1, 1 of severity 2, 9 of severity 3 and 9 of severity 4; 9 are
 `confirmed`, 14 `to measure` and 5 `owner`. The cleanup list after the entries holds what is not
@@ -980,7 +980,8 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
 
 ### CR-029. On a narrow window the toolbar cuts `Change B…` away
 
-- **Severity 3, some setups, confirmed.** Status: fixed 23ef64b4, by the owner's choice of
+- **Severity 3, some setups, confirmed.** Status: fixed 23ef64b4 (the two reviews' corrections
+  of its documents in befc51fb and e4fd88df), by the owner's choice of
   2026-11-23, of three: the window's `MinWidth` is 1180, its frame included (ADR 0072), where the
   toolbar needs 1097 in English and 1169 in Romanian, measured that day. Added on 2026-11-21 by the task that
   fixed CR-013 to CR-017: seen in the render of the real window 960 wide, not found by the
@@ -1031,14 +1032,15 @@ Not defects; a task may take several together.
 - `FitsHeader.cs:379-386`: `Value` ends a string at the first quote, so a doubled quote
   (`'O''HARA'`) is cut. No keyword the reader uses is affected.
 - `FitsHeader.cs:329-368`: `ReadCards` has no limit on a header's length; a file that starts
-  `SIMPLE  =` and has no `END` card is read to its end before the message. (Fixed e264f7ca: a
-  keyword outside printable ASCII ends the header, as cfitsio, ADR 0073.)
+  `SIMPLE  =` and has no `END` card is read to its end before the message. (Fixed e264f7ca, its
+  documents in befc51fb: a keyword outside printable ASCII ends the header, as cfitsio, ADR 0073.)
 - `WicImageLoader.cs:516`: `Bgr565` is reported as 5 bits a channel; green has 6. (Fixed
-  77c80c52: `5/6/5-bit RGB`, ADR 0074.)
+  77c80c52, its comments and R-121 in befc51fb: `5/6/5-bit RGB`, ADR 0074.)
 - `Version.cs:78-84`: the assembly-version fall-back gives four parts against R-070's three; not
   reached in an SDK build.
 - `MainWindow.xaml.cs:159`: `Ctrl+O` matches any chord with Ctrl (Ctrl+Shift+O, AltGr+O), while
-  `H` and `F` ask for no modifier at all. (Fixed 3fdc7ac4: Ctrl alone, ADR 0075; the surface's
+  `H` and `F` ask for no modifier at all. (Fixed 3fdc7ac4, R-063's
+  wording in befc51fb and e4fd88df: Ctrl alone, ADR 0075; the surface's
   `Ctrl+0` and `Ctrl+1` keep any chord with Ctrl.)
 - `Program.cs:59-61` with `LogSetup.cs:201-203`: the "ended by an unhandled exception" line is
   probably never written, since an exception nobody catches ends the process without running

@@ -59,7 +59,10 @@ public sealed class TempImages : IDisposable
         return Save(name, BitmapSource.Create(width, height, 96, 96, format, palette, pixels, stride), new PngBitmapEncoder());
     }
 
-    /// <summary>A file of exactly these bytes: a FITS built by <see cref="FitsFixture"/>, whole or cut short.</summary>
+    /// <summary>
+    /// A file of exactly these bytes: a FITS built by <see cref="FitsFixture"/>, whole or cut short,
+    /// or a BMP written byte by byte.
+    /// </summary>
     public string WriteBytes(string name, byte[] bytes)
     {
         string path = Path.Combine(_directory, name);

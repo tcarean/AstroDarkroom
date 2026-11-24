@@ -113,3 +113,23 @@ commit under 100 characters (counted before committing).
   1180 in both languages, `Change B…` whole; the log's first line, `load done`, `exit 0`.
 - Then the two subagent reviews (branch, then the fix commit), and the merge proposal.
 - Left to the owner: the wiki manual (smallest width, Ctrl+O), a version bump, a real-key run.
+
+## As built (2026-11-24)
+
+Commits: CR-029 23ef64b4, CR-028 b238490d, FITS without `END` e264f7ca, Bgr565 77c80c52,
+`Ctrl+O` 3fdc7ac4, the list closed in 515e490e, README 1c772040; the first subagent review
+applied in befc51fb, the second (of that commit) in e4fd88df. What differs from the plan:
+
+- The CR-029 test is `MainWindowWidthTests.R065_AtTheNarrowestWindow_TheChangeButtonsAndTheToolsAreWhole`,
+  a file of its own in the language collection, since its Romanian case switches the language
+  for the process; it also reads `Navigation`.
+- R-054's example described a window 960 wide, which the window no longer allows; it now
+  describes the window at 1180, and `R054_OnANarrowWindow_...` got a case at a client of 1164.
+- The `ColorChannels.Rgb565` test writes the BMP byte by byte with `TempImages.WriteBytes`; WIC
+  decoded it as `Bgr565` (and the 555 masks as `Bgr555`), so no `Classify` call was needed.
+- The `Ctrl+O` check was first added with the old rule, to see its test fail on the chords
+  rather than on a missing method, then corrected.
+- The reviews added to ADR 0072 what a screen narrower than 1180 DIPs would do (expected, not
+  seen), and found that on such a screen the English toolbar had fitted whole before.
+- A measuring harness that showed the window without a pair opened a real file dialog on the
+  owner's screen; the harness stopped showing it.
