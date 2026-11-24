@@ -210,7 +210,8 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>
     /// The copy run the two commands call, off the window's thread: <see cref="WcsCopy.Run"/>,
-    /// which a test replaces to hold a run in flight (R-050).
+    /// which a test replaces: to hold a run in flight (R-050), to see it start, or to give its
+    /// outcome another path (R-055).
     /// </summary>
     internal Func<WcsCopyRequest, WcsCopyOutcome> RunCore { get; set; } = WcsCopy.Run;
 

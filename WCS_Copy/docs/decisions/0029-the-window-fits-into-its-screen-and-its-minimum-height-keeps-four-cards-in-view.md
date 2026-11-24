@@ -41,8 +41,11 @@ minimum height becomes 680: the same render gives the list 89 px, four cards (84
 ## Consequences
 
 On a screen shorter than 680 units the minimum follows the screen, and the list has less than
-four cards again; such a screen is not one the owner has. The window's opening height on this
-PC's screens (work area 1040) is unchanged. Guarded by
+four cards again; such a screen is not one the owner has. (Restated 2026-11-24: four cards hold
+for the case `R055_AtItsMinimumHeightTheCardsListShowsFourCards` measures, not for every copy;
+on any screen, a size warning with four-digit sizes in English, a wider path or a longer drop
+line can take a second line and leave three cards. ADR 0042 has the measurement.)
+The window's opening height on this PC's screens (work area 1040) is unchanged. Guarded by
 `WindowSmokeTests.R055_TheWindowFitsIntoTheWorkAreaOfItsScreen`,
 `R055_AShownWindowOnAShortScreenIsNoTallerThanItsWorkArea`,
 `R055_WindowFitTopKeepsTheWindowInsideTheArea` and

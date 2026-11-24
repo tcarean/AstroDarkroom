@@ -2,16 +2,18 @@
 
 **Covers:** `src/CopyWcs.Wpf/`, `tests/CopyWcs.Wpf.Tests/`, `Icon/make_icon.py`.
 
-The behaviour is R-030 to R-039 and R-050 to R-054; the reasons are ADR 0007, ADR 0008, for
-the About window's third-party card and the window's log lines ADR 0009, for Help and F1 ADR
-0016, for a close during a run ADR 0019, for the paths made whole ADR 0023, for the files
-looked at off the window's thread ADR 0025, for the card emptied on a change and during a run
-ADR 0026, for the files looked at again ADR 0027, for a check box's label that wraps ADR 0039,
-and for the dialogs shown through a seam and the start no test runs ADR 0041. The pieces
-copied from the siblings (`Presentation/DarkTitleBar.cs`, `Presentation/TExtension.cs`,
-`Presentation/Mvvm.cs`, `Presentation/AppIcon.cs`, `Theme/Dark.xaml`, `Views/AboutWindow.*`,
-the band at the top of `MainWindow.xaml`, the test fixture `StaFixture`) are marked as such in
-their headers and are the siblings' to improve first; `App`, `MainViewModel`, the rest of
+The behaviour is R-030 to R-039 and R-050 to R-055; the reasons are ADR 0007, ADR 0008, for the
+About window's third-party card and the window's log lines ADR 0009, for Help and F1 ADR 0016,
+for a close during a run ADR 0019, for the paths made whole ADR 0023, for the files looked at
+off the window's thread ADR 0025, for the card emptied on a change and during a run ADR 0026,
+for the files looked at again ADR 0027, for the window's size and its fit into the screen ADR
+0029, for a new file's path that is blank once cleaned ADR 0036, for the DPI awareness ADR 0038,
+for a check box's label that wraps ADR 0039, for the dialogs shown through a seam and the start
+no test runs ADR 0041, and for the case the minimum's four cards are measured for ADR 0042. The
+pieces copied from the siblings (`Presentation/DarkTitleBar.cs`, `Presentation/TExtension.cs`,
+`Presentation/Mvvm.cs`, `Presentation/AppIcon.cs`, `Theme/Dark.xaml`, `Views/AboutWindow.*`, the
+band at the top of `MainWindow.xaml`, the test fixture `StaFixture`) are marked as such in their
+headers and are the siblings' to improve first; `App`, `MainViewModel`, the rest of
 `MainWindow`, `AboutViewModel`, `Presentation/Manual.cs` and `Presentation/ExternalLink.cs`
 (after ImageVisualCompare's) are this project's own.
 
@@ -32,10 +34,12 @@ band 70 px (measured on 2026-11-16 in both languages, ADR 0016). The band made t
 outcome card keeps its room. The minimum became 680 on 2026-11-18 (R-055, ADR 0029): at 620 a
 forced copy with two warnings, the drop line and the two closing lines left the cards list
 29 px, one card; at 680 it is 89 px, four cards, measured by
-`R055_AtItsMinimumHeightTheCardsListShowsFourCards` (three cards at 675). Once the window has
-its handle, `FitInto` caps its height and its minimum at the work area of its screen and keeps
-its top inside it (`ScreenArea.WorkAreaOf` and `WindowFit.Top`, both copied from AstroDarkroom,
-ADR 0007); the window stays resizable and its maximum is left alone.
+`R055_AtItsMinimumHeightTheCardsListShowsFourCards` (three cards at 675), in the case ADR 0042
+names, the first closing line given the case's path through `RunCore`: the warnings, the drop line
+and that line then take one line each, and one that takes a second leaves three cards. Once the
+window has its handle, `FitInto` caps its height and its minimum at the work area of its screen
+and keeps its top inside it (`ScreenArea.WorkAreaOf` and `WindowFit.Top`, both copied from
+AstroDarkroom, ADR 0007); the window stays resizable and its maximum is left alone.
 
 The process is system DPI aware, as WPF makes an application whose manifest says nothing of
 DPI, and as its siblings are: it is drawn at the system's scale, which Windows gives it, and on a
@@ -112,9 +116,10 @@ window's `Activated`, calls `LookAgain` (R-054).
   the core runs in a `Task.Run` (an in-place copy streams the whole data area through a
   temp file, seconds on a large stack, and the window must stay live), and the outcome is shown
   back on the caller's thread; the window's two handlers are `async void` over them. The core
-  is reached through `RunCore`, `WcsCopy.Run` unless a test puts a run there that waits for
-  it, and `IsRunning` is raised as a run starts and again after its outcome is shown, for the
-  window's close (R-050). `CanPreview` is "both paths name existing files and no run is in flight",
+  is reached through `RunCore`, `WcsCopy.Run` unless a test puts another run there, one that
+  waits, sees the run start or gives its outcome another path, and `IsRunning` is raised as a
+  run starts and again after its outcome is shown, for the window's close (R-050).
+  `CanPreview` is "both paths name existing files and no run is in flight",
   `CanCopy` adds "the output path is not blank when a new file is chosen", the path as the
   run gets it, through `Clean`, so a box holding `""` leaves Copy off (ADR 0036); both are raised
   whenever a path, the choice, the running state or a look's result changes, and the buttons
