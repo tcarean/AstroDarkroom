@@ -58,6 +58,29 @@ public class FitsHeaderTests
         Assert.Throws<InvalidDataException>(() => FitsHeader.ReadFrom(new MemoryStream(bytes)));
     }
 
+    /// <summary>
+    /// A keyword starts in column 1 (ADR 0043): a first card whose <c>SIMPLE</c> has a space in
+    /// front does not begin with SIMPLE, as Siril 1.4.4 reads a keyword, where the trim at both
+    /// ends took it for one (Cleanup 2 of the review of 2026-11-16).
+    /// </summary>
+    [Fact]
+    public void R015_ReadFrom_SimpleWithASpaceInFront_DoesNotLookLikeFits()
+    {
+        var bytes = FitsTestData.HeaderBlock(new[]
+        {
+            FitsTestData.Pad(" SIMPLE =                    T"),
+            FitsTestData.Card("NAXIS", "0"),
+        });
+
+        InvalidDataException ex;
+        using (Ui.Use(UiLanguage.English))
+        {
+            ex = Assert.Throws<InvalidDataException>(() => FitsHeader.ReadFrom(new MemoryStream(bytes)));
+        }
+
+        Assert.Equal("The file does not begin with SIMPLE - it does not look like FITS.", ex.Message);
+    }
+
     [Fact]
     public void R015_ReadFrom_EmptyHeaderJustEnd_Throws()
     {
@@ -491,6 +514,30 @@ public class FitsHeaderTests
 
         Assert.Equal(new[] { "SIMPLE", "OBJECT" + (char)0xA0 + (char)0xA0, "NAXIS1", "END" + (char)0xA0 }, header.Keywords);
         Assert.False(header.Contains("OBJECT"));
+        Assert.Equal(-1, header.GetInt("NAXIS1"));
+    }
+
+    /// <summary>
+    /// A keyword starts in column 1 and only its trailing spaces pad it (ADR 0043): a card whose
+    /// field is two spaces and <c>NAXIS1</c> is not the <c>NAXIS1</c> card, and one whose field is
+    /// two spaces and <c>END</c> does not end the header, as Siril 1.4.4 reads a keyword (it
+    /// refuses a file whose NAXIS1 is written so), where the trim at both ends took both for the
+    /// keyword (Cleanup 2 of the review of 2026-11-16).
+    /// </summary>
+    [Fact]
+    public void R010_ReadFrom_AKeywordWithSpacesInFront_IsNotThatKeyword()
+    {
+        var header = FitsHeader.ReadFrom(new MemoryStream(FitsTestData.HeaderBlock(new[]
+        {
+            FitsTestData.Card("SIMPLE", "T"),
+            FitsTestData.Pad("  NAXIS1= 100"),
+            // Last, so that a reader taking it for END still reads the card above and each
+            // assertion fails on its own, as in the 0xA0 test above.
+            FitsTestData.Pad("  END   = 'not the end'"),
+        })));
+
+        Assert.Equal(["SIMPLE", "  NAXIS1", "  END"], header.Keywords);
+        Assert.False(header.Contains("NAXIS1"));
         Assert.Equal(-1, header.GetInt("NAXIS1"));
     }
 

@@ -252,15 +252,16 @@ internal sealed class FitsHeader
     }
 
     /// <summary>
-    /// The keyword of a card: its first eight characters, trimmed of spaces only, the one
-    /// character FITS pads with; the byte 0xA0, a no-break space in Latin-1, and a control
-    /// character 0x09 to 0x0D are part of the keyword, so that no card with such a byte passes
-    /// for another (R-010).
+    /// The keyword of a card: its first eight characters without their trailing spaces, the one
+    /// character FITS pads a keyword with. The keyword starts in column 1, so a space in front is
+    /// part of it, as Siril 1.4.4 reads it (ADR 0043); the byte 0xA0, a no-break space in Latin-1,
+    /// and a control character 0x09 to 0x0D are part of it too, so that no card with such a byte
+    /// passes for another (R-010).
     /// </summary>
     /// <param name="card">The card; shorter than eight characters means no keyword.</param>
     /// <returns>The keyword, or an empty string for a blank or short card.</returns>
     private static string KeywordOf(string card) =>
-        card.Length < 8 ? string.Empty : card[..8].Trim(' ');
+        card.Length < 8 ? string.Empty : card[..8].TrimEnd(' ');
 
     /// <summary>Whether a card with this keyword is in the header.</summary>
     /// <param name="key">The keyword, as written in the card, case-sensitive.</param>

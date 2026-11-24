@@ -784,6 +784,7 @@ public class WcsCopyTests
     /// <param name="naxis1Case">Which card stands for NAXIS1 (<see cref="Naxis1Card"/>).</param>
     [Theory]
     [InlineData("a tab beside the digits")]
+    [InlineData("spaces in front of the keyword")]
     public void R060_Run_ADestinationWhoseNAXIS1SirilCannotRead_IsRefused(string naxis1Case)
     {
         using var ws = new TempWorkspace();
@@ -809,6 +810,7 @@ public class WcsCopyTests
     private static string Naxis1Card(string naxis1Case) => naxis1Case switch
     {
         "a tab beside the digits" => FitsTestData.Pad("NAXIS1  = " + (char)0x09 + "100"),
+        "spaces in front of the keyword" => FitsTestData.Pad("  NAXIS1=                  100"),
         _ => throw new ArgumentOutOfRangeException(nameof(naxis1Case), naxis1Case, null),
     };
 

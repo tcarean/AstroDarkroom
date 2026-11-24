@@ -32,13 +32,16 @@ as a `List<string>` of raw 80-character cards, in order, END excluded, and remem
   read the bytes after `END` as bytes, so a data offset taken as one block, a fill of zeros or
   data read from the file's start fails them; on 2026-11-23 the first two passed every test
   before them (CR-028).
-- `KeywordOf` is the first eight characters trimmed of spaces only (`Trim(' ')`, as `GetInt`
-  trims a value: with Latin-1 the bytes 0x85 and 0xA0 read as white space that `Trim()` would
-  strip, as it stripped the control characters 0x09 to 0x0D, while FITS pads with the space
-  alone; `OBJECT` plus two 0xA0 bytes must not pass for `OBJECT`, nor `END` plus one for `END`;
-  `R010_ReadFrom_TheByte0xA0InAKeywordOrAValue_IsNotWhiteSpace`); `Keywords` lists the
-  non-blank ones, so
-  `COMMENT` and `HISTORY` count as keywords and blank cards do not.
+- `KeywordOf` is the first eight characters without their trailing spaces (`TrimEnd(' ')`): the
+  keyword starts in column 1, so a space in front is part of it, as Siril 1.4.4 reads it, which
+  refuses a file whose `NAXIS1` has two spaces in front (ADR 0043; until 2026-11-24 `Trim(' ')`
+  took `  NAXIS1` for `NAXIS1` and `  END` for `END`,
+  `R010_ReadFrom_AKeywordWithSpacesInFront_IsNotThatKeyword`). Only the space pads it, as only
+  the space pads a value: with Latin-1 the bytes 0x85 and 0xA0 read as white space that `Trim()`
+  would strip, as it stripped the control characters 0x09 to 0x0D, while FITS pads with the
+  space alone; `OBJECT` plus two 0xA0 bytes must not pass for `OBJECT`, nor `END` plus one for
+  `END`; `R010_ReadFrom_TheByte0xA0InAKeywordOrAValue_IsNotWhiteSpace`. `Keywords` lists the
+  non-blank ones, so `COMMENT` and `HISTORY` count as keywords and blank cards do not.
 - `GetInt` takes the text after `=` up to a `/`, trimmed of its spaces, reads it as an optional
   sign and digits and nothing else, in the invariant culture (`IntegerStyle`), and returns -1
   when the card is missing, has no `=` or is not an integer: a character 0x09 to 0x0D beside the
