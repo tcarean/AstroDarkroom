@@ -147,7 +147,7 @@ unchanged. A new golden scenario is added to `EnglishGoldenOutputTests.Scenarios
 pins the parsing, the usage and a parse error in each language, a core error in English, the
 English error of a bad value, the arrow options' English forms, and the default: it starts the
 real `lightscheck.exe` beside the tests, whose `Ui.Default` no test touched, and expects
-`Usage:`, reading the output while it waits for the end; past 30 s it kills the process and fails.
+`Usage:`, reading the output while it waits; past 30 s it kills it, waits up to 5 s and fails.
 `WindowLanguageTests` pins `App.ApplyCommandLine` with `FolderFromArgs`, renders every
 tab with a real result, the problem card, the empty window and the About window in English and
 collects every text of the visual tree plus the charts' own labels, none of which may hold a

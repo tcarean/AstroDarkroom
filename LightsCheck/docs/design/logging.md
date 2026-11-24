@@ -177,8 +177,8 @@ process: `R071_TheRealConsoleWritesItsFirstAndItsLastLine` and
 which its first line names, and take its lines by its process id from that line on, read while
 they still hold its handle: a process id of an older run may come back, and no newer process can
 be given it before the handle is closed. They read its output while they wait for its end, at
-most 30 s: past that they kill it, wait for it to go, so its working folder can be deleted, and
-fail, so a console that never ends cannot hold the gate. Those processes, and the one of
+most 30 s: past that they kill it, wait up to 5 s for it to go, so its working folder can be
+deleted, and fail: a console that never ends cannot hold the gate. Those processes, and the one of
 `R060_WithoutLangTheProgramSpeaksEnglish`, log as any other, so every test run leaves their lines
 in `log\lightscheck.log` beside the copy of the executable in the test project's build folder,
 rolled like any log. `App`'s constructor, `OnStartup` and `OnExit`, `MainWindow`'s handlers, the
