@@ -721,6 +721,10 @@ public class MainViewModelTests
         Assert.False(vm.HasNotes);
         Assert.False(vm.HasError);
         Assert.False(vm.HasWarnings);
+
+        // A changed box starts a look that reads its file off the window's thread: wait for it, or
+        // the fixture's folder is deleted while the file is open and stays in %TEMP%.
+        await vm.FactsRead;
     }
 
     /// <summary>A value set to what it already is changes nothing a run would do, and keeps the card (R-053).</summary>

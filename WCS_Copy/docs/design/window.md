@@ -238,7 +238,9 @@ assembly's language as the console's tests do; `AssemblyInfo` turns parallel col
 `MainViewModelTests` run the console in process (`CopyWcsCli.Run`, through the console's
 `InternalsVisibleTo`) and compare: the preview's cards with the dry run's lines, the copy's
 bytes with the console's on a second fixture, the refusal line with the console's stderr. A
-test that reads a fact line or `CanPreview` after setting a path awaits `FactsRead` first; the
+test that reads a fact line or `CanPreview` after setting a path awaits `FactsRead` first, and one
+that ends right after setting one awaits it last, so `WindowFixture` deletes its folder with no
+file open: a look still reading it left the folder in `%TEMP%`, its delete's error swallowed; the
 R-052 tests put `HeldLook` in `LookCore`, which waits for the test on one path, and check that
 the setter comes back at once with the line empty and the commands off, that a look overtaken
 by a newer text is dropped though it ends last, that a Preview waits for a held look, whose
