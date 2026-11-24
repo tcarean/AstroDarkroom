@@ -589,15 +589,15 @@ public partial class WindowSmokeTests
             Assert.Equal(1040 - height, tall.Top);
         });
 
-    /// <summary>R-055's bound: an ordinary destination path of 80 characters (ADR 0042).</summary>
-    private const string AtTheBound = @"D:\Astrophotography\MySessionFolder\process\result_stacked_and_cropped_final.fit";
+    /// <summary>The 80-character path of the file written in R-055's case (ADR 0042).</summary>
+    private const string MeasuredPath = @"D:\Astrophotography\MySessionFolder\process\result_stacked_and_cropped_final.fit";
 
     /// <summary>
-    /// At its minimum height the window keeps four cards in view in the worst case the core
-    /// gives (R-055): a forced copy with two warnings (different sizes, a mirrored plate solve),
-    /// the drop line and the two closing lines, in both languages, for a destination path of 80
-    /// characters of ordinary letters (ADR 0042). Measured on 2026-11-18 at the old minimum of 620:
-    /// the list had 29 px, one card.
+    /// At its minimum height the window keeps four cards in view in the case R-055 measures (ADR
+    /// 0042), in both languages: a forced copy of 15 keys with two warnings (different sizes of up
+    /// to three digits, a mirrored plate solve), the drop line naming 4 keys, and the two closing
+    /// lines, the first naming the file written by an 80-character path. Measured on 2026-11-18 at
+    /// the old minimum of 620: the list had 29 px, one card.
     /// </summary>
     /// <param name="romanian">The language of the window.</param>
     [Theory]
@@ -610,17 +610,17 @@ public partial class WindowSmokeTests
             using WindowFixture f = new(destCards: FitsTestData.MirroredSolveCards(200, 80));
             MainViewModel vm = new() { Source = f.Source, Dest = f.Dest, Force = true };
 
-            // The closing line that names the destination is the one line whose length follows the
-            // path's: it gets R-055's bound, an ordinary path of 80 characters, whatever the length
-            // of this PC's temporary folder, where the copy is written (ADR 0042).
-            Assert.Equal(80, AtTheBound.Length);
+            // The first closing line names the file written, here in this PC's temporary folder,
+            // whose path's length varies: it gets the case's 80-character path instead (ADR 0042),
+            // and the assertions after the copy pin the rest of the case.
+            Assert.Equal(80, MeasuredPath.Length);
             vm.RunCore = request =>
             {
                 WcsCopyOutcome run = WcsCopy.Run(request);
                 return run with
                 {
-                    Target = AtTheBound,
-                    Notes = [.. run.Notes.Select(n => n.Replace(run.Target!, AtTheBound, StringComparison.Ordinal))],
+                    Target = MeasuredPath,
+                    Notes = [.. run.Notes.Select(n => n.Replace(run.Target!, MeasuredPath, StringComparison.Ordinal))],
                 };
             };
             await vm.FactsRead;
@@ -632,8 +632,12 @@ public partial class WindowSmokeTests
                 await vm.Copy();
                 w.UpdateLayout();
                 Assert.Equal(2, vm.Warnings.Count);
+                Assert.Contains("(100, 80)", vm.Warnings[0], StringComparison.Ordinal);
+                Assert.Contains("(200, 80)", vm.Warnings[0], StringComparison.Ordinal);
+                Assert.Equal(15, vm.Cards.Count);
                 Assert.Equal(3, vm.Notes.Count);
-                Assert.Contains(vm.Notes, n => n.Contains(AtTheBound, StringComparison.Ordinal));
+                Assert.EndsWith(": CD1_1, CD1_2, CD2_1, CD2_2.", vm.Notes[0], StringComparison.Ordinal);
+                Assert.Contains(MeasuredPath, vm.Notes[1], StringComparison.Ordinal);
                 Render((FrameworkElement)w.Content, (int)((FrameworkElement)w.Content).ActualWidth,
                     (int)((FrameworkElement)w.Content).ActualHeight, romanian ? "window-minimum-ro" : "window-minimum-en");
 
