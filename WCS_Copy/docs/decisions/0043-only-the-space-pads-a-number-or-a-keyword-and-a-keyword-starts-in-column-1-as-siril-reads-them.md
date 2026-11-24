@@ -1,0 +1,47 @@
+# 0043. Only the space pads a number or a keyword, and a keyword starts in column 1, as Siril reads them
+
+Date: 2026-11-24
+Status: accepted 2026-11-24
+
+## Context
+
+The review of 2026-11-16 (ADR 0017) listed in its Cleanup section that `FitsHeader.GetInt` read
+its value with `int.TryParse(value, out n)`, .NET's default integer styles in the current culture:
+a character 0x09 to 0x0D before or after the digits was taken as white space, so `NAXIS1  = <tab>100`
+read as 100, where its summary, `fits-header.md` and ADR 0010 said the value is trimmed of spaces
+only; and a culture's own signs would have changed how a sign is read, where `GetDouble` names the
+invariant culture. `GetDouble` read its number with `NumberStyles.Float`, which allows the same
+white space.
+
+Measured on 2026-11-24 on 100 x 80 16-bit files: Siril 1.4.4 (`siril-cli` with an empty settings
+file of its own, `load`) loads the file with a plain `NAXIS1` and refuses one with a tab before
+NAXIS1's digits and one with a tab after them: `ffgtknjj ... Expected positive integer keyword
+NAXIS1, but instead found keyword NAXIS1 with value <tab>`, exit 1. astropy 8.0.1
+(`Header.fromstring`) reads both as `NAXIS1 = 100`, without a warning. None of the owner's 4,856
+FITS headers under `E:\Photografie` that day held a character 0x09 to 0x0D in a value; the only
+signed integers were `BITPIX` (2,482 files, `-32`) and `HEALPIX` (13).
+
+## Decision
+
+An integer is its digits after an optional `+` or `-`, with the value's spaces trimmed and nothing
+else (`NumberStyles.AllowLeadingSign`), read in the invariant culture; a number is read the same
+way with a decimal point and an exponent. A character 0x09 to 0x0D beside the digits makes the
+value no integer and no number, as Siril reads it: the owner's choice of 2026-11-24, the
+recommended option.
+
+## Alternatives rejected
+
+- **The code kept and the comments made to say so**, as astropy reads it: CopyWcs would pass as 100
+  wide a destination Siril cannot open, and copy into it.
+- **`GetInt` alone.** `GetDouble`'s summary says it reads like `GetInt`; a white-space rule of its
+  own would make that untrue.
+
+## Consequences
+
+A `NAXIS1` or `NAXIS2` with a tab beside its digits is R-060's file with no image size, refused
+with the line that says it is missing or not a whole number; a CD, CDELT or PC value with one is
+no number, so R-017's determinant of that solve is unknown and the two orientations are not
+compared. `R060_GetInt_ACharacter0x09To0x0DBesideTheDigits_IsNoInteger`,
+`R005_GetInt_ReadsASignTheSameInAnyCulture`, `R017_GetDouble_ATabBesideTheNumber_IsNoNumber` and
+`R060_Run_ADestinationWhoseNAXIS1SirilCannotRead_IsRefused` guard it. Siril was not measured on a
+tab beside a CD value.

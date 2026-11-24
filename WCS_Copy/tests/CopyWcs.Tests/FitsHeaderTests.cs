@@ -15,6 +15,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Globalization;
+
 namespace CopyWcs.Tests;
 
 public class FitsHeaderTests
@@ -219,6 +221,53 @@ public class FitsHeaderTests
         Assert.Equal(-1, header.GetInt("HISTORY"));
     }
 
+    /// <summary>
+    /// Only the space pads an integer (ADR 0043): a character 0x09 to 0x0D before or after the
+    /// digits makes the value no integer, as Siril 1.4.4 refuses a NAXIS1 with a tab beside its
+    /// digits, where the parse with .NET's default styles read it as 100 (Cleanup 1 of the review
+    /// of 2026-11-16).
+    /// </summary>
+    [Theory]
+    [InlineData(0x09, true)]
+    [InlineData(0x09, false)]
+    [InlineData(0x0A, true)]
+    [InlineData(0x0B, false)]
+    [InlineData(0x0C, true)]
+    [InlineData(0x0D, false)]
+    public void R060_GetInt_ACharacter0x09To0x0DBesideTheDigits_IsNoInteger(int character, bool before)
+    {
+        var c = ((char)character).ToString();
+        var header = ReadHeader(FitsTestData.Card("NAXIS1", before ? c + "100" : "100" + c));
+
+        Assert.Equal(-1, header.GetInt("NAXIS1"));
+    }
+
+    /// <summary>
+    /// An integer's sign is read the same in any culture (ADR 0043), as GetDouble reads its
+    /// number: under a culture whose minus and plus signs are not the hyphen and the plus,
+    /// <c>BITPIX = -32</c> is still -32 and <c>+100</c> still 100.
+    /// </summary>
+    [Fact]
+    public void R005_GetInt_ReadsASignTheSameInAnyCulture()
+    {
+        var header = ReadHeader(FitsTestData.Card("BITPIX", "-32"), FitsTestData.Card("NAXIS1", "+100"));
+        var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        culture.NumberFormat.NegativeSign = "~";
+        culture.NumberFormat.PositiveSign = "#";
+        var before = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = culture;
+
+            Assert.Equal(-32, header.GetInt("BITPIX"));
+            Assert.Equal(100, header.GetInt("NAXIS1"));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
+    }
+
     [Fact]
     public void SetCard_KeyExists_ReplacesInPlacePreservingPosition()
     {
@@ -267,6 +316,18 @@ public class FitsHeaderTests
 
         Assert.Null(header.GetDouble("X"));
         Assert.Null(header.GetDouble("MISSING"));
+    }
+
+    /// <summary>A number is padded by spaces alone too (ADR 0043): a tab beside a CD value makes it no number for R-017's determinant.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R017_GetDouble_ATabBesideTheNumber_IsNoNumber(bool before)
+    {
+        var tab = ((char)0x09).ToString();
+        var header = ReadHeader(FitsTestData.Card("CD1_1", before ? tab + "-0.000264" : "-0.000264" + tab));
+
+        Assert.Null(header.GetDouble("CD1_1"));
     }
 
     [Theory]

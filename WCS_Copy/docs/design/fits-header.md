@@ -39,11 +39,16 @@ as a `List<string>` of raw 80-character cards, in order, END excluded, and remem
   `R010_ReadFrom_TheByte0xA0InAKeywordOrAValue_IsNotWhiteSpace`); `Keywords` lists the
   non-blank ones, so
   `COMMENT` and `HISTORY` count as keywords and blank cards do not.
-- `GetInt` takes the text after `=` up to a `/`, trimmed, and returns -1 when the card is
-  missing, has no `=` or is not an integer. The run takes a -1 for `NAXIS1` or `NAXIS2` as a
+- `GetInt` takes the text after `=` up to a `/`, trimmed of its spaces, reads it as an optional
+  sign and digits and nothing else, in the invariant culture (`IntegerStyle`), and returns -1
+  when the card is missing, has no `=` or is not an integer: a character 0x09 to 0x0D beside the
+  digits, which .NET's default integer styles take as white space, makes it none, as Siril 1.4.4
+  reads it (ADR 0043; until 2026-11-24 `int.TryParse` with those styles and the current culture
+  read `NAXIS1  = <tab>100` as 100). The run takes a -1 for `NAXIS1` or `NAXIS2` as a
   file with no image size and refuses it before comparing (R-060), so two files that both lack
   the keys no longer pass as equal sizes. `GetDouble` reads the same text (`ValueText`, shared by both) as a finite
-  double, invariant, the FITS exponent letter `D` taken as `E`, and gives null for a missing
+  double, invariant, with no white space either (`NumberStyle`, `NumberStyles.Float` without its
+  two white-space styles), the FITS exponent letter `D` taken as `E`, and gives null for a missing
   card, a string, a logical or nothing: the numbers of R-017's check. `GetString` reads a quoted
   value from the card itself, not through `ValueText`, so a '/' inside the quotes stays text; a
   doubled quote is one, the trailing spaces go, and a value with no closing quote on the card is

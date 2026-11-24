@@ -59,6 +59,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- A whole number or a number with a tab (or another character 0x09 to 0x0D) beside its digits
+  is read as none, as Siril 1.4.4 reads it: a `NAXIS1` written so is refused as a file with no
+  image size, where it passed as its digits and the copy went into a file Siril cannot open; an
+  integer's sign is read the same in any culture (R-060, ADR 0043; the Cleanup section of the
+  review of 2026-11-16).
 - The window's Copy stays off while the new file's box holds only `""`, and `copywcs ... -o ""`
   is the usage error `--output needs a file name.`, where both ran the copy into an empty path
   and ended in a write error (R-002, R-030, ADR 0036; CR-025 of the review of 2026-11-16).

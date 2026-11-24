@@ -777,6 +777,42 @@ public class WcsCopyTests
         => cards.Where(c => !c.StartsWith(keyword.PadRight(8), StringComparison.Ordinal)).ToList();
 
     /// <summary>
+    /// A destination whose NAXIS1 card Siril 1.4.4 refuses to read, measured on 2026-11-24 (ADR
+    /// 0043), is refused as one with no image size (R-060), where it passed as 100 wide and was
+    /// copied; the destination keeps every byte.
+    /// </summary>
+    /// <param name="naxis1Case">Which card stands for NAXIS1 (<see cref="Naxis1Card"/>).</param>
+    [Theory]
+    [InlineData("a tab beside the digits")]
+    public void R060_Run_ADestinationWhoseNAXIS1SirilCannotRead_IsRefused(string naxis1Case)
+    {
+        using var ws = new TempWorkspace();
+        using IDisposable _ = Ui.Use(UiLanguage.English);
+        var source = ws.WriteFile("source.fit", FitsTestData.MinimalFitsFile(FitsTestData.PlateSolvedCards(100, 80)));
+        var cards = Without(FitsTestData.ProcessedCards(100, 80), "NAXIS1");
+        cards.Insert(3, Naxis1Card(naxis1Case));
+        var destBytes = FitsTestData.MinimalFitsFile(cards);
+        var dest = ws.WriteFile("dest.fit", destBytes);
+
+        var outcome = WcsCopy.Run(Request(source, dest));
+
+        Assert.Equal(WcsCopyKind.Refused, outcome.Kind);
+        Assert.Equal(
+            "The destination has no image size in its main header (NAXIS1 or NAXIS2 is missing): its image may be in an extension, which this tool does not read.",
+            outcome.Error);
+        Assert.Equal(destBytes, File.ReadAllBytes(dest));
+    }
+
+    /// <summary>A NAXIS1 card of 100 that Siril 1.4.4 does not read as NAXIS1 = 100 (ADR 0043).</summary>
+    /// <param name="naxis1Case">The case's name, as the theory gives it.</param>
+    /// <returns>The 80-character card.</returns>
+    private static string Naxis1Card(string naxis1Case) => naxis1Case switch
+    {
+        "a tab beside the digits" => FitsTestData.Pad("NAXIS1  = " + (char)0x09 + "100"),
+        _ => throw new ArgumentOutOfRangeException(nameof(naxis1Case), naxis1Case, null),
+    };
+
+    /// <summary>
     /// A source with no image size in its primary header (R-060) is refused with its own line,
     /// not as the size -1, and the option to force does not let it through; a dry run is refused
     /// too, and nothing is written.

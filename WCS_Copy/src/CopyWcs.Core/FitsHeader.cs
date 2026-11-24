@@ -69,6 +69,16 @@ internal sealed class FitsHeader
     private const int MaxHeaderBlocks = 1000;
 
     /// <summary>
+    /// How <see cref="GetInt"/> reads an integer: a leading sign and digits, no white space, which
+    /// .NET's default styles would allow as 0x09 to 0x0D around the digits; the value's spaces, the
+    /// one character FITS pads with, are trimmed before (ADR 0043).
+    /// </summary>
+    private const NumberStyles IntegerStyle = NumberStyles.AllowLeadingSign;
+
+    /// <summary>How <see cref="GetDouble"/> reads a number: <see cref="NumberStyles.Float"/> without its two white-space styles (ADR 0043).</summary>
+    private const NumberStyles NumberStyle = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent;
+
+    /// <summary>
     /// The encoding of the cards: each byte 0x00 to 0xFF is the character of that code, and
     /// each such character is written back as the same byte, so no byte of a header is changed
     /// by the round trip (R-010, ADR 0010); an all-ASCII header reads and writes as under ASCII.
@@ -309,26 +319,29 @@ internal sealed class FitsHeader
         return n;
     }
 
-    /// <summary>The integer value of a card: the text between the '=' and the '/' comment, if any, trimmed of spaces only.</summary>
+    /// <summary>
+    /// The integer value of a card: the text between the '=' and the '/' comment, if any, trimmed
+    /// of spaces only, an optional '+' or '-' then digits, read the same in any culture (ADR 0043).
+    /// </summary>
     /// <param name="key">The keyword, case-sensitive; safe for NAXIS1 and the other integer keys.</param>
-    /// <returns>The value, or -1 when the card is missing, has no '=' or does not hold an integer (a byte 0xA0 beside the digits is not an integer).</returns>
+    /// <returns>The value, or -1 when the card is missing, has no '=' or does not hold an integer (a byte 0xA0 or a character 0x09 to 0x0D beside the digits is not an integer, as Siril 1.4.4 reads it).</returns>
     public int GetInt(string key)
     {
         var value = ValueText(key);
-        return value is not null && int.TryParse(value, out var n) ? n : -1;
+        return value is not null && int.TryParse(value, IntegerStyle, CultureInfo.InvariantCulture, out var n) ? n : -1;
     }
 
     /// <summary>
-    /// The number a card holds, read like <see cref="GetInt"/>, the FITS exponent letter <c>D</c>
-    /// taken as <c>E</c> (<c>1.0D-05</c>): the CD, CDELT and PC values whose determinant R-017
-    /// compares. Invariant whatever the culture.
+    /// The number a card holds, read like <see cref="GetInt"/>, its spaces alone trimmed, the FITS
+    /// exponent letter <c>D</c> taken as <c>E</c> (<c>1.0D-05</c>): the CD, CDELT and PC values
+    /// whose determinant R-017 compares. Invariant whatever the culture.
     /// </summary>
     /// <param name="key">The keyword, case-sensitive.</param>
-    /// <returns>The value; null when the card is missing, has no '=' or does not hold a finite number (a string, a logical, nothing).</returns>
+    /// <returns>The value; null when the card is missing, has no '=' or does not hold a finite number (a string, a logical, nothing, a character 0x09 to 0x0D beside it).</returns>
     public double? GetDouble(string key)
     {
         var value = ValueText(key)?.Replace('D', 'E').Replace('d', 'e');
-        return value is not null && double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var x) && double.IsFinite(x)
+        return value is not null && double.TryParse(value, NumberStyle, CultureInfo.InvariantCulture, out var x) && double.IsFinite(x)
             ? x
             : null;
     }
