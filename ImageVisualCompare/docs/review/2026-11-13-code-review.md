@@ -1021,7 +1021,8 @@ with its commit or why it was rejected (`docs/plans/2026-11-24-fix-the-review-cl
 - `ColorChannels.GrayAlpha` (`ImageInfo.cs:25`, worded at `UiText.cs:321`, `:330`): no loader
   produces it. (Fixed 7ddb78a5, by the owner's choice of 2026-11-24, of two: measured that day,
   WIC decodes a gray and alpha PNG or TIFF to RGBA, so the status bar said `8-bit RGBA`; such a
-  file is now told by its own header and reported `gray + alpha`, ADR 0077.)
+  file is now told by its own header and reported `gray + alpha`, ADR 0077; the header is read
+  before WIC is given the file since 92c9e75f.)
 - `LevelLookup.Linear`: a placeholder before `Prepare` and the subject of one test. (Fixed
   009d207c: deleted; an equalising renderer has no lookup until `Prepare`, and its test is now
   the linear `DisplayRenderer`'s.)
@@ -1036,7 +1037,8 @@ with its commit or why it was rejected (`docs/plans/2026-11-24-fix-the-review-cl
 - The zoom percentage is formatted in `CompareView.xaml.cs:728` and `MainWindow.xaml.cs:575`.
   (Fixed c3b2a012: both are `UiText.ZoomPercent`; R-053 has its test.)
 - `CompareView.xaml:66`: `CornerRadius="13"` repeats half of `DividerModel.HandleWidth` by hand.
-  (Fixed c3b2a012: `DividerModel.HandleCornerRadius`, set from code.)
+  (Fixed c3b2a012: `DividerModel.HandleCornerRadius`, set from code; the handle drawn tested in
+  92c9e75f.)
 - `WicImageLoader.cs:267-269` against `:459-467`: the log's catch guards the same three tag
   queries `FloatSamplesOf` makes unguarded just before. (Fixed c3b2a012: `FloatSamplesOf`
   guards them too, and a TIFF whose tags cannot be read takes WIC's path; no file is known that

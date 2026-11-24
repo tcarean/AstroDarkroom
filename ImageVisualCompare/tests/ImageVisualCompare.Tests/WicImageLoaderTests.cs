@@ -300,14 +300,14 @@ public class WicImageLoaderTests : IDisposable
     }
 
     /// <summary>
-    /// Found by the review of the branch that reports gray and alpha (2026-11-24): the PNG's
-    /// colour type is read from the file the decoder holds. A <c>FileStream</c> hands WIC its
-    /// handle, and a read through the stream moves the handle's pointer, which resetting
-    /// <c>Position</c> does not move back; every RGBA PNG takes that read. A file larger than the
-    /// stream's 64 KB buffer must still decode to what the same bytes decode to from memory.
+    /// Raised by the review of the branch that reports gray and alpha (2026-11-24): the PNG's
+    /// colour type was read through the stream after WIC had the file's handle, which moves the
+    /// handle's pointer past the stream's 64 KB buffer. It is read before WIC now (ADR 0077).
+    /// This guards the decode of an RGBA PNG larger than that buffer; it passed with the old
+    /// order too, WIC placing its own reads, so it reproduces nothing.
     /// </summary>
     [Fact]
-    public void R011_ALargeRgbaPng_DecodesAsTheSameBytesDoFromMemory()
+    public void R010_ALargeRgbaPng_DecodesAsTheSameBytesDoFromMemory()
     {
         string path = _images.WritePng("large-rgba.png", PixelFormats.Bgra32, 512, 512);
         Assert.True(new FileInfo(path).Length > 64 * 1024, "the file fits the stream's buffer");

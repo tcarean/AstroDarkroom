@@ -39,9 +39,9 @@ That format is the frame's own, read with `PreservePixelFormat` and named by
 `WicImageLoader.Classify`, with one thing WIC cannot say: it has no format of two channels and
 widens a PNG or TIFF of gray and alpha to `Bgra32` or `Rgba64`. `Describe` asks the file
 instead, for a frame WIC calls RGBA (`StoresGrayAndAlpha`): a PNG's IHDR colour type, byte 25 of
-the file, read by `PngColourType` before WIC is given the file, since WIC's metadata has no IHDR
-and WPF hands WIC the stream's handle, whose pointer a later read would move; a TIFF's
-SamplesPerPixel and Photometric tags. Only the report changes; the pixels
+the file, which `PngColourType` reads from every file before WIC is given it, since WIC's
+metadata has no IHDR and WPF hands WIC the stream's handle, whose pointer a later read would
+move; a TIFF's SamplesPerPixel and Photometric tags. Only the report changes; the pixels
 are WIC's (ADR 0077).
 
 If a decoder ever has to change, `IImageLoader` is the seam. Replacing it is one class.

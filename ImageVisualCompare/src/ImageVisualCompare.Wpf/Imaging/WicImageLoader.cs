@@ -409,7 +409,7 @@ public sealed class WicImageLoader : IImageLoader
     /// </param>
     /// <param name="pngColourType">
     /// The file's PNG colour type, read before the decoder was made (<see cref="PngColourType"/>);
-    /// -1 for a file that is not a PNG.
+    /// read only for a frame of the PNG decoder.
     /// </param>
     /// <returns>
     /// The frame's size, and its depth and channels: for float samples as
@@ -476,15 +476,19 @@ public sealed class WicImageLoader : IImageLoader
     /// <summary>
     /// Reads a PNG's colour type, byte 25 of the file: the IHDR chunk comes first after the
     /// eight-byte signature, its length and its name, then width, height and bit depth. Called
-    /// before WIC is given the file, and the stream is left at its start: WPF hands WIC a
-    /// <c>FileStream</c>'s handle, a read through the stream moves that handle's own pointer (to
-    /// 65 536 for these 26 bytes, the stream's buffer, measured on 2026-11-24) and setting
-    /// <c>Position</c> back does not, while the handle taken after that is at 0.
+    /// for every file, before WIC is given it, and the stream is left at its start: WPF hands
+    /// WIC a <c>FileStream</c>'s handle, and a read through the stream moves that handle's own
+    /// pointer to the end of what the stream buffered, which setting <c>Position</c> back does
+    /// not undo. Measured on 2026-11-24: after these 26 bytes the pointer of a file larger than
+    /// the 64 KB buffer was at 65 536, and a handle taken after <c>Position = 0</c> was at 0. So
+    /// the order rests on <c>FileStream</c> setting its handle's pointer from <c>Position</c>
+    /// when it hands the handle out.
     /// </summary>
     /// <param name="stream">The file, just opened; left at position 0.</param>
     /// <returns>
-    /// The colour type, 0 gray, 2 RGB, 3 indexed, 4 gray and alpha, 6 RGBA; -1 when the file
-    /// does not begin with an IHDR chunk, as any file that is not a PNG.
+    /// The colour type, 0 gray, 2 RGB, 3 indexed, 4 gray and alpha, 6 RGBA; -1 when bytes 12 to
+    /// 15 are not <c>IHDR</c>, as in most files that are not a PNG. It is read only when WIC's
+    /// decoder is the PNG one.
     /// </returns>
     private static int PngColourType(Stream stream)
     {

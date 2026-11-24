@@ -22,10 +22,11 @@ two, to report such a file right rather than delete the enum value.
 type, byte 25 of the file, is 4, or a TIFF with SamplesPerPixel 2 and Photometric 0 or 1, is
 `GrayAlpha` at the bits per channel WIC gives. The PNG's byte is read from the file's stream
 before WIC is given it, and the stream is set back to its start: WPF hands WIC the
-`FileStream`'s handle, and a read through the stream moves the handle's own pointer, to 65 536,
-which setting `Position` back does not undo, while a handle taken after it is at 0 (measured
-on 2026-11-24; read after WIC had the handle, a 1 MB RGBA PNG still decoded right, WIC placing
-its own reads, but the order no longer depends on it). A TIFF tag that cannot be read leaves
+`FileStream`'s handle, and a read through the stream moves the handle's own pointer to the
+end of what the stream buffered, which setting `Position` back does not undo. Measured on
+2026-11-24: on a file larger than the 64 KB buffer the pointer was at 65 536, and a handle
+taken after `Position = 0` was at 0; read after WIC had the handle, a 1 MB RGBA PNG still
+decoded right, WIC placing its own reads, but the order no longer depends on that. A TIFF tag that cannot be read leaves
 the report at RGBA. Only the report changes: the pixels are WIC's, as for every integer format.
 
 ## Alternatives rejected
@@ -37,9 +38,10 @@ the report at RGBA. Only the report changes: the pixels are WIC's, as for every 
 ## Consequences
 
 - R-011's table gains the two rows; `WicImageLoaderTests` writes the four files by bytes
-  (`TempImages.WriteGrayAlphaPng`, `WriteGrayAlphaTiff`) and probes and loads each, and loads an
-  RGBA PNG larger than the stream's buffer, which takes the same read, to the bytes the same
-  file decodes to from memory.
+  (`TempImages.WriteGrayAlphaPng`, `WriteGrayAlphaTiff`) and probes and loads each.
+  `R010_ALargeRgbaPng_DecodesAsTheSameBytesDoFromMemory` guards the decode of an RGBA PNG
+  larger than the stream's buffer; it passed with the read after WIC too, so it reproduces
+  nothing, and the order is held by the measurement above.
 - A gray and alpha file in another container (a BMP, a JPEG XR) stays reported as WIC decodes it.
 
 Source: docs/review/2026-11-13-code-review.md (Cleanup); src/ImageVisualCompare.Wpf/Imaging/WicImageLoader.cs.

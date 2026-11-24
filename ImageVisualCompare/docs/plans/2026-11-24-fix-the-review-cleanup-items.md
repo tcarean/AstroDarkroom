@@ -124,7 +124,8 @@ by that task's review). Worktree and branch exist, cut from `main` at c2e67fe5:
   memory's ellipsis e8f33795, what was written twice c3b2a012, the small inaccuracies ed44c6dd,
   the publish e2e6f422; ADRs 0076 to 0080 as planned.
 - The shared pass sequence is `DecodePasses.Run` in Core. `TooLarge` and `CreateBitmap` were
-  inlined with it (step 5), not in step 6.
+  inlined with it (step 5), not in step 6. The handle's corner radius is
+  `DividerModel.HandleCornerRadius`, not a member of `DividerLayout` as planned.
 - The zoom's percentage got a test named for R-053, which moved from `accepted` to
   `implemented`; the handle's radius one for R-032.
 - The doubled quote: one keyword was affected after all. `XTENSION= 'IMAGE'' '` was taken for
@@ -144,3 +145,8 @@ by that task's review). Worktree and branch exist, cut from `main` at c2e67fe5:
 - Once, the full suite failed the five tests that press `M` and `F1`, and passed twice right
   after: they read the real `Keyboard.Modifiers`, so a key held on the keyboard at that moment
   fails them (suspected, not proved).
+- The branch review found that the PNG's colour type was read after WIC had the file's handle,
+  moving the handle's pointer (measured: 65 536); not seen to break a decode (a 1 MB RGBA PNG
+  decoded right), it is read before WIC now, 92c9e75f, which also tests the handle drawn instead
+  of a constant and corrects ADR 0076, the CHANGELOG, R-015 and a comment. The review of that
+  commit found it correct and asked for wording only, applied after it.
