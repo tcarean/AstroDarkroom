@@ -235,21 +235,27 @@ across the square and one bold arrow. Pillow is needed only to run it; the `.ico
 and `TestData` from `tests/CopyWcs.Tests`; `WindowFixture` writes a solved source and a
 processed destination of a given width into a temp folder; `RomanianByDefault` sets the
 assembly's language as the console's tests do; `AssemblyInfo` turns parallel collections off.
+
+No window test ends with a look in flight. One that started a look no run waited for awaits
+`FactsRead` before it ends: it set the source or the destination, or asked for a look again, after
+its last run or with no run at all, or it overtook a look with a newer text or a look again, since a
+run waits only for each box's latest look. A look still reading when `WindowFixture` deletes its
+folder would make the delete fail, `TempWorkspace` would swallow the error and the folder would stay
+in `%TEMP%`; a held look that outlived its test would wait on an event the test has disposed. To
+read a fact line or `CanPreview` while it holds a look, a test polls with `WaitFor`, since
+`FactsRead` would wait for the held look too.
+
 `MainViewModelTests` run the console in process (`CopyWcsCli.Run`, through the console's
 `InternalsVisibleTo`) and compare: the preview's cards with the dry run's lines, the copy's
-bytes with the console's on a second fixture, the refusal line with the console's stderr. A test
-ends with no look in flight: one that sets the source or the destination, or asks for a look again,
-after its last run, or that overtakes a look with a newer path (a run waits only for each box's
-latest look), awaits `FactsRead` before it ends. Otherwise `WindowFixture` would fail to delete its
-folder while a look still had a file open, `TempWorkspace` would swallow the error, and the folder
-would stay behind in the temp folder. A test that reads a fact line or `CanPreview` after setting a
-path awaits `FactsRead` first; the R-052 tests put `HeldLook` in `LookCore`, which waits for the
-test on one path, and check that the setter comes back at once with the line empty and the commands
-off, that a look overtaken by a newer text is dropped though it ends last, that a Preview waits for
-a held look, whose read line then comes before the run's start line, and that it does not wait for a
-held look its box no longer names. `R030_TheCommandsAreOffWhileARunIsInFlight` waits for the looks
-before the click, so the commands are off for the run alone. The R-053 tests change each box and
-option after a Preview and find the card empty, set each to the value it has and find it kept, and
+bytes with the console's on a second fixture, the refusal line with the console's stderr. A
+test that reads a fact line or `CanPreview` after setting a path awaits `FactsRead` first; the
+R-052 tests put `HeldLook` in `LookCore`, which waits for the test on one path, and check that
+the setter comes back at once with the line empty and the commands off, that a look overtaken
+by a newer text is dropped though it ends last, that a Preview waits for a held look, whose
+read line then comes before the run's start line, and that it does not wait for a held look its
+box no longer names. `R030_TheCommandsAreOffWhileARunIsInFlight` waits for the looks before the
+click, so the commands are off for the run alone. The R-053 tests change each box and option
+after a Preview and find the card empty, set each to the value it has and find it kept, and
 hold a Copy and a Preview in `RunCore` to read the in-progress line in both languages, the old
 outcome gone, and the run's own outcome after it; `WindowSmokeTests` render the card during a
 held run, in English with no Romanian word and with no binding error. The R-054 tests make a
