@@ -91,9 +91,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   below about 1100 DIPs in English and 1170 in Romanian (at half of a 1920 screen the button was
   gone): it is at least 1180 wide, which keeps both `Change` buttons and every tool whole in both
   languages; it no longer snaps to half of a 1920 screen (R-065, ADR 0072).
-- A FITS whose header has lost its `END` card is refused within the first block of its data,
-  with the same message, instead of being read to the end of the file first: a card whose
-  keyword is not printable ASCII ends the header, as cfitsio stops there (R-019, ADR 0073).
+- A FITS whose header has lost its `END` card is refused, with the same message, within the
+  first block of binary data after it, instead of being read to the end of the file first: a
+  card whose keyword is not printable ASCII ends the header, as cfitsio stops there. A header
+  padded with zeros before its `END`, which the standard does not allow, was read and is now
+  refused the same way (R-019, ADR 0073).
 - A 16-bit BMP whose green has 6 bits, red and blue 5, is reported as `5/6/5-bit RGB`
   (`RGB pe 5/6/5 biți`), not `5-bit RGB` (R-011, ADR 0074).
 - `Ctrl+O` opens a pair only with Ctrl alone: `Ctrl+Shift+O` and `AltGr+O`, which types a

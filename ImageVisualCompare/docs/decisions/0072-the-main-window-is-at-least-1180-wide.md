@@ -42,9 +42,16 @@ Romanian toolbar needs. Nothing else in the toolbar changes.
 ## Consequences
 
 - The window cannot be narrower than 1180: on a 1920 screen it no longer snaps to half the
-  screen. Maximised, as it starts (R-060), nothing changes.
-- The status bar's narrowest case is now 1180 wide; there the hint is down to its ellipsis and
-  the padded pair line of R-050 is trimmed to 403 of its 419 DIPs (R-054's example).
+  screen. Maximised, as it starts (R-060), nothing changes on a screen at least 1180 DIPs wide.
+- A screen narrower than that, such as 1920 pixels at a display scale of 175 % (1097 DIPs) or
+  1366 at 125 % (1093), cannot hold the window: it would be wider than the screen even
+  maximised, and the right end of the toolbar (`Help`, `About`), the vertical scrollbar and the
+  version and copyright would lie past the screen's edge, where before `Change B…` was cut. Not
+  seen, only expected from how a window's smallest size is kept: this PC's screens are 1920
+  pixels at 100 %.
+- The status bar's narrowest case is now 1180 wide; there, measured on 2026-11-23, the hint and
+  the memory have no room left and the padded pair line of R-050 is trimmed to 403 of its 419
+  DIPs (R-054's example).
 - A wider text in the toolbar, a new button or a longer Romanian word, can bring the cut back:
   the guard is `MainWindowWidthTests.R065_AtTheNarrowestWindow_TheChangeButtonsAndTheToolsAreWhole`,
   in both languages, which lays the window out at `MinWidth` less the frame.

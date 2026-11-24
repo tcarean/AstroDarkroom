@@ -20,7 +20,8 @@ with, has no cap on a header's length either; read on 2026-11-23 through its sou
 `BAD_KEYCHAR`, at a keyword holding a character outside 32 to 126, with the hint that this "may
 indicate a missing END keyword"; it does not check the value or the comment there. Binary data
 has such a byte in the first eight of some card of a block unless it happens to be text: a
-sample of a dark sky in 16 bits, for one, has a high byte of 0 or close to it.
+sample of a dark sky in 16 bits, for one, is stored with a high byte near 0x80 in the usual
+unsigned file (`BZERO` 32768, as cameras and Siril write it) and near 0 in a signed one.
 
 ## Decision
 

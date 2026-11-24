@@ -136,8 +136,10 @@ public static class FitsHeader
     /// <returns>Where the image's samples are and how they are stored.</returns>
     /// <exception cref="NotSupportedException">The file has no image this program can show.</exception>
     /// <exception cref="EndOfStreamException">
-    /// The file is cut short inside a header or in the image data. An extension cut inside its
-    /// first block reads as no image instead (<see cref="NotSupportedException"/>).
+    /// The file is cut short inside a header or in the image data, or a header's card has a
+    /// keyword that is not printable ASCII, which ends a header that lost its <c>END</c> card.
+    /// An extension cut inside its first block reads as no image instead
+    /// (<see cref="NotSupportedException"/>).
     /// </exception>
     public static FitsImageLayout ReadLayout(Stream stream)
     {

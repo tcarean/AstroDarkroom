@@ -521,8 +521,9 @@ public sealed class WicImageLoader : IImageLoader
     /// </summary>
     /// <param name="format">The frame's pixel format, as the file stores it.</param>
     /// <returns>
-    /// The bits of one channel and the channel layout; for a format not listed, the bits of a
-    /// whole pixel and <see cref="ColorChannels.Unknown"/>.
+    /// The bits of one channel and the channel layout; for <c>Bgr565</c>, whose channels differ,
+    /// the 16 bits of the whole pixel and <see cref="ColorChannels.Rgb565"/>; for a format not
+    /// listed, the bits of a whole pixel and <see cref="ColorChannels.Unknown"/>.
     /// </returns>
     private static (int BitsPerChannel, ColorChannels Channels) Classify(PixelFormat format)
     {
