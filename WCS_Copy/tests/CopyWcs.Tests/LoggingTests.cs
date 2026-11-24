@@ -378,12 +378,15 @@ public class LoggingTests
     /// Runs the real console, without a window, its level variable as given: removed for null,
     /// whatever the developer's own environment says (ADR 0040). It runs in a working folder of its
     /// own, which its first line names, and its lines are read while this test still holds its
-    /// handle, so no other process can be given its id meanwhile.
+    /// handle, so no other process can be given its id meanwhile. Its output is read while the test
+    /// waits for its end, so a console that never ends fails the test after 30 s instead of holding
+    /// the gate (the review of the branch, 2026-11-23).
     /// </summary>
     /// <param name="level">The value of <c>COPYWCS_LOG</c>, or null for none.</param>
     /// <param name="args">The console's arguments.</param>
-    /// <returns>The exit code and the messages of the lines the process wrote, in order.</returns>
-    private static (int Code, List<string> Lines) RunTheConsole(string? level, params string[] args)
+    /// <returns>The exit code, the whole lines the process wrote in the log, in order, and the
+    /// seconds from its start to its end as the test measured them.</returns>
+    private static async Task<(int Code, List<string> Lines, double Seconds)> RunTheConsole(string? level, params string[] args)
     {
         Assert.True(File.Exists(ConsoleExe), "the console's executable is not beside the tests: " + ConsoleExe);
         using var cwd = new TempWorkspace();
@@ -399,10 +402,18 @@ public class LoggingTests
             start.Environment[LogSetup.LevelVariable] = level;
         }
 
+        Stopwatch clock = Stopwatch.StartNew();
         using Process p = Process.Start(start)!;
-        p.StandardOutput.ReadToEnd();
-        Assert.True(p.WaitForExit(30_000), "copywcs did not end within 30 s");
-        return (p.ExitCode, ConsoleLinesOf(p.Id, Path.GetFileName(cwd.Dir)));
+        Task<string> output = p.StandardOutput.ReadToEndAsync();
+        if (!p.WaitForExit(30_000))
+        {
+            p.Kill();
+            Assert.Fail("copywcs did not end within 30 s");
+        }
+
+        double seconds = clock.Elapsed.TotalSeconds;
+        await output;
+        return (p.ExitCode, ConsoleLinesOf(p.Id, Path.GetFileName(cwd.Dir)), seconds);
     }
 
     /// <summary>
@@ -443,18 +454,21 @@ public class LoggingTests
 
     /// <summary>
     /// The real console's log begins with its first line and ends with its last, the exit code and
-    /// the seconds since the first, at the default level and at <c>warn</c>, where those two are
-    /// all a help writes (R-041; CR-031 of the review of 2026-11-16: <c>LogSetup.Apply</c> and
-    /// <c>Close</c> ran in no test, only the entry points call them, ADR 0040).
+    /// the seconds since the log was opened, at the default level and at <c>warn</c>, where those
+    /// two are all a help writes (R-041; CR-031 of the review of 2026-11-16: <c>LogSetup.Apply</c>
+    /// and <c>Close</c> ran in no test, only the entry points call them, ADR 0040). The seconds lie
+    /// between the time from the first line to the last, the clock having started before the first
+    /// line, and the time the test saw the process run, each give or take the rounding to a tenth.
     /// </summary>
     /// <param name="level">The value of <c>COPYWCS_LOG</c>, or null for none.</param>
     /// <param name="levelName">The level the first line names.</param>
+    /// <returns>Completes when the test has run.</returns>
     [Theory]
     [InlineData(null, "Debug")]
     [InlineData("warn", "Warn")]
-    public void R041_TheRealConsoleBeginsAndEndsItsLogWithItsFirstAndLastLines(string? level, string levelName)
+    public async Task R041_TheRealConsoleBeginsAndEndsItsLogWithItsFirstAndLastLines(string? level, string levelName)
     {
-        (int code, List<string> lines) = RunTheConsole(level, "--help");
+        (int code, List<string> lines, double ran) = await RunTheConsole(level, "--help");
 
         Assert.Equal(0, code);
         Assert.True(lines.Count >= 2, "the console's lines:\n" + string.Join("\n", lines));
@@ -468,6 +482,12 @@ public class LoggingTests
         Assert.Contains("; level=" + levelName + "; ", first, StringComparison.Ordinal);
         Assert.Contains("] " + LogSetup.ProcessLogger + " ", lines[^1], StringComparison.Ordinal);
         Assert.Matches(@"^exit 0 after \d+\.\d s$", last);
+        double written = double.Parse(last["exit 0 after ".Length..^" s".Length], CultureInfo.InvariantCulture);
+        DateTime At(string line) => DateTime.ParseExact(line[..24], "yyyy-MM-dd HH:mm:ss.ffff", CultureInfo.InvariantCulture);
+        double between = (At(lines[^1]) - At(lines[0])).TotalSeconds;
+        Assert.True(written > 0, "the last line: " + last);
+        Assert.True(written >= between - 0.05 && written <= ran + 0.05,
+            $"the last line says {written} s; {between:F3} s from the first line to the last, {ran:F3} s of the process");
         if (level is null)
         {
             Assert.Contains(lines, l => LinePrefix.Replace(l, "", 1) == "help shown (exit 0)");
@@ -1258,10 +1278,10 @@ public class LoggingTests
     }
 
     /// <summary>
-    /// A call whose text becomes a log line: a logger's, or the run clock's start, its laps and
-    /// its done line, which <c>RunClock</c> writes for its caller.
+    /// A call whose text becomes a log line: a logger's, the run clock's start, its laps and its
+    /// done line, which <c>RunClock</c> writes for its caller, and <c>LogSetup.Fatal</c>'s.
     /// </summary>
-    private static readonly Regex LogCall = new(@"\b\w*[Ll]og\.(Trace|Debug|Info|Warn|Error|Fatal)\(|\bRunClock\.Start\(|\.(Lap|Done)\(");
+    private static readonly Regex LogCall = new(@"\b\w*[Ll]og\.(Trace|Debug|Info|Warn|Error|Fatal)\(|\bRunClock\.Start\(|\.(Lap|Done)\(|\bLogSetup\.Fatal\(");
 
     /// <summary>
     /// The lines, counted from 1, where a call of <see cref="LogCall"/> composes its text through the
@@ -1288,9 +1308,9 @@ public class LoggingTests
     /// message through the T(english, romanian) pair, however many lines the call spans, and no
     /// text handed to the run clock does either (CR-031 of the review of 2026-11-16: the check saw
     /// the loggers' calls alone). The check is first shown to see each kind. And every logger is
-    /// declared the one way, a <c>Logger</c> field taken from <c>LogManager.GetLogger</c> with
-    /// <c>using NLog</c> (LogSetup's and App's fetched on use, on purpose), so the first check sees
-    /// every call.
+    /// declared the one way, a <c>Logger</c> named <c>Log</c> taken from <c>LogManager.GetLogger</c>
+    /// with <c>using NLog</c> (LogSetup's and App's fetched on use, on purpose), so the first check
+    /// sees every call (the review of the branch, 2026-11-23: any name was taken).
     /// </summary>
     [Fact]
     public void NoLogLineGoesThroughTheTranslation()
@@ -1300,9 +1320,10 @@ public class LoggingTests
         Assert.Equal([1], TranslatedLogCalls("using RunClock c = RunClock.Start(Log, T(\"a\", \"b\"), \"\");"));
         Assert.Equal([1], TranslatedLogCalls("clock.Lap(T(\"a\", \"b\"));"));
         Assert.Equal([1], TranslatedLogCalls("clock.Done(T(\"a\", \"b\"));"));
+        Assert.Equal([1], TranslatedLogCalls("LogSetup.Fatal(e, T(\"a\", \"b\"));"));
         Assert.Empty(TranslatedLogCalls("clock.Done(\"refused\");\nreturn Refused(T(\"a\", \"b\"));"));
 
-        var declaration = new Regex(@"static readonly Logger \w+ = LogManager\.GetLogger\(|static Logger \w+ => LogManager\.GetLogger\(");
+        var declaration = new Regex(@"static readonly Logger Log = LogManager\.GetLogger\(|static Logger Log => LogManager\.GetLogger\(");
         var offenders = new List<string>();
         var declarations = new List<string>();
         foreach (string f in CsSources("src"))

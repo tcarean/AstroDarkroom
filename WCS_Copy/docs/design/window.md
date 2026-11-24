@@ -282,8 +282,10 @@ not the Help key, About's click opens About once while F1 does not open it, and
 `ExternalLink` refuses a relative, `file:` or `mailto:` address with a Debug line.
 `IsHelpKey` is tested on its own; that the key handler hands it the keyboard's modifiers is
 not, since a test's key event reads the real keyboard's state.
-The window's handlers are run as a click runs them, a `Click` raised on the button: Preview and
-Copy, the core's request recorded through `RunCore`, the test waiting for `IsRunning` to fall;
+The window's handlers are run by a `Click` raised on the button, which runs a handler whether
+the button is enabled or not: Preview and Copy, their enabled state read apart (off without the
+files, on with them, off during the run), the core's request recorded through `RunCore`, the test
+waiting for `IsRunning` to fall;
 the three Browse buttons with `ShowFileDialog` replaced, once picking a file and once closing
 the dialog, the boxes and the window's log lines read after. Two windows shown off screen and
 never activated read DWM's attribute 20 back (R-037); About's one button is its default and its

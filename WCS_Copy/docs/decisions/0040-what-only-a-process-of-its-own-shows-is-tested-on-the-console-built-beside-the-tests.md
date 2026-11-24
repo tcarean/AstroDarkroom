@@ -12,7 +12,7 @@ out of that reach, and the review of 2026-11-16 listed both as weak tests:
 - **The language with no `--lang`** (R-021; CR-029). `Ui.Default` starts as `StartupDefault`,
   English, but the test assembly sets it to Romanian before any test (`RomanianByDefault`), so
   the tests written before the English interface keep their Romanian wordings; the one test of
-  R-021 runs inside an English scope. No test could see a wrong initial value.
+  R-021 with no `--lang` runs inside an English scope. No test could see a wrong initial value.
 - **The log's first and last lines** (R-041; CR-031). Only `Program.Main` and `App` call
   `LogSetup.Apply` and `Close`, and `OnlyTheTwoEntryPointsConfigureTheLog` keeps it so: in the
   test process, every test writes into the capture `LogCapture` installs before any test runs.
@@ -26,9 +26,10 @@ runs its built console the same way, for the same two reasons (its R-060 test an
 ## Decision
 
 A test that needs a process of its own runs `copywcs.exe` from the tests' folder as a child
-process: in a temporary working folder of its own, without a window, its output read to the end,
-given 30 s to end, its level variable `COPYWCS_LOG` set by the test (`off` when the log is not
-what it looks at). Its log goes where the console's always goes, `log\copywcs*.log` beside the
+process: in a temporary working folder of its own, without a window, its output read while the
+test waits at most 30 s for its end (past that it is killed and the test fails), its level
+variable `COPYWCS_LOG` set by the test (`off` when the log is not what it looks at). Its log
+goes where the console's always goes, `log\copywcs*.log` beside the
 executable; the test finds its lines by the process id, from the first line, which names its
 working folder, on, the files opened sharing every access. Two tests do so:
 `LanguageTests.R021_WithoutLangTheRealConsoleSpeaksEnglish` (`--help`, no `--lang`: the English

@@ -103,10 +103,13 @@ public class LanguageTests
     /// 2026-11-16): the test above runs inside an English scope, and this assembly sets
     /// <c>Ui.Default</c> to Romanian before any test, so neither could see a wrong initial
     /// <c>Ui.Default</c>. The executable built beside the tests is a process of its own, whose
-    /// language no test has touched (ADR 0040, as LightsCheck's R-060 test).
+    /// language no test has touched (ADR 0040, as LightsCheck's R-060 test). Its output is read
+    /// while the test waits for its end, so a console that never ends fails the test after 30 s
+    /// instead of holding the gate (the review of the branch, 2026-11-23).
     /// </summary>
+    /// <returns>Completes when the test has run.</returns>
     [Fact]
-    public void R021_WithoutLangTheRealConsoleSpeaksEnglish()
+    public async Task R021_WithoutLangTheRealConsoleSpeaksEnglish()
     {
         string exe = Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "copywcs.exe" : "copywcs");
         Assert.True(File.Exists(exe), "the console's executable is not beside the tests: " + exe);
@@ -121,8 +124,14 @@ public class LanguageTests
         start.Environment[LogSetup.LevelVariable] = "off";
 
         using Process p = Process.Start(start)!;
-        string stdout = p.StandardOutput.ReadToEnd();
-        Assert.True(p.WaitForExit(30_000), "copywcs.exe --help did not end within 30 s");
+        Task<string> output = p.StandardOutput.ReadToEndAsync();
+        if (!p.WaitForExit(30_000))
+        {
+            p.Kill();
+            Assert.Fail("copywcs.exe --help did not end within 30 s");
+        }
+
+        string stdout = await output;
 
         Assert.Equal(0, p.ExitCode);
         Assert.Contains("copywcs <source.fit> <destination.fit> [options]", stdout, StringComparison.Ordinal);

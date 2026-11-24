@@ -34,7 +34,8 @@ shown modal, and `OpenAddress`, the browser.
    one that sets the dialog's `FileName` and answers yes, or answers no. The three handlers are
    otherwise unchanged.
 2. **The clicks.** The tests raise `Click` on the window's Preview, Copy and three Browse
-   buttons, as a person's click does.
+   buttons, which runs a button's handler as a person's click does, but whether the button is
+   enabled or not; the Preview and Copy test reads the two buttons' enabled state apart.
 3. **`OnStartup` runs in no test.** Its parts are tested; how it orders them (the window shown
    before the message box, the warning line before it, the start line before the boxes are
    filled) is read, not run.

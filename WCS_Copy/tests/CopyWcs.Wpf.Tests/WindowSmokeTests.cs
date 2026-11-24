@@ -232,7 +232,9 @@ public partial class WindowSmokeTests
     /// <summary>
     /// The window's content at its minimum size, 720 x 680, less the frame (8 px a side) and the
     /// title bar: the room the window lays out in at worst, and the size <see cref="Render"/> draws
-    /// by default. Measured on a shown window at 96 dpi on Windows 10 on 2026-11-23 and pinned by
+    /// by default. Measured on a shown window at 96 dpi on Windows 10 on 2026-11-23, this PC's
+    /// screens, whose frame and title bar take 16 by 39 px; at another scale they take another
+    /// room, and the test that pins the figures says so. Pinned by
     /// <see cref="R055_TheRendersAreDrawnAtTheWindowsContentAtItsMinimum"/> (CR-030 of the review
     /// of 2026-11-16: the renders were drawn 720 x 560, 16 px wider than the window can be).
     /// </summary>
@@ -739,7 +741,7 @@ public partial class WindowSmokeTests
     /// The window and the About window ask for the dark title bar once they have a handle (R-037;
     /// CR-030 of the review of 2026-11-16: no test ran <c>DarkTitleBar.Apply</c>): each, shown off
     /// screen and never activated, reads DWM's attribute 20, the dark title bar of Windows 10
-    /// 20H1 and later, back as on.
+    /// 20H1 and later, back as on, or attribute 19, the one before, where Windows cannot read 20.
     /// </summary>
     [Fact]
     public void R037_BothWindowsAskForTheDarkTitleBar()
@@ -754,7 +756,12 @@ public partial class WindowSmokeTests
                 w.Show();
                 try
                 {
-                    Assert.Equal(0, DwmGetWindowAttribute(new WindowInteropHelper(w).Handle, 20, out int dark, sizeof(int)));
+                    IntPtr hwnd = new WindowInteropHelper(w).Handle;
+                    if (DwmGetWindowAttribute(hwnd, 20, out int dark, sizeof(int)) != 0)
+                    {
+                        Assert.Equal(0, DwmGetWindowAttribute(hwnd, 19, out dark, sizeof(int)));
+                    }
+
                     Assert.Equal(1, dark);
                 }
                 finally
@@ -880,13 +887,20 @@ public partial class WindowSmokeTests
     /// <summary>
     /// Preview and Copy, clicked, run the core through the window's two handlers (R-031, R-032;
     /// CR-030 of the review of 2026-11-16: the two <c>async void</c> handlers ran in no test): a
-    /// dry run, then the copy, each outcome on the card.
+    /// dry run, then the copy, each outcome on the card. A raised click runs a handler whether its
+    /// button is enabled or not, so the buttons' enabled state is read apart: off without the
+    /// files, on with them, off while a run is in flight (R-030).
     /// </summary>
     [Fact]
     public Task R031_PreviewAndCopyClickedRunTheCore()
         => _sta.InvokeAsync(async () =>
         {
             using WindowFixture f = new();
+            FrameworkElement empty = (FrameworkElement)new MainWindow().Content;
+            Render(empty);
+            Button[] offWithoutFiles = Descendants(empty).OfType<Button>().Where(b => Equals(b.Content, "Previzualizare") || Equals(b.Content, "Copiaza")).ToArray();
+            Assert.Equal(2, offWithoutFiles.Length);
+            Assert.All(offWithoutFiles, b => Assert.False(b.IsEnabled));
             List<bool> dryRuns = [];
             MainViewModel vm = new() { Source = f.Source, Dest = f.Dest };
             vm.RunCore = request =>
@@ -903,10 +917,13 @@ public partial class WindowSmokeTests
             Render(window);
             Button preview = Assert.Single(Descendants(window).OfType<Button>(), b => Equals(b.Content, "Previzualizare"));
             Button copy = Assert.Single(Descendants(window).OfType<Button>(), b => Equals(b.Content, "Copiaza"));
+            Assert.True(preview.IsEnabled && copy.IsEnabled);
 
             preview.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
             Assert.True(vm.IsRunning);
+            Assert.False(preview.IsEnabled || copy.IsEnabled);
             await RunEnded(vm);
+            Assert.True(preview.IsEnabled && copy.IsEnabled);
             Assert.True(vm.HasCards);
             Assert.False(vm.HasNotes);
 
