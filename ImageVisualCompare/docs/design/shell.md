@@ -33,6 +33,12 @@ and takes the process down during text layout. It was set in `Directory.Build.pr
 phases and only crashed once a Consolas run appeared in the status bar. No unit test catches
 this — the app has to be launched. See ADR 0017.
 
+**The documentation XML stays out of a publish.** `GenerateDocumentationFile` is on so that the
+build checks the comments and runs `IDE0005` (ADR 0003); nothing reads the two `.xml` files at
+run time, and `PublishDocumentationFiles` false keeps them from beside the executable of a
+publish: 248 files where there were 250, measured on 2026-11-24 with the release's arguments
+(ADR 0080).
+
 **No `MessageBox`, and every window opts into a dark caption.** `MessageBox.Show` opens a
 Win32 window that cannot be themed at all — white background, black text — and on a tool for
 judging dark images that is a bright rectangle over the picture being compared, not a

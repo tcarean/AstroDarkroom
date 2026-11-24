@@ -61,6 +61,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Changed
 
+- A published build no longer carries the two documentation files, `ImageVisualCompare.Core.xml`
+  and `ImageVisualCompare.Wpf.xml`, which nothing reads at run time, as FlatCheck's and
+  AstroPhotoAnalyzer's do not (ADR 0080).
 - A FITS that Windows does not have in its file cache, as at the first open after a restart,
   loads faster from a hard disk: each plane is read in bands of 4 MiB, not a row at a time from
   three places in turn. Measured on a 277 MB file of three float planes: 2.3 to 2.4 s where it
