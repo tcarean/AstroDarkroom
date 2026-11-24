@@ -607,6 +607,9 @@ public class MainViewModelTests
         await preview;
         Assert.True(vm.HasCards);
         Assert.Equal("Destinatia: 100 x 80", vm.DestFacts);
+
+        // The overtaken look, which the run did not wait for, ends before `release` is disposed.
+        await vm.FactsRead;
     }
 
     /// <summary>
