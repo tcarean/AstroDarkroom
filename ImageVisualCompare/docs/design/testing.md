@@ -43,7 +43,9 @@ and GraXpert, since WPF's own encoder writes float sources as 16-bit integers. F
 built in memory, card by card, by `FitsFixture` (`tests/ImageVisualCompare.Tests/FitsFixture.cs`):
 the Core tests read them from a `MemoryStream`, and `FitsImageLoaderTests` writes them to disk
 with `TempImages.WriteBytes`, whole or cut short; `WicImageLoaderTests` writes a 16-bit BMP the
-same way, byte by byte, with the masks that make WIC decode it as `Bgr565` or `Bgr555`.
+same way, byte by byte, with the masks that make WIC decode it as `Bgr565` or `Bgr555`, and a
+PNG and a TIFF of gray and alpha (`TempImages.WriteGrayAlphaPng`, `WriteGrayAlphaTiff`), which
+WPF's encoders cannot write.
 The one-call forms the tests compare against, a value's level, a float row in the linear
 display, a false colour, a FITS row as Bgra32, are `CoreReferences`, built on the members the
 application calls; Core keeps none of its own for them (ADR 0076). `ImagePairLoaderTests` covers valid,

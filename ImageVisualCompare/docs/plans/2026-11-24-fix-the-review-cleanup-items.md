@@ -117,3 +117,30 @@ by that task's review). Worktree and branch exist, cut from `main` at c2e67fe5:
   `exit 0`.
 - Then the two subagent reviews (branch, then the fix commit), and the merge proposal.
 - Left to the owner: the wiki manual (keys, the smallest width), a version bump.
+
+## As built (2026-11-24)
+
+- Commits: test-only code 009d207c, gray + alpha 7ddb78a5, `Ctrl+0`/`Ctrl+1` 4e27c73e, the
+  memory's ellipsis e8f33795, what was written twice c3b2a012, the small inaccuracies ed44c6dd,
+  the publish e2e6f422; ADRs 0076 to 0080 as planned.
+- The shared pass sequence is `DecodePasses.Run` in Core. `TooLarge` and `CreateBitmap` were
+  inlined with it (step 5), not in step 6.
+- The zoom's percentage got a test named for R-053, which moved from `accepted` to
+  `implemented`; the handle's radius one for R-032.
+- The doubled quote: one keyword was affected after all. `XTENSION= 'IMAGE'' '` was taken for
+  an image extension; the rule went into R-014, which holds the card rules, not R-019.
+- `LoggingTests` keeps its takes of the startup pair in `finally`: they cover a test that fails
+  between its call and its own take.
+- `AssemblyInfo.cs` held only the template's `ThemeInfo`, so the file is deleted.
+- `/validate`: six of six pass (memory MB, tolerance 60): V-001 178.1 / -0.8 after release,
+  V-002 170.6 / -2.1, V-003 199.3 / 0.9, V-004 177.5 / 0.2, V-005 232.6 / 25.6,
+  V-006 195.6 / 2.1.
+- The real window off the desktop at 1180 (asked 960): the FITS pair in Romanian and the
+  same-size PNG and TIFF pair in English load, the buttons are whole, the badge ends at 1148
+  where the bar begins at 1152, the handle's radius is 13, the Romanian memory reads
+  `memorie …`, and the log ends `exit 0`. A first run on the padded pair (V-002's) asked the
+  padding question, a `MessageDialog`, which stood for 60 s, likely on the owner's screen,
+  until the harness closed the window; the run was repeated on a pair of one size.
+- Once, the full suite failed the five tests that press `M` and `F1`, and passed twice right
+  after: they read the real `Keyboard.Modifiers`, so a key held on the keyboard at that moment
+  fails them (suspected, not proved).
