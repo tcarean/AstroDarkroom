@@ -672,7 +672,12 @@ that next touches the file.
   the owner's answer of 2026-11-24. Measured that day: Siril 1.4.4 refuses a file with a tab
   before or after NAXIS1's digits, astropy 8.0.1 reads 100; none of the owner's 4,856 FITS
   headers under `E:\Photografie` holds 0x09 to 0x0D in a value. Such a NAXIS1 is now R-060's
-  refusal, where it passed as 100 and was copied; R-060, ADR 0043).
+  refusal, where it passed as 100 and was copied; R-060, ADR 0043. The review of the branch found
+  that .NET's parse still ignores NULs after the digits whatever the styles; Siril 1.4.4 loads
+  such a file too, so the code stays and the docs say so, pinned by
+  `R060_GetInt_ANulAfterTheDigits_IsIgnoredAsSirilReadsIt`; and that R-060's line says "is
+  missing" for a card present but unreadable, as it did for `NAXIS1 = 'abc'`: the owner kept the
+  line).
 - `FitsHeader.cs:201-202`: `Trim(' ')` trims both ends, so a keyword with spaces in front
   passes for the left-justified one; the comment describes padding, which is `TrimEnd`.
   **Status:** fixed c2e6b147 (`TrimEnd(' ')`: the keyword starts in column 1, the owner's answer

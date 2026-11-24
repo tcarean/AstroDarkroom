@@ -47,7 +47,10 @@ nothing again (ADR 0044; until 2026-11-24 the write padded every card a second t
   `END`; `R010_ReadFrom_TheByte0xA0InAKeywordOrAValue_IsNotWhiteSpace`. `Keywords` lists the
   non-blank ones, so `COMMENT` and `HISTORY` count as keywords and blank cards do not.
 - `GetInt` takes the text after `=` up to a `/`, trimmed of its spaces, reads it as an optional
-  sign and digits and nothing else, in the invariant culture (`IntegerStyle`), and returns -1
+  sign and digits and nothing else, save NULs after the digits, which .NET's parse ignores
+  whatever the styles and Siril 1.4.4 reads as the digits too (measured on 2026-11-24,
+  `R060_GetInt_ANulAfterTheDigits_IsIgnoredAsSirilReadsIt`), in the invariant culture
+  (`IntegerStyle`), and returns -1
   when the card is missing, has no `=` or is not an integer: a character 0x09 to 0x0D beside the
   digits, which .NET's default integer styles take as white space, makes it none, as Siril 1.4.4
   reads it (ADR 0043; until 2026-11-24 `int.TryParse` with those styles and the current culture

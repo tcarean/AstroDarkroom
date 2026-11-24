@@ -266,12 +266,28 @@ public class FitsHeaderTests
     }
 
     /// <summary>
+    /// A NUL after the digits is ignored, as .NET's parse ignores trailing NULs whatever the styles
+    /// and as Siril 1.4.4 reads it (it loaded a 100 x 80 file whose NAXIS1 was written so,
+    /// measured on 2026-11-24, ADR 0043); a NUL before the digits makes the value no integer.
+    /// The review of the branch found the docs saying "nothing else".
+    /// </summary>
+    [Fact]
+    public void R060_GetInt_ANulAfterTheDigits_IsIgnoredAsSirilReadsIt()
+    {
+        var nul = ((char)0).ToString();
+        var header = ReadHeader(FitsTestData.Card("NAXIS1", "100" + nul), FitsTestData.Card("NAXIS2", nul + "80"));
+
+        Assert.Equal(100, header.GetInt("NAXIS1"));
+        Assert.Equal(-1, header.GetInt("NAXIS2"));
+    }
+
+    /// <summary>
     /// An integer's sign is read the same in any culture (ADR 0043), as GetDouble reads its
     /// number: under a culture whose minus and plus signs are not the hyphen and the plus,
     /// <c>BITPIX = -32</c> is still -32 and <c>+100</c> still 100.
     /// </summary>
     [Fact]
-    public void R005_GetInt_ReadsASignTheSameInAnyCulture()
+    public void R060_GetInt_ReadsASignTheSameInAnyCulture()
     {
         var header = ReadHeader(FitsTestData.Card("BITPIX", "-32"), FitsTestData.Card("NAXIS1", "+100"));
         var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();

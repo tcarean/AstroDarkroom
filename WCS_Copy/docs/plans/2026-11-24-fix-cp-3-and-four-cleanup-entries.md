@@ -152,3 +152,14 @@ tab beside a CD value is no number for R-017 either. No user-visible text change
     `ScreenArea` and `ExternalLink` took it.
   - The run theory of commits 2 and 3 builds the two NAXIS1 cards Siril refused with `(char)0x09`
     and plain spaces; the test file stays ASCII.
+- **Review of the branch (2026-11-24):** no severity 1 to 3 defect in the code; five findings,
+  each checked. Applied: R-060's line says "is missing" for a NAXIS1 present but unreadable, as it
+  did for `'abc'`: the owner kept the line (the recommended option), ADR 0043's sentence that
+  claimed otherwise corrected; .NET ignores NULs after the digits whatever the styles (measured
+  on .NET 8.0.34) and Siril 1.4.4 loads a file whose NAXIS1 is `100` and a NUL, so the code stays,
+  the docs say so and `R060_GetInt_ANulAfterTheDigits_IsIgnoredAsSirilReadsIt` pins it; the
+  culture test renamed `R060_GetInt_ReadsASignTheSameInAnyCulture`, R-060 saying "in any
+  culture"; `GetInt`'s summary and the CHANGELOG no longer cite Siril for the characters 0x0A to
+  0x0D and 0xA0, which it was not measured on. Rejected: a surrogate pair in a card set through
+  `SetCard` is not written one byte short; `Encoding.Latin1` writes it as `??`, 80 bytes for 80
+  characters (measured on .NET 8.0.34).

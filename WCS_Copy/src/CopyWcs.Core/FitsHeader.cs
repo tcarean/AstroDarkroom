@@ -71,7 +71,8 @@ internal sealed class FitsHeader
     /// <summary>
     /// How <see cref="GetInt"/> reads an integer: a leading sign and digits, no white space, which
     /// .NET's default styles would allow as 0x09 to 0x0D around the digits; the value's spaces, the
-    /// one character FITS pads with, are trimmed before (ADR 0043).
+    /// one character FITS pads with, are trimmed before (ADR 0043). NULs after the digits are still
+    /// ignored, as .NET's parse ignores them whatever the styles and Siril 1.4.4 reads them.
     /// </summary>
     private const NumberStyles IntegerStyle = NumberStyles.AllowLeadingSign;
 
@@ -330,7 +331,7 @@ internal sealed class FitsHeader
     /// of spaces only, an optional '+' or '-' then digits, read the same in any culture (ADR 0043).
     /// </summary>
     /// <param name="key">The keyword, case-sensitive; safe for NAXIS1 and the other integer keys.</param>
-    /// <returns>The value, or -1 when the card is missing, has no '=' or does not hold an integer (a byte 0xA0 or a character 0x09 to 0x0D beside the digits is not an integer, as Siril 1.4.4 reads it).</returns>
+    /// <returns>The value, or -1 when the card is missing, has no '=' or does not hold an integer (a byte 0xA0 or a character 0x09 to 0x0D beside the digits is not an integer; Siril 1.4.4 refuses a tab there too).</returns>
     public int GetInt(string key)
     {
         var value = ValueText(key);

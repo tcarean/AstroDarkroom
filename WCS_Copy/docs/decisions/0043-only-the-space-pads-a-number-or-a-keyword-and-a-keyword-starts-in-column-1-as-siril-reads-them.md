@@ -31,7 +31,10 @@ and `HEALPIX` (13).
 
 An integer is its digits after an optional `+` or `-`, with the value's spaces trimmed and nothing
 else (`NumberStyles.AllowLeadingSign`), read in the invariant culture; a number is read the same
-way with a decimal point and an exponent. A keyword is the card's columns 1 to 8 without their
+way with a decimal point and an exponent. NULs after the digits stay ignored: .NET's parse ignores
+them whatever the styles, and Siril 1.4.4 loads a 100 x 80 file whose NAXIS1 is `100` followed by
+a NUL (measured on 2026-11-24, after the review of the branch found the first wording saying
+"nothing else"). A keyword is the card's columns 1 to 8 without their
 trailing spaces (`TrimEnd(' ')`). Both as Siril reads them: the owner's choices of 2026-11-24, the
 recommended options.
 
@@ -47,12 +50,16 @@ recommended options.
 ## Consequences
 
 A `NAXIS1` or `NAXIS2` with a tab beside its digits, or with a space in front of its keyword, is
-R-060's file with no image size, refused with the line that says it is missing or not a whole
-number; a CD, CDELT or PC value with a tab beside it is no number, so R-017's determinant of that
-solve is unknown and the two orientations are not compared; a first card ` SIMPLE` does not look
+R-060's file with no image size, refused with R-060's line, which says `NAXIS1 or NAXIS2 is
+missing` and that the image may be in an extension, as for a `NAXIS1 = 'abc'` before: the review of
+the branch found the line misleading there, since the card is present but unreadable, and the
+owner chose on 2026-11-24 to keep the line approved on 2026-11-18 (the recommended option, for a
+case none of the 4,856 headers holds); a CD, CDELT or PC value with a tab beside it is no
+number, so R-017's determinant of that solve is unknown and the two orientations are not compared; a first card ` SIMPLE` does not look
 like FITS (R-015), and `  END` does not end the header. A card with a space in front of its keyword
 is neither copied, replaced nor dropped. `R060_GetInt_ACharacter0x09To0x0DBesideTheDigits_IsNoInteger`,
-`R005_GetInt_ReadsASignTheSameInAnyCulture`, `R017_GetDouble_ATabBesideTheNumber_IsNoNumber`,
+`R060_GetInt_ReadsASignTheSameInAnyCulture`, `R060_GetInt_ANulAfterTheDigits_IsIgnoredAsSirilReadsIt`,
+`R017_GetDouble_ATabBesideTheNumber_IsNoNumber`,
 `R010_ReadFrom_AKeywordWithSpacesInFront_IsNotThatKeyword`,
 `R015_ReadFrom_SimpleWithASpaceInFront_DoesNotLookLikeFits` and
 `R060_Run_ADestinationWhoseNAXIS1SirilCannotRead_IsRefused` guard it. Siril was not measured on a
