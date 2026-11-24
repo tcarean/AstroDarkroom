@@ -91,7 +91,8 @@ public static class FitsHeader
 {
     public const int BlockSize = 2880;
 
-    private const int CardSize = 80;
+    /// <summary>The size of one card, in bytes; 36 cards make a <see cref="BlockSize"/>.</summary>
+    public const int CardSize = 80;
 
     /// <summary>The bytes of a card's keyword field, its columns 1 to 8.</summary>
     private const int KeywordSize = 8;
@@ -416,20 +417,39 @@ public static class FitsHeader
 
     /// <summary>
     /// Takes the value of a card without its comment. A string comes without its quotes and
-    /// without the spaces FITS pads it with; a slash inside the quotes is not a comment.
+    /// without the spaces FITS pads it with, and a quote written twice inside it is one quote,
+    /// as the standard writes one (<c>'O''HARA'</c> is <c>O'HARA</c>); a slash inside the quotes
+    /// is not a comment.
     /// </summary>
     /// <param name="field">
     /// The card from column 10 on, right after its <c>=</c>: the space the standard puts
     /// there, if the file has it, then the value, then any comment after a slash.
     /// </param>
-    /// <returns>The value, trimmed.</returns>
+    /// <returns>The value, trimmed; a string that is never closed runs to the card's end.</returns>
     private static string Value(string field)
     {
         string trimmed = field.TrimStart();
         if (trimmed.StartsWith('\''))
         {
-            int close = trimmed.IndexOf('\'', 1);
-            return (close > 0 ? trimmed[1..close] : trimmed[1..]).TrimEnd();
+            var text = new StringBuilder(trimmed.Length);
+            for (int i = 1; i < trimmed.Length; i++)
+            {
+                if (trimmed[i] == '\'')
+                {
+                    if (i + 1 < trimmed.Length && trimmed[i + 1] == '\'')
+                    {
+                        text.Append('\'');
+                        i++;
+                        continue;
+                    }
+
+                    break;
+                }
+
+                text.Append(trimmed[i]);
+            }
+
+            return text.ToString().TrimEnd();
         }
 
         int slash = field.IndexOf('/', StringComparison.Ordinal);

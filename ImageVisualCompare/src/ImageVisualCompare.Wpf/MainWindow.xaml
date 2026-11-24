@@ -126,8 +126,13 @@
                 </DockPanel>
 
                 <!-- After the four above, so it gets only the room they leave, and before the
-                     hint, which gets what the memory leaves. -->
-                <TextBlock x:Name="StatusMemory" DockPanel.Dock="Left" Style="{StaticResource StatusText}" />
+                     hint, which gets what the memory leaves. Trimmed with an ellipsis when that
+                     room is short, as the hint and the pair line are, rather than cut mid-word
+                     (ADR 0079). -->
+                <TextBlock x:Name="StatusMemory"
+                           DockPanel.Dock="Left"
+                           Style="{StaticResource StatusText}"
+                           TextTrimming="CharacterEllipsis" />
 
                 <!-- Last child, so it takes whatever width is left over and trims with an
                      ellipsis instead of being cut off mid-word. Of everything on this bar

@@ -33,6 +33,12 @@ and takes the process down during text layout. It was set in `Directory.Build.pr
 phases and only crashed once a Consolas run appeared in the status bar. No unit test catches
 this — the app has to be launched. See ADR 0017.
 
+**The documentation XML stays out of a publish.** `GenerateDocumentationFile` is on so that the
+build checks the comments and runs `IDE0005` (ADR 0003); nothing reads the two `.xml` files at
+run time, and `PublishDocumentationFiles` false keeps them from beside the executable of a
+publish: 248 files where there were 250, measured on 2026-11-24 with the release's arguments
+(ADR 0080).
+
 **No `MessageBox`, and every window opts into a dark caption.** `MessageBox.Show` opens a
 Win32 window that cannot be themed at all — white background, black text — and on a tool for
 judging dark images that is a bright rectangle over the picture being compared, not a
@@ -144,7 +150,8 @@ each `Change` button, `Navigation` and `About` the layout clips leave.
 `BottomBar` holds a `DockPanel` whose children get their room in the order they are written:
 `StatusLegal`, docked right, first, so the version and the copyright are never trimmed; then an
 inner `DockPanel`, docked left, with the pair line and the three read-outs; then `StatusMemory`,
-docked left; and `HintText` last, which fills what is left and trims itself. Inside the inner
+docked left, which trims itself with an ellipsis when its room is short (ADR 0079); and
+`HintText` last, which fills what is left and trims itself. Inside the inner
 panel the order of writing is the order of keeping: `StatusAfter`, `StatusBefore` and
 `StatusCursor`, each docked right, then `StatusPair`, which fills and trims with an ellipsis.
 Docked right in that order, the three stand as coordinates, A, B from the left, after the pair
@@ -152,8 +159,9 @@ line, so the order on screen is the one a row would give; and since the inner pa
 for the width of its four texts, on a window wide enough nothing differs from a row. On a
 narrow one the hint is the first to lose its room, then the memory, then the pair line, and
 only then the coordinates, A and B (R-054, ADR 0060, where the widths measured are).
-`MainWindowTests` lays the window out, never shown, at five client widths and reads each
-text's place, its width and how much of it the layout clips leave.
+`MainWindowTests` lays the window out, never shown, at several client widths, one of them leaving
+the memory half its text, and reads each text's place, its width and how much of it the layout
+clips leave.
 
 ## The focus after a toolbar click
 

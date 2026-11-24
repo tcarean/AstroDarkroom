@@ -107,7 +107,8 @@ numbers are those of 2026-11-13; a task finds its lines again by the names the e
 9 entries of severity 1, 1 of severity 2, 9 of severity 3 and 9 of severity 4; 9 are
 `confirmed`, 14 `to measure` and 5 `owner`. The cleanup list after the entries holds what is not
 a defect: dead code, duplicates, small inaccuracies. CR-029 is not in these counts: it was added
-on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
+on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render. Since
+2026-11-24 every entry and every cleanup bullet is closed: nothing in this list is open.
 
 ## Severity 1: the comparison lies
 
@@ -1006,68 +1007,102 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
 
 ## Cleanup
 
-Not defects; a task may take several together.
+Not defects; a task may take several together. Every bullet is closed since 2026-11-24, each
+with its commit or why it was rejected (`docs/plans/2026-11-24-fix-the-review-cleanup-items.md`).
 
 **Called by tests only, or by nothing:**
 - `FitsScale.ToByte`, `FitsScale.Level`; `FitsRowDecoder.ReadFileRow(int, Span<byte>)` with its
   two fields; `FloatSamples.ToBgra32`; `LevelLookup.Level`; `RainbowTable.Colour`;
   `SampleHistogram.Count(ushort)`; `Viewport.ContentToScreen`; `RectD.Right` and `Bottom`.
-- `UiText.ChangeImage(ImageSide)` (`UiText.cs:65-68`).
-- `MinimapView.Hide()` (`MinimapView.xaml.cs:79-85`).
+  (Fixed 009d207c, by the owner's choice of 2026-11-24, of three: moved into the test project
+  as `CoreReferences`, ADR 0076.)
+- `UiText.ChangeImage(ImageSide)` (`UiText.cs:65-68`). (Fixed 009d207c: deleted.)
+- `MinimapView.Hide()` (`MinimapView.xaml.cs:79-85`). (Fixed 009d207c: deleted, ADR 0076.)
 - `ColorChannels.GrayAlpha` (`ImageInfo.cs:25`, worded at `UiText.cs:321`, `:330`): no loader
-  produces it.
-- `LevelLookup.Linear`: a placeholder before `Prepare` and the subject of one test.
+  produces it. (Fixed 7ddb78a5, by the owner's choice of 2026-11-24, of two: measured that day,
+  WIC decodes a gray and alpha PNG or TIFF to RGBA, so the status bar said `8-bit RGBA`; such a
+  file is now told by its own header and reported `gray + alpha`, ADR 0077; the header is read
+  before WIC is given the file since 92c9e75f.)
+- `LevelLookup.Linear`: a placeholder before `Prepare` and the subject of one test. (Fixed
+  009d207c: deleted; an equalising renderer has no lookup until `Prepare`, and its test is now
+  the linear `DisplayRenderer`'s.)
 
 **Written twice:**
 - `FitsImageLoader.cs:119-142` and `WicImageLoader.cs:190-213`: the same count, rescale, prepare
-  and render sequence.
-- `FitsImageLoader.cs:39` (`CardBytes`) repeats `FitsHeader.CardSize`.
+  and render sequence. (Fixed c3b2a012: `DecodePasses.Run` in Core, tested.)
+- `FitsImageLoader.cs:39` (`CardBytes`) repeats `FitsHeader.CardSize`. (Fixed c3b2a012:
+  `FitsHeader.CardSize` is public and the one constant.)
 - `PadPlan.Dimensions` (`ImagePairValidator.cs:37`) repeats the format of `ImageInfo.Dimensions`.
+  (Fixed c3b2a012: both are `ImageInfo.DimensionsOf`.)
 - The zoom percentage is formatted in `CompareView.xaml.cs:728` and `MainWindow.xaml.cs:575`.
+  (Fixed c3b2a012: both are `UiText.ZoomPercent`; R-053 has its test.)
 - `CompareView.xaml:66`: `CornerRadius="13"` repeats half of `DividerModel.HandleWidth` by hand.
+  (Fixed c3b2a012: `DividerModel.HandleCornerRadius`, set from code; the handle drawn tested in
+  92c9e75f.)
 - `WicImageLoader.cs:267-269` against `:459-467`: the log's catch guards the same three tag
-  queries `FloatSamplesOf` makes unguarded just before.
+  queries `FloatSamplesOf` makes unguarded just before. (Fixed c3b2a012: `FloatSamplesOf`
+  guards them too, and a TIFF whose tags cannot be read takes WIC's path; no file is known that
+  makes the query throw, so no test reproduces it.)
 
 **Small inaccuracies and leftovers:**
 - `FitsHeader.cs:379-386`: `Value` ends a string at the first quote, so a doubled quote
-  (`'O''HARA'`) is cut. No keyword the reader uses is affected.
+  (`'O''HARA'`) is cut. No keyword the reader uses is affected. (Fixed ed44c6dd: a quote written
+  twice is one quote. One keyword was affected after all: `XTENSION= 'IMAGE'' '`, the
+  extension `IMAGE'`, was read as an image; R-014.)
 - `FitsHeader.cs:329-368`: `ReadCards` has no limit on a header's length; a file that starts
   `SIMPLE  =` and has no `END` card is read to its end before the message. (Fixed e264f7ca, its
   documents in befc51fb: a keyword outside printable ASCII ends the header, as cfitsio, ADR 0073.)
 - `WicImageLoader.cs:516`: `Bgr565` is reported as 5 bits a channel; green has 6. (Fixed
   77c80c52, its comments and R-121 in befc51fb: `5/6/5-bit RGB`, ADR 0074.)
 - `Version.cs:78-84`: the assembly-version fall-back gives four parts against R-070's three; not
-  reached in an SDK build.
+  reached in an SDK build. (Fixed ed44c6dd: `VersionInfo.Shorten` gives three, tested on its own.)
 - `MainWindow.xaml.cs:159`: `Ctrl+O` matches any chord with Ctrl (Ctrl+Shift+O, AltGr+O), while
   `H` and `F` ask for no modifier at all. (Fixed 3fdc7ac4, R-063's
   wording in befc51fb and e4fd88df: Ctrl alone, ADR 0075; the surface's
-  `Ctrl+0` and `Ctrl+1` keep any chord with Ctrl.)
+  `Ctrl+0` and `Ctrl+1` keep any chord with Ctrl. Those two fixed 4e27c73e, by the owner's
+  choice of 2026-11-24: Ctrl alone too, ADR 0078.)
 - `Program.cs:59-61` with `LogSetup.cs:201-203`: the "ended by an unhandled exception" line is
   probably never written, since an exception nobody catches ends the process without running
-  `Main`'s `finally`; the note already hedges it.
+  `Main`'s `finally`; the note already hedges it. (Rejected, measured on 2026-11-24: with
+  `Main`'s shape and the project's `LogSetup`, the .NET 8 runtime runs the `finally` after the
+  unhandled-exception event and the log ends `ended by an unhandled exception after 0.6 s`. The
+  hedges in `Program.cs`, `LogSetup.Close` and `logging.md` now state it, ed44c6dd.)
 - `App.xaml.cs:113-128`: `_startupSelection` is not cleared when a later call names no pair;
-  harmless in the application, and why `LoggingTests` takes it back by hand.
+  harmless in the application, and why `LoggingTests` takes it back by hand. (Fixed ed44c6dd:
+  each call starts with no pair. The tests' takes in their `finally` stay, for a test that fails
+  between the call and its own take.)
 - `LogSetup.cs:141-147`: the hooks are installed before the first line is composed; a throw
-  there leaves a hooked log without its first line.
+  there leaves a hooked log without its first line. (Fixed ed44c6dd: the line is composed before
+  the log is configured and hooked; nothing in it is known to throw, so no test reproduces it.)
 - `LogText.cs:146`, `:155`: `Quoted` does not escape a quote inside the text, and `OneLine`
-  leaves a lone carriage return; reachable only by a crafted argument.
+  leaves a lone carriage return; reachable only by a crafted argument. (Fixed ed44c6dd: `\"`
+  inside a quoted text, and a lone `\r` is a line break like the others.)
 - `MemoryHousekeeping.cs:74`: `process.Refresh()` on a `Process` made the line before does
-  nothing.
+  nothing. (Fixed ed44c6dd: removed.)
 - `CompareView.xaml.cs:164-165`: the two `Visibility = Visible` lines change nothing now that
   nothing collapses the backdrops. `:735`: a new `RectangleGeometry` at every `Sync`.
-  `:649-657`: `OnKeyUp` sits far from `OnKeyDown`.
+  `:649-657`: `OnKeyUp` sits far from `OnKeyDown`. (Fixed ed44c6dd: the two lines removed, one
+  geometry whose rectangle moves, `OnKeyUp` beside `OnKeyDown`.)
 - `CompareView.xaml:8-9`, `:33`, `:52`: `SnapsToDevicePixels="False"` and
   `UseLayoutRounding="False"` restate the defaults with no comment saying why (it matters for
-  CR-002).
+  CR-002). (Fixed ed44c6dd: a comment says they keep a rounded ancestor's value from being
+  inherited, ADR 0053.)
 - `CompareView.xaml:56-59`, `:81-86`: the vertical thumb at its top overlaps the zoom badge's
-  right edge by 2 DIPs.
+  right edge by 2 DIPs. (Fixed ed44c6dd: the badge stands 16 from the right edge, tested; seen
+  clear of the bar in a render of the real window at 1180 on 2026-11-24.)
 - `WicImageLoader.cs:380-381` (`TooLarge`) and `FitsImageLoader.cs:266-267` (`CreateBitmap`):
-  wrappers of one line, each used once.
+  wrappers of one line, each used once. (Fixed c3b2a012: inlined.)
 - `AssemblyInfo.cs:20-27`: the template's `ThemeInfo` with the template's comments; the project
-  has no `generic.xaml`.
-- `ThirdParty.cs:67`: a stray blank line before the class's closing brace.
+  has no `generic.xaml`. (Fixed ed44c6dd: the file, which held nothing else, is deleted.)
+- `ThirdParty.cs:67`: a stray blank line before the class's closing brace. (Fixed ed44c6dd.)
 - `FitsHeader.cs:436`, `FitsScale.cs:82`, `FitsImageLoader.cs:323-324`: a `//` comment above the
   `///` block of the member it explains. (The first went with CR-009, a21d59ab, the last with
-  CR-010, 54f7807a; `FitsScale.cs` is not done.)
+  CR-010, 54f7807a; `FitsScale.cs` fixed ed44c6dd.)
 - `Directory.Build.props:31`: `GenerateDocumentationFile` puts the two `.xml` documentation
-  files beside the executable of a publish; no ADR or note says that is accepted.
+  files beside the executable of a publish; no ADR or note says that is accepted. (Fixed
+  e2e6f422: `PublishDocumentationFiles` false, as FlatCheck and AstroPhotoAnalyzer have it; a
+  publish has 248 files where it had 250, ADR 0080.)
+- Added on 2026-11-24, found by the review of the task that fixed CR-029: at the window's
+  smallest width the status bar's memory, which gives up its room after the hint, was cut at
+  the edge mid-word. (Fixed e8f33795, by the owner's choice of 2026-11-24: trimmed with an
+  ellipsis as the hint is, ADR 0079.)

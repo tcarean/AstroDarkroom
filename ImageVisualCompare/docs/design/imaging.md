@@ -16,6 +16,7 @@
 > `src/ImageVisualCompare.Core/FloatSamples.cs`,
 > `src/ImageVisualCompare.Core/DisplayMode.cs`,
 > `src/ImageVisualCompare.Core/DisplayRenderer.cs`,
+> `src/ImageVisualCompare.Core/DecodePasses.cs`,
 > `src/ImageVisualCompare.Core/SampleHistogram.cs`,
 > `src/ImageVisualCompare.Core/LevelLookup.cs`,
 > `src/ImageVisualCompare.Core/RainbowTable.cs`,
@@ -33,6 +34,15 @@ reasoning still holds: it is the most complete PNG implementation on Windows, it
 nothing at build time, and it is the only one that reaches the `Image` control without an
 intermediate copy — which matters at 84 MB per image. It also gives access to the true source
 format, which the status bar reports. See ADR 0008.
+
+That format is the frame's own, read with `PreservePixelFormat` and named by
+`WicImageLoader.Classify`, with one thing WIC cannot say: it has no format of two channels and
+widens a PNG or TIFF of gray and alpha to `Bgra32` or `Rgba64`. `Describe` asks the file
+instead, for a frame WIC calls RGBA (`StoresGrayAndAlpha`): a PNG's IHDR colour type, byte 25 of
+the file, which `PngColourType` reads from every file before WIC is given it, since WIC's
+metadata has no IHDR and WPF hands WIC the stream's handle, whose pointer a later read would
+move; a TIFF's SamplesPerPixel and Photometric tags. Only the report changes; the pixels
+are WIC's (ADR 0077).
 
 If a decoder ever has to change, `IImageLoader` is the seam. Replacing it is one class.
 
@@ -109,13 +119,14 @@ Added on 2026-10-05 (ADR 0029). The path of a FITS file, from the dialog to the 
    the finite samples above `FitsScale.RescaleThreshold`. A band the file ends inside keeps
    the whole rows it got, and only a row past them is the "file ends" message. The stream has
    no buffer of its own (`FitsImageLoader.OpenRead`): each read is megabytes and goes straight
-   into the band. The overload that fills a Bgra32 row is the same
-   read followed by the linear renderer, for the tests and for anything that wants levels.
+   into the band. The tests' form that fills a Bgra32 row, the same read followed by the
+   linear renderer, is `CoreReferences.ReadFileRow` (ADR 0076).
 4. `FitsImageLoader.Load` walks the rows in the order of the file, so each plane is read
    forwards, a band at a time (`Pass`), each row through a `DisplayRenderer` of the mode asked
    for (the section "Display modes" below) into a `WriteableBitmap` at
    `FitsImageLayout.DisplayRow`, counted from the bottom, which is the one place the row order
-   is applied; the cancellation token is checked at every row. Then it asks
+   is applied; the cancellation token is checked at every row. Which passes run is
+   `DecodePasses.Run`'s, the same for a float TIFF: after the first it asks
    `FitsScale.IsRescaled` about the count: more
    than one sample in a hundred above 2.0 means the file counts to 65 535, every byte written
    so far is wrong (nearly all white), and the same loop runs again with 65 535 as the full
@@ -133,7 +144,7 @@ double precision: from 0.5 up a `float` product is rounded to 1/256, a product j
 becomes the half, and the sample comes out one higher, for 16,384 of the 8,388,608 floats in
 [0.5, 1) and with another level for 127 of them (ADR 0055). `FitsRowDecoder` narrows a double
 sample, and any sample after BZERO and BSCALE, to a `float` first, as cfitsio hands them to
-Siril. `FitsScale.Level` is the high byte of a sample. The last step is WIC's own reduction of a 16-bit sample,
+Siril. The level is the high byte of that sample, taken where a row is drawn (`DisplayRenderer`). The last step is WIC's own reduction of a 16-bit sample,
 measured, and it is what makes a FITS and its 16-bit export agree to the level;
 `FitsScaleTests` walks all 65 536 values on each scale a file can have.
 
@@ -144,14 +155,15 @@ Added on 2026-10-26 (ADR 0040). Between the 16-bit row and the Bgra32 row stands
 same way by both loaders:
 
 - `Linear` renders at once: `RenderLinear` takes the high byte of each sample by a shift
-  (through the 64 KB table of `LevelLookup.Linear` the same load took 0.67 s instead of 0.53 s,
+  (through a 64 KB lookup table, as the first build did, the same load took 0.67 s instead of 0.53 s,
   the table being larger than the first-level cache), the blue plane first in the pixel, alpha
   255, a single plane on all three channels. The loaders then do what they did before the
   modes existed: one pass, and a second one on the rescaled file.
 - `Histogram` and `FalseColours` need every sample before any pixel (`NeedsCount`). The
   loader makes a counting pass, `Count` on each row, and when `FitsScale.IsRescaled` says the
   file counts to 65 535 it clears the counts and counts again on that scale; then `Prepare`
-  builds the lookups and a rendering pass writes the bitmap. Three passes over the file at
+  builds the lookups and a rendering pass writes the bitmap; until `Prepare` there is no
+  lookup, and a `Render` would throw. Three passes over the file at
   most, two as a rule: 1.1 to 1.2 s against 0.5 s for the linear load of `result_3813s.fit`.
 - `SampleHistogram` is Siril's histogram of one layer: 65 536 bins on the 16-bit value, bin 0
   counted and then zeroed (cheaper than a test per sample), its samples still in `Pixels`.
@@ -222,13 +234,13 @@ came back 0, and a sample of 0.3 at an alpha of 0.25 came back 1.2; asked for as
 `LoadFloat` then copies a band of rows at a time, at most 8 MB of floats (`Pass`), into
 `FloatSamples.ToSixteenBit` in Core, which puts each sample through
 `FitsScale.SixteenBitOfFloat` as `FitsRowDecoder` does a float FITS's and counts the samples `FitsScale.IsAboveThreshold` takes, and the
-`DisplayRenderer` of the mode asked for turns the row into Bgra32. Then, as for a FITS,
-`FitsScale.IsRescaled` decides whether the image counts to 65 535, and if it does the bands
-are decoded again on that scale; a mode that counts first counts them again and renders after,
-three passes in all. A size WPF makes no bitmap of is the too-large message.
-`FloatSamples.ToBgra32`, which ADR 0035 names as the application's path, is the tests' only:
-it keeps the linear rule in one call for them, and the application goes through
-`ToSixteenBit` and the renderer as above.
+`DisplayRenderer` of the mode asked for turns the row into Bgra32. Then, through the same
+`DecodePasses.Run` as a FITS, with -32 for its sample type, `FitsScale.IsRescaled` decides
+whether the image counts to 65 535, and if it does the bands are decoded again on that scale; a
+mode that counts first counts them again and renders after, three passes in all. A size WPF makes no bitmap of is the too-large message.
+`FloatSamples.ToBgra32`, which ADR 0035 names as the application's path, is gone: the tests'
+one-call form of the linear rule is `CoreReferences.ToBgra32` in the test project (ADR 0076),
+and the application goes through `ToSixteenBit` and the renderer as above.
 
 ## Memory, measured
 

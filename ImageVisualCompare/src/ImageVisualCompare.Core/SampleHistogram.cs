@@ -30,17 +30,6 @@ public sealed class SampleHistogram
     /// <summary>How many samples were counted, those at 0 included.</summary>
     public long Pixels { get; private set; }
 
-    /// <summary>Counts one sample.</summary>
-    /// <param name="sixteenBit">The sample's sixteen-bit value, 0 to 65 535.</param>
-    public void Count(ushort sixteenBit)
-    {
-        Pixels++;
-        if (sixteenBit != 0)
-        {
-            Counts[sixteenBit]++;
-        }
-    }
-
     /// <summary>Counts every sample of a row.</summary>
     /// <param name="row">The samples' sixteen-bit values.</param>
     public void Count(ReadOnlySpan<ushort> row)

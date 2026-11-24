@@ -56,8 +56,9 @@ internal static class Program
             // Swallowed on purpose: a log that cannot start is no reason not to compare a pair.
         }
 
-        // Null until Run returns: should an exception nobody handled end the application and the
-        // runtime still run the finally below, the last line says so rather than "exit 0".
+        // Null until Run returns. An exception nobody handled, once the hooks have logged it, still
+        // runs the finally below (measured on .NET 8 on 2026-11-24, with this method's shape), so
+        // the last line says the process ended by it rather than "exit 0".
         int? exitCode = null;
         try
         {

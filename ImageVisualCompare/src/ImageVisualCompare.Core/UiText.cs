@@ -15,6 +15,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Globalization;
+
 namespace ImageVisualCompare.Core;
 
 /// <summary>
@@ -74,11 +76,6 @@ public sealed class UiText
     public string ChangeA => Pick("Change A…", "Schimbă A…");
 
     public string ChangeB => Pick("Change B…", "Schimbă B…");
-
-    /// <summary>Names the button that changes one image alone (R-065).</summary>
-    /// <param name="side">The image the button changes.</param>
-    /// <returns><see cref="ChangeA"/> or <see cref="ChangeB"/>.</returns>
-    public string ChangeImage(ImageSide side) => side == ImageSide.A ? ChangeA : ChangeB;
 
     /// <summary>Titles the open dialog of one image (R-001, R-065).</summary>
     /// <param name="side">The image the dialog asks for.</param>
@@ -355,6 +352,15 @@ public sealed class UiText
     public string FitsBitPix(long bitPix) => Pick(
         $"FITS: BITPIX {bitPix} is not read.",
         $"FITS: BITPIX {bitPix} nu e suportat.");
+
+    /// <summary>
+    /// Words the zoom, the same in both languages, for the toolbar's readout and the surface's
+    /// badge (R-053).
+    /// </summary>
+    /// <param name="scale">The zoom: 1 for one image pixel per physical pixel.</param>
+    /// <returns>The percentage, whole: <c>100%</c>, <c>152%</c>.</returns>
+    public static string ZoomPercent(double scale) =>
+        (scale * 100).ToString("F0", CultureInfo.InvariantCulture) + "%";
 
     /// <summary>
     /// Words a file's format, without the range of R-016 (R-011, R-018, R-090): the depth, float

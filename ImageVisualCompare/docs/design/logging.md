@@ -21,7 +21,9 @@ swallows anything it throws; then it builds the `App`, hooks its `DispatcherUnha
 and runs it as WPF's generated `Main` would (`InitializeComponent`, `Run`); in a `finally` it calls
 `LogSetup.Close`, guarded the same way, with the exit code `Run` returned, or with none when `Run`
 never returned, which `ExitLine` writes as `ended by an unhandled exception`. `App` never touches
-the log's configuration. `Apply` runs once per process:
+the log's configuration. `Apply` composes the first line before it configures the log and hooks
+the exceptions, so a throw there leaves the process without a log, not with a log that lacks
+its first line. `Apply` runs once per process:
 
 1. It sets an empty configuration first, before any logger exists, so that NLog never goes looking
    for an `NLog.config` beside the executable, even when what follows throws.
@@ -70,7 +72,9 @@ NLog never parses them as templates and a `{` in a path is harmless. A line whos
 something to build is guarded by `IsDebugEnabled` or `IsTraceEnabled`. What a probe found is
 `LogText.Image`, the log's own words for `ImageInfo`, never `FormatDescription`, which is the
 interface's. A message the user was shown goes through `LogText.OneLine`, which writes its line
-breaks as ` | `.
+breaks as ` | `, a lone carriage return too. A text that may hold spaces at its ends, an argument
+or a path, goes between quotes through `LogText.Quoted`, which writes a quote inside it as `\"`
+and leaves a backslash as it is, since most of them are paths.
 
 ## A load's lines
 
@@ -120,7 +124,9 @@ lines above (which loader a file went to is the logger column, `Wic` or `Fits`).
 
 A process begins at its `<name> <version> starting` line and ends at `exit <code> after <s>`; a
 crash ends instead at a `FATAL` line with the stack under it, followed by `ended by an unhandled
-exception after <s>` when the runtime still ran `Main`'s `finally`. Two windows writing at once
+exception after <s>`: the .NET 8 runtime runs `Main`'s `finally` after the unhandled-exception
+event, measured on 2026-11-24 with `Main`'s shape and the project's `LogSetup` (the review of
+2026-11-13 thought the line probably never written). Two windows writing at once
 interleave, and the `[pid:thread]` field separates them. An open is found by `open asked by`, its
 load by `load start` and `load done`, whose stage times say where the time went; a failure by
 `ERROR` and the stack under it, with the message the user read on the same line.

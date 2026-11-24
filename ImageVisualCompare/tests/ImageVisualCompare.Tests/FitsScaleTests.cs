@@ -35,7 +35,7 @@ public class FitsScaleTests
     [InlineData(2147483648.0, 4294967295.0, 128)]
     public void R015_ToByte_IsTheHighByteOfTheSixteenBitValue(double value, double fullScale, byte expected)
     {
-        Assert.Equal(expected, FitsScale.ToByte(value, fullScale));
+        Assert.Equal(expected, CoreReferences.ToByte(value, fullScale));
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class FitsScaleTests
     {
         for (int value = 0; value <= 255; value++)
         {
-            Assert.Equal(value, FitsScale.ToByte(value, 255));
+            Assert.Equal(value, CoreReferences.ToByte(value, 255));
         }
     }
 
@@ -55,7 +55,7 @@ public class FitsScaleTests
     [InlineData(double.PositiveInfinity, 255)]
     public void R016_ToByte_NaNAndBelowZeroAreBlack_AboveTheScaleIsWhite(double value, byte expected)
     {
-        Assert.Equal(expected, FitsScale.ToByte(value, 1));
+        Assert.Equal(expected, CoreReferences.ToByte(value, 1));
     }
 
     [Fact]
@@ -67,9 +67,9 @@ public class FitsScaleTests
 
             // As a 16-bit integer, as a float in 0 to 65535, and as the float32 a program
             // writes when it divides that value by 65535.
-            Assert.Equal(highByte, FitsScale.ToByte(value, 65535));
-            Assert.Equal(highByte, FitsScale.ToByte((float)value, FitsScale.FullScale(-32, rescaled: true)));
-            Assert.Equal(highByte, FitsScale.ToByte(value / 65535f, FitsScale.FullScale(-32)));
+            Assert.Equal(highByte, CoreReferences.ToByte(value, 65535));
+            Assert.Equal(highByte, CoreReferences.ToByte((float)value, FitsScale.FullScale(-32, rescaled: true)));
+            Assert.Equal(highByte, CoreReferences.ToByte(value / 65535f, FitsScale.FullScale(-32)));
         }
     }
 
@@ -187,7 +187,7 @@ public class FitsScaleTests
     {
         Assert.Equal(2.0, FitsScale.RescaleThreshold);
         Assert.Equal(0.01, FitsScale.RescaleFraction);
-        Assert.Equal(160, FitsScale.ToByte(41200, FitsScale.FullScale(-32, rescaled: true)));
+        Assert.Equal(160, CoreReferences.ToByte(41200, FitsScale.FullScale(-32, rescaled: true)));
 
         // result_3813s_wcsplane_bge.fit: 1 sample above 1 (1.0005, not above 2) of 69 260 832.
         Assert.False(FitsScale.IsRescaled(-32, 0, 69260832));

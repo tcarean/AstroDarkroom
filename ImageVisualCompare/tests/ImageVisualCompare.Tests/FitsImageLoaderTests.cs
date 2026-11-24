@@ -405,7 +405,7 @@ public class FitsImageLoaderTests : IDisposable
     /// <summary>The rainbow colour of a level as a Bgra32 pixel.</summary>
     private static byte[] Bgra(byte level)
     {
-        (byte r, byte g, byte b) = RainbowTable.Colour(level);
+        (byte r, byte g, byte b) = CoreReferences.Colour(level);
         return [b, g, r, 255];
     }
 }

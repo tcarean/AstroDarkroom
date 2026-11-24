@@ -35,6 +35,19 @@ public sealed class UiTextTests : IDisposable
 
     public void Dispose() => _images.Dispose();
 
+    // The review of 2026-11-13, its cleanup list: the toolbar's readout and the surface's badge
+    // formatted the zoom each on its own.
+    [Theory]
+    [InlineData(1.0, "100%")]
+    [InlineData(1.52, "152%")]
+    [InlineData(0.5, "50%")]
+    [InlineData(16.0, "1600%")]
+    [InlineData(0.0333, "3%")]
+    public void R053_TheZoom_IsAWholePercentage_TheSameInBothLanguages(double scale, string expected)
+    {
+        Assert.Equal(expected, UiText.ZoomPercent(scale));
+    }
+
     [Fact]
     public void TheHint_NamesTheKeyThatHidesTheMinimap_InBothLanguages()
     {
@@ -240,7 +253,6 @@ ot-here.png"]);
         Assert.Equal("Alege imaginea B  —  afișată în dreapta liniei", ro.SelectImageB);
         Assert.Equal((ro.SelectImageA, ro.SelectImageB), (ro.SelectImage(ImageSide.A), ro.SelectImage(ImageSide.B)));
         Assert.Equal(("Schimbă A…", "Schimbă B…"), (ro.ChangeA, ro.ChangeB));
-        Assert.Equal((ro.ChangeA, ro.ChangeB), (ro.ChangeImage(ImageSide.A), ro.ChangeImage(ImageSide.B)));
         Assert.StartsWith("Imagini (*.png;*.tif;*.tiff;*.fit;*.fits;*.fts)|", ro.FileFilter);
         Assert.EndsWith("|Toate fișierele (*.*)|*.*", ro.FileFilter);
         Assert.Equal("Fișierele nu pot fi comparate", ro.CannotCompareTitle);

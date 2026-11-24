@@ -300,6 +300,45 @@ public class WicImageLoaderTests : IDisposable
     }
 
     /// <summary>
+    /// Raised by the review of the branch that reports gray and alpha (2026-11-24): the PNG's
+    /// colour type was read through the stream after WIC had the file's handle, which moves the
+    /// handle's pointer past the stream's 64 KB buffer. It is read before WIC now (ADR 0077).
+    /// This guards the decode of an RGBA PNG larger than that buffer; it passed with the old
+    /// order too, WIC placing its own reads, so it reproduces nothing.
+    /// </summary>
+    [Fact]
+    public void R010_ALargeRgbaPng_DecodesAsTheSameBytesDoFromMemory()
+    {
+        string path = _images.WritePng("large-rgba.png", PixelFormats.Bgra32, 512, 512);
+        Assert.True(new FileInfo(path).Length > 64 * 1024, "the file fits the stream's buffer");
+
+        byte[] loaded = new byte[512 * 512 * 4];
+        _loader.Load(path).Bitmap.CopyPixels(loaded, 512 * 4, 0);
+
+        BitmapFrame frame = BitmapDecoder.Create(
+            new MemoryStream(File.ReadAllBytes(path)), BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames[0];
+        var opaque = new FormatConvertedBitmap(new FormatConvertedBitmap(frame, PixelFormats.Bgr32, null, 0), PixelFormats.Bgra32, null, 0);
+        byte[] expected = new byte[512 * 512 * 4];
+        opaque.CopyPixels(expected, 512 * 4, 0);
+
+        Assert.Equal(expected, loaded);
+    }
+
+    [Theory]
+    [InlineData("png", 8, "8-bit gray + alpha")]
+    [InlineData("png", 16, "16-bit gray + alpha")]
+    [InlineData("tif", 8, "8-bit gray + alpha")]
+    [InlineData("tif", 16, "16-bit gray + alpha")]
+    public void R011_AGrayAndAlphaFile_IsReportedAsGrayPlusAlpha_NotAsTheRgbaWicDecodesItTo(string extension, int bits, string expected)
+    {
+        string name = $"gray-alpha-{bits}.{extension}";
+        string path = extension == "png" ? _images.WriteGrayAlphaPng(name, bits) : _images.WriteGrayAlphaTiff(name, bits);
+
+        Assert.Equal(expected, _loader.Probe(path).FormatDescription);
+        Assert.Equal(expected, _loader.Load(path).Info.FormatDescription);
+    }
+
+    /// <summary>
     /// A BMP of 2 × 2 pixels at 16 bits, its channels laid out by the three masks
     /// (<c>BI_BITFIELDS</c>), every pixel white.
     /// </summary>
@@ -434,9 +473,9 @@ public class WicImageLoaderTests : IDisposable
         byte[] bgra = new byte[16];
         loaded.Bitmap.CopyPixels(bgra, 16, 0);
 
-        (byte r, byte g, byte b) = RainbowTable.Colour(64);
+        (byte r, byte g, byte b) = CoreReferences.Colour(64);
         Assert.Equal(new byte[] { b, g, r, 255 }, bgra[..4]);
-        (r, g, b) = RainbowTable.Colour(255);
+        (r, g, b) = CoreReferences.Colour(255);
         Assert.Equal(new byte[] { b, g, r, 255 }, bgra[12..16]);
         Assert.Equal("32-bit float gray (0..65535)", loaded.Info.FormatDescription);
     }
@@ -459,7 +498,7 @@ public class WicImageLoaderTests : IDisposable
 
         foreach ((int pixel, byte level) in new[] { (0, (byte)64), (1, (byte)128), (2, (byte)255), (3, (byte)255) })
         {
-            (byte r, byte g, byte b) = RainbowTable.Colour(level);
+            (byte r, byte g, byte b) = CoreReferences.Colour(level);
             Assert.Equal(new byte[] { b, g, r, 255 }, bgra[(pixel * 4)..((pixel * 4) + 4)]);
         }
     }

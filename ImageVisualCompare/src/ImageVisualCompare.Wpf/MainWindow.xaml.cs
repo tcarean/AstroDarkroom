@@ -747,7 +747,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Shows the current zoom in the toolbar, as a whole percentage.</summary>
-    private void UpdateZoomReadout() => ZoomLabel.Text = $"{Compare.Viewport.Scale * 100:F0}%";
+    private void UpdateZoomReadout() => ZoomLabel.Text = UiText.ZoomPercent(Compare.Viewport.Scale);
 
     /// <summary>
     /// Shows the pixel under the cursor from both images at once. On a pair of finished astro

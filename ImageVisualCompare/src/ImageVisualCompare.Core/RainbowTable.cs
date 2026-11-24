@@ -34,12 +34,6 @@ public static class RainbowTable
     /// </summary>
     private static readonly Dictionary<int, byte> Levels = Invert();
 
-    /// <summary>Gives the colour of a level.</summary>
-    /// <param name="level">The equalised level, 0 to 255.</param>
-    /// <returns>Red, green and blue, each 0 to 255.</returns>
-    public static (byte R, byte G, byte B) Colour(byte level) =>
-        (Rgb[level * 3], Rgb[(level * 3) + 1], Rgb[(level * 3) + 2]);
-
     /// <summary>
     /// Writes the colour of a level into a Bgra32 pixel, blue first, and alpha 255.
     /// </summary>

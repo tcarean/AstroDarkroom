@@ -183,6 +183,33 @@ public class MainWindowTests
         Assert.True(narrow.After.Left < narrow.Legal.Left);
     }
 
+    // Found by the review of the task that fixed CR-029 (2026-11-24): the memory gives up its room
+    // after the hint and before the pair line (R-054), but it had no trimming, so on a window
+    // that left it part of its width it was cut at the edge, mid-word, where the hint and the pair
+    // line end in an ellipsis (ADR 0079).
+    [Fact]
+    public async Task R054_WhenTheMemoryHasPartOfItsRoom_ItIsTrimmed_NotCut()
+    {
+        StatusBarLayout wide = default!;
+        StatusBarLayout narrow = default!;
+
+        await WpfThread.RunAsync(() =>
+        {
+            wide = LayOutTheStatusBar(1920);
+
+            // The client width that leaves the memory about half its text: what is left of it once
+            // the items on its left, its own margin and the version and copyright on the right
+            // with theirs, and the bar's padding, have their room.
+            double right = 1920 - wide.Legal.Left;
+            narrow = LayOutTheStatusBar(wide.Memory.Left + (wide.Memory.Full / 2) + 16 + 16 + right);
+        });
+
+        Assert.InRange(narrow.Memory.Full, 1, wide.Memory.Full - 1);
+        Assert.Equal(narrow.Memory.Full, narrow.Memory.Visible, 3);
+        Assert.Equal(0, narrow.Hint.Visible, 3);
+        Assert.Equal(wide.Pair.Full, narrow.Pair.Full, 3);
+    }
+
     [Fact]
     public async Task R054_OnAWideWindow_TheBarIsLaidOutAsBefore()
     {

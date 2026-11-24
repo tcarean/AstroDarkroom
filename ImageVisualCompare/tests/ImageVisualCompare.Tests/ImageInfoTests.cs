@@ -48,6 +48,18 @@ public class ImageInfoTests
         Assert.Equal(expected, info.FormatDescription);
     }
 
+    // The review of 2026-11-13, its cleanup list: the canvas of a padded pair worded its size by
+    // a format of its own, the image's by another; both are DimensionsOf now.
+    [Fact]
+    public void DimensionsOf_IsTheWidthTimesTheHeight_ForAnImageAndForAPaddedCanvas()
+    {
+        var info = new ImageInfo("a.png", 5938, 3888, 16, ColorChannels.Rgb);
+
+        Assert.Equal("5938 × 3888", ImageInfo.DimensionsOf(5938, 3888));
+        Assert.Equal(ImageInfo.DimensionsOf(5938, 3888), info.Dimensions);
+        Assert.Equal(ImageInfo.DimensionsOf(5938, 3888), new PadPlan(5938, 3888, RequiresPadding: true).Dimensions);
+    }
+
     [Fact]
     public void R013_FileName_StripsTheDirectory()
     {

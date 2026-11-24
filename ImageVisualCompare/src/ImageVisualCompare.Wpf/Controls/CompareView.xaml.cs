@@ -67,6 +67,12 @@ public partial class CompareView : UserControl
     private readonly ScaleTransform _scale = new();
     private readonly TransformGroup _transform = new();
 
+    /// <summary>
+    /// Image A's layer's clip, one geometry whose rectangle each sync moves to the divider,
+    /// rather than a new one every frame.
+    /// </summary>
+    private readonly RectangleGeometry _clip = new();
+
     private double _deviceScale = 1.0;
     private Point? _panAnchor;
     private bool _draggingDivider;
@@ -108,8 +114,13 @@ public partial class CompareView : UserControl
         BeforeBackdrop.RenderTransform = _transform;
         AfterBackdrop.RenderTransform = _transform;
 
-        Canvas.SetRight(ZoomBadge, 10);
+        // Clear of the vertical bar, which is 9 across at 3 from the right edge (Theme.xaml,
+        // CompareView.xaml): 4 more, as the bar keeps 4 from the top. At 10 the bar's thumb at
+        // its top covered the badge's right 2 DIPs.
+        Canvas.SetRight(ZoomBadge, 16);
         Canvas.SetTop(ZoomBadge, 10);
+        DividerHandle.CornerRadius = new CornerRadius(DividerModel.HandleCornerRadius);
+        BeforeLayer.Clip = _clip;
 
         Minimap.CentreRequested += (_, point) =>
         {
@@ -172,8 +183,6 @@ public partial class CompareView : UserControl
 
         SetPixelSize(BeforeBackdrop, pair.PixelWidth, pair.PixelHeight);
         SetPixelSize(AfterBackdrop, pair.PixelWidth, pair.PixelHeight);
-        BeforeBackdrop.Visibility = Visibility.Visible;
-        AfterBackdrop.Visibility = Visibility.Visible;
 
         Viewport.SetContentSize(pair.PixelWidth, pair.PixelHeight);
         UpdateViewportSize();
@@ -489,18 +498,18 @@ public partial class CompareView : UserControl
     {
         base.OnKeyDown(e);
 
-        bool control = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
-        double nudge = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 10 : 1;
+        ModifierKeys modifiers = Keyboard.Modifiers;
+        double nudge = modifiers.HasFlag(ModifierKeys.Shift) ? 10 : 1;
 
         _keyRepeat = e.IsRepeat;
         try
         {
             switch (e.Key)
             {
-                case Key.D0 or Key.NumPad0 when control:
+                case Key.D0 or Key.NumPad0 when IsFitChord(e.Key, modifiers):
                     ZoomToFit();
                     break;
-                case Key.D1 or Key.NumPad1 when control:
+                case Key.D1 or Key.NumPad1 when IsActualSizeChord(e.Key, modifiers):
                     ZoomToActualSize();
                     break;
                 case Key.OemPlus or Key.Add:
@@ -535,6 +544,42 @@ public partial class CompareView : UserControl
 
         e.Handled = true;
     }
+
+    /// <summary>
+    /// Writes, when a held zoom key is released, the zoom its repeats left, which no line of theirs
+    /// gave (R-121).
+    /// </summary>
+    /// <param name="e">The key released; not read.</param>
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        base.OnKeyUp(e);
+        if (_zoomHeld)
+        {
+            _zoomHeld = false;
+            LogZoom("after the held key");
+        }
+    }
+
+    /// <summary>
+    /// Tells whether a key is Fit's shortcut: <c>0</c> on either row of digits with Ctrl the one
+    /// modifier held, so that Ctrl+Shift+0 and AltGr+0, which Windows gives as Ctrl and Alt, do
+    /// nothing, as for Ctrl+O (R-021, R-063, ADR 0078).
+    /// </summary>
+    /// <param name="key">The key pressed.</param>
+    /// <param name="modifiers">The modifiers held, <c>Keyboard.Modifiers</c> in the surface.</param>
+    /// <returns>True for Ctrl+0 alone.</returns>
+    internal static bool IsFitChord(Key key, ModifierKeys modifiers) =>
+        key is Key.D0 or Key.NumPad0 && modifiers == ModifierKeys.Control;
+
+    /// <summary>
+    /// Tells whether a key is 100%'s shortcut: <c>1</c> on either row of digits with Ctrl the one
+    /// modifier held (R-022, R-063, ADR 0078).
+    /// </summary>
+    /// <param name="key">The key pressed.</param>
+    /// <param name="modifiers">The modifiers held, <c>Keyboard.Modifiers</c> in the surface.</param>
+    /// <returns>True for Ctrl+1 alone.</returns>
+    internal static bool IsActualSizeChord(Key key, ModifierKeys modifiers) =>
+        key is Key.D1 or Key.NumPad1 && modifiers == ModifierKeys.Control;
 
     /// <summary>
     /// Sizes an element in WPF units equal to its image pixels; the shared transform does all of
@@ -755,21 +800,6 @@ public partial class CompareView : UserControl
         Log.Debug("zoom " + what + " -> " + LogText.Percent(Viewport.Scale));
     }
 
-    /// <summary>
-    /// Writes, when a held zoom key is released, the zoom its repeats left, which no line of theirs
-    /// gave (R-121).
-    /// </summary>
-    /// <param name="e">The key released; not read.</param>
-    protected override void OnKeyUp(KeyEventArgs e)
-    {
-        base.OnKeyUp(e);
-        if (_zoomHeld)
-        {
-            _zoomHeld = false;
-            LogZoom("after the held key");
-        }
-    }
-
     /// <summary>Gives the viewport the surface's size, converted to physical pixels.</summary>
     private void UpdateViewportSize() =>
         Viewport.SetViewportSize(ActualWidth * _deviceScale, ActualHeight * _deviceScale);
@@ -839,14 +869,14 @@ public partial class CompareView : UserControl
         }
 
         Overlay.Visibility = BeforeImage.Source is null ? Visibility.Collapsed : Visibility.Visible;
-        ZoomBadgeText.Text = $"{Viewport.Scale * 100:F0}%";
+        ZoomBadgeText.Text = UiText.ZoomPercent(Viewport.Scale);
 
         DividerLayout layout = Divider.Layout(ActualWidth, ActualHeight);
 
         // The clip is applied to the layer, which fills the viewport, rather than to the image
         // itself: a clip on the image would be measured in image coordinates and would travel
         // with the pan instead of staying put on screen.
-        BeforeLayer.Clip = new RectangleGeometry(ToRect(layout.ClipRect));
+        _clip.Rect = ToRect(layout.ClipRect);
 
         DividerLine.Height = ActualHeight;
         Canvas.SetLeft(DividerLine, layout.LineX - (DividerLine.Width / 2));

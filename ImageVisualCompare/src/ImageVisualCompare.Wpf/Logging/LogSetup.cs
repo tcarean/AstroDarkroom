@@ -133,11 +133,17 @@ internal static class LogSetup
 
         LogPlace place = Plan(entryName, Environment.ProcessPath, AppContext.BaseDirectory, fallbackRoot,
             Environment.GetEnvironmentVariable(LevelVariable));
-        LogManager.Configuration = Build(place.ExecutableName, place.Folder, place.Level);
         if (place.Folder is null)
         {
+            LogManager.Configuration = Build(place.ExecutableName, place.Folder, place.Level);
             return;
         }
+
+        // Composed before the log is configured and hooked: should composing it throw, the
+        // process runs with the empty configuration above, without a log, rather than with a
+        // hooked log that lacks its first line.
+        string firstLine = StartupLine(place.ExecutableName, args, place.Folder, place.FellBack, place.Level);
+        LogManager.Configuration = Build(place.ExecutableName, place.Folder, place.Level);
 
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             Fatal(e.ExceptionObject as Exception, "unhandled exception, the process ends"
@@ -145,7 +151,7 @@ internal static class LogSetup
         TaskScheduler.UnobservedTaskException += (_, e) =>
             Log.Error(e.Exception, "a task failed and nobody awaited it");
 
-        Log.Info(StartupLine(place.ExecutableName, args, place.Folder, place.FellBack, place.Level));
+        Log.Info(firstLine);
     }
 
     /// <summary>
@@ -178,7 +184,8 @@ internal static class LogSetup
     /// </summary>
     /// <param name="exitCode">
     /// The process's exit code; null when the application did not return one, because an
-    /// exception nobody handled ended it and the runtime still ran the caller's <c>finally</c>.
+    /// exception nobody handled ended it: the runtime runs the caller's <c>finally</c> after the
+    /// unhandled-exception event (measured on 2026-11-24).
     /// </param>
     internal static void Close(int? exitCode)
     {

@@ -49,6 +49,31 @@ public class DisplayRendererTests
     }
 
     [Fact]
+    public void R015_Linear_IsTheHighByteOfEveryValue()
+    {
+        ushort[] row = new ushort[LevelLookup.Size];
+        for (int value = 0; value < row.Length; value++)
+        {
+            row[value] = (ushort)value;
+        }
+
+        byte[] bgra = Render(DisplayMode.Linear, row.Length, 1, row);
+
+        for (int value = 0; value < row.Length; value++)
+        {
+            Assert.Equal(value >> 8, bgra[value * 4]);
+        }
+    }
+
+    [Fact]
+    public void Render_InAnEqualisingModeBeforePrepare_Throws()
+    {
+        var renderer = new DisplayRenderer(DisplayMode.Histogram, 1, 1);
+
+        Assert.Throws<InvalidOperationException>(() => renderer.Render([5], new byte[4]));
+    }
+
+    [Fact]
     public void R015_Linear_IsTheHighByteOfEachPlane_BlueFirst_Alpha255()
     {
         // Red 65535, green 32768, blue 0 for the first pixel; all 256 for the second.
@@ -145,7 +170,7 @@ public class DisplayRendererTests
     /// <summary>Asserts that a pixel is the rainbow colour of a level, with alpha 255.</summary>
     private static void AssertColour(byte level, ReadOnlySpan<byte> bgra)
     {
-        (byte r, byte g, byte b) = RainbowTable.Colour(level);
+        (byte r, byte g, byte b) = CoreReferences.Colour(level);
         Assert.Equal([b, g, r, 255], bgra.ToArray());
     }
 }

@@ -70,15 +70,3 @@ public class AspectFitTests
         Assert.Equal(0, box.Height, 6);
     }
 }
-
-public class RectDTests
-{
-    [Fact]
-    public void R040_RightAndBottomAreDerivedFromTheOrigin()
-    {
-        var rect = new RectD(10, 20, 30, 40);
-
-        Assert.Equal(40, rect.Right, 6);
-        Assert.Equal(60, rect.Bottom, 6);
-    }
-}

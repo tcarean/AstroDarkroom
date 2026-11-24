@@ -28,14 +28,9 @@ public readonly record struct SizeD(double Width, double Height);
 /// </summary>
 /// <param name="X">The left edge, in the caller's space.</param>
 /// <param name="Y">The top edge, in the same space; y grows downwards.</param>
-/// <param name="Width">The width; the right edge is <see cref="Right"/>.</param>
-/// <param name="Height">The height; the bottom edge is <see cref="Bottom"/>.</param>
-public readonly record struct RectD(double X, double Y, double Width, double Height)
-{
-    public double Right => X + Width;
-
-    public double Bottom => Y + Height;
-}
+/// <param name="Width">The width.</param>
+/// <param name="Height">The height.</param>
+public readonly record struct RectD(double X, double Y, double Width, double Height);
 
 /// <summary>Sizes a picture to fit a box without changing its aspect ratio.</summary>
 public static class AspectFit
