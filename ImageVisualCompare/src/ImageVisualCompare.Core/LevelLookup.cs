@@ -18,22 +18,15 @@
 namespace ImageVisualCompare.Core;
 
 /// <summary>
-/// The level each of the 65 536 sixteen-bit values is shown at: the linear rule of
-/// <see cref="FitsScale.Level"/>, or the equalisation a <see cref="SampleHistogram"/> gives
-/// (R-111). One lookup per sample is what the equalising modes do, so that nothing is decided
-/// per sample; the linear mode takes the same high byte by a shift instead
-/// (<see cref="DisplayRenderer"/>), the table being larger than the first-level cache.
+/// The level each of the 65 536 sixteen-bit values is shown at in an equalising mode: the
+/// equalisation a <see cref="SampleHistogram"/> gives (R-111). One lookup per sample is what
+/// those modes do, so that nothing is decided per sample; the linear mode needs no lookup, it
+/// takes each sample's high byte by a shift (<see cref="DisplayRenderer"/>).
 /// </summary>
 public sealed class LevelLookup
 {
     /// <summary>How many sixteen-bit values there are, and how long <see cref="Table"/> is.</summary>
     public const int Size = 65536;
-
-    /// <summary>
-    /// The linear display: the high byte of the sixteen-bit value, as WIC keeps of a 16-bit PNG
-    /// (ADR 0029).
-    /// </summary>
-    public static LevelLookup Linear { get; } = BuildLinear();
 
     /// <summary>Builds a lookup over a table of <see cref="Size"/> levels.</summary>
     /// <param name="table">The level of each sixteen-bit value, indexed by the value.</param>
@@ -44,11 +37,6 @@ public sealed class LevelLookup
 
     /// <summary>The level of each sixteen-bit value, indexed by the value; <see cref="Size"/> long.</summary>
     public byte[] Table { get; }
-
-    /// <summary>Gives the level of a sixteen-bit value.</summary>
-    /// <param name="sixteenBit">The value, 0 to 65 535.</param>
-    /// <returns>The level, 0 to 255.</returns>
-    public byte Level(ushort sixteenBit) => Table[sixteenBit];
 
     /// <summary>
     /// Siril's <c>round_to_BYTE</c>: the nearest level, halves up, capped at 255. Not
@@ -82,19 +70,6 @@ public sealed class LevelLookup
         {
             cumulative += histogram.Counts[value];
             table[value] = RoundToByte(cumulative / pixels * 255.0);
-        }
-
-        return new LevelLookup(table);
-    }
-
-    /// <summary>Builds <see cref="Linear"/>.</summary>
-    /// <returns>The lookup whose level is the high byte of the value.</returns>
-    private static LevelLookup BuildLinear()
-    {
-        var table = new byte[Size];
-        for (int value = 0; value < Size; value++)
-        {
-            table[value] = (byte)(value >> 8);
         }
 
         return new LevelLookup(table);

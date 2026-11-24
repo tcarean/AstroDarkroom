@@ -240,7 +240,6 @@ ot-here.png"]);
         Assert.Equal("Alege imaginea B  —  afișată în dreapta liniei", ro.SelectImageB);
         Assert.Equal((ro.SelectImageA, ro.SelectImageB), (ro.SelectImage(ImageSide.A), ro.SelectImage(ImageSide.B)));
         Assert.Equal(("Schimbă A…", "Schimbă B…"), (ro.ChangeA, ro.ChangeB));
-        Assert.Equal((ro.ChangeA, ro.ChangeB), (ro.ChangeImage(ImageSide.A), ro.ChangeImage(ImageSide.B)));
         Assert.StartsWith("Imagini (*.png;*.tif;*.tiff;*.fit;*.fits;*.fts)|", ro.FileFilter);
         Assert.EndsWith("|Toate fișierele (*.*)|*.*", ro.FileFilter);
         Assert.Equal("Fișierele nu pot fi comparate", ro.CannotCompareTitle);

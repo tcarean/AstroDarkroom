@@ -434,9 +434,9 @@ public class WicImageLoaderTests : IDisposable
         byte[] bgra = new byte[16];
         loaded.Bitmap.CopyPixels(bgra, 16, 0);
 
-        (byte r, byte g, byte b) = RainbowTable.Colour(64);
+        (byte r, byte g, byte b) = CoreReferences.Colour(64);
         Assert.Equal(new byte[] { b, g, r, 255 }, bgra[..4]);
-        (r, g, b) = RainbowTable.Colour(255);
+        (r, g, b) = CoreReferences.Colour(255);
         Assert.Equal(new byte[] { b, g, r, 255 }, bgra[12..16]);
         Assert.Equal("32-bit float gray (0..65535)", loaded.Info.FormatDescription);
     }
@@ -459,7 +459,7 @@ public class WicImageLoaderTests : IDisposable
 
         foreach ((int pixel, byte level) in new[] { (0, (byte)64), (1, (byte)128), (2, (byte)255), (3, (byte)255) })
         {
-            (byte r, byte g, byte b) = RainbowTable.Colour(level);
+            (byte r, byte g, byte b) = CoreReferences.Colour(level);
             Assert.Equal(new byte[] { b, g, r, 255 }, bgra[(pixel * 4)..((pixel * 4) + 4)]);
         }
     }

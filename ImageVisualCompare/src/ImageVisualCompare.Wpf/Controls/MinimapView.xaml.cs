@@ -76,14 +76,6 @@ public partial class MinimapView : UserControl
         Refresh();
     }
 
-    /// <summary>Hides the minimap and lets go of its thumbnail and its viewport.</summary>
-    public void Hide()
-    {
-        _viewport = null;
-        Thumbnail.Source = null;
-        Visibility = Visibility.Collapsed;
-    }
-
     /// <summary>
     /// Redraws the viewport rectangle after a zoom or pan, and hides it while the thumbnail has
     /// no width or no height (R-041).

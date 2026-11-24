@@ -182,19 +182,6 @@ public sealed class Viewport
         new(screenX / _scale + OffsetX, screenY / _scale + OffsetY);
 
     /// <summary>
-    /// Converts an image point to the viewport position the pan puts it at; at a whole scale it
-    /// is drawn up to half a physical pixel from there (<see cref="DrawnOffsetX"/>).
-    /// </summary>
-    /// <param name="contentX">The point, in image pixels from the image's left edge.</param>
-    /// <param name="contentY">The point, in image pixels from the image's top edge.</param>
-    /// <returns>
-    /// The position, in physical pixels from the viewport's top-left corner; it may lie outside
-    /// the viewport.
-    /// </returns>
-    public PointD ContentToScreen(double contentX, double contentY) =>
-        new((contentX - OffsetX) * _scale, (contentY - OffsetY) * _scale);
-
-    /// <summary>
     /// Finds the image pixel drawn on the physical screen pixel the pointer is on (R-028).
     /// </summary>
     /// <param name="screenX">

@@ -128,15 +128,6 @@ public class LevelLookupTests
     }
 
     [Fact]
-    public void R015_TheLinearLookup_IsTheHighByte()
-    {
-        for (int value = 0; value < LevelLookup.Size; value++)
-        {
-            Assert.Equal(value >> 8, LevelLookup.Linear.Level((ushort)value));
-        }
-    }
-
-    [Fact]
     public void R111_ClearForgetsTheCounts()
     {
         SampleHistogram histogram = Histogram(7, 7, 0);

@@ -21,6 +21,7 @@
 > `tests/ImageVisualCompare.Tests/AboutWindowTests.cs`,
 > `tests/ImageVisualCompare.Tests/Win32Resources.cs`,
 > `tests/ImageVisualCompare.Tests/DecodeThreadTests.cs`,
+> `tests/ImageVisualCompare.Tests/CoreReferences.cs`,
 > and the WPF files it names, `src/ImageVisualCompare.Wpf/MainWindow.xaml.cs`,
 > `src/ImageVisualCompare.Wpf/MessageDialog.xaml.cs`,
 > `src/ImageVisualCompare.Wpf/Interop/DarkTitleBar.cs`,
@@ -43,7 +44,9 @@ built in memory, card by card, by `FitsFixture` (`tests/ImageVisualCompare.Tests
 the Core tests read them from a `MemoryStream`, and `FitsImageLoaderTests` writes them to disk
 with `TempImages.WriteBytes`, whole or cut short; `WicImageLoaderTests` writes a 16-bit BMP the
 same way, byte by byte, with the masks that make WIC decode it as `Bgr565` or `Bgr555`.
-`ImagePairLoaderTests` covers valid,
+The one-call forms the tests compare against, a value's level, a float row in the linear
+display, a false colour, a FITS row as Bgra32, are `CoreReferences`, built on the members the
+application calls; Core keeps none of its own for them (ADR 0076). `ImagePairLoaderTests` covers valid,
 mismatched, missing and corrupt inputs, the two failures WIC reports with types of its own (ADR
 0031: a PNG whose header claims 40000 x 30000, from `TempImages.WritePngWithHeaderSize`, and a
 WebP with a garbage bitstream, from `WriteDamagedWebP`), progress reporting (recorded on the

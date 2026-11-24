@@ -106,34 +106,6 @@ public static class FitsScale
     public static double ToSixteenBits(double fullScale) => SixteenBitMax / fullScale;
 
     /// <summary>
-    /// Converts a value to the level it is shown at, by the rule of <see cref="Level"/>, in
-    /// double precision: the level of an integer sample. A float sample's level is the high
-    /// byte of <see cref="SixteenBitOfFloat"/>, which differs from this for 127 floats (ADR 0055).
-    /// </summary>
-    /// <param name="value">
-    /// An integer sample after BZERO and BSCALE, on the file's own scale.
-    /// </param>
-    /// <param name="fullScale">The value that is white (<see cref="FullScale"/>); above 0.</param>
-    /// <returns>
-    /// The level of a value on a scale whose white is <paramref name="fullScale"/>, 0 to 255.
-    /// </returns>
-    public static byte ToByte(double value, double fullScale) => Level(value * ToSixteenBits(fullScale));
-
-    /// <summary>
-    /// Converts a value already brought to 0 to 65535 into a level: rounded to a 16-bit sample
-    /// (<see cref="SixteenBit"/>), then the high byte, which is what WIC keeps of one (measured
-    /// on all 65536 values). NaN, which Siril leaves behind after some float operations, is
-    /// black. In double precision, as <see cref="SixteenBit"/> is: for a float sample the 16-bit
-    /// sample is <see cref="SixteenBitOfFloat"/>'s.
-    /// </summary>
-    /// <param name="sixteenBit">
-    /// The value on the 0 to 65535 scale; anything below 0, and NaN, is black, anything from
-    /// 65535 up is white.
-    /// </param>
-    /// <returns>The level, 0 to 255.</returns>
-    public static byte Level(double sixteenBit) => (byte)(SixteenBit(sixteenBit) >> 8);
-
-    /// <summary>
     /// Gives the factor that brings a float sample to 0 to 1, in single precision, for
     /// <see cref="SixteenBitOfFloat"/>.
     /// </summary>

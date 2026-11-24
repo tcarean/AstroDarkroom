@@ -133,7 +133,7 @@ double precision: from 0.5 up a `float` product is rounded to 1/256, a product j
 becomes the half, and the sample comes out one higher, for 16,384 of the 8,388,608 floats in
 [0.5, 1) and with another level for 127 of them (ADR 0055). `FitsRowDecoder` narrows a double
 sample, and any sample after BZERO and BSCALE, to a `float` first, as cfitsio hands them to
-Siril. `FitsScale.Level` is the high byte of a sample. The last step is WIC's own reduction of a 16-bit sample,
+Siril. The level is the high byte of that sample, taken where a row is drawn (`DisplayRenderer`). The last step is WIC's own reduction of a 16-bit sample,
 measured, and it is what makes a FITS and its 16-bit export agree to the level;
 `FitsScaleTests` walks all 65 536 values on each scale a file can have.
 
@@ -144,14 +144,15 @@ Added on 2026-10-26 (ADR 0040). Between the 16-bit row and the Bgra32 row stands
 same way by both loaders:
 
 - `Linear` renders at once: `RenderLinear` takes the high byte of each sample by a shift
-  (through the 64 KB table of `LevelLookup.Linear` the same load took 0.67 s instead of 0.53 s,
+  (through a 64 KB lookup table, as the first build did, the same load took 0.67 s instead of 0.53 s,
   the table being larger than the first-level cache), the blue plane first in the pixel, alpha
   255, a single plane on all three channels. The loaders then do what they did before the
   modes existed: one pass, and a second one on the rescaled file.
 - `Histogram` and `FalseColours` need every sample before any pixel (`NeedsCount`). The
   loader makes a counting pass, `Count` on each row, and when `FitsScale.IsRescaled` says the
   file counts to 65 535 it clears the counts and counts again on that scale; then `Prepare`
-  builds the lookups and a rendering pass writes the bitmap. Three passes over the file at
+  builds the lookups and a rendering pass writes the bitmap; until `Prepare` there is no
+  lookup, and a `Render` would throw. Three passes over the file at
   most, two as a rule: 1.1 to 1.2 s against 0.5 s for the linear load of `result_3813s.fit`.
 - `SampleHistogram` is Siril's histogram of one layer: 65 536 bins on the 16-bit value, bin 0
   counted and then zeroed (cheaper than a test per sample), its samples still in `Pixels`.
@@ -226,9 +227,9 @@ came back 0, and a sample of 0.3 at an alpha of 0.25 came back 1.2; asked for as
 `FitsScale.IsRescaled` decides whether the image counts to 65 535, and if it does the bands
 are decoded again on that scale; a mode that counts first counts them again and renders after,
 three passes in all. A size WPF makes no bitmap of is the too-large message.
-`FloatSamples.ToBgra32`, which ADR 0035 names as the application's path, is the tests' only:
-it keeps the linear rule in one call for them, and the application goes through
-`ToSixteenBit` and the renderer as above.
+`FloatSamples.ToBgra32`, which ADR 0035 names as the application's path, is gone: the tests'
+one-call form of the linear rule is `CoreReferences.ToBgra32` in the test project (ADR 0076),
+and the application goes through `ToSixteenBit` and the renderer as above.
 
 ## Memory, measured
 

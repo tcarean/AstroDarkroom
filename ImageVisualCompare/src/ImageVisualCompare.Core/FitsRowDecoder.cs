@@ -63,8 +63,6 @@ public sealed class FitsRowDecoder(
 
     /// <summary>What brings a float sample to 0 to 1, in single precision; read for floats only.</summary>
     private readonly float _toUnit = FitsScale.ToUnitSingle(fullScale);
-    private ushort[]? _planesRow;
-    private DisplayRenderer? _linear;
 
     /// <summary>
     /// How many float samples among the rows read so far are finite and above
@@ -93,27 +91,6 @@ public sealed class FitsRowDecoder(
         {
             ReadPlaneRow(fileRow, plane, planesRow.Slice(plane * layout.Width, layout.Width));
         }
-    }
-
-    /// <summary>
-    /// Reads one row as the file numbers them, 0 first in the file, into
-    /// <paramref name="bgra"/>, four bytes a pixel, in the linear display. Where the row belongs
-    /// in the image is <see cref="FitsImageLayout.DisplayRow"/>.
-    /// </summary>
-    /// <param name="fileRow">
-    /// The row's place in the file, from 0 to the layout's height less one.
-    /// </param>
-    /// <param name="bgra">
-    /// Receives the row: the layout's width in pixels, blue, green, red, alpha, with alpha at
-    /// 255; a single plane is written to all three colours.
-    /// </param>
-    /// <exception cref="EndOfStreamException">The file ends before the row does.</exception>
-    public void ReadFileRow(int fileRow, Span<byte> bgra)
-    {
-        _planesRow ??= new ushort[RowSamples];
-        _linear ??= new DisplayRenderer(DisplayMode.Linear, layout.Width, layout.Planes);
-        ReadFileRow(fileRow, _planesRow);
-        _linear.Render(_planesRow, bgra);
     }
 
     /// <summary>

@@ -75,11 +75,6 @@ public sealed class UiText
 
     public string ChangeB => Pick("Change B…", "Schimbă B…");
 
-    /// <summary>Names the button that changes one image alone (R-065).</summary>
-    /// <param name="side">The image the button changes.</param>
-    /// <returns><see cref="ChangeA"/> or <see cref="ChangeB"/>.</returns>
-    public string ChangeImage(ImageSide side) => side == ImageSide.A ? ChangeA : ChangeB;
-
     /// <summary>Titles the open dialog of one image (R-001, R-065).</summary>
     /// <param name="side">The image the dialog asks for.</param>
     /// <returns><see cref="SelectImageA"/> or <see cref="SelectImageB"/>.</returns>
