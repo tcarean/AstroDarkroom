@@ -589,11 +589,15 @@ public partial class WindowSmokeTests
             Assert.Equal(1040 - height, tall.Top);
         });
 
+    /// <summary>R-055's bound: an ordinary destination path of 80 characters (ADR 0042).</summary>
+    private const string AtTheBound = @"D:\Astrophotography\MySessionFolder\process\result_stacked_and_cropped_final.fit";
+
     /// <summary>
     /// At its minimum height the window keeps four cards in view in the worst case the core
     /// gives (R-055): a forced copy with two warnings (different sizes, a mirrored plate solve),
-    /// the drop line and the two closing lines, in both languages. Measured on 2026-11-18 at the
-    /// old minimum of 620: the list had 29 px, one card.
+    /// the drop line and the two closing lines, in both languages, for a destination path of 80
+    /// characters of ordinary letters (ADR 0042). Measured on 2026-11-18 at the old minimum of 620:
+    /// the list had 29 px, one card.
     /// </summary>
     /// <param name="romanian">The language of the window.</param>
     [Theory]
@@ -605,6 +609,20 @@ public partial class WindowSmokeTests
             using IDisposable _ = Ui.Use(romanian ? UiLanguage.Romanian : UiLanguage.English);
             using WindowFixture f = new(destCards: FitsTestData.MirroredSolveCards(200, 80));
             MainViewModel vm = new() { Source = f.Source, Dest = f.Dest, Force = true };
+
+            // The closing line that names the destination is the one line whose length follows the
+            // path's: it gets R-055's bound, an ordinary path of 80 characters, whatever the length
+            // of this PC's temporary folder, where the copy is written (ADR 0042).
+            Assert.Equal(80, AtTheBound.Length);
+            vm.RunCore = request =>
+            {
+                WcsCopyOutcome run = WcsCopy.Run(request);
+                return run with
+                {
+                    Target = AtTheBound,
+                    Notes = [.. run.Notes.Select(n => n.Replace(run.Target!, AtTheBound, StringComparison.Ordinal))],
+                };
+            };
             await vm.FactsRead;
             MainWindow w = new(vm) { Left = -20000, Top = -20000, ShowActivated = false, Width = 720 };
             w.Height = w.MinHeight;
@@ -615,6 +633,7 @@ public partial class WindowSmokeTests
                 w.UpdateLayout();
                 Assert.Equal(2, vm.Warnings.Count);
                 Assert.Equal(3, vm.Notes.Count);
+                Assert.Contains(vm.Notes, n => n.Contains(AtTheBound, StringComparison.Ordinal));
                 Render((FrameworkElement)w.Content, (int)((FrameworkElement)w.Content).ActualWidth,
                     (int)((FrameworkElement)w.Content).ActualHeight, romanian ? "window-minimum-ro" : "window-minimum-en");
 
