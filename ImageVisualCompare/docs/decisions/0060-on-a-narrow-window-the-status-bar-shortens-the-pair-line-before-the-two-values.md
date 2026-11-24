@@ -1,7 +1,7 @@
 # 0060. On a narrow window the status bar shortens the pair line before the two values
 
 Date: 2026-11-21
-Status: accepted 2026-11-21
+Status: accepted 2026-11-21; the memory cut at the edge rather than trimmed superseded by 0079
 
 ## Context
 

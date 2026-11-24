@@ -144,7 +144,8 @@ each `Change` button, `Navigation` and `About` the layout clips leave.
 `BottomBar` holds a `DockPanel` whose children get their room in the order they are written:
 `StatusLegal`, docked right, first, so the version and the copyright are never trimmed; then an
 inner `DockPanel`, docked left, with the pair line and the three read-outs; then `StatusMemory`,
-docked left; and `HintText` last, which fills what is left and trims itself. Inside the inner
+docked left, which trims itself with an ellipsis when its room is short (ADR 0079); and
+`HintText` last, which fills what is left and trims itself. Inside the inner
 panel the order of writing is the order of keeping: `StatusAfter`, `StatusBefore` and
 `StatusCursor`, each docked right, then `StatusPair`, which fills and trims with an ellipsis.
 Docked right in that order, the three stand as coordinates, A, B from the left, after the pair
@@ -152,8 +153,9 @@ line, so the order on screen is the one a row would give; and since the inner pa
 for the width of its four texts, on a window wide enough nothing differs from a row. On a
 narrow one the hint is the first to lose its room, then the memory, then the pair line, and
 only then the coordinates, A and B (R-054, ADR 0060, where the widths measured are).
-`MainWindowTests` lays the window out, never shown, at five client widths and reads each
-text's place, its width and how much of it the layout clips leave.
+`MainWindowTests` lays the window out, never shown, at several client widths, one of them leaving
+the memory half its text, and reads each text's place, its width and how much of it the layout
+clips leave.
 
 ## The focus after a toolbar click
 

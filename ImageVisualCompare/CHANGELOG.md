@@ -103,6 +103,8 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 - `Ctrl+0` and `Ctrl+1` on the image fit and go to 100 % with Ctrl alone, as `Ctrl+O` opens a
   pair: `Ctrl+Shift+0`, and `AltGr+1`, which Windows gives as Ctrl and Alt, no longer zoom
   (R-063, ADR 0078).
+- On a window that leaves the status bar's memory only part of its room, the memory ends in `…`,
+  as the hint and the pair line do, instead of being cut mid-word (R-054, ADR 0079).
 - `Ctrl+O` opens a pair only with Ctrl alone: `Ctrl+Shift+O` and `AltGr+O`, which types a
   character on some keyboard layouts, opened the file dialogs too (R-063, ADR 0075).
 - On an image so long and thin that its minimap is a line under 2 pixels across, a click on
