@@ -46,20 +46,21 @@ nothing again (ADR 0044; until 2026-11-24 the write padded every card a second t
   space alone; `OBJECT` plus two 0xA0 bytes must not pass for `OBJECT`, nor `END` plus one for
   `END`; `R010_ReadFrom_TheByte0xA0InAKeywordOrAValue_IsNotWhiteSpace`. `Keywords` lists the
   non-blank ones, so `COMMENT` and `HISTORY` count as keywords and blank cards do not.
-- `GetInt` takes the text after `=` up to a `/`, trimmed of its spaces at both ends, reads it as
-  an optional sign and digits, in the invariant culture (`IntegerStyle`), and returns -1 when the
-  card is missing, has no `=` or is not an integer. Nothing may follow the digits but NULs, which
-  .NET's parse ignores whatever the styles (`R060_GetInt_ANulAfterTheDigits_IsIgnoredAsSirilReadsIt`
-  pins that), and Siril 1.4.4 loaded a file whose NAXIS1 is `100` and a NUL as 100 (measured on
-  2026-11-24); `100`, a space and a NUL is no integer. A character 0x09 to 0x0D beside the
-  digits, which .NET's default integer styles take as white space, makes it none; Siril 1.4.4
-  refuses a tab there (ADR 0043; until 2026-11-24 `int.TryParse` with those styles and the
-  current culture read `NAXIS1  = <tab>100` as 100). The run takes a -1 for `NAXIS1` or `NAXIS2` as a
+- `GetInt` takes the text after `=` up to a `/`, trimmed of its spaces at both ends (`ValueText`),
+  none when it holds a NUL (`NumberText`, since .NET's parse ignores NULs at the end of its text
+  whatever the styles), reads it as an optional sign and digits and nothing else, in the
+  invariant culture (`IntegerStyle`), and returns -1 when the card is missing, has no `=` or is not
+  an integer. A character 0x09 to 0x0D or a NUL beside the digits makes it none: only the space
+  pads a number (ADR 0043; until 2026-11-24 `int.TryParse` with .NET's default styles and the
+  current culture read `NAXIS1  = <tab>100` as 100). That is stricter than Siril 1.4.4, measured
+  that day: it reads a tab, a line feed or a carriage return right before the digits, a NUL after
+  them, and anything after a space after them (`100 abc`), as 100, and refuses a tab right after
+  the digits. The run takes a -1 for `NAXIS1` or `NAXIS2` as a
   file with no image size and refuses it before comparing (R-060), so two files that both lack
-  the keys no longer pass as equal sizes. `GetDouble` reads the same text (`ValueText`, shared by both) as a finite
-  double, invariant, with no white space either (`NumberStyle`, `NumberStyles.Float` without its
-  two white-space styles) and NULs at its end ignored as `GetInt`'s, the FITS exponent letter `D`
-  taken as `E`, and gives null for a missing card, a string, a logical or nothing: the numbers of R-017's check. `GetString` reads a quoted
+  the keys no longer pass as equal sizes. `GetDouble` reads the same text (`NumberText`, shared by both) as a finite
+  double, invariant, with no white space and no NUL either (`NumberStyle`, `NumberStyles.Float`
+  without its two white-space styles), the FITS exponent letter `D` taken as `E`, and gives null
+  for a missing card, a string, a logical or nothing: the numbers of R-017's check. `GetString` reads a quoted
   value from the card itself, not through `ValueText`, so a '/' inside the quotes stays text; a
   doubled quote is one, the trailing spaces go, and a value with no closing quote on the card is
   null.

@@ -71,13 +71,13 @@ internal sealed class FitsHeader
     /// <summary>
     /// How <see cref="GetInt"/> reads an integer: a leading sign and digits, no white space, which
     /// .NET's default styles would allow as 0x09 to 0x0D around the digits; the value's spaces, the
-    /// one character FITS pads with, are trimmed before (ADR 0043). NULs that end the value, with
-    /// nothing after them, are still ignored, as .NET's parse ignores them whatever the styles and
-    /// as Siril 1.4.4 read <c>100</c> and a NUL.
+    /// one character FITS pads with, are trimmed before, and a value holding a NUL, which .NET's
+    /// parse ignores at the end of the text whatever the styles, is refused before
+    /// (<see cref="NumberText"/>, ADR 0043).
     /// </summary>
     private const NumberStyles IntegerStyle = NumberStyles.AllowLeadingSign;
 
-    /// <summary>How <see cref="GetDouble"/> reads a number: <see cref="NumberStyles.Float"/> without its two white-space styles, NULs that end the value ignored as for <see cref="IntegerStyle"/> (ADR 0043).</summary>
+    /// <summary>How <see cref="GetDouble"/> reads a number: <see cref="NumberStyles.Float"/> without its two white-space styles, a value holding a NUL refused before as for <see cref="IntegerStyle"/> (ADR 0043).</summary>
     private const NumberStyles NumberStyle = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent;
 
     /// <summary>
@@ -332,10 +332,10 @@ internal sealed class FitsHeader
     /// of spaces only, an optional '+' or '-' then digits, read the same in any culture (ADR 0043).
     /// </summary>
     /// <param name="key">The keyword, case-sensitive; safe for NAXIS1 and the other integer keys.</param>
-    /// <returns>The value, or -1 when the card is missing, has no '=' or does not hold an integer (a byte 0xA0 or a character 0x09 to 0x0D beside the digits is not an integer; Siril 1.4.4 refuses a tab there too).</returns>
+    /// <returns>The value, or -1 when the card is missing, has no '=' or does not hold an integer: a byte 0xA0, a character 0x09 to 0x0D or a NUL beside the digits makes it none, stricter than Siril 1.4.4, which reads a tab right before the digits or a NUL after them (ADR 0043).</returns>
     public int GetInt(string key)
     {
-        var value = ValueText(key);
+        var value = NumberText(key);
         return value is not null && int.TryParse(value, IntegerStyle, CultureInfo.InvariantCulture, out var n) ? n : -1;
     }
 
@@ -345,10 +345,10 @@ internal sealed class FitsHeader
     /// whose determinant R-017 compares. Invariant whatever the culture.
     /// </summary>
     /// <param name="key">The keyword, case-sensitive.</param>
-    /// <returns>The value; null when the card is missing, has no '=' or does not hold a finite number (a string, a logical, nothing, a character 0x09 to 0x0D beside it); NULs that end the value are ignored.</returns>
+    /// <returns>The value; null when the card is missing, has no '=' or does not hold a finite number (a string, a logical, nothing, a character 0x09 to 0x0D or a NUL beside it).</returns>
     public double? GetDouble(string key)
     {
-        var value = ValueText(key)?.Replace('D', 'E').Replace('d', 'e');
+        var value = NumberText(key)?.Replace('D', 'E').Replace('d', 'e');
         return value is not null && double.TryParse(value, NumberStyle, CultureInfo.InvariantCulture, out var x) && double.IsFinite(x)
             ? x
             : null;
@@ -395,6 +395,19 @@ internal sealed class FitsHeader
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// The text <see cref="GetInt"/> and <see cref="GetDouble"/> parse: <see cref="ValueText"/>, or
+    /// none when it holds a NUL, which .NET's parse would ignore at the end of the text whatever the
+    /// styles, so that only spaces pad a number (ADR 0043).
+    /// </summary>
+    /// <param name="key">The keyword, case-sensitive.</param>
+    /// <returns>The text; null when the card is missing, has no '=' or holds a NUL in its value.</returns>
+    private string? NumberText(string key)
+    {
+        var value = ValueText(key);
+        return value is null || value.Contains((char)0) ? null : value;
     }
 
     /// <summary>The text of a card's value: between the '=' and the '/' of a comment, if any, trimmed of spaces only.</summary>

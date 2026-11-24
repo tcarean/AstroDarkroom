@@ -246,9 +246,10 @@ public class FitsHeaderTests
 
     /// <summary>
     /// Only the space pads an integer (ADR 0043): a character 0x09 to 0x0D before or after the
-    /// digits makes the value no integer, as Siril 1.4.4 refuses a NAXIS1 with a tab beside its
-    /// digits, where the parse with .NET's default styles read it as 100 (Cleanup 1 of the review
-    /// of 2026-11-16).
+    /// digits makes the value no integer, where the parse with .NET's default styles read it as 100
+    /// (Cleanup 1 of the review of 2026-11-16). Stricter than Siril 1.4.4, measured on 2026-11-24:
+    /// it refuses a tab after the digits, but reads a tab, a line feed or a carriage return right
+    /// before them as 100.
     /// </summary>
     [Theory]
     [InlineData(0x09, true)]
@@ -266,21 +267,20 @@ public class FitsHeaderTests
     }
 
     /// <summary>
-    /// A NUL after the digits is ignored, as .NET's parse ignores trailing NULs whatever the styles
-    /// and as Siril 1.4.4 reads it (it loaded a 100 x 80 file whose NAXIS1 was written so,
-    /// measured on 2026-11-24, ADR 0043); a NUL before the digits, or one after a space after
-    /// them, makes the value no integer (R-060's "nothing after them but NULs"). The review of
-    /// the branch found the docs saying "nothing else". This pins .NET's parse; Siril was
-    /// measured on the first case alone.
+    /// A NUL beside the digits makes the value no integer (ADR 0043), after them too, where .NET's
+    /// parse ignores NULs that end the text whatever the styles and read <c>100</c> and a NUL as
+    /// 100. Stricter than Siril 1.4.4, which loaded a file whose NAXIS1 is <c>100</c> and a NUL,
+    /// or <c>100</c>, a space and a NUL, as 100 (measured on 2026-11-24): the owner's choice of
+    /// that day, after the Opus review of the branch, only spaces around the digits.
     /// </summary>
     [Fact]
-    public void R060_GetInt_ANulAfterTheDigits_IsIgnoredAsSirilReadsIt()
+    public void R060_GetInt_ANulBesideTheDigits_IsNoInteger()
     {
         var nul = ((char)0).ToString();
         var header = ReadHeader(FitsTestData.Card("NAXIS1", "100" + nul), FitsTestData.Card("NAXIS2", nul + "80"),
             FitsTestData.Card("NAXIS3", "3 " + nul));
 
-        Assert.Equal(100, header.GetInt("NAXIS1"));
+        Assert.Equal(-1, header.GetInt("NAXIS1"));
         Assert.Equal(-1, header.GetInt("NAXIS2"));
         Assert.Equal(-1, header.GetInt("NAXIS3"));
     }
@@ -373,13 +373,39 @@ public class FitsHeaderTests
         Assert.Null(header.GetDouble("CD1_1"));
     }
 
-    /// <summary>A NUL that ends a number is ignored, as for an integer (ADR 0043; the second review of the branch): .NET's parse, not measured with Siril for a CD value.</summary>
+    /// <summary>A NUL that ends a number makes it no number, as for an integer (ADR 0043), where .NET's parse ignores it; not measured with Siril for a CD value.</summary>
     [Fact]
-    public void R017_GetDouble_ANulAfterTheNumber_IsIgnored()
+    public void R017_GetDouble_ANulAfterTheNumber_IsNoNumber()
     {
         var header = ReadHeader(FitsTestData.Card("CD1_1", "-1.0E-05" + (char)0));
 
-        Assert.Equal(-1.0e-05, header.GetDouble("CD1_1")!.Value, 15);
+        Assert.Null(header.GetDouble("CD1_1"));
+    }
+
+    /// <summary>
+    /// A number is read the same in any culture (ADR 0043): under a culture whose minus sign is not
+    /// the hyphen and whose decimal separator is a comma, <c>-1.0E-05</c> is still -1.0E-05. The
+    /// Opus review of the branch found no test that would see GetDouble read in the current culture:
+    /// the core tests run with InvariantGlobalization.
+    /// </summary>
+    [Fact]
+    public void R017_GetDouble_ReadsANumberTheSameInAnyCulture()
+    {
+        var header = ReadHeader(FitsTestData.Card("CD1_1", "-1.0E-05"));
+        var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        culture.NumberFormat.NegativeSign = "~";
+        culture.NumberFormat.NumberDecimalSeparator = ",";
+        var before = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = culture;
+
+            Assert.Equal(-1.0e-05, header.GetDouble("CD1_1")!.Value, 15);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
     }
 
     [Theory]

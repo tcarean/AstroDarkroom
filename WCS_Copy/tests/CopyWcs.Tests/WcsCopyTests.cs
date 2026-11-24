@@ -777,15 +777,20 @@ public class WcsCopyTests
         => cards.Where(c => !c.StartsWith(keyword.PadRight(8), StringComparison.Ordinal)).ToList();
 
     /// <summary>
-    /// A destination whose NAXIS1 card Siril 1.4.4 refuses to read, measured on 2026-11-24 (ADR
-    /// 0043), is refused as one with no image size (R-060), where it passed as 100 wide and was
-    /// copied; the destination keeps every byte.
+    /// A destination whose NAXIS1 card holds more than spaces beside its keyword and its digits is
+    /// refused as one with no image size (R-060, ADR 0043), where it passed as 100 wide and was
+    /// copied; the destination keeps every byte. Siril 1.4.4, measured on 2026-11-24, refuses two of
+    /// the cases (a tab after the digits, spaces in front of the keyword) and reads the other two as
+    /// 100 (a tab right before the digits, a NUL after them): there the rule is stricter than Siril,
+    /// the owner's choice of that day.
     /// </summary>
     /// <param name="naxis1Case">Which card stands for NAXIS1 (<see cref="Naxis1Card"/>).</param>
     [Theory]
-    [InlineData("a tab beside the digits")]
+    [InlineData("a tab right before the digits")]
+    [InlineData("a tab after the digits")]
+    [InlineData("a NUL after the digits")]
     [InlineData("spaces in front of the keyword")]
-    public void R060_Run_ADestinationWhoseNAXIS1SirilCannotRead_IsRefused(string naxis1Case)
+    public void R060_Run_ADestinationWhoseNAXIS1HoldsMoreThanSpacesAndDigits_IsRefused(string naxis1Case)
     {
         using var ws = new TempWorkspace();
         using IDisposable _ = Ui.Use(UiLanguage.English);
@@ -804,12 +809,14 @@ public class WcsCopyTests
         Assert.Equal(destBytes, File.ReadAllBytes(dest));
     }
 
-    /// <summary>A NAXIS1 card of 100 that Siril 1.4.4 does not read as NAXIS1 = 100 (ADR 0043).</summary>
+    /// <summary>A NAXIS1 card of 100 that ADR 0043's rule does not read as NAXIS1 = 100.</summary>
     /// <param name="naxis1Case">The case's name, as the theory gives it.</param>
     /// <returns>The 80-character card.</returns>
     private static string Naxis1Card(string naxis1Case) => naxis1Case switch
     {
-        "a tab beside the digits" => FitsTestData.Pad("NAXIS1  = " + (char)0x09 + "100"),
+        "a tab right before the digits" => FitsTestData.Pad("NAXIS1  = " + (char)0x09 + "100"),
+        "a tab after the digits" => FitsTestData.Pad("NAXIS1  =                  100" + (char)0x09),
+        "a NUL after the digits" => FitsTestData.Pad("NAXIS1  =                  100" + (char)0),
         "spaces in front of the keyword" => FitsTestData.Pad("  NAXIS1=                  100"),
         _ => throw new ArgumentOutOfRangeException(nameof(naxis1Case), naxis1Case, null),
     };
