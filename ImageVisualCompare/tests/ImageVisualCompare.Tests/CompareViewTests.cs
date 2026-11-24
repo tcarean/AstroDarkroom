@@ -18,6 +18,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using ImageVisualCompare.Core;
@@ -375,6 +376,29 @@ public class CompareViewTests
         Assert.Equal(SurfaceWidth - 3, vertical.Right, 3);
         Assert.Equal(SurfaceHeight - 3, horizontal.Bottom, 3);
         Assert.False(vertical.IntersectsWith(horizontal), $"{vertical} and {horizontal} overlap");
+    }
+
+    /// <summary>
+    /// The review of 2026-11-13, its cleanup list: after Ctrl+O took Ctrl alone (ADR 0075), the
+    /// surface's Ctrl+0 and Ctrl+1 still took any chord that held Ctrl, Ctrl+Shift+0 and AltGr+1
+    /// too. The surface reads <c>Keyboard.Modifiers</c>, which a test cannot set, and hands it to
+    /// these checks (ADR 0078).
+    /// </summary>
+    [Theory]
+    [InlineData(Key.D0, ModifierKeys.Control, true, false)]
+    [InlineData(Key.NumPad0, ModifierKeys.Control, true, false)]
+    [InlineData(Key.D1, ModifierKeys.Control, false, true)]
+    [InlineData(Key.NumPad1, ModifierKeys.Control, false, true)]
+    [InlineData(Key.D0, ModifierKeys.Control | ModifierKeys.Shift, false, false)]
+    [InlineData(Key.D1, ModifierKeys.Control | ModifierKeys.Alt, false, false)]
+    [InlineData(Key.NumPad0, ModifierKeys.Control | ModifierKeys.Windows, false, false)]
+    [InlineData(Key.D0, ModifierKeys.None, false, false)]
+    [InlineData(Key.D1, ModifierKeys.Shift, false, false)]
+    [InlineData(Key.D2, ModifierKeys.Control, false, false)]
+    public void R063_Ctrl0AndCtrl1_ZoomWithCtrlAlone(Key key, ModifierKeys modifiers, bool fits, bool actualSize)
+    {
+        Assert.Equal(fits, CompareView.IsFitChord(key, modifiers));
+        Assert.Equal(actualSize, CompareView.IsActualSizeChord(key, modifiers));
     }
 
     /// <summary>

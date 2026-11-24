@@ -100,6 +100,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   (`RGB pe 5/6/5 biți`), not `5-bit RGB` (R-011, ADR 0074).
 - A PNG or TIFF of gray and alpha is reported as `8-bit gray + alpha` or `16-bit gray + alpha`
   (`gri + alfa pe 8 biți`), not as the RGBA WIC decodes it to (R-011, ADR 0077).
+- `Ctrl+0` and `Ctrl+1` on the image fit and go to 100 % with Ctrl alone, as `Ctrl+O` opens a
+  pair: `Ctrl+Shift+0`, and `AltGr+1`, which Windows gives as Ctrl and Alt, no longer zoom
+  (R-063, ADR 0078).
 - `Ctrl+O` opens a pair only with Ctrl alone: `Ctrl+Shift+O` and `AltGr+O`, which types a
   character on some keyboard layouts, opened the file dialogs too (R-063, ADR 0075).
 - On an image so long and thin that its minimap is a line under 2 pixels across, a click on

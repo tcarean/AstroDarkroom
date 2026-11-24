@@ -489,18 +489,18 @@ public partial class CompareView : UserControl
     {
         base.OnKeyDown(e);
 
-        bool control = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
-        double nudge = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 10 : 1;
+        ModifierKeys modifiers = Keyboard.Modifiers;
+        double nudge = modifiers.HasFlag(ModifierKeys.Shift) ? 10 : 1;
 
         _keyRepeat = e.IsRepeat;
         try
         {
             switch (e.Key)
             {
-                case Key.D0 or Key.NumPad0 when control:
+                case Key.D0 or Key.NumPad0 when IsFitChord(e.Key, modifiers):
                     ZoomToFit();
                     break;
-                case Key.D1 or Key.NumPad1 when control:
+                case Key.D1 or Key.NumPad1 when IsActualSizeChord(e.Key, modifiers):
                     ZoomToActualSize();
                     break;
                 case Key.OemPlus or Key.Add:
@@ -535,6 +535,27 @@ public partial class CompareView : UserControl
 
         e.Handled = true;
     }
+
+    /// <summary>
+    /// Tells whether a key is Fit's shortcut: <c>0</c> on either row of digits with Ctrl the one
+    /// modifier held, so that Ctrl+Shift+0 and AltGr+0, which Windows gives as Ctrl and Alt, do
+    /// nothing, as for Ctrl+O (R-021, R-063, ADR 0078).
+    /// </summary>
+    /// <param name="key">The key pressed.</param>
+    /// <param name="modifiers">The modifiers held, <c>Keyboard.Modifiers</c> in the surface.</param>
+    /// <returns>True for Ctrl+0 alone.</returns>
+    internal static bool IsFitChord(Key key, ModifierKeys modifiers) =>
+        key is Key.D0 or Key.NumPad0 && modifiers == ModifierKeys.Control;
+
+    /// <summary>
+    /// Tells whether a key is 100%'s shortcut: <c>1</c> on either row of digits with Ctrl the one
+    /// modifier held (R-022, R-063, ADR 0078).
+    /// </summary>
+    /// <param name="key">The key pressed.</param>
+    /// <param name="modifiers">The modifiers held, <c>Keyboard.Modifiers</c> in the surface.</param>
+    /// <returns>True for Ctrl+1 alone.</returns>
+    internal static bool IsActualSizeChord(Key key, ModifierKeys modifiers) =>
+        key is Key.D1 or Key.NumPad1 && modifiers == ModifierKeys.Control;
 
     /// <summary>
     /// Sizes an element in WPF units equal to its image pixels; the shared transform does all of

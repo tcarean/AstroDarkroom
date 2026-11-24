@@ -1,7 +1,7 @@
 # 0075. Ctrl+O opens a pair with Ctrl alone
 
 Date: 2026-11-23
-Status: accepted 2026-11-23
+Status: accepted 2026-11-23; the surface's `Ctrl+0` and `Ctrl+1` keeping any chord with Ctrl superseded by 0078
 
 ## Context
 

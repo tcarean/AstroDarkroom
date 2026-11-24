@@ -204,8 +204,8 @@ the one the Romanian interface shows.
 | zoom | the mouse wheel, 15 % a notch, anchored at the cursor; `Ctrl` + wheel does the same |
 | pan sideways | `Shift` + wheel |
 | zoom by steps | the `+` and `-` keys, on the main keyboard or the keypad, or the toolbar's `+` and `−`; about the centre of the view |
-| fit the whole image | `Ctrl+0`, or the `Fit` button (`Încadrează`) |
-| actual size | `Ctrl+1`, or the `100%` button; about the centre of the view |
+| fit the whole image | `Ctrl+0` (Ctrl alone), or the `Fit` button (`Încadrează`) |
+| actual size | `Ctrl+1` (Ctrl alone), or the `100%` button; about the centre of the view |
 | jump to another area | click or drag in the minimap, bottom left |
 | see the corner under the minimap | `M` hides the minimap and the zoom badge, `M` again shows them; held down, the key acts once |
 | histogram (FITS, float TIFF) | `H`, or the `Histogram` button (`Histogramă`); once more goes back to linear; held down, the key switches once |
