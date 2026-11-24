@@ -650,6 +650,14 @@ list by that name, as far as this review looked.
 - **CP-3** `src/CopyWcs.Wpf/Presentation/DarkTitleBar.cs:69-71` (from AstroDarkroom): an empty
   catch with no comment, and neither catch writes a log line, where ADR 0009 says the window's
   quiet catches got one.
+  **Status:** fixed c5f0ac15 (AstroDarkroom, the copy's source, had already fixed it: its lines
+  copied, one filtered catch of the two exceptions writing `the title bar cannot be darkened on
+  this system` at Debug with the exception, on the `Window` logger, as LightsCheck's, DarksCheck's,
+  FlatCheck's and AstroPhotoAnalyzer's copies; R-043 lists the line, `logging.md` has its row. No
+  test: the line needs `dwmapi.dll` missing or without the entry point, which a test process on
+  Windows 10 cannot arrange, the call being bound once per process at the first window a test
+  shows, and a seam would make this copy differ from its siblings', none of which tests it; ADR
+  0007).
 
 ## Cleanup
 
@@ -659,12 +667,34 @@ that next touches the file.
 - `FitsHeader.cs:237-241`: `GetInt`'s comment says "trimmed of spaces only", but
   `int.TryParse` accepts 0x09 to 0x0D around the digits, and it parses with the current
   culture where `GetDouble` names the invariant one.
+  **Status:** fixed d8ba5f1e (an integer is an optional sign and digits, the value's spaces
+  alone trimmed, read invariant; `GetDouble` the same, its summary saying it reads like `GetInt`;
+  the owner's answer of 2026-11-24. Measured that day: Siril 1.4.4 refuses a file with a tab
+  before or after NAXIS1's digits, astropy 8.0.1 reads 100; none of the owner's 4,856 FITS
+  headers under `E:\Photografie` holds 0x09 to 0x0D in a value. Such a NAXIS1 is now R-060's
+  refusal, where it passed as 100 and was copied; R-060, ADR 0043).
 - `FitsHeader.cs:201-202`: `Trim(' ')` trims both ends, so a keyword with spaces in front
   passes for the left-justified one; the comment describes padding, which is `TrimEnd`.
+  **Status:** fixed c2e6b147 (`TrimEnd(' ')`: the keyword starts in column 1, the owner's answer
+  of 2026-11-24. Measured that day: Siril 1.4.4 reads `  NAXIS1=` as a blank keyword and refuses
+  the file, astropy 8.0.1 reads NAXIS1; none of the owner's 4,856 FITS headers has a keyword field
+  that begins with a space. Such a card is now neither copied, replaced nor dropped, ` SIMPLE` is
+  not FITS and `  END` ends nothing; R-010, ADR 0043, which supersedes ADR 0010's trim at both
+  ends).
 - `FitsHeader.cs:341-350`: `RemoveCards` walks the list twice, and only tests read what it
   returns.
+  **Status:** fixed d7b6eb18 (the double walk had already gone with CR-005's fix, 2ed7ac1b;
+  `RemoveCards` now returns nothing, the owner's answer of 2026-11-24, and its three R016 tests
+  read the header after the removal, rewritten for the signature with the same facts and shown
+  able to fail by two mutations; ADR 0044).
 - `FitsHeader.cs:413`: `Pad(card)` in the write loop is redundant; for the same reason the
   `card.Length < 8` branch of `KeywordOf` cannot be reached.
+  **Status:** fixed c787e64e (both gone, the owner's answer of 2026-11-24; the card list's comment
+  says every card is 80 characters and which three places keep it so. Measured with mutations
+  that day: `AddHistory` without its `Pad` was red in 4 tests while the write padded, in 40
+  without it; `SetValueCards` without its `Pad` in the same 2 before and after, so
+  `R013_WriteWithDataFrom_ACardSetShortOrLong_IsWrittenAs80Bytes` was added, red under it; ADR
+  0044).
 - `WcsMetadataKeys.cs:98`: the `cd` array is made on every call, and `Determinant` runs four
   times per copy.
 - `WcsCopy.cs:55`, `66`: the comments of `Refused` and `Cards` say "before writing" and
