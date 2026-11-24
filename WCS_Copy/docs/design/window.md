@@ -288,10 +288,11 @@ files, on with them, off during the run), the core's request recorded through `R
 waiting for `IsRunning` to fall;
 the three Browse buttons with `ShowFileDialog` replaced, once picking a file and once closing
 the dialog, the boxes and the window's log lines read after. Two windows shown off screen and
-never activated read DWM's attribute 20 back (R-037); About's one button is its default and its
-cancel; `BindingErrors` is shown to fill on a broken binding; and every `{l:T ...}` label in
-the XAML is read for both wordings, the check shown first on a label with one. `App.OnStartup`
-runs in no test: a test process has one `Application`, `StaFixture`'s (ADR 0041).
+never activated read DWM's attribute 20 back, or 19 where Windows cannot read 20 (R-037);
+About's one button is its default and its cancel; `BindingErrors` is shown to fill on a broken
+binding; and every `{l:T ...}` label in the XAML is read for both wordings, the check shown first
+on a label with one. `App.OnStartup` runs in no test: a test process has one `Application`,
+`StaFixture`'s (ADR 0041).
 `AboutTests` bind the About view-model to `VersionInfo` and `LicenseInfo`, check the console
 prints the same five warranty lines and that the card lists `ThirdParty.Components`, in both
 languages;

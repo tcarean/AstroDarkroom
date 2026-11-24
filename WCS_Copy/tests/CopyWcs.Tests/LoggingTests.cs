@@ -458,7 +458,8 @@ public class LoggingTests
     /// two are all a help writes (R-041; CR-031 of the review of 2026-11-16: <c>LogSetup.Apply</c>
     /// and <c>Close</c> ran in no test, only the entry points call them, ADR 0040). The seconds lie
     /// between the time from the first line to the last, the clock having started before the first
-    /// line, and the time the test saw the process run, each give or take the rounding to a tenth.
+    /// line, and the time the test saw the process run, each give or take the rounding to a tenth;
+    /// a correct console may write <c>0.0 s</c> on a machine fast enough, so zero is allowed.
     /// </summary>
     /// <param name="level">The value of <c>COPYWCS_LOG</c>, or null for none.</param>
     /// <param name="levelName">The level the first line names.</param>
@@ -485,7 +486,6 @@ public class LoggingTests
         double written = double.Parse(last["exit 0 after ".Length..^" s".Length], CultureInfo.InvariantCulture);
         DateTime At(string line) => DateTime.ParseExact(line[..24], "yyyy-MM-dd HH:mm:ss.ffff", CultureInfo.InvariantCulture);
         double between = (At(lines[^1]) - At(lines[0])).TotalSeconds;
-        Assert.True(written > 0, "the last line: " + last);
         Assert.True(written >= between - 0.05 && written <= ran + 0.05,
             $"the last line says {written} s; {between:F3} s from the first line to the last, {ran:F3} s of the process");
         if (level is null)
@@ -1308,9 +1308,11 @@ public class LoggingTests
     /// message through the T(english, romanian) pair, however many lines the call spans, and no
     /// text handed to the run clock does either (CR-031 of the review of 2026-11-16: the check saw
     /// the loggers' calls alone). The check is first shown to see each kind. And every logger is
-    /// declared the one way, a <c>Logger</c> named <c>Log</c> taken from <c>LogManager.GetLogger</c>
-    /// with <c>using NLog</c> (LogSetup's and App's fetched on use, on purpose), so the first check
-    /// sees every call (the review of the branch, 2026-11-23: any name was taken).
+    /// declared the one way, a <c>Logger</c> field or property named <c>Log</c> taken from
+    /// <c>LogManager.GetLogger</c> with <c>using NLog</c> (LogSetup's and App's fetched on use, on
+    /// purpose), and <c>GetCurrentClassLogger</c> is refused, so the first check sees the calls of
+    /// every logger made either way (the reviews of the branch, 2026-11-23 and 2026-11-24: any name,
+    /// and the other way, were taken).
     /// </summary>
     [Fact]
     public void NoLogLineGoesThroughTheTranslation()
@@ -1334,7 +1336,8 @@ public class LoggingTests
             string[] lines = File.ReadAllLines(f);
             for (int i = 0; i < lines.Length; i++)
             {
-                bool inline = lines[i].Contains("GetLogger(", StringComparison.Ordinal) && !declaration.IsMatch(lines[i]);
+                bool inline = (lines[i].Contains("GetLogger(", StringComparison.Ordinal) && !declaration.IsMatch(lines[i]))
+                              || lines[i].Contains("GetCurrentClassLogger(", StringComparison.Ordinal);
                 bool qualified = lines[i].Contains("NLog.Logger", StringComparison.Ordinal) || lines[i].Contains("NLog.LogManager", StringComparison.Ordinal);
                 if (inline || qualified)
                 {

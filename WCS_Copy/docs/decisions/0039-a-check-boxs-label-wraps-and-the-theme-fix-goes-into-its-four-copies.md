@@ -33,15 +33,15 @@ resources. A nearer implicit style replaces a farther one rather than adding to 
 
 1. **The label wraps.** The template's `ContentPresenter` holds in its resources an implicit
    `TextBlock` style based on the theme's text style, `BasedOn="{StaticResource {x:Type
-   TextBlock}}"`, that adds `TextWrapping` `Wrap`; the comment says so. LightsCheck's and
-   DarksCheck's tooltips hold such a style already, without the `BasedOn`; this theme's tooltip,
-   AstroDarkroom's, holds none.
+   TextBlock}}"`, that adds `TextWrapping` `Wrap`; the comment says so. FlatCheck's,
+   LightsCheck's and DarksCheck's tooltips hold such a style already, without the `BasedOn`; this
+   theme's tooltip, AstroDarkroom's, holds none.
 2. **The link's hover sets the underline alone**; the no-op setter goes.
 3. **Into the four copies.** The owner chose on 2026-11-23 that the copies take the same lines,
    each with its own gate, so they stay copies (ADR 0007): first LightsCheck, DarksCheck and
    CopyWcs, then, once the review of the branch found that LightsCheck's theme was itself
-   FlatCheck's, FlatCheck too, the owner's second answer of that day. Each project's commit is its
-   own; the CopyWcs test is the one that shows the defect.
+   FlatCheck's, FlatCheck too, the owner's answer of 2026-11-24. Each project's commit is its own;
+   the CopyWcs test is the one that shows the defect.
 
 The owner chose the label that wraps (the recommended option) over a corrected comment.
 
@@ -58,11 +58,15 @@ The owner chose the label that wraps (the recommended option) over a corrected c
 
 ## Consequences
 
-Nothing changes on screen today. Every screen the window tests of CopyWcs (15) and FlatCheck (38)
-draw was compared pixel for pixel before and after on 2026-11-23: the only pixels that differed
-were the tests' random temporary folder names in the paths, and on FlatCheck's opening screen its
-moving progress bars; the rows of FlatCheck's check boxes were the same in every screen.
+Nothing changes on screen today. Every screen CopyWcs's window tests draw (15, on 2026-11-23)
+and every screen FlatCheck's `WindowSmokeTests` draw (38, on 2026-11-24) was compared pixel for
+pixel before and after: the only pixels that differed were the tests' random temporary folder
+names in the paths, which on FlatCheck's opening screen also move its centred card a pixel or two;
+the rows of FlatCheck's check boxes were the same in every screen. The second review of the branch
+compared all 53 screens FlatCheck's window tests draw, its check boxes' among them: the same.
 LightsCheck and DarksCheck ran their gates. `R030_ALongCheckBoxLabelBreaksOntoASecondLine` draws
 a check box of the theme narrower than its label, and the window at its minimum width in both
-languages, where the two labels stay on one line. The radio buttons, this project's, keep their template: they
-stand side by side in a horizontal panel, where a label has no width to wrap at.
+languages, where the two labels stay on one line. The radio buttons, this project's, keep their
+template: they stand side by side in a horizontal panel, where a label has no width to wrap at.
+FlatCheck's two check boxes that give a wrapping text block of their own keep it; their comments
+say a plain string now wraps too.

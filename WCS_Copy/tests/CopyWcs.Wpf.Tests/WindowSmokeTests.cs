@@ -234,7 +234,7 @@ public partial class WindowSmokeTests
     /// title bar: the room the window lays out in at worst, and the size <see cref="Render"/> draws
     /// by default. Measured on a shown window at 96 dpi on Windows 10 on 2026-11-23, this PC's
     /// screens, whose frame and title bar take 16 by 39 px; at another scale they take another
-    /// room, and the test that pins the figures says so. Pinned by
+    /// room, and the test that pins the figures fails there. Pinned by
     /// <see cref="R055_TheRendersAreDrawnAtTheWindowsContentAtItsMinimum"/> (CR-030 of the review
     /// of 2026-11-16: the renders were drawn 720 x 560, 16 px wider than the window can be).
     /// </summary>

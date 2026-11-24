@@ -29,9 +29,9 @@ A test that needs a process of its own runs `copywcs.exe` from the tests' folder
 process: in a temporary working folder of its own, without a window, its output read while the
 test waits at most 30 s for its end (past that it is killed and the test fails), its level
 variable `COPYWCS_LOG` set by the test (`off` when the log is not what it looks at). Its log
-goes where the console's always goes, `log\copywcs*.log` beside the
-executable; the test finds its lines by the process id, from the first line, which names its
-working folder, on, the files opened sharing every access. Two tests do so:
+goes where the console's always goes, `log\copywcs*.log` beside the executable; the test finds
+its lines by the process id, from the first line, which names its working folder, on, the files
+opened sharing every access. Two tests do so:
 `LanguageTests.R021_WithoutLangTheRealConsoleSpeaksEnglish` (`--help`, no `--lang`: the English
 usage) and `LoggingTests.R041_TheRealConsoleBeginsAndEndsItsLogWithItsFirstAndLastLines`. Every
 other console test stays in process.

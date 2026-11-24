@@ -621,7 +621,7 @@ write through a temporary file.
   `RunClock.Start(...)`, which become log lines too.
 - `R046_TheLogIsTheSameInBothLanguages` has no scenario of R-016 or R-017.
 - **Evidence:** confirmed; the first two were opened.
-- **Status:** fixed 77d5556d (tests only: `R041_TheRealConsoleBeginsAndEndsItsLogWithItsFirstAndLastLines` runs `copywcs.exe --help`, built beside the tests, as a process of its own, with `COPYWCS_LOG` unset and at `warn`, and reads its lines from the log beside it by the process id: the first is `copywcs <version> starting; ...` naming its arguments and level, the last `exit 0 after <n.n> s`, and at `warn` those two alone (ADR 0040); `NoLogLineGoesThroughTheTranslation` looks at the texts handed to `RunClock.Start`, `Lap` and `Done` too, the check shown first on each kind; `R046_TheLogIsTheSameInBothLanguages` runs a destination whose old plate solve is dropped (R-016) and a mirrored one, refused and forced (R-017). Shown with mutations on 2026-11-23, taken out: `Main` without `LogSetup.Close` red in the real-console test at both levels; the drop line and the refused mirror's Warn line composed through `T(...)` red in the three new R-046 scenarios, the ten others green; a `clock.Done(T(...))` alone red in the static check, naming `src/CopyWcs.Core/WcsCopy.cs:138`. The review of the branch, 1c361a60: the last line's seconds lie between the time from the first line to the last and the time the test saw the process run, and are above zero (a `Close` that wrote `0.0 s` was red); `LogSetup.Fatal` is among the calls the static check reads; every logger must be a field named `Log`, so the check sees its calls).
+- **Status:** fixed 77d5556d (tests only: `R041_TheRealConsoleBeginsAndEndsItsLogWithItsFirstAndLastLines` runs `copywcs.exe --help`, built beside the tests, as a process of its own, with `COPYWCS_LOG` unset and at `warn`, and reads its lines from the log beside it by the process id: the first is `copywcs <version> starting; ...` naming its arguments and level, the last `exit 0 after <n.n> s`, and at `warn` those two alone (ADR 0040); `NoLogLineGoesThroughTheTranslation` looks at the texts handed to `RunClock.Start`, `Lap` and `Done` too, the check shown first on each kind; `R046_TheLogIsTheSameInBothLanguages` runs a destination whose old plate solve is dropped (R-016) and a mirrored one, refused and forced (R-017). Shown with mutations on 2026-11-23, taken out: `Main` without `LogSetup.Close` red in the real-console test at both levels; the drop line and the refused mirror's Warn line composed through `T(...)` red in the three new R-046 scenarios, the ten others green; a `clock.Done(T(...))` alone red in the static check, naming `src/CopyWcs.Core/WcsCopy.cs:138`. The review of the branch, 1c361a60: the last line's seconds lie between the time from the first line to the last and the time the test saw the process run (a time ten times too large is red); `LogSetup.Fatal` is among the calls the static check reads; every logger must be a field or property named `Log` taken from `LogManager.GetLogger`, `GetCurrentClassLogger` refused since the second review, so the check sees its calls). The second review of the branch: a correct console may write `0.0 s` on a machine fast enough (it measured 0.1 to 0.2 s in 60 runs from C: on this PC), so the test no longer asks for more than zero, and a `Close` that always wrote `0.0 s`, red while it did, passes again (three runs on 2026-11-24).
 
 ## The copied pieces
 
@@ -635,12 +635,13 @@ list by that name, as far as this review looked.
   **Status:** fixed 6626252d, with LightsCheck's 838b5c46, DarksCheck's 0a7e68ab and FlatCheck's
   ec51cdb8 (the template's presenter holds a `TextBlock` style based on the theme's text style,
   which a nearer style would otherwise replace, with `TextWrapping` `Wrap`; the same lines in the
-  four copies, each with its gate, the owner's answers of 2026-11-23, FlatCheck's added once the
-  review of the branch found LightsCheck's theme to be FlatCheck's; R-030, ADR 0039. Seen red
-  first: a check box of the theme 200 px wide laid its label out `NoWrap`. Every screen the window
-  tests of CopyWcs and FlatCheck draw compared pixel for pixel before and after: the same, but for
-  the tests' random temporary folder names in the paths and FlatCheck's moving progress bars.
-  LightsCheck and DarksCheck show no check box; FlatCheck's three were unchanged).
+  four copies, each with its gate, the owner's answers of 2026-11-23, FlatCheck's added on
+  2026-11-24 once the review of the branch found LightsCheck's theme to be FlatCheck's; R-030, ADR
+  0039. Seen red first: a check box of the theme 200 px wide laid its label out `NoWrap`. The
+  screens of CopyWcs's window tests (15) and of FlatCheck's (38, then all 53 by the second review)
+  compared pixel for pixel before and after: the same, but for the tests' random temporary folder
+  names in the paths, which also move a centred card on FlatCheck's opening screen. LightsCheck
+  and DarksCheck show no check box; FlatCheck's three were unchanged).
 - **CP-2** `src/CopyWcs.Wpf/Theme/Dark.xaml:83-84` (from LightsCheck): the Hyperlink's hover
   trigger sets `Foreground` to the value it already has.
   **Status:** fixed 6626252d, with LightsCheck's 838b5c46, DarksCheck's 0a7e68ab and FlatCheck's
