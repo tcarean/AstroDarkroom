@@ -35,6 +35,19 @@ public sealed class UiTextTests : IDisposable
 
     public void Dispose() => _images.Dispose();
 
+    // The review of 2026-11-13, its cleanup list: the toolbar's readout and the surface's badge
+    // formatted the zoom each on its own.
+    [Theory]
+    [InlineData(1.0, "100%")]
+    [InlineData(1.52, "152%")]
+    [InlineData(0.5, "50%")]
+    [InlineData(16.0, "1600%")]
+    [InlineData(0.0333, "3%")]
+    public void R053_TheZoom_IsAWholePercentage_TheSameInBothLanguages(double scale, string expected)
+    {
+        Assert.Equal(expected, UiText.ZoomPercent(scale));
+    }
+
     [Fact]
     public void TheHint_NamesTheKeyThatHidesTheMinimap_InBothLanguages()
     {

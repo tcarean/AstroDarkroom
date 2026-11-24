@@ -110,6 +110,7 @@ public partial class CompareView : UserControl
 
         Canvas.SetRight(ZoomBadge, 10);
         Canvas.SetTop(ZoomBadge, 10);
+        DividerHandle.CornerRadius = new CornerRadius(DividerModel.HandleCornerRadius);
 
         Minimap.CentreRequested += (_, point) =>
         {
@@ -860,7 +861,7 @@ public partial class CompareView : UserControl
         }
 
         Overlay.Visibility = BeforeImage.Source is null ? Visibility.Collapsed : Visibility.Visible;
-        ZoomBadgeText.Text = $"{Viewport.Scale * 100:F0}%";
+        ZoomBadgeText.Text = UiText.ZoomPercent(Viewport.Scale);
 
         DividerLayout layout = Divider.Layout(ActualWidth, ActualHeight);
 

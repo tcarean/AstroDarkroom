@@ -82,7 +82,16 @@ public sealed record ImageInfo(
 {
     public string FileName => System.IO.Path.GetFileName(Path);
 
-    public string Dimensions => $"{PixelWidth} × {PixelHeight}";
+    public string Dimensions => DimensionsOf(PixelWidth, PixelHeight);
+
+    /// <summary>
+    /// Words a size in pixels, the same in both languages: the image's, and the canvas of a
+    /// padded pair (<see cref="PadPlan.Dimensions"/>).
+    /// </summary>
+    /// <param name="width">The width, in pixels.</param>
+    /// <param name="height">The height, in pixels.</param>
+    /// <returns>The size, <c>5938 × 3888</c>.</returns>
+    public static string DimensionsOf(int width, int height) => $"{width} × {height}";
 
     /// <summary>
     /// The source format in words, in the interface's language (<see cref="UiText.Format"/>), for

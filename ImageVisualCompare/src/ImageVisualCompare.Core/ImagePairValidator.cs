@@ -34,7 +34,7 @@ namespace ImageVisualCompare.Core;
 /// </param>
 public readonly record struct PadPlan(int Width, int Height, bool RequiresPadding)
 {
-    public string Dimensions => $"{Width} × {Height}";
+    public string Dimensions => ImageInfo.DimensionsOf(Width, Height);
 }
 
 /// <summary>

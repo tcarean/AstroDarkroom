@@ -24,6 +24,14 @@ public class DividerModelTests
     private const double ViewportWidth = 800;
     private const double ViewportHeight = 600;
 
+    // The review of 2026-11-13, its cleanup list: the handle's corner radius was 13 in the XAML,
+    // half of HandleWidth written by hand.
+    [Fact]
+    public void R032_TheHandlesCorners_AreHalfItsWidth()
+    {
+        Assert.Equal(DividerModel.HandleWidth / 2, DividerModel.HandleCornerRadius);
+    }
+
     [Fact]
     public void R030_StartsCentred()
     {

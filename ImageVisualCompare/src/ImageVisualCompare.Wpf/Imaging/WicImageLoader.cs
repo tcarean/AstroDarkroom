@@ -162,7 +162,7 @@ public sealed class WicImageLoader : IImageLoader
         }
         catch (OverflowException ex)
         {
-            throw TooLarge(info, ex);
+            throw Bitmaps.TooLarge(info.PixelWidth, info.PixelHeight, fits: false, ex);
         }
     }
 
@@ -204,37 +204,11 @@ public sealed class WicImageLoader : IImageLoader
 
         WriteableBitmap bitmap = Bitmaps.Create(info.PixelWidth, info.PixelHeight, fits: false);
         var renderer = new DisplayRenderer(mode, info.PixelWidth, gray ? 1 : 3);
-        double fullScale = FitsScale.FullScale(-32);
         long samples = (long)info.PixelWidth * info.PixelHeight * (gray ? 1 : 3);
-        string? valueRange = null;
 
-        // As for a float FITS: whether the samples count in 0 to 1 or in 0 to 65535 is known only
-        // once all of them have been seen, so the rare image in 0 to 65535 is decoded twice; a
-        // mode that equalises counts every sample before it renders any, as the FITS loader does.
-        long above;
-        if (renderer.NeedsCount)
-        {
-            above = Pass(floats, gray, renderer, fullScale, bitmap: null, cancellationToken);
-            if (FitsScale.IsRescaled(-32, above, samples))
-            {
-                fullScale = FitsScale.FullScale(-32, rescaled: true);
-                valueRange = FitsScale.SixteenBitRange;
-                renderer.ClearCounts();
-                Pass(floats, gray, renderer, fullScale, bitmap: null, cancellationToken);
-            }
-
-            renderer.Prepare();
-            Pass(floats, gray, renderer, fullScale, bitmap, cancellationToken);
-        }
-        else
-        {
-            above = Pass(floats, gray, renderer, fullScale, bitmap, cancellationToken);
-            if (FitsScale.IsRescaled(-32, above, samples))
-            {
-                Pass(floats, gray, renderer, FitsScale.FullScale(-32, rescaled: true), bitmap, cancellationToken);
-                valueRange = FitsScale.SixteenBitRange;
-            }
-        }
+        // The same passes as a float FITS's, -32 being its sample type (DecodePasses).
+        (long above, string? valueRange) = DecodePasses.Run(renderer, -32, samples,
+            (fullScale, render) => Pass(floats, gray, renderer, fullScale, render ? bitmap : null, cancellationToken));
 
         Log.Debug(info.Path + ": " + LogText.FloatRange(above, samples, rescaled: valueRange is not null));
         bitmap.Freeze();
@@ -395,16 +369,6 @@ public sealed class WicImageLoader : IImageLoader
     private const int BandFloats = 2 * 1024 * 1024;
 
     /// <summary>
-    /// Makes the refusal for an image too large for WIC to hold, through
-    /// <see cref="Bitmaps.TooLarge"/>, in the general wording.
-    /// </summary>
-    /// <param name="info">What the file is; its size is named in the message.</param>
-    /// <param name="ex">The exception WIC threw.</param>
-    /// <returns>The exception to throw; its message is what the user reads.</returns>
-    private static NotSupportedException TooLarge(ImageInfo info, Exception ex) =>
-        Bitmaps.TooLarge(info.PixelWidth, info.PixelHeight, fits: false, ex);
-
-    /// <summary>
     /// Makes the refusal for a file a codec rejected with an error of its own, in a type the pair
     /// loader turns into a message.
     /// </summary>
@@ -546,7 +510,8 @@ public sealed class WicImageLoader : IImageLoader
     /// <returns>
     /// The bits of one sample, 32, and the channels, gray, RGB or RGBA; null for integer samples,
     /// and for float samples of any other depth or layout (a 16-bit half, a 64-bit double, two
-    /// channels), which WIC then converts like any format, as it did before ADR 0035.
+    /// channels), which WIC then converts like any format, as it did before ADR 0035; null too
+    /// for a TIFF whose tags cannot be read.
     /// </returns>
     private static (int BitsPerChannel, ColorChannels Channels)? FloatSamplesOf(BitmapFrame frame)
     {
@@ -558,21 +523,35 @@ public sealed class WicImageLoader : IImageLoader
         // Only a TIFF has these tags to ask; another format's metadata has no TIFF directory. Only
         // 32-bit samples go the measured way: the conversion of a half or a double to a 128-bit
         // float format has not been measured, so those keep WIC's own path.
-        if (frame.Decoder is not TiffBitmapDecoder
-            || frame.Metadata is not BitmapMetadata tags
-            || FirstNumber(tags.GetQuery("/ifd/{ushort=339}")) != 3
-            || FirstNumber(tags.GetQuery("/ifd/{ushort=258}")) != 32)
+        if (frame.Decoder is not TiffBitmapDecoder)
         {
             return null;
         }
 
-        return FirstNumber(tags.GetQuery("/ifd/{ushort=277}")) switch
+        try
         {
-            1 => (32, ColorChannels.Gray),
-            3 => (32, ColorChannels.Rgb),
-            4 => (32, ColorChannels.Rgba),
-            _ => null,
-        };
+            if (frame.Metadata is not BitmapMetadata tags
+                || FirstNumber(tags.GetQuery("/ifd/{ushort=339}")) != 3
+                || FirstNumber(tags.GetQuery("/ifd/{ushort=258}")) != 32)
+            {
+                return null;
+            }
+
+            return FirstNumber(tags.GetQuery("/ifd/{ushort=277}")) switch
+            {
+                1 => (32, ColorChannels.Gray),
+                3 => (32, ColorChannels.Rgb),
+                4 => (32, ColorChannels.Rgba),
+                _ => null,
+            };
+        }
+        catch (Exception)
+        {
+            // Every exception, on purpose, as the log's reads of the same tags catch them: WPF
+            // turns WIC's errors into several types, and a TIFF whose tags cannot be read takes
+            // WIC's own path, as every file did before ADR 0035, rather than being refused.
+            return null;
+        }
     }
 
     /// <summary>Reads the first number of a TIFF tag, as WIC's metadata query returns it.</summary>

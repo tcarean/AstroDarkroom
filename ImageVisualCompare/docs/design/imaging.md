@@ -16,6 +16,7 @@
 > `src/ImageVisualCompare.Core/FloatSamples.cs`,
 > `src/ImageVisualCompare.Core/DisplayMode.cs`,
 > `src/ImageVisualCompare.Core/DisplayRenderer.cs`,
+> `src/ImageVisualCompare.Core/DecodePasses.cs`,
 > `src/ImageVisualCompare.Core/SampleHistogram.cs`,
 > `src/ImageVisualCompare.Core/LevelLookup.cs`,
 > `src/ImageVisualCompare.Core/RainbowTable.cs`,
@@ -117,13 +118,14 @@ Added on 2026-10-05 (ADR 0029). The path of a FITS file, from the dialog to the 
    the finite samples above `FitsScale.RescaleThreshold`. A band the file ends inside keeps
    the whole rows it got, and only a row past them is the "file ends" message. The stream has
    no buffer of its own (`FitsImageLoader.OpenRead`): each read is megabytes and goes straight
-   into the band. The overload that fills a Bgra32 row is the same
-   read followed by the linear renderer, for the tests and for anything that wants levels.
+   into the band. The tests' form that fills a Bgra32 row, the same read followed by the
+   linear renderer, is `CoreReferences.ReadFileRow` (ADR 0076).
 4. `FitsImageLoader.Load` walks the rows in the order of the file, so each plane is read
    forwards, a band at a time (`Pass`), each row through a `DisplayRenderer` of the mode asked
    for (the section "Display modes" below) into a `WriteableBitmap` at
    `FitsImageLayout.DisplayRow`, counted from the bottom, which is the one place the row order
-   is applied; the cancellation token is checked at every row. Then it asks
+   is applied; the cancellation token is checked at every row. Which passes run is
+   `DecodePasses.Run`'s, the same for a float TIFF: after the first it asks
    `FitsScale.IsRescaled` about the count: more
    than one sample in a hundred above 2.0 means the file counts to 65 535, every byte written
    so far is wrong (nearly all white), and the same loop runs again with 65 535 as the full
@@ -231,10 +233,10 @@ came back 0, and a sample of 0.3 at an alpha of 0.25 came back 1.2; asked for as
 `LoadFloat` then copies a band of rows at a time, at most 8 MB of floats (`Pass`), into
 `FloatSamples.ToSixteenBit` in Core, which puts each sample through
 `FitsScale.SixteenBitOfFloat` as `FitsRowDecoder` does a float FITS's and counts the samples `FitsScale.IsAboveThreshold` takes, and the
-`DisplayRenderer` of the mode asked for turns the row into Bgra32. Then, as for a FITS,
-`FitsScale.IsRescaled` decides whether the image counts to 65 535, and if it does the bands
-are decoded again on that scale; a mode that counts first counts them again and renders after,
-three passes in all. A size WPF makes no bitmap of is the too-large message.
+`DisplayRenderer` of the mode asked for turns the row into Bgra32. Then, through the same
+`DecodePasses.Run` as a FITS, with -32 for its sample type, `FitsScale.IsRescaled` decides
+whether the image counts to 65 535, and if it does the bands are decoded again on that scale; a
+mode that counts first counts them again and renders after, three passes in all. A size WPF makes no bitmap of is the too-large message.
 `FloatSamples.ToBgra32`, which ADR 0035 names as the application's path, is gone: the tests'
 one-call form of the linear rule is `CoreReferences.ToBgra32` in the test project (ADR 0076),
 and the application goes through `ToSixteenBit` and the renderer as above.

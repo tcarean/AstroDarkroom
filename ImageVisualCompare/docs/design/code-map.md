@@ -37,6 +37,8 @@
     `RainbowTable.cs` — the display modes (ADR 0040): the renderer that turns 16-bit rows into
     Bgra32 rows, linear or through Siril's histogram equalisation (one 65 536-bin histogram per
     layer, the inclusive CDF as a lookup) and its rainbow colour map. See `imaging.md`.
+  - `DecodePasses.cs` — which passes a FITS or float TIFF decode makes over its rows, counting
+    or rendering, on which scale: the one sequence both loaders run. See `imaging.md`.
   - `ImagePairValidator.cs` — `PadPlan`: the canvas the pair is compared on, which is the
     larger extent on each axis, plus whether that meant padding and the question to put to
     the user if it did.

@@ -33,6 +33,12 @@ public sealed class DividerModel
     public const double HandleHeight = 56;
 
     /// <summary>
+    /// The radius of the handle's corners, in device-independent pixels: half its width, so its
+    /// ends are round.
+    /// </summary>
+    public const double HandleCornerRadius = HandleWidth / 2;
+
+    /// <summary>
     /// How far from the line a press still counts as grabbing it, in device-independent pixels.
     /// </summary>
     public const double LineGrabTolerance = 8;

@@ -61,10 +61,9 @@
 
             <Rectangle x:Name="DividerLine" Width="2" Fill="{StaticResource AccentBrush}" />
 
-            <!-- Width and Height are set from DividerModel.Layout so the hit test and the
+            <!-- Width, Height and CornerRadius are set from DividerModel so the hit test and the
                  drawing cannot disagree about how big the handle is. -->
             <Border x:Name="DividerHandle"
-                    CornerRadius="13"
                     Background="{StaticResource ChromeBrush}"
                     BorderBrush="{StaticResource AccentBrush}"
                     BorderThickness="2">

@@ -91,7 +91,8 @@ public static class FitsHeader
 {
     public const int BlockSize = 2880;
 
-    private const int CardSize = 80;
+    /// <summary>The size of one card, in bytes; 36 cards make a <see cref="BlockSize"/>.</summary>
+    public const int CardSize = 80;
 
     /// <summary>The bytes of a card's keyword field, its columns 1 to 8.</summary>
     private const int KeywordSize = 8;
