@@ -88,6 +88,12 @@ internal sealed class FitsHeader
     /// <summary>The header engine's lines in the diagnostic log: the reads, the writes and, at Trace, every card (R-042, R-044).</summary>
     private static readonly Logger Log = LogManager.GetLogger("FitsHeader");
 
+    /// <summary>
+    /// The header's cards in order, END left out, each exactly 80 characters: <see cref="ReadFrom"/>
+    /// cuts them so from the blocks, and <see cref="SetValueCards"/> and <see cref="AddHistory"/>,
+    /// the only other places a card enters, pass each through <see cref="Pad"/>. The write and
+    /// <see cref="KeywordOf"/> rely on it and pad nothing again (ADR 0044).
+    /// </summary>
     private readonly List<string> _cards = new();
 
     /// <summary>The offset in the file where the data area begins, after the padded header.</summary>
@@ -258,10 +264,9 @@ internal sealed class FitsHeader
     /// and a control character 0x09 to 0x0D are part of it too, so that no card with such a byte
     /// passes for another (R-010).
     /// </summary>
-    /// <param name="card">The card; shorter than eight characters means no keyword.</param>
-    /// <returns>The keyword, or an empty string for a blank or short card.</returns>
-    private static string KeywordOf(string card) =>
-        card.Length < 8 ? string.Empty : card[..8].TrimEnd(' ');
+    /// <param name="card">The card, 80 characters as every card of a header is (<see cref="_cards"/>), or one just read from a block.</param>
+    /// <returns>The keyword, or an empty string for a blank keyword field.</returns>
+    private static string KeywordOf(string card) => card[..8].TrimEnd(' ');
 
     /// <summary>Whether a card with this keyword is in the header.</summary>
     /// <param name="key">The keyword, as written in the card, case-sensitive.</param>
@@ -587,7 +592,7 @@ internal sealed class FitsHeader
                 created = true;
                 foreach (var card in _cards)
                 {
-                    output.Write(CardEncoding.GetBytes(Pad(card)));
+                    output.Write(CardEncoding.GetBytes(card));
                 }
 
                 output.Write(CardEncoding.GetBytes("END".PadRight(CardSize)));

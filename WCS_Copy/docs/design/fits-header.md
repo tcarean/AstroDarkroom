@@ -14,7 +14,11 @@ destination's old plate-solve cards is ADR 0011.
 A FITS header is ASCII: cards of 80 characters, 36 to a 2880-byte block, the keyword in
 columns 1 to 8, `= ` in columns 9 and 10 for a value card, an optional `/ comment`, and an
 `END` card followed by spaces to the end of its block. `FitsHeader` keeps the primary header
-as a `List<string>` of raw 80-character cards, in order, END excluded, and remembers
+as a `List<string>` of raw 80-character cards, in order, END excluded: every card is exactly 80
+characters, since `ReadFrom` cuts them so from the blocks and `SetValueCards` and `AddHistory`,
+the only other places a card enters, pass each through `Pad`, so the write and `KeywordOf` pad
+nothing again (ADR 0044; until 2026-11-24 the write padded every card a second time and
+`KeywordOf` had a branch for a card shorter than 8). It remembers
 `_dataOffset`: the number of header bytes consumed, which is where the data area begins.
 
 - `ReadFrom(Stream)` reads whole blocks with `ReadFully` (a `Stream.Read` may return fewer

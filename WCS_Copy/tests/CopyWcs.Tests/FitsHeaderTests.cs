@@ -740,6 +740,36 @@ public class FitsHeaderTests
         Assert.Equal(data, bytes[2880..]);
     }
 
+    /// <summary>
+    /// A card set shorter than 80 characters, and one set longer, are written as 80 bytes each,
+    /// END right after them (R-013). The write pads nothing again, so this holds because a card is
+    /// padded or cut where it enters the header (ADR 0044; Cleanup 4 of the review of 2026-11-16:
+    /// with that padding taken out, only the two SetCard tests that read the stored card failed).
+    /// </summary>
+    [Fact]
+    public void R013_WriteWithDataFrom_ACardSetShortOrLong_IsWrittenAs80Bytes()
+    {
+        using var ws = new TempWorkspace();
+        var data = FitsTestData.DeterministicData(300);
+        var sourcePath = ws.WriteFile("dest.fit", FitsTestData.MinimalFitsFile(
+            new[] { FitsTestData.Card("SIMPLE", "T") }, data));
+        string shortCard = FitsTestData.UnpaddedCard("X", "1");
+        string longCard = FitsTestData.UnpaddedCard("OBJECT", "'" + new string('M', 90) + "'");
+
+        var header = FitsHeader.ReadPrimary(sourcePath);
+        header.SetCard("X", shortCard);
+        header.SetCard("OBJECT", longCard);
+        var targetPath = ws.FilePath("out.fit");
+        header.WriteWithDataFrom(sourcePath, targetPath);
+
+        var bytes = File.ReadAllBytes(targetPath);
+        var latin1 = System.Text.Encoding.Latin1;
+        Assert.Equal(shortCard.PadRight(80), latin1.GetString(bytes, 80, 80));
+        Assert.Equal(longCard[..80], latin1.GetString(bytes, 160, 80));
+        Assert.Equal("END" + new string(' ', 77), latin1.GetString(bytes, 240, 80));
+        Assert.Equal(2880 + data.Length, bytes.Length);
+    }
+
     [Fact]
     public void R012_WriteWithDataFrom_InPlaceOverwrite_NoLeftoverTempFileAndDataPreserved()
     {
