@@ -777,8 +777,9 @@ public class WcsCopyTests
         => cards.Where(c => !c.StartsWith(keyword.PadRight(8), StringComparison.Ordinal)).ToList();
 
     /// <summary>
-    /// A destination whose NAXIS1 card holds more than spaces beside its keyword and its digits is
-    /// refused as one with no image size (R-060, ADR 0043), where it passed as 100 wide and was
+    /// A destination whose NAXIS1 card holds more than spaces beside its digits, or whose keyword
+    /// has spaces in front instead of starting in column 1, is refused as one with no image size
+    /// (R-060, ADR 0043), where it passed as 100 wide and was
     /// copied; the destination keeps every byte. Siril 1.4.4, measured on 2026-11-24, refuses two of
     /// the cases (a tab after the digits, spaces in front of the keyword) and reads the other two as
     /// 100 (a tab right before the digits, a NUL after them): there the rule is stricter than Siril,
@@ -790,7 +791,7 @@ public class WcsCopyTests
     [InlineData("a tab after the digits")]
     [InlineData("a NUL after the digits")]
     [InlineData("spaces in front of the keyword")]
-    public void R060_Run_ADestinationWhoseNAXIS1HoldsMoreThanSpacesAndDigits_IsRefused(string naxis1Case)
+    public void R060_Run_ANAXIS1WithMoreThanSpacesBesideItsDigitsOrSpacesBeforeItsKeyword_IsRefused(string naxis1Case)
     {
         using var ws = new TempWorkspace();
         using IDisposable _ = Ui.Use(UiLanguage.English);

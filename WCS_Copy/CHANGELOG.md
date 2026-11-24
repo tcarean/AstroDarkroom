@@ -59,9 +59,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
-- A whole number or a number is read with spaces alone around it: a tab, another character 0x09
-  to 0x0D or a NUL beside its digits makes it none, and a card with a space in front of its keyword
-  is not that keyword. A `NAXIS1` written so is refused as a file with no image size, where it
+- A whole number or a number is read with spaces alone around it: a tab or another character 0x09
+  to 0x0D beside its digits, or a NUL after them, makes it none, and a card with a space in front
+  of its keyword is not that keyword. A `NAXIS1` written so is refused as a file with no image size, where it
   passed as its digits and the copy went into it; Siril 1.4.4 refuses such a file when the tab
   follows the digits or the keyword has spaces in front, and reads a tab right before the digits
   or a NUL after them. An integer's sign is read the same in any culture (R-010, R-060, ADR 0043;

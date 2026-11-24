@@ -57,9 +57,9 @@ spaces only all the same, the strict rule.
   a destination whose NAXIS1 Siril cannot open (a tab right after the digits), and a source card
   with a space in front of its keyword would replace the destination's good card with one Siril
   does not read as that keyword.
-- **Exactly as Siril reads it**: the value its first word, up to a space or a `/`, a character 0x09
-  to 0x0D allowed right before the sign or the digits, NULs at its end and anything after its first
-  space ignored. It matches every layout measured, but copies cfitsio's reader and reads `100 abc`
+- **Exactly as Siril reads it**: the value its first word, up to a space or a `/`, a tab, a line
+  feed or a carriage return allowed right before the digits, NULs at its end and anything after its
+  first space ignored. It matches every layout measured, but copies cfitsio's reader and reads `100 abc`
   as 100.
 - **Spaces, and NULs at the end ignored**, the code after the first review of the branch: a quirk of
   .NET's parse rather than a rule, and a rule no simpler to state than the strict one.
@@ -68,10 +68,10 @@ spaces only all the same, the strict rule.
 
 ## Consequences
 
-The rule is stricter than Siril in three cases, none in the owner's files: a character 0x09 to
-0x0D right before the digits, a NUL at the end of the value, and anything after a space after the
-digits (`100 abc`, which the code before this ADR refused too). A `NAXIS1` or `NAXIS2` written in
-any of those ways, or in the ways Siril refuses, or with a space in front of its keyword, is
+The rule is stricter than Siril in the cases measured where Siril reads the number, none in the
+owner's files: a tab, a line feed or a carriage return right before the digits, a NUL at the end of
+the value, and anything after a space after the digits (`100 abc`, which the code before this ADR
+refused too). A `NAXIS1` or `NAXIS2` written in any of those ways, or in the ways Siril refuses, or with a space in front of its keyword, is
 R-060's file with no image size, refused with R-060's line, which says `NAXIS1 or NAXIS2 is
 missing` and that the image may be in an extension, as for a `NAXIS1 = 'abc'` before: the review
 of the branch found the line misleading there, since the card is present but unreadable, and the
@@ -87,8 +87,12 @@ with a space in front of its keyword is neither copied, replaced nor dropped.
 `R017_GetDouble_ReadsANumberTheSameInAnyCulture`,
 `R010_ReadFrom_AKeywordWithSpacesInFront_IsNotThatKeyword`,
 `R015_ReadFrom_SimpleWithASpaceInFront_DoesNotLookLikeFits` and
-`R060_Run_ADestinationWhoseNAXIS1HoldsMoreThanSpacesAndDigits_IsRefused` guard it. Siril was not
-measured on a tab or a NUL beside a CD value, nor on a space in front of `SIMPLE` or `END`. The
-subjects of commits d8ba5f1e ("as Siril refuses a tab beside NAXIS1's digits") and 592c3bb0 ("a
-trailing NUL stays ignored as Siril reads it") say what this ADR no longer does; they were not
-rewritten.
+`R060_Run_ANAXIS1WithMoreThanSpacesBesideItsDigitsOrSpacesBeforeItsKeyword_IsRefused` guard it.
+For R-017 the strict rule leaves more out rather than refusing more: a CD, CDELT or PC value with a
+tab beside it or a NUL after it, which the code before this ADR read as its number, now leaves the mirror
+check out, so such a destination's mirror image is not refused. Siril was not measured on a tab or
+a NUL beside a CD value, on 0x0B or 0x0C before the digits, on a character before a sign, on a
+NUL followed by more text, nor on a space in front of `SIMPLE` or `END`. The subjects of commits
+d8ba5f1e ("as Siril refuses a tab beside NAXIS1's digits"), 592c3bb0 ("a trailing NUL stays ignored
+as Siril reads it") and 8e111768 ("only NULs that end a value are ignored, GetDouble's too") say
+what this ADR no longer does; they were not rewritten.

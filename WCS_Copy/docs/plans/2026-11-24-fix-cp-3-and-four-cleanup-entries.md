@@ -187,3 +187,11 @@ tab beside a CD value is no number for R-017 either. No user-visible text change
   `R060_Run_ADestinationWhoseNAXIS1HoldsMoreThanSpacesAndDigits_IsRefused` with four cases, two
   that Siril refuses and two it reads; ADR 0043 rewritten and renamed (its title no longer says
   "as Siril reads them"). Core tests 424, window tests 108.
+- **Review of 8abbdb08 and 40d75edd (2026-11-24):** no severity 1 to 3, five of severity 4, all
+  applied: ADR 0043 named "a character 0x09 to 0x0D right before the digits" among Siril's
+  readings, where only a tab, a line feed and a carriage return were measured, and left out
+  8e111768 among the outdated commit subjects; the CHANGELOG said a NUL before the digits had
+  passed (only one after them did); the run theory, renamed
+  `R060_Run_ANAXIS1WithMoreThanSpacesBesideItsDigitsOrSpacesBeforeItsKeyword_IsRefused`, had a name
+  its keyword case did not fit; R-017 now says what a number is and that a tab or a NUL beside a CD
+  value leaves the mirror check out, which ADR 0043's Consequences says too.
