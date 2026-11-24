@@ -45,11 +45,13 @@ Romanian toolbar needs. Nothing else in the toolbar changes.
   screen. Maximised, as it starts (R-060), nothing changes on a screen at least 1180 DIPs wide.
 - A screen narrower than that, such as 1920 pixels at a display scale of 175 % (1097 DIPs) or
   1366 at 125 % (1093), cannot hold the window: it would be wider than the screen even
-  maximised, and the right end of the toolbar (`Help`, `About`), the vertical scrollbar and the
-  version and copyright would lie past the screen's edge, where before `Change B…` was cut. Not
-  seen, only expected from how a window's smallest size is kept: this PC's screens are 1920
-  pixels at 100 %.
-- The status bar's narrowest case is now 1180 wide; there, measured on 2026-11-23, the hint and
+  maximised, and the right end of the toolbar (`Help`, `About`), the zoom badge, the vertical
+  scrollbar and the version and copyright would lie past the screen's edge. Before, on those two
+  screens, the Romanian toolbar cut `Change B…` and the English one fitted whole (its need, a
+  client of 1081, is below theirs), so in English the change is only a loss there. Not seen,
+  only expected from how a window's smallest size is kept: this PC's screens are 1920 pixels at
+  100 %.
+- The status bar's narrowest case is now 1180 wide; there, measured on 2026-11-24, the hint and
   the memory have no room left and the padded pair line of R-050 is trimmed to 403 of its 419
   DIPs (R-054's example).
 - A wider text in the toolbar, a new button or a longer Romanian word, can bring the cut back:

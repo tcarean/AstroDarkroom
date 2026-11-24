@@ -152,7 +152,7 @@ line, so the order on screen is the one a row would give; and since the inner pa
 for the width of its four texts, on a window wide enough nothing differs from a row. On a
 narrow one the hint is the first to lose its room, then the memory, then the pair line, and
 only then the coordinates, A and B (R-054, ADR 0060, where the widths measured are).
-`MainWindowTests` lays the window out, never shown, at four client widths and reads each
+`MainWindowTests` lays the window out, never shown, at five client widths and reads each
 text's place, its width and how much of it the layout clips leave.
 
 ## The focus after a toolbar click

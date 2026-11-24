@@ -143,7 +143,7 @@ public class MainWindowTests
     // shortened, stayed whole. Measured on 2026-11-21: at a client width of 944, a window 960
     // wide, with a padded pair, B's value had no pixel on screen and A's had 54 of its 128.
     // Since ADR 0072 the narrowest client the window allows is 1164; the three below it stand
-    // for the bar's own rule, and for a window wider than its screen.
+    // for the bar's own rule.
     [Theory]
     [InlineData(1164)]
     [InlineData(1008)]
