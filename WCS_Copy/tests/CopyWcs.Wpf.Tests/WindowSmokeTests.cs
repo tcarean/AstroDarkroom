@@ -594,10 +594,10 @@ public partial class WindowSmokeTests
 
     /// <summary>
     /// At its minimum height the window keeps four cards in view in the case R-055 measures (ADR
-    /// 0042), in both languages: a forced copy of 15 keys with two warnings (different sizes of up
-    /// to three digits, a mirrored plate solve), the drop line naming 4 keys, and the two closing
-    /// lines, the first naming the file written by an 80-character path. Measured on 2026-11-18 at
-    /// the old minimum of 620: the list had 29 px, one card.
+    /// 0042), in both languages: a forced copy of 15 keys with two warnings (sizes (100, 80)
+    /// against (200, 80), a mirrored plate solve), the drop line naming the 4 CD keys, and the two
+    /// closing lines, the first naming the file written by the case's path. Measured on 2026-11-18
+    /// at the old minimum of 620: the list had 29 px, one card.
     /// </summary>
     /// <param name="romanian">The language of the window.</param>
     [Theory]
@@ -634,6 +634,7 @@ public partial class WindowSmokeTests
                 Assert.Equal(2, vm.Warnings.Count);
                 Assert.Contains("(100, 80)", vm.Warnings[0], StringComparison.Ordinal);
                 Assert.Contains("(200, 80)", vm.Warnings[0], StringComparison.Ordinal);
+                // 15 keys: the fixture's source has no CONTINUE card, so one card a key
                 Assert.Equal(15, vm.Cards.Count);
                 Assert.Equal(3, vm.Notes.Count);
                 Assert.EndsWith(": CD1_1, CD1_2, CD2_1, CD2_2.", vm.Notes[0], StringComparison.Ordinal);
