@@ -98,7 +98,7 @@ public class LanguageTests
     }
 
     [Fact]
-    public void R060_WithoutLangTheProgramSpeaksEnglish()
+    public async Task R060_WithoutLangTheProgramSpeaksEnglish()
     {
         Assert.Equal(UiLanguage.English, Ui.StartupDefault);
 
@@ -107,8 +107,18 @@ public class LanguageTests
         Assert.True(File.Exists(exe), "the console's executable is not beside the tests: " + exe);
         ProcessStartInfo start = new(exe, "--help") { RedirectStandardOutput = true, UseShellExecute = false };
         using Process p = Process.Start(start)!;
-        string stdout = p.StandardOutput.ReadToEnd();
-        Assert.True(p.WaitForExit(30_000), "lightscheck.exe --help did not end within 30 s");
+
+        // Read while the test waits for the end, so a console that never ends fails the test after
+        // 30 s instead of holding the gate: a ReadToEnd before the wait returns only at the end.
+        Task<string> output = p.StandardOutput.ReadToEndAsync();
+        if (!p.WaitForExit(30_000))
+        {
+            p.Kill();
+            p.WaitForExit(5_000); // the kill only starts the end; up to 5 s before the test ends
+            Assert.Fail("lightscheck.exe --help did not end within 30 s");
+        }
+
+        string stdout = await output;
         Assert.Equal(0, p.ExitCode);
         Assert.Contains("Usage: lightscheck", stdout, StringComparison.Ordinal);
         Assert.DoesNotContain("Folosire", stdout, StringComparison.Ordinal);
