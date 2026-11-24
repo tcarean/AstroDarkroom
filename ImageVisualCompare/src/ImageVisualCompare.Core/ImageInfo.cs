@@ -22,6 +22,11 @@ public enum ColorChannels
 {
     Unknown,
     Gray,
+
+    /// <summary>
+    /// Gray and alpha, two samples a pixel: a PNG or TIFF that WIC widens to RGBA, told by the
+    /// file's own header (ADR 0077).
+    /// </summary>
     GrayAlpha,
     Rgb,
     Rgba,

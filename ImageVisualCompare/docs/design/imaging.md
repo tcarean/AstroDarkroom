@@ -34,6 +34,14 @@ nothing at build time, and it is the only one that reaches the `Image` control w
 intermediate copy — which matters at 84 MB per image. It also gives access to the true source
 format, which the status bar reports. See ADR 0008.
 
+That format is the frame's own, read with `PreservePixelFormat` and named by
+`WicImageLoader.Classify`, with one thing WIC cannot say: it has no format of two channels and
+widens a PNG or TIFF of gray and alpha to `Bgra32` or `Rgba64`. `Describe` asks the file
+instead, for a frame WIC calls RGBA (`StoresGrayAndAlpha`): a PNG's IHDR colour type, byte 25 of
+the file, read from the stream the decoder holds and put back where it was, since WIC's metadata
+has no IHDR; a TIFF's SamplesPerPixel and Photometric tags. Only the report changes; the pixels
+are WIC's (ADR 0077).
+
 If a decoder ever has to change, `IImageLoader` is the seam. Replacing it is one class.
 
 The seam carries one more promise: a loader that cannot read a file throws a type

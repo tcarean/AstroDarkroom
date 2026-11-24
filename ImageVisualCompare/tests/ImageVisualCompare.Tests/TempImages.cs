@@ -108,6 +108,89 @@ public sealed class TempImages : IDisposable
     }
 
     /// <summary>
+    /// A 4 x 2 PNG of gray and alpha, colour type 4, at 8 or 16 bits a sample, written byte by
+    /// byte: WPF's encoder writes no such PNG.
+    /// </summary>
+    public string WriteGrayAlphaPng(string name, int bits)
+    {
+        const int width = 4, height = 2;
+        using var png = new MemoryStream();
+        png.Write([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+
+        byte[] header = new byte[13];
+        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(0), width);
+        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), height);
+        header[8] = (byte)bits;
+        header[9] = 4; // gray and alpha; deflate, no filter method of its own, no interlace
+        WriteChunk(png, "IHDR", header);
+
+        using var deflated = new MemoryStream();
+        using (var zlib = new ZLibStream(deflated, CompressionLevel.SmallestSize, leaveOpen: true))
+        {
+            for (int row = 0; row < height; row++)
+            {
+                zlib.WriteByte(0); // no filter
+                for (int sample = 0; sample < width * 2 * (bits / 8); sample++)
+                {
+                    zlib.WriteByte((byte)((row * 97) + (sample * 31)));
+                }
+            }
+        }
+
+        WriteChunk(png, "IDAT", deflated.ToArray());
+        WriteChunk(png, "IEND", []);
+        return WriteBytes(name, png.ToArray());
+    }
+
+    /// <summary>
+    /// A 4 x 2 uncompressed TIFF of gray and alpha, two samples a pixel, at 8 or 16 bits each:
+    /// Photometric 1 (black is zero), ExtraSamples 2 (alpha not premultiplied). Written byte by
+    /// byte: WPF's encoder writes no such TIFF.
+    /// </summary>
+    public string WriteGrayAlphaTiff(string name, int bits)
+    {
+        const int width = 4, height = 2;
+        int dataLength = width * height * 2 * (bits / 8);
+        (ushort Tag, ushort Type, uint Count, uint Value)[] entries =
+        [
+            (256, 3, 1, width), (257, 3, 1, height), (258, 3, 2, (uint)(bits | (bits << 16))),
+            (259, 3, 1, 1), (262, 3, 1, 1), (273, 4, 1, 0), (277, 3, 1, 2), (278, 3, 1, height),
+            (279, 4, 1, (uint)dataLength), (284, 3, 1, 1), (338, 3, 1, 2),
+        ];
+        uint dataOffset = (uint)(8 + 2 + (entries.Length * 12) + 4);
+
+        using var tiff = new MemoryStream();
+        using var writer = new BinaryWriter(tiff);
+        writer.Write("II"u8);
+        writer.Write((ushort)42);
+        writer.Write(8u);
+        writer.Write((ushort)entries.Length);
+        foreach ((ushort tag, ushort type, uint count, uint value) in entries)
+        {
+            writer.Write(tag);
+            writer.Write(type);
+            writer.Write(count);
+            writer.Write(tag == 273 ? dataOffset : value);
+        }
+
+        writer.Write(0u);
+        for (int sample = 0; sample < width * height * 2; sample++)
+        {
+            if (bits == 16)
+            {
+                writer.Write((ushort)(sample * 4099));
+            }
+            else
+            {
+                writer.Write((byte)(sample * 31));
+            }
+        }
+
+        writer.Flush();
+        return WriteBytes(name, tiff.ToArray());
+    }
+
+    /// <summary>
     /// A 16 x 16 WebP with a valid container and frame header and a garbage bitstream, as the
     /// code review of 2026-10-21 built it. With Windows' WebP codec the lossless one is refused
     /// when it is probed, and the lossy one probes and is refused when it is decoded; without the

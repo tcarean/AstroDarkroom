@@ -299,6 +299,20 @@ public class WicImageLoaderTests : IDisposable
         Assert.Equal(expected, _loader.Load(path).Info.FormatDescription);
     }
 
+    [Theory]
+    [InlineData("png", 8, "8-bit gray + alpha")]
+    [InlineData("png", 16, "16-bit gray + alpha")]
+    [InlineData("tif", 8, "8-bit gray + alpha")]
+    [InlineData("tif", 16, "16-bit gray + alpha")]
+    public void R011_AGrayAndAlphaFile_IsReportedAsGrayPlusAlpha_NotAsTheRgbaWicDecodesItTo(string extension, int bits, string expected)
+    {
+        string name = $"gray-alpha-{bits}.{extension}";
+        string path = extension == "png" ? _images.WriteGrayAlphaPng(name, bits) : _images.WriteGrayAlphaTiff(name, bits);
+
+        Assert.Equal(expected, _loader.Probe(path).FormatDescription);
+        Assert.Equal(expected, _loader.Load(path).Info.FormatDescription);
+    }
+
     /// <summary>
     /// A BMP of 2 × 2 pixels at 16 bits, its channels laid out by the three masks
     /// (<c>BI_BITFIELDS</c>), every pixel white.
