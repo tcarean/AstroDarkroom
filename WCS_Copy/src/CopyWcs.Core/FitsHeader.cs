@@ -467,29 +467,24 @@ internal sealed class FitsHeader
     /// <summary>
     /// Removes every card of a keyword, wherever it sits, each with the CONTINUE cards right under
     /// it, the other cards keeping their order: how a copy drops the destination's old
-    /// plate-solve cards (R-016) and its checksum (R-018).
+    /// plate-solve cards (R-016) and its checksum (R-018). The cards it takes are
+    /// <see cref="CardsOf"/>'s, which the run logs before anything changes (ADR 0044).
     /// </summary>
-    /// <param name="key">The keyword, case-sensitive, as <see cref="Contains"/> takes it.</param>
-    /// <returns>The cards removed, raw, in the order the header held them, the CONTINUE ones included; empty when no card had the keyword.</returns>
-    public IReadOnlyList<string> RemoveCards(string key)
+    /// <param name="key">The keyword, case-sensitive, as <see cref="Contains"/> takes it; nothing changes when no card has it.</param>
+    public void RemoveCards(string key)
     {
-        var removed = new List<string>();
         var i = 0;
         while (i < _cards.Count)
         {
             if (string.Equals(KeywordOf(_cards[i]), key, StringComparison.Ordinal))
             {
-                var n = 1 + ContinuationsUnder(i);
-                removed.AddRange(_cards.GetRange(i, n));
-                _cards.RemoveRange(i, n);
+                _cards.RemoveRange(i, 1 + ContinuationsUnder(i));
             }
             else
             {
                 i++;
             }
         }
-
-        return removed;
     }
 
     /// <summary>Every card of a keyword, each with the CONTINUE cards right under it, raw, in the order the header holds them; a header may hold a keyword more than once.</summary>

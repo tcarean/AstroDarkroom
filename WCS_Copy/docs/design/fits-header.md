@@ -69,9 +69,10 @@ as a `List<string>` of raw 80-character cards, in order, END excluded, and remem
   replaced by a short one loses its old `CONTINUE` cards with it. A second card of the same
   keyword, which a header may hold though the standard says it should not, is left as it is.
 - `CardsOf(key)` lists every card of a keyword, each with its `CONTINUE` cards, in the header's
-  order; `RemoveCards(key)` takes them all out, the other cards keeping their order, and returns
-  them (R-016, R-018). The run logs a dropped key's cards through `CardsOf` before anything
-  changes, and drops them through `RemoveCards` before the first `SetValueCards`.
+  order; `RemoveCards(key)` takes them all out in one walk, the other cards keeping their order,
+  and returns nothing (R-016, R-018; it returned them until 2026-11-24, which no caller but the
+  tests read, ADR 0044). The run logs a dropped key's cards through `CardsOf` before anything
+  changes, a dry run too, and drops them through `RemoveCards` before the first `SetValueCards`.
 - `MoveAbove(key, below)` moves a keyword's value cards, its `CONTINUE` cards with it, right
   above the first card whose keyword the predicate accepts, when that card stands above them,
   the other cards keeping their order; a predicate that accepts the moved keyword itself leaves
