@@ -123,10 +123,12 @@ public sealed class Viewport
     /// <see cref="ZoomToFit"/>.
     /// </summary>
     /// <param name="width">
-    /// The canvas width, in image pixels, 0 when nothing is shown; not negative.
+    /// The canvas width, in image pixels; not negative. The surface gives a pair's canvas,
+    /// so the content is 0 only before the first call.
     /// </param>
     /// <param name="height">
-    /// The canvas height, in image pixels, 0 when nothing is shown; not negative.
+    /// The canvas height, in image pixels; not negative. The surface gives a pair's canvas,
+    /// so the content is 0 only before the first call.
     /// </param>
     public void SetContentSize(double width, double height)
     {

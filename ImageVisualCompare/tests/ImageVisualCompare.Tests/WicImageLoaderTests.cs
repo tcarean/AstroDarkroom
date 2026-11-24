@@ -286,6 +286,63 @@ public class WicImageLoaderTests : IDisposable
         Assert.Equal(40, loaded.Info.PixelWidth);
     }
 
+    // A cleanup item of the review of 2026-11-13: Bgr565 was reported as 5 bits a channel,
+    // where green has 6. A 16-bit BMP is the file WIC decodes to it, through "All files".
+    [Theory]
+    [InlineData(0xF800, 0x07E0, 0x001F, "5/6/5-bit RGB")]
+    [InlineData(0x7C00, 0x03E0, 0x001F, "5-bit RGB")]
+    public void R011_A16BitBmp_IsReportedByTheBitsOfEachChannel(int red, int green, int blue, string expected)
+    {
+        string path = _images.WriteBytes($"rgb{expected[0]}{expected[2]}.bmp", SixteenBitBmp(red, green, blue));
+
+        Assert.Equal(expected, _loader.Probe(path).FormatDescription);
+        Assert.Equal(expected, _loader.Load(path).Info.FormatDescription);
+    }
+
+    /// <summary>
+    /// A BMP of 2 × 2 pixels at 16 bits, its channels laid out by the three masks
+    /// (<c>BI_BITFIELDS</c>), every pixel white.
+    /// </summary>
+    private static byte[] SixteenBitBmp(int red, int green, int blue)
+    {
+        const int offset = 14 + 40 + 12;
+        const int pixels = 2 * 2 * 2;
+        var bmp = new List<byte>();
+        void Add(int value, int bytes)
+        {
+            for (int i = 0; i < bytes; i++)
+            {
+                bmp.Add((byte)(value >> (8 * i)));
+            }
+        }
+
+        bmp.Add((byte)'B');
+        bmp.Add((byte)'M');
+        Add(offset + pixels, 4);
+        Add(0, 4);
+        Add(offset, 4);
+        Add(40, 4);     // BITMAPINFOHEADER
+        Add(2, 4);      // width
+        Add(2, 4);      // height, bottom-up
+        Add(1, 2);      // planes
+        Add(16, 2);     // bits a pixel
+        Add(3, 4);      // BI_BITFIELDS
+        Add(pixels, 4);
+        Add(2835, 4);
+        Add(2835, 4);
+        Add(0, 4);
+        Add(0, 4);
+        Add(red, 4);
+        Add(green, 4);
+        Add(blue, 4);
+        for (int i = 0; i < 4; i++)
+        {
+            Add(red | green | blue, 2);
+        }
+
+        return [.. bmp];
+    }
+
     [Fact]
     public void R011_Probe_ReportsTheSameThingAsAFullLoad()
     {

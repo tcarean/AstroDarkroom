@@ -16,6 +16,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using System.IO;
+using System.Text;
 using ImageVisualCompare.Core;
 
 namespace ImageVisualCompare.Tests;
@@ -205,6 +206,78 @@ public class FitsHeaderTests
         var ex = Assert.Throws<EndOfStreamException>(() => Read(file));
 
         Assert.Equal("FITS: the header ends before its END card.", ex.Message);
+    }
+
+    // A cleanup item of the review of 2026-11-13: a header with no END card was read card by card
+    // to the end of the file, its data taken for cards, before the message; a 277 MB FITS was
+    // read whole. As cfitsio does, a card whose keyword is not printable ASCII ends the header.
+    [Fact]
+    public void R019_AHeaderWithNoEnd_IsRefusedWithinTheFirstBlockOfItsData()
+    {
+        byte[] header = Encoding.ASCII.GetBytes((FitsFixture.Card("SIMPLE", "T") + string.Concat(FitsFixture.ImageCards(16, 100, 100, 1))).PadRight(2880));
+        byte[] file = [.. header, .. new byte[100 * 2880]];
+        using var stream = new MemoryStream(file);
+
+        var ex = Assert.Throws<EndOfStreamException>(() => FitsHeader.ReadLayout(stream));
+
+        Assert.Equal("FITS: the header ends before its END card.", ex.Message);
+        Assert.InRange(stream.Position, 2880, 2 * 2880);
+    }
+
+    [Theory]
+    [InlineData(0x00)]
+    [InlineData(0x1F)]
+    [InlineData(0x7F)]
+    [InlineData(0x80)]
+    [InlineData(0xB0)]
+    [InlineData(0xFF)]
+    public void R019_AKeywordWithAByteOutsidePrintableAscii_EndsTheHeader(byte bad)
+    {
+        byte[] file = FitsFixture.Image(8, 2, 2, 1, new double[4], FitsFixture.Card("OBJECT", 1));
+        file[CardAt(file, "OBJECT") + 7] = bad;
+
+        var ex = Assert.Throws<EndOfStreamException>(() => Read(file));
+
+        Assert.Equal("FITS: the header ends before its END card.", ex.Message);
+    }
+
+    [Theory]
+    [InlineData(0x20)]
+    [InlineData(0x7E)]
+    public void R019_AKeywordOfPrintableAscii_IsRead(byte edge)
+    {
+        byte[] file = FitsFixture.Image(8, 2, 2, 1, new double[4], FitsFixture.Card("OBJECT", 1));
+        file[CardAt(file, "OBJECT") + 7] = edge;
+
+        Assert.Equal(2, Read(file).Width);
+    }
+
+    [Fact]
+    public void R019_AByteOutsidePrintableAsciiInAComment_IsRead()
+    {
+        // A degree sign in Latin-1 after the slash, as some writers put in a comment: only the
+        // keyword is checked, as cfitsio checks it.
+        byte[] file = FitsFixture.Image(8, 2, 2, 1, new double[4], FitsFixture.Card("CCD-TEMP", 5));
+        int card = CardAt(file, "CCD-TEMP");
+        Encoding.ASCII.GetBytes(" / in ").CopyTo(file, card + 40);
+        file[card + 46] = 0xB0;
+        file[card + 47] = (byte)'C';
+
+        Assert.Equal(2, Read(file).Width);
+    }
+
+    /// <summary>Where the card of a keyword starts in a file's first header.</summary>
+    private static int CardAt(byte[] file, string key)
+    {
+        for (int offset = 0; offset < 2880; offset += 80)
+        {
+            if (Encoding.ASCII.GetString(file, offset, 8) == key.PadRight(8))
+            {
+                return offset;
+            }
+        }
+
+        throw new InvalidOperationException(key + " is not in the first block.");
     }
 
     [Fact]

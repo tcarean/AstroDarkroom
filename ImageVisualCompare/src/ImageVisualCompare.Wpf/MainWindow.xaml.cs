@@ -184,7 +184,7 @@ public partial class MainWindow : Window
     /// <param name="e">The key; marked handled when it is one of the five.</param>
     private async void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.O && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+        if (IsOpenChord(e.Key, Keyboard.Modifiers))
         {
             e.Handled = true;
 
@@ -211,6 +211,17 @@ public partial class MainWindow : Window
             OnHelpKey(e.IsRepeat);
         }
     }
+
+    /// <summary>
+    /// Tells whether a key with the modifiers held is the chord that opens a pair: O with Ctrl
+    /// and nothing else, as H and F want no modifier at all. AltGr comes as Ctrl and Alt, so
+    /// AltGr+O, a letter on some layouts, opens nothing; nor does Ctrl+Shift+O (R-063, ADR 0075).
+    /// </summary>
+    /// <param name="key">The key pressed.</param>
+    /// <param name="modifiers">The modifiers held, as <see cref="Keyboard.Modifiers"/> gives them.</param>
+    /// <returns>True for O with Ctrl alone.</returns>
+    internal static bool IsOpenChord(Key key, ModifierKeys modifiers) =>
+        key == Key.O && modifiers == ModifierKeys.Control;
 
     /// <summary>
     /// Takes a press of M (R-067): the first hides the minimap and the zoom badge, or shows them
@@ -427,7 +438,7 @@ public partial class MainWindow : Window
     /// no pair is shown closes the window; with a pair shown, that pair stays as it was. A call
     /// made while another is still opening a pair returns at once and asks for nothing.
     /// </summary>
-    /// <param name="from">What asked for the open, in English, for the diagnostic log: <c>the start</c>, <c>Ctrl+O</c>.</param>
+    /// <param name="from">What asked for the open, in English, for the diagnostic log: <c>the start</c>, <c>the Open button</c>, <c>Ctrl+O</c>.</param>
     private async Task OpenPairAsync(string from)
     {
         // The loading overlay stops only the mouse: Ctrl+O, or Space on the focused Open

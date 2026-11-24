@@ -142,7 +142,10 @@ public class MainWindowTests
     // B's value, then A's, while the pair line, the one item that loses little by being
     // shortened, stayed whole. Measured on 2026-11-21: at a client width of 944, a window 960
     // wide, with a padded pair, B's value had no pixel on screen and A's had 54 of its 128.
+    // Since ADR 0072 the narrowest client the window allows is 1164; the three below it stand
+    // for the bar's own rule.
     [Theory]
+    [InlineData(1164)]
     [InlineData(1008)]
     [InlineData(944)]
     [InlineData(784)]
@@ -246,7 +249,7 @@ public class MainWindowTests
     /// lays an element that got less room than it needs out at the size it needs and clips it,
     /// so its <c>ActualWidth</c> alone does not say what is seen.
     /// </summary>
-    private static double VisibleWidth(FrameworkElement element, FrameworkElement root)
+    internal static double VisibleWidth(FrameworkElement element, FrameworkElement root)
     {
         var box = new Rect(0, 0, element.ActualWidth, element.ActualHeight);
         Visual current = element;
@@ -644,7 +647,7 @@ public class MainWindowTests
     /// folder for A; counts the asking and keeps the folders asked for; with
     /// <see cref="CancelsTheChange"/> the dialog for one image is cancelled.
     /// </summary>
-    private sealed class CountingDialogs : IFileDialogService
+    internal sealed class CountingDialogs : IFileDialogService
     {
         public int Asked { get; private set; }
 
@@ -675,7 +678,7 @@ public class MainWindowTests
     }
 
     /// <summary>Probes every file as the same small image and never finishes a decode.</summary>
-    private sealed class StalledLoader : IImageLoader
+    internal sealed class StalledLoader : IImageLoader
     {
         public ImageInfo Probe(string path) => new(path, 4, 4, 8, ColorChannels.Rgb);
 
@@ -1168,6 +1171,25 @@ public class MainWindowTests
             Assert.False(window.Compare.OverlaysHidden);
             Assert.Equal(Visibility.Collapsed, window.Compare.Minimap.Visibility);
         });
+    }
+
+    /// <summary>
+    /// A cleanup item of the review of 2026-11-13: Ctrl+O was any chord that held Ctrl, so
+    /// Ctrl+Shift+O and AltGr+O, which Windows gives as Ctrl and Alt, opened a pair too, where
+    /// H and F ask for no modifier at all. The window reads <c>Keyboard.Modifiers</c>, which a
+    /// test cannot set, and hands it to this check.
+    /// </summary>
+    [Theory]
+    [InlineData(Key.O, ModifierKeys.Control, true)]
+    [InlineData(Key.O, ModifierKeys.Control | ModifierKeys.Shift, false)]
+    [InlineData(Key.O, ModifierKeys.Control | ModifierKeys.Alt, false)]
+    [InlineData(Key.O, ModifierKeys.Control | ModifierKeys.Windows, false)]
+    [InlineData(Key.O, ModifierKeys.None, false)]
+    [InlineData(Key.O, ModifierKeys.Shift, false)]
+    [InlineData(Key.P, ModifierKeys.Control, false)]
+    public void R063_CtrlO_OpensAPairWithCtrlAlone(Key key, ModifierKeys modifiers, bool opens)
+    {
+        Assert.Equal(opens, MainWindow.IsOpenChord(key, modifiers));
     }
 
     /// <summary>

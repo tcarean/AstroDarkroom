@@ -163,7 +163,10 @@ single path, or a path that does not exist, it starts normally and asks through 
 third path is ignored. The two paths are used once: `Ctrl+O` and `Open…` always go through the
 dialogs.
 
-The window starts maximised, so the first fit is worked out on the whole screen. While a pair
+The window starts maximised, so the first fit is worked out on the whole screen; it can be made
+no narrower than 1180 pixels (at a display scale of 100 %), which keeps both `Change` buttons
+and every tool of the toolbar whole in both languages, so it does not snap to half of a 1920
+screen. While a pair
 loads, an overlay shows the progress (`Opening…`, `Decoding <file name>…`, `Almost there…`); the
 two files are decoded one after the other. Every new pair appears at fit, with the line in the
 middle.
@@ -207,7 +210,7 @@ the one the Romanian interface shows.
 | see the corner under the minimap | `M` hides the minimap and the zoom badge, `M` again shows them; held down, the key acts once |
 | histogram (FITS, float TIFF) | `H`, or the `Histogram` button (`Histogramă`); once more goes back to linear; held down, the key switches once |
 | false colours (FITS, float TIFF) | `F`, or the `False colours` button (`Culori false`); once more goes back to linear; held down, the key switches once |
-| open another pair | `Ctrl+O`, or the `Open…` button (`Deschide…`); not while a pair is opening |
+| open another pair | `Ctrl+O` (Ctrl alone: not with Shift or AltGr), or the `Open…` button (`Deschide…`); not while a pair is opening |
 | open the manual | `F1`, or the `Help` button (`Ajutor`), at the section of the view on screen: the window, Histogram or False colours, or opening a pair while one loads; held down, the key opens it once |
 | change one image, keep the other | the `Change A…` button (`Schimbă A…`) after image A's name, or `Change B…` (`Schimbă B…`) after image B's; the view stays where it was when the size does not change; not while a pair is opening |
 

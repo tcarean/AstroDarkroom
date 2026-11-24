@@ -28,6 +28,7 @@ public class ImageInfoTests
     [InlineData(8, ColorChannels.GrayAlpha, "8-bit gray + alpha")]
     [InlineData(4, ColorChannels.Indexed, "4-bit indexed")]
     [InlineData(8, ColorChannels.Unknown, "8-bit")]
+    [InlineData(16, ColorChannels.Rgb565, "5/6/5-bit RGB")]
     public void R011_FormatDescription_ReportsWhatWasLoaded(int bits, ColorChannels channels, string expected)
     {
         var info = new ImageInfo(@"C:\x.png", 10, 10, bits, channels);

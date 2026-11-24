@@ -378,6 +378,46 @@ public class CompareViewTests
     }
 
     /// <summary>
+    /// CR-028 of the review of 2026-11-13: the surface sets its bars' range, thumb and value from
+    /// the viewport, and a flag kept the pan a bar's <c>Scroll</c> starts from running meanwhile,
+    /// while the comment said WPF raises <c>Scroll</c> only for the user's scrolling. The flag went;
+    /// this pins the fact it stood for: zooming, which moves both bars' range, thumb and value,
+    /// and a fit, which empties their range, raise no <c>Scroll</c>, and the bars end on the
+    /// viewport's offset.
+    /// </summary>
+    [Fact]
+    public async Task R043_TheSurfaceSettingItsBars_RaisesNoScrollEvent()
+    {
+        var scrolls = new List<string>();
+        (double Bar, double Offset) horizontal = default;
+        (double Bar, double Offset) vertical = default;
+
+        await WpfThread.RunAsync(() =>
+        {
+            var view = new CompareView();
+            view.Measure(new Size(SurfaceWidth, SurfaceHeight));
+            view.Arrange(new Rect(0, 0, SurfaceWidth, SurfaceHeight));
+            view.UpdateLayout();
+            view.VerticalBar.Scroll += (_, e) => scrolls.Add($"vertical {e.ScrollEventType}");
+            view.HorizontalBar.Scroll += (_, e) => scrolls.Add($"horizontal {e.ScrollEventType}");
+
+            view.SetPair(CodedPair(1854, 800));
+            view.ZoomToActualSize();
+            view.ZoomIn();
+            view.ZoomIn();
+            view.ZoomOut();
+            horizontal = (view.HorizontalBar.Value, view.Viewport.OffsetX);
+            vertical = (view.VerticalBar.Value, view.Viewport.OffsetY);
+            view.ZoomToFit();
+        });
+
+        Assert.Empty(scrolls);
+        Assert.True(horizontal.Offset > 0 && vertical.Offset > 0, $"{horizontal}, {vertical}");
+        Assert.Equal(horizontal.Offset, horizontal.Bar, 6);
+        Assert.Equal(vertical.Offset, vertical.Bar, 6);
+    }
+
+    /// <summary>
     /// The colour that carries a pixel's coordinates: red x mod 256, green y mod 256 and blue
     /// x / 256 in the low four bits and y / 256 in the high four.
     /// </summary>

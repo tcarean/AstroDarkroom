@@ -26,6 +26,12 @@ public enum ColorChannels
     Rgb,
     Rgba,
     Indexed,
+
+    /// <summary>
+    /// Red, green and blue in one 16-bit word, 5, 6 and 5 bits: no one depth names its
+    /// channels, so the depth is worded by the layout and the bits are the whole pixel's.
+    /// </summary>
+    Rgb565,
 }
 
 /// <summary>
@@ -38,7 +44,8 @@ public enum ColorChannels
 /// <param name="PixelHeight">The image's height in the file, in pixels.</param>
 /// <param name="BitsPerChannel">
 /// Bits of one channel as stored, from 1 to 64; for a WIC format this program does not
-/// recognise, the bits of a whole pixel.
+/// recognise, and for <see cref="ColorChannels.Rgb565"/>, whose channels differ, the bits of a
+/// whole pixel.
 /// </param>
 /// <param name="Channels">
 /// The channel layout as stored; <see cref="ColorChannels.Unknown"/> for a format this program

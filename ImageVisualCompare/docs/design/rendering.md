@@ -24,6 +24,9 @@ another rendering on the same canvas: the same files decoded again in another di
 their pixel sizes and the thumbnail change, nothing else is touched, so `Viewport` and
 `DividerModel` keep the zoom, the pan and the line where they were; the caller guarantees the
 canvas size, since the backdrops and `Viewport`'s content size are not touched.
+There is no `Clear`, though ADR 0010 and ADR 0013 name one: a pair once shown stays on the
+surface until the next `SetPair` or `ReplacePair`, nothing collapses the backdrops, and
+`Viewport`'s content size is 0 only before the first pair.
 Either way the two `Image` elements keep the outgoing bitmaps in their render content until
 the next render pass, whatever their `Source` says: measured in the application on the real
 FITS pair (2026-10-26), a forced collection run before that pass freed nothing, and the
@@ -178,7 +181,9 @@ back is in `shell.md`.
 `Track` with a `Thumb` and no repeat buttons, so there is no arrow and no track to click, and
 they set `ContextMenu` to null, so a right click opens nothing: WPF gives a `ScrollBar` its own
 menu, light and in English, wherever that property is still at its default (ADR 0061).
-`CompareView.OnScrollBarMoved` therefore hears of a thumb's drag only. The bars' `SmallChange`
+`CompareView.OnScrollBarMoved` therefore hears of a thumb's drag only, and never of the surface
+setting the bars from the viewport in `UpdateScrollBars`, which raises no `Scroll`: no flag
+guards it (`CompareViewTests.R043_TheSurfaceSettingItsBars_RaisesNoScrollEvent`). The bars' `SmallChange`
 and `LargeChange` are WPF's, 0.1 and 1 image pixel, and nothing reaches them. The two styles
 also set the minimum across to 0 (ADR 0064): WPF's own style for a scrollbar lies under any
 style of the theme and sets a minimum of 17 DIPs, the system's scrollbar width, which beat the

@@ -32,7 +32,9 @@ public sealed class DividerModel
     /// <summary>Height of the centred drag handle, in device-independent pixels.</summary>
     public const double HandleHeight = 56;
 
-    /// <summary>How far from the line a press still counts as grabbing it.</summary>
+    /// <summary>
+    /// How far from the line a press still counts as grabbing it, in device-independent pixels.
+    /// </summary>
     public const double LineGrabTolerance = 8;
 
     private double _position = 0.5;

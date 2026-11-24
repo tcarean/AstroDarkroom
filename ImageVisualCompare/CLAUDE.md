@@ -107,7 +107,8 @@ or varies a kit rule names it.
   Core logs (ADR 0043).
 - **A FITS, and a float TIFF, is shown as stored.** No stretch, and the 8-bit level is the one
   WIC gives the same value in a 16-bit PNG; `FitsScale` is the only place a FITS value or a
-  float sample becomes a level, never WIC's float conversion (ADR 0029, ADR 0035).
+  float sample becomes the 16-bit sample whose high byte is the level (`DisplayRenderer` takes
+  that byte), never WIC's float conversion (ADR 0029, ADR 0035).
 - **Core has no UI.** `ImageVisualCompare.Core` references no UI framework; its own `PointD`,
   `SizeD` and `RectD` exist so it never needs `WindowsBase`. The controls do no arithmetic: a
   number on screen comes from a Core record and has its test there (ADR 0009).

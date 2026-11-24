@@ -106,7 +106,8 @@ public sealed class UiText
         _ => null,
     };
 
-    // The status bar's hint (R-054): what each gesture does, shortest first to go when trimmed.
+    // The status bar's hint (R-054): what each gesture does, in one line the status bar trims
+    // from its end with an ellipsis when the window is too narrow for it.
     public string Hint => Pick(
         "wheel to zoom · drag the line to move it · drag to pan · ←/→ nudge · Ctrl+O open · H histogram · F false colours · M minimap · F1 help",
         "rotița: zoom · trage linia: o muți · trage în afara liniei: pan · ←/→: mută linia fin · Ctrl+O: deschide · H: histogramă · F: culori false · M: minimap · F1: ajutor");
@@ -361,12 +362,19 @@ public sealed class UiText
     /// </summary>
     /// <param name="bits">
     /// Bits of one channel; for a format the table does not know, the bits of a whole pixel.
+    /// Not read for <see cref="ColorChannels.Rgb565"/>, whose layout names its depths.
     /// </param>
     /// <param name="isFloat">True when the samples are floating point.</param>
     /// <param name="channels">The channel layout; Unknown words the depth alone.</param>
     /// <returns>For example "16-bit RGB" or "RGB pe 16 biți".</returns>
     public string Format(int bits, bool isFloat, ColorChannels channels)
     {
+        // Red and blue on 5 bits, green on 6: one depth would be wrong for one or the other.
+        if (channels == ColorChannels.Rgb565)
+        {
+            return Pick("5/6/5-bit RGB", "RGB pe 5/6/5 biți");
+        }
+
         string? englishChannels = channels switch
         {
             ColorChannels.Gray => "gray",

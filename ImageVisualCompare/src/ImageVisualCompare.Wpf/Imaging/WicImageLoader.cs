@@ -383,8 +383,8 @@ public sealed class WicImageLoader : IImageLoader
                 }
             }
 
-            // The whole band in one write: each WritePixels locks the bitmap, and a row at a time
-            // would be thousands of locks per pass.
+            // The band is already in one buffer, so it goes to the bitmap in one write.
+            // FitsImageLoader writes a row a write; neither was measured against the other.
             bitmap?.WritePixels(new Int32Rect(0, top, width, rows), levels, stride, 0);
         }
 
@@ -417,7 +417,9 @@ public sealed class WicImageLoader : IImageLoader
     private static FileFormatException Rejected(COMException ex) => new(ex.Message, ex);
 
     /// <summary>
-    /// Opens a file for one read from start to end, sharing it with other readers.
+    /// Opens a file to be read from start to end, sharing it with other readers. A float TIFF's
+    /// load reads the one stream through up to three times (<see cref="LoadFloat"/>), so the
+    /// sequential-scan hint holds for each pass, not for the whole load.
     /// </summary>
     /// <param name="path">The file.</param>
     /// <returns>The open stream, with a 64 KB buffer.</returns>
@@ -519,8 +521,9 @@ public sealed class WicImageLoader : IImageLoader
     /// </summary>
     /// <param name="format">The frame's pixel format, as the file stores it.</param>
     /// <returns>
-    /// The bits of one channel and the channel layout; for a format not listed, the bits of a
-    /// whole pixel and <see cref="ColorChannels.Unknown"/>.
+    /// The bits of one channel and the channel layout; for <c>Bgr565</c>, whose channels differ,
+    /// the 16 bits of the whole pixel and <see cref="ColorChannels.Rgb565"/>; for a format not
+    /// listed, the bits of a whole pixel and <see cref="ColorChannels.Unknown"/>.
     /// </returns>
     private static (int BitsPerChannel, ColorChannels Channels) Classify(PixelFormat format)
     {
@@ -537,7 +540,8 @@ public sealed class WicImageLoader : IImageLoader
 
         if (format == PixelFormats.Bgr24 || format == PixelFormats.Rgb24) return (8, ColorChannels.Rgb);
         if (format == PixelFormats.Bgr32) return (8, ColorChannels.Rgb);
-        if (format == PixelFormats.Bgr555 || format == PixelFormats.Bgr565) return (5, ColorChannels.Rgb);
+        if (format == PixelFormats.Bgr555) return (5, ColorChannels.Rgb);
+        if (format == PixelFormats.Bgr565) return (16, ColorChannels.Rgb565);
         if (format == PixelFormats.Rgb48) return (16, ColorChannels.Rgb);
         if (format == PixelFormats.Bgr101010) return (10, ColorChannels.Rgb);
 

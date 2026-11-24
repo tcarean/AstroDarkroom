@@ -51,14 +51,15 @@ public readonly record struct PairLabelLayout(double NameAWidth, double NameBWid
     /// <exception cref="ArgumentOutOfRangeException">A width is negative or NaN.</exception>
     public static PairLabelLayout For(double available, double nameA, double nameB, double fixedWidth)
     {
+        // The negative check reads the sign bit, so it refuses double.NaN, which has it, and lets a
+        // NaN without it through: each width is asked about NaN on its own.
+        RefuseNaN(available, nameof(available));
+        RefuseNaN(nameA, nameof(nameA));
+        RefuseNaN(nameB, nameof(nameB));
+        RefuseNaN(fixedWidth, nameof(fixedWidth));
         ArgumentOutOfRangeException.ThrowIfNegative(nameA);
         ArgumentOutOfRangeException.ThrowIfNegative(nameB);
         ArgumentOutOfRangeException.ThrowIfNegative(fixedWidth);
-        // A NaN name or fixed width is already refused above, since NaN carries the sign bit.
-        if (double.IsNaN(available))
-        {
-            throw new ArgumentOutOfRangeException(nameof(available), "The width available cannot be NaN.");
-        }
 
         double room = available - fixedWidth;
         if (nameA + nameB <= room)
@@ -79,5 +80,17 @@ public readonly record struct PairLabelLayout(double NameAWidth, double NameBWid
         // Both give equally, each down to its floor.
         double half = Math.Max(room, 0) / 2;
         return new PairLabelLayout(Math.Max(half, Math.Min(MinName, nameA)), Math.Max(half, Math.Min(MinName, nameB)));
+    }
+
+    /// <summary>Refuses a width that is NaN, whatever its sign bit.</summary>
+    /// <param name="width">The width to check, in device-independent pixels.</param>
+    /// <param name="name">The parameter's name, for the exception.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="width"/> is NaN.</exception>
+    private static void RefuseNaN(double width, string name)
+    {
+        if (double.IsNaN(width))
+        {
+            throw new ArgumentOutOfRangeException(name, "A width cannot be NaN.");
+        }
     }
 }

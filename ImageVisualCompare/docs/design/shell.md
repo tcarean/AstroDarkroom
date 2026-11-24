@@ -133,7 +133,11 @@ the panel's whole width and measures again only to trim: WPF re-measures a child
 changed with its last constraint, and asks the panel only when the child's desired size changed,
 so a name last measured at its own width could never grow, and the names, empty when the
 toolbar is first laid out, stayed invisible (`PairLabelPanelTests` sets the text after the
-first layout). The buttons leave the clip only at the floor, where both names are at 48 DIPs.
+first layout). The buttons leave the clip only at the floor, where both names are at 48 DIPs,
+and the window's `MinWidth`, 1180 with its 16-DIP frame, keeps that floor beside the tools in
+both languages (ADR 0072, where the widths measured are). `MainWindowWidthTests` lays the window
+out, never shown, at `MinWidth` less the frame, in English and in Romanian, and reads how much of
+each `Change` button, `Navigation` and `About` the layout clips leave.
 
 ## The status bar on a narrow window
 
@@ -148,7 +152,7 @@ line, so the order on screen is the one a row would give; and since the inner pa
 for the width of its four texts, on a window wide enough nothing differs from a row. On a
 narrow one the hint is the first to lose its room, then the memory, then the pair line, and
 only then the coordinates, A and B (R-054, ADR 0060, where the widths measured are).
-`MainWindowTests` lays the window out, never shown, at four client widths and reads each
+`MainWindowTests` lays the window out, never shown, at five client widths and reads each
 text's place, its width and how much of it the layout clips leave.
 
 ## The focus after a toolbar click
@@ -206,7 +210,9 @@ cancelled, and, after the load, that a message is shown or that the padding was 
 on screen staying.
 `OnPreviewKeyDown` hands `H` and `F` to `OnModeKeyAsync` with `KeyEventArgs.IsRepeat`, and a repeat
 does nothing there, so a held key switches once (R-114, ADR 0044); it does not pass on a repeat of
-`Ctrl+O` while a pair is being opened, which the open would ignore and log for each. `F1` goes to
+`Ctrl+O` while a pair is being opened, which the open would ignore and log for each. It takes
+`Ctrl+O` only with Ctrl alone, as `H`, `F`, `M` and `F1` take no modifier, through `IsOpenChord`
+(R-063, ADR 0075), which `MainWindowTests` calls with the modifiers a test cannot press. `F1` goes to
 `OnHelpKey` the same way, so a held F1 opens the manual once, and `ShowHelp` writes
 `Help opened: <address>`. `M` goes to `OnOverlaysKey`, which has the surface hide or show its
 minimap and zoom badge (`CompareView.ToggleOverlays`, R-067, described in `rendering.md`) and

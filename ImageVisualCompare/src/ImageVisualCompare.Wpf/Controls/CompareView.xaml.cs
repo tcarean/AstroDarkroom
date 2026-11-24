@@ -70,7 +70,6 @@ public partial class CompareView : UserControl
     private double _deviceScale = 1.0;
     private Point? _panAnchor;
     private bool _draggingDivider;
-    private bool _updatingScrollBars;
     private ImagePixel? _cursorPixel;
 
     /// <summary>
@@ -614,11 +613,6 @@ public partial class CompareView : UserControl
     /// </summary>
     private void OnScrollBarMoved()
     {
-        if (_updatingScrollBars)
-        {
-            return;
-        }
-
         Viewport.SetOffset(HorizontalBar.Value, VerticalBar.Value);
         Sync();
     }
@@ -814,20 +808,13 @@ public partial class CompareView : UserControl
 
     /// <summary>
     /// Sets both scrollbars from the viewport. Setting them raises no Scroll event, which WPF
-    /// raises only for the user's scrolling, so this never pans the viewport back.
+    /// raises only for the user's scrolling, so this never pans the viewport back and needs no
+    /// guard (<c>CompareViewTests.R043_TheSurfaceSettingItsBars_RaisesNoScrollEvent</c>).
     /// </summary>
     private void UpdateScrollBars()
     {
-        _updatingScrollBars = true;
-        try
-        {
-            Apply(HorizontalBar, ScrollBarStates.Horizontal(Viewport));
-            Apply(VerticalBar, ScrollBarStates.Vertical(Viewport));
-        }
-        finally
-        {
-            _updatingScrollBars = false;
-        }
+        Apply(HorizontalBar, ScrollBarStates.Horizontal(Viewport));
+        Apply(VerticalBar, ScrollBarStates.Vertical(Viewport));
 
         static void Apply(ScrollBar bar, ScrollBarState state)
         {
