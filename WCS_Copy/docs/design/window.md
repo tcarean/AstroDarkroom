@@ -235,6 +235,16 @@ across the square and one bold arrow. Pillow is needed only to run it; the `.ico
 and `TestData` from `tests/CopyWcs.Tests`; `WindowFixture` writes a solved source and a
 processed destination of a given width into a temp folder; `RomanianByDefault` sets the
 assembly's language as the console's tests do; `AssemblyInfo` turns parallel collections off.
+
+No window test ends with a look in flight. One that started a look no run waited for awaits
+`FactsRead` before it ends: it set the source or the destination, or asked for a look again, after
+its last run or with no run at all, or it overtook a look with a newer text or a look again, since a
+run waits only for each box's latest look. A look still reading when `WindowFixture` deletes its
+folder would make the delete fail, `TempWorkspace` would swallow the error and the folder would stay
+in `%TEMP%`; a held look that outlived its test would wait on an event the test has disposed. To
+read a fact line or `CanPreview` while it holds a look, a test polls with `WaitFor`, since
+`FactsRead` would wait for the held look too.
+
 `MainViewModelTests` run the console in process (`CopyWcsCli.Run`, through the console's
 `InternalsVisibleTo`) and compare: the preview's cards with the dry run's lines, the copy's
 bytes with the console's on a second fixture, the refusal line with the console's stderr. A
