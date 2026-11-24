@@ -20,10 +20,13 @@ two, to report such a file right rather than delete the enum value.
 
 `WicImageLoader.Describe`, for a frame `Classify` calls RGBA, asks the file: a PNG whose colour
 type, byte 25 of the file, is 4, or a TIFF with SamplesPerPixel 2 and Photometric 0 or 1, is
-`GrayAlpha` at the bits per channel WIC gives. The PNG's byte is read from the stream the
-decoder holds, and the stream's position is put back, since WIC reads the same stream when it
-decodes. A TIFF tag that cannot be read leaves the report at RGBA. Only the report changes: the
-pixels are WIC's, as for every integer format.
+`GrayAlpha` at the bits per channel WIC gives. The PNG's byte is read from the file's stream
+before WIC is given it, and the stream is set back to its start: WPF hands WIC the
+`FileStream`'s handle, and a read through the stream moves the handle's own pointer, to 65 536,
+which setting `Position` back does not undo, while a handle taken after it is at 0 (measured
+on 2026-11-24; read after WIC had the handle, a 1 MB RGBA PNG still decoded right, WIC placing
+its own reads, but the order no longer depends on it). A TIFF tag that cannot be read leaves
+the report at RGBA. Only the report changes: the pixels are WIC's, as for every integer format.
 
 ## Alternatives rejected
 
@@ -34,7 +37,9 @@ pixels are WIC's, as for every integer format.
 ## Consequences
 
 - R-011's table gains the two rows; `WicImageLoaderTests` writes the four files by bytes
-  (`TempImages.WriteGrayAlphaPng`, `WriteGrayAlphaTiff`) and probes and loads each.
+  (`TempImages.WriteGrayAlphaPng`, `WriteGrayAlphaTiff`) and probes and loads each, and loads an
+  RGBA PNG larger than the stream's buffer, which takes the same read, to the bytes the same
+  file decodes to from memory.
 - A gray and alpha file in another container (a BMP, a JPEG XR) stays reported as WIC decodes it.
 
 Source: docs/review/2026-11-13-code-review.md (Cleanup); src/ImageVisualCompare.Wpf/Imaging/WicImageLoader.cs.

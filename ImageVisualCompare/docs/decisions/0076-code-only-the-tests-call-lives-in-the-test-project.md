@@ -23,8 +23,11 @@ the test project.
 - The first group becomes `tests/ImageVisualCompare.Tests/CoreReferences.cs`: static helpers and
   extension methods built only on members the application calls (`FitsScale.SixteenBit`,
   `ToSixteenBits`, `LevelLookup.Table`, `RainbowTable.WriteBgra`, the span `Count`,
-  `FitsRowDecoder.ReadFileRow` into 16-bit samples, `DisplayRenderer`). The tests' checks stay
-  what they were; an extension keeps its old name, so most call sites read the same.
+  `FitsRowDecoder.ReadFileRow` into 16-bit samples, `DisplayRenderer`). `FitsScale.Level(double)`
+  is folded into `CoreReferences.ToByte`, its one caller. `RectD.Right` and `Bottom` are not
+  moved: their one test, of the two properties themselves, goes with them, and the one other
+  test that used them writes `X + Width`. The other tests' checks stay what they were; an
+  extension keeps its old name, so most call sites read the same.
 - `UiText.ChangeImage`, `MinimapView.Hide` and `LevelLookup.Linear` are deleted. An equalising
   `DisplayRenderer` has no lookup until `Prepare`, and `Render` before it throws
   `InvalidOperationException` rather than drawing the linear levels it never meant to.

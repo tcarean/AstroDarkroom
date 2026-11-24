@@ -67,7 +67,8 @@ internal static class VersionInfo
     /// <summary>Reads the version that MSBuild wrote into the assembly.</summary>
     /// <returns>
     /// The version from &lt;Version&gt;, such as "1.1.1", without any "+metadata" a build
-    /// appends; the assembly version when there is none; "0.0.0" when neither can be read.
+    /// appends; the first three parts of the assembly version when there is none; "0.0.0" when
+    /// neither can be read (<see cref="Shorten"/>).
     /// </returns>
     private static string Read()
     {

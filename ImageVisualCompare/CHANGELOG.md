@@ -265,9 +265,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 - A defect a window or a control shows without being shown is now tested: the test project runs
   them on one STA thread of its own (`WpfThread`), `MainWindow` and `MinimapView` first (ADR 0032,
   superseding ADR 0026 in part).
-- Code only the tests called left Core for the test project (`CoreReferences`): nine members the
-  review of 2026-11-13 found the application never runs, and three with no caller at all,
-  `UiText.ChangeImage`, `MinimapView.Hide` and the linear placeholder lookup (ADR 0076).
+- Code only the tests called left Core: the members the review of 2026-11-13 found the
+  application never runs became the test project's `CoreReferences`, but for `RectD.Right` and
+  `Bottom`, deleted; and three with no caller at all, `UiText.ChangeImage`, `MinimapView.Hide`
+  and the linear placeholder lookup, are gone (ADR 0076).
 - What the code wrote twice is written once (the review of 2026-11-13, its cleanup list): the
   passes a FITS and a float TIFF decode make over their rows (`DecodePasses`, in Core and
   tested), the FITS card size, a size in pixels, the zoom's percentage and the divider handle's

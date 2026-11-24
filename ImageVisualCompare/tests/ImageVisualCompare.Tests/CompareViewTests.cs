@@ -379,6 +379,32 @@ public class CompareViewTests
     }
 
     /// <summary>
+    /// The review of 2026-11-13, its cleanup list: the handle's corner radius was 13 in the XAML,
+    /// half of <see cref="DividerModel.HandleWidth"/> written by hand. The handle drawn has the
+    /// model's width and height, and round ends.
+    /// </summary>
+    [Fact]
+    public async Task R032_TheHandleDrawn_IsTheModelsSize_WithRoundEnds()
+    {
+        (double Width, double Height, CornerRadius Radius) handle = default;
+
+        await WpfThread.RunAsync(() =>
+        {
+            var view = new CompareView();
+            view.Measure(new Size(SurfaceWidth, SurfaceHeight));
+            view.Arrange(new Rect(0, 0, SurfaceWidth, SurfaceHeight));
+            view.UpdateLayout();
+            view.SetPair(CodedPair(1854, 800));
+            view.UpdateLayout();
+            handle = (view.DividerHandle.ActualWidth, view.DividerHandle.ActualHeight, view.DividerHandle.CornerRadius);
+        });
+
+        Assert.Equal(DividerModel.HandleWidth, handle.Width, 3);
+        Assert.Equal(DividerModel.HandleHeight, handle.Height, 3);
+        Assert.Equal(new CornerRadius(DividerModel.HandleWidth / 2), handle.Radius);
+    }
+
+    /// <summary>
     /// The review of 2026-11-13, its cleanup list: the zoom badge stood 10 DIPs from the right
     /// edge and the vertical bar, 9 across, 3 from it, so the bar's thumb at its top covered the
     /// badge's right 2 DIPs.

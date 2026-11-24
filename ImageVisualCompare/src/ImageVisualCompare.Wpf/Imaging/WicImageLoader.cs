@@ -54,13 +54,14 @@ public sealed class WicImageLoader : IImageLoader
     public ImageInfo Probe(string path)
     {
         using FileStream stream = OpenRead(path);
+        int pngColourType = PngColourType(stream);
 
         try
         {
             // DelayCreation reads the header and stops there, so this costs nothing even on a
             // 108 MB file.
             BitmapFrame frame = CreateDecoder(stream, BitmapCreateOptions.DelayCreation).Frames[0];
-            ImageInfo info = Describe(path, frame, stream);
+            ImageInfo info = Describe(path, frame, pngColourType);
             LogFrame("probed", frame, info);
             return info;
         }
@@ -100,13 +101,14 @@ public sealed class WicImageLoader : IImageLoader
     public LoadedImage Load(string path, DisplayMode mode = DisplayMode.Linear, CancellationToken cancellationToken = default)
     {
         using FileStream stream = OpenRead(path);
+        int pngColourType = PngColourType(stream);
 
         try
         {
             // PreservePixelFormat stops WIC from quietly converting on the way in, so the format
             // reported to the user is the one the file really has.
             BitmapFrame frame = CreateDecoder(stream, BitmapCreateOptions.PreservePixelFormat).Frames[0];
-            ImageInfo info = Describe(path, frame, stream);
+            ImageInfo info = Describe(path, frame, pngColourType);
             LogFrame("decoding", frame, info);
 
             if (info.ShownAsStored)
@@ -405,9 +407,9 @@ public sealed class WicImageLoader : IImageLoader
     /// <param name="frame">
     /// The first frame, probed or decoded, in the file's own pixel format.
     /// </param>
-    /// <param name="stream">
-    /// The file, which the frame's decoder reads; a PNG's colour type is read from it and its
-    /// position put back.
+    /// <param name="pngColourType">
+    /// The file's PNG colour type, read before the decoder was made (<see cref="PngColourType"/>);
+    /// -1 for a file that is not a PNG.
     /// </param>
     /// <returns>
     /// The frame's size, and its depth and channels: for float samples as
@@ -415,7 +417,7 @@ public sealed class WicImageLoader : IImageLoader
     /// other format as <see cref="Classify"/> does, but gray and alpha for a file that stores
     /// them (<see cref="StoresGrayAndAlpha"/>).
     /// </returns>
-    private static ImageInfo Describe(string path, BitmapFrame frame, Stream stream)
+    private static ImageInfo Describe(string path, BitmapFrame frame, int pngColourType)
     {
         if (FloatSamplesOf(frame) is { } floats)
         {
@@ -424,7 +426,7 @@ public sealed class WicImageLoader : IImageLoader
         }
 
         (int bitsPerChannel, ColorChannels channels) = Classify(frame.Format);
-        if (channels == ColorChannels.Rgba && StoresGrayAndAlpha(frame, stream))
+        if (channels == ColorChannels.Rgba && StoresGrayAndAlpha(frame, pngColourType))
         {
             channels = ColorChannels.GrayAlpha;
         }
@@ -439,17 +441,17 @@ public sealed class WicImageLoader : IImageLoader
     /// which WIC's metadata does not show, and a TIFF's sample tags. The pixels stay WIC's.
     /// </summary>
     /// <param name="frame">The first frame, whose format WIC reports as RGBA.</param>
-    /// <param name="stream">The file the frame's decoder reads.</param>
+    /// <param name="pngColourType">The file's PNG colour type, -1 when it has none.</param>
     /// <returns>
     /// True for a PNG of colour type 4, and for a TIFF of two samples a pixel whose
     /// photometric interpretation is gray (0 or 1); false for anything else, a tag that cannot
     /// be read included.
     /// </returns>
-    private static bool StoresGrayAndAlpha(BitmapFrame frame, Stream stream)
+    private static bool StoresGrayAndAlpha(BitmapFrame frame, int pngColourType)
     {
         if (frame.Decoder is PngBitmapDecoder)
         {
-            return PngColourType(stream) == 4;
+            return pngColourType == 4;
         }
 
         if (frame.Decoder is not TiffBitmapDecoder)
@@ -473,29 +475,23 @@ public sealed class WicImageLoader : IImageLoader
 
     /// <summary>
     /// Reads a PNG's colour type, byte 25 of the file: the IHDR chunk comes first after the
-    /// eight-byte signature, its length and its name, then width, height and bit depth.
+    /// eight-byte signature, its length and its name, then width, height and bit depth. Called
+    /// before WIC is given the file, and the stream is left at its start: WPF hands WIC a
+    /// <c>FileStream</c>'s handle, a read through the stream moves that handle's own pointer (to
+    /// 65 536 for these 26 bytes, the stream's buffer, measured on 2026-11-24) and setting
+    /// <c>Position</c> back does not, while the handle taken after that is at 0.
     /// </summary>
-    /// <param name="stream">The file; its position is put back before this returns.</param>
+    /// <param name="stream">The file, just opened; left at position 0.</param>
     /// <returns>
     /// The colour type, 0 gray, 2 RGB, 3 indexed, 4 gray and alpha, 6 RGBA; -1 when the file
-    /// does not begin with an IHDR chunk.
+    /// does not begin with an IHDR chunk, as any file that is not a PNG.
     /// </returns>
     private static int PngColourType(Stream stream)
     {
-        // WIC reads this stream again when it decodes (BitmapCacheOption.None), so the read
-        // leaves it where it found it.
-        long at = stream.Position;
-        try
-        {
-            Span<byte> start = stackalloc byte[26];
-            stream.Position = 0;
-            int read = stream.ReadAtLeast(start, start.Length, throwOnEndOfStream: false);
-            return read == start.Length && start[12..16].SequenceEqual("IHDR"u8) ? start[25] : -1;
-        }
-        finally
-        {
-            stream.Position = at;
-        }
+        Span<byte> start = stackalloc byte[26];
+        int read = stream.ReadAtLeast(start, start.Length, throwOnEndOfStream: false);
+        stream.Position = 0;
+        return read == start.Length && start[12..16].SequenceEqual("IHDR"u8) ? start[25] : -1;
     }
 
     /// <summary>

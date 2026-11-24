@@ -299,6 +299,31 @@ public class WicImageLoaderTests : IDisposable
         Assert.Equal(expected, _loader.Load(path).Info.FormatDescription);
     }
 
+    /// <summary>
+    /// Found by the review of the branch that reports gray and alpha (2026-11-24): the PNG's
+    /// colour type is read from the file the decoder holds. A <c>FileStream</c> hands WIC its
+    /// handle, and a read through the stream moves the handle's pointer, which resetting
+    /// <c>Position</c> does not move back; every RGBA PNG takes that read. A file larger than the
+    /// stream's 64 KB buffer must still decode to what the same bytes decode to from memory.
+    /// </summary>
+    [Fact]
+    public void R011_ALargeRgbaPng_DecodesAsTheSameBytesDoFromMemory()
+    {
+        string path = _images.WritePng("large-rgba.png", PixelFormats.Bgra32, 512, 512);
+        Assert.True(new FileInfo(path).Length > 64 * 1024, "the file fits the stream's buffer");
+
+        byte[] loaded = new byte[512 * 512 * 4];
+        _loader.Load(path).Bitmap.CopyPixels(loaded, 512 * 4, 0);
+
+        BitmapFrame frame = BitmapDecoder.Create(
+            new MemoryStream(File.ReadAllBytes(path)), BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames[0];
+        var opaque = new FormatConvertedBitmap(new FormatConvertedBitmap(frame, PixelFormats.Bgr32, null, 0), PixelFormats.Bgra32, null, 0);
+        byte[] expected = new byte[512 * 512 * 4];
+        opaque.CopyPixels(expected, 512 * 4, 0);
+
+        Assert.Equal(expected, loaded);
+    }
+
     [Theory]
     [InlineData("png", 8, "8-bit gray + alpha")]
     [InlineData("png", 16, "16-bit gray + alpha")]
