@@ -408,6 +408,7 @@ public class LoggingTests
         if (!p.WaitForExit(30_000))
         {
             p.Kill();
+            p.WaitForExit(5_000); // the kill only starts the end; its working folder goes after it
             Assert.Fail("copywcs did not end within 30 s");
         }
 
