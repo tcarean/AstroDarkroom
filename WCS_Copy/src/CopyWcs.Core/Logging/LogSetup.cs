@@ -329,7 +329,7 @@ internal static class LogSetup
     /// <param name="folder">The log folder; must exist.</param>
     /// <param name="executableName">The start of the files' names.</param>
     /// <returns>The file's path, or null when the executable has no file there yet.</returns>
-    internal static string? NewestLog(string folder, string executableName)
+    private static string? NewestLog(string folder, string executableName)
     {
         string? best = null;
         int bestNumber = -1;
