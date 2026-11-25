@@ -1375,21 +1375,32 @@ public class LoggingTests
     private static string Rel(string f) => Path.GetRelativePath(TestData.FindRepoRoot(), f).Replace('\\', '/');
 
     /// <summary>Only the two entry points configure the log for a user's run, and nothing but
-    /// LogSetup (for them) and LogCapture (for the tests) sets NLog's configuration at all; so a
-    /// library use logs into nothing and every test into the capture (ADR 0009).</summary>
+    /// LogSetup (for them) and LogCapture (for the tests) touches NLog's global state at all:
+    /// elsewhere a source names no member of the log manager but GetLogger, and LogCapture names
+    /// its configuration alone; so a library use logs into nothing and every test into the capture
+    /// (ADR 0009; Cleanup 20 of the review of 2026-11-16: the check saw a configuration set and
+    /// Setup only, not a Shutdown, a Flush or a ThrowExceptions elsewhere).</summary>
     [Fact]
     public void OnlyTheTwoEntryPointsConfigureTheLog()
     {
         var callers = CsSources("src", "tests")
             .Where(f => Regex.IsMatch(File.ReadAllText(f), @"LogSetup\.(Apply|Close)\("))
             .Select(Rel).OrderBy(f => f, StringComparer.Ordinal).ToArray();
-        var configurers = CsSources("src", "tests")
-            .Where(f => Regex.IsMatch(File.ReadAllText(f), @"LogManager\.(Configuration\s*=[^=]|Setup\()"))
+        var touchers = CsSources("src", "tests")
+            .Where(f => ManagerMembers(File.ReadAllText(f)).Any(m => m != "GetLogger"))
             .Select(Rel).OrderBy(f => f, StringComparer.Ordinal).ToArray();
+        string capture = Path.Combine(TestData.FindRepoRoot(), "tests", "CopyWcs.Tests", "LogCapture.cs");
 
         Assert.Equal(["src/CopyWcs.Cli/Program.cs", "src/CopyWcs.Wpf/App.xaml.cs"], callers);
-        Assert.Equal(["src/CopyWcs.Core/Logging/LogSetup.cs", "tests/CopyWcs.Tests/LogCapture.cs"], configurers);
+        Assert.Equal(["src/CopyWcs.Core/Logging/LogSetup.cs", "tests/CopyWcs.Tests/LogCapture.cs"], touchers);
+        Assert.Equal(["Configuration"], ManagerMembers(File.ReadAllText(capture)).Where(m => m != "GetLogger").Distinct());
     }
+
+    /// <summary>The members of NLog's log manager a C# source names, comments included, in order.</summary>
+    /// <param name="text">The source.</param>
+    /// <returns>Each name after <c>LogManager.</c>: <c>GetLogger</c>, <c>Configuration</c>, ...</returns>
+    private static IEnumerable<string> ManagerMembers(string text)
+        => Regex.Matches(text, @"\bLogManager\.(\w+)").Select(m => m.Groups[1].Value);
 
     /// <summary>
     /// A call whose text becomes a log line: a logger's, the run clock's start, its laps and its
