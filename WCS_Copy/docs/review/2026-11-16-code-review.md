@@ -657,8 +657,9 @@ list by that name, as far as this review looked.
   test: the line needs `dwmapi.dll` missing or without the entry point, which a resolver set
   before the first call arranges: in the window tests' shared process such a test would depend on
   their order, the first window a test shows binding the call; a test project of its own could
-  arrange it without a seam (found on 2026-11-25, put to the owner: ADR 0045, proposed); and a
-  seam would make this copy differ from its siblings', none of which tests it; ADR 0007).
+  arrange it without a seam (found on 2026-11-25), and the owner kept no test that day (ADR
+  0045); and a seam would make this copy differ from its siblings', none of which tests it; ADR
+  0007).
 
 ## Cleanup
 

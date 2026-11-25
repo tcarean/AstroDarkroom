@@ -64,8 +64,8 @@ tab beside a CD value is no number for R-017 either. No user-visible text change
   at the first window a test shows, so `NativeLibrary.SetDllImportResolver` would depend on test
   order), and a seam would make this copy differ from its five siblings' (ADR 0007); none of them
   tests it. *Corrected on 2026-11-25 (see the Outcome): a test project of its own, in a process of
-  its own, could set the resolver before any window is shown, with no seam; put to the owner, ADR
-  0045.* The existing `R037_BothWindowsAskForTheDarkTitleBar` and the logger-name check of
+  its own, could set the resolver before any window is shown, with no seam; put to the owner,
+  who kept no test: ADR 0045.* The existing `R037_BothWindowsAskForTheDarkTitleBar` and the logger-name check of
   `LoggingTests` stay green.
 - Docs: R-043 lists "a title bar that could not be darkened (at Debug, with the exception)";
   `logging.md`'s table gets a `DarkTitleBar.Apply` row; `window.md`'s sentence on `Apply`.
@@ -233,3 +233,5 @@ tab beside a CD value is no number for R-017 either. No user-visible text change
   ignore them; the requirements' plan sentence names the change of 2026-11-25 to R-060;
   `GetInt`'s `<returns>` says a NUL anywhere; two notes rewrapped. Core tests 429, window tests
   108.
+- **The owner's answer (2026-11-25):** no test for the title bar's line, the recommended option;
+  ADR 0045 accepted. The merge into `main` asked and given the same day.

@@ -1,7 +1,7 @@
 # 0045. The title bar's log line has no test of its own
 
 Date: 2026-11-25
-Status: proposed
+Status: accepted 2026-11-25
 
 ## Context
 
@@ -28,15 +28,16 @@ goes back to the owner (the kit's rule "Questions to the owner").
 
 ## Decision
 
-Proposed: the line has no test of its own. `R037_BothWindowsAskForTheDarkTitleBar` still checks
-that both windows ask for the dark bar, and `NoLogLineGoesThroughTheTranslation` that the logger
-is declared the one way and the line is not translated.
+The line has no test of its own, the owner's choice of 2026-11-25, the recommended option, once
+told that a test project of its own could test it. `R037_BothWindowsAskForTheDarkTitleBar` still
+checks that both windows ask for the dark bar, and `NoLogLineGoesThroughTheTranslation` that the
+logger is declared the one way and the line is not translated.
 
 ## Alternatives rejected
 
-- **A test project of its own**, proposed for rejection, the owner's call: it would set the
-  resolver on the window's assembly, show a window off screen and check the Debug line, with no
-  seam in `DarkTitleBar`. It costs a third test project, its build and its host in every gate run,
+- **A test project of its own**, rejected by the owner: it would set the resolver on the window's
+  assembly, show a window off screen and check the Debug line, with no seam in `DarkTitleBar`. It
+  costs a third test project, its build and its host in every gate run,
   for one Debug line that five siblings write and none tests.
 - **A resolver in the shared test process**: the test would depend on running before every window
   test, which xUnit does not promise.
@@ -46,5 +47,4 @@ is declared the one way and the line is not translated.
 ## Consequences
 
 A change that drops the line or its exception passes the gate; it is caught by reading the copy
-against AstroDarkroom's. R-043 lists the line and `logging.md` has its row. If the owner chooses
-the test project, this ADR is rewritten for it before the branch is merged.
+against AstroDarkroom's. R-043 lists the line and `logging.md` has its row.
