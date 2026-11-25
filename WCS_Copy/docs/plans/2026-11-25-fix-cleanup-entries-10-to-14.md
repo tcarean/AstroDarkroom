@@ -152,8 +152,8 @@ Assumptions stated here for the approval:
   measurement without `NLog.dll` checked again. Seven severity 4, applied: `VersionInfo`'s summary,
   the design note and the list said `0.0.0` for an assembly without either version, which the
   reviewer measured as `0.0.0.0`; `Directory.Build.props`'s comment still said "bumped by the
-  owner, by hand" and "hardcode nothing", now in the words of `VersionInfo.cs` and `LicenseInfo.cs`; R-021 and
-  ADR 0047 claimed every other Romanian text was the tool's from before 2026-10-26, though ADR
+  owner, by hand" and "hardcode nothing", now in the words of `VersionInfo.cs` and
+  `LicenseInfo.cs`; R-021 and ADR 0047 claimed every other Romanian text was the tool's from before 2026-10-26, though ADR
   0013 reworded the counts and many texts came later; the fallback dates from d3ccd6c6, not
   514a9a10; the prefix above; seven other projects hold the fallback, not five (the owner was
   told five in the question, which changes nothing in the choice); and ADR 0047, which keeps a
