@@ -151,21 +151,21 @@ Assumptions stated here for the approval:
 - **Review of the branch (2026-11-25):** no severity 1 to 3; the outputs, the tests and the
   measurement without `NLog.dll` checked again. Seven severity 4, applied: `VersionInfo`'s summary,
   the design note and the list said `0.0.0` for an assembly without either version, which the
-  reviewer measured as `0.0.0.0`; `Directory.Build.props`'s comment still said "bumped by the
-  owner, by hand" and "hardcode nothing", now in the words of `VersionInfo.cs` and
-  `LicenseInfo.cs`; R-021 and ADR 0047 claimed every other Romanian text was the tool's from before 2026-10-26, though ADR
+  reviewer measured as `0.0.0.0`; `Directory.Build.props`'s comment still said "bumped by the owner,
+  by hand" and "hardcode nothing", now in the words of `VersionInfo.cs` and `LicenseInfo.cs`; R-021
+  and ADR 0047 claimed every other Romanian text was the tool's from before 2026-10-26, though ADR
   0013 reworded the counts and many texts came later; the fallback dates from d3ccd6c6, not
-  514a9a10; the prefix above; seven other projects hold the fallback, not five (the owner was
-  told five in the question, which changes nothing in the choice); and ADR 0047, which keeps a
-  hardcoded copy, supersedes ADR 0003's "hardcode nothing" and "in this one place" in part (the
-  kit's ADR 0024), ADR 0003 changing only its Status line, its two notes taken out. Also, the
-  R021 test's `DoesNotContain("in loc")` went: a later "in locul" would have been red for
-  nothing, and the exact line already pins the fix.
-- **Review of 225919a3 (2026-11-25), the fixes alone:** the fallback's date, the seven projects,
-  ADR 0003's Status-only change and the bare usage error found right. Four severity 4, applied:
-  the usage's `--force` line, reworded by ADR 0012 (b71348aa), was missing from R-021's and ADR
-  0047's list of changed wordings; `0.0.0` also comes from a blank informational version, which
-  `??` does not pass over (the reviewer's probe gave `0.0.0` for `AssemblyInformationalVersion("")`),
-  now in `VersionInfo`'s comments, the design note, the list and the plan's note; the Status lines
-  of Cleanup 11 and 12 name 225919a3 beside their first commit; and the approved R-021 bullet
-  above has its marked note.
+  514a9a10; the prefix above; seven other projects hold the fallback, not five (the owner was told
+  five in the question, which changes nothing in the choice); and ADR 0047, which keeps a hardcoded
+  copy, supersedes ADR 0003's "hardcode nothing" and "in this one place" in part (the kit's ADR
+  0024), ADR 0003 changing only its Status line, its two notes taken out. Also, the R021 test's
+  `DoesNotContain("in loc")` went: a later "in locul" would have been red for nothing, and the exact
+  line already pins the fix.
+- **Review of 225919a3 (2026-11-25), the fixes alone:** the fallback's date, the seven projects, ADR
+  0003's Status-only change and the bare usage error found right. Four severity 4, applied: the
+  usage's `--force` line, reworded by ADR 0012 (b71348aa), was missing from R-021's and ADR 0047's
+  list of changed wordings; `0.0.0` also comes from a blank informational version, which `??` does
+  not pass over (the reviewer's probe gave `0.0.0` for `AssemblyInformationalVersion("")`), now in
+  `VersionInfo`'s comments, the design note, the list and the plan's note; the Status lines of
+  Cleanup 11 and 12 name 225919a3 beside their first commit; and the approved R-021 bullet above has
+  its marked note.

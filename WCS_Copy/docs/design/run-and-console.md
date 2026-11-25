@@ -103,15 +103,14 @@ choosing its own singular for one key (ADR 0013).
 ## The banner, the copyright and the warranty (`VersionInfo`, `LicenseInfo`)
 
 `<Version>` and `<Copyright>` in `Directory.Build.props` (ADR 0003) become
-`AssemblyInformationalVersion` and `AssemblyCopyright`; `VersionInfo.Value` reads the first,
-cuts any `+commit` suffix and yields `1.0.0` (an assembly built without it gives its assembly
-version, `1.0.0.0`, or `0.0.0.0` built without that too; `0.0.0` when the informational version
-is blank or the name has no version; no build here makes any of them; ADR 0047), and `Banner` is
-`copywcs ` plus it;
-`LicenseInfo.Copyright` reads the second, with a literal fallback for an assembly built
-without the attribute, the same text, which `TheCopyrightFallbackIsTheBuildPropsCopyright` holds
-to the props, so a year roll changes both (ADR 0047). `VersionTests` and `LicenseNoticeTests`
-bind the file and the assembly, and check lines 1 and 2 of every run, failed runs included.
+`AssemblyInformationalVersion` and `AssemblyCopyright`; `VersionInfo.Value` reads the first, cuts
+any `+commit` suffix and yields `1.0.0` (an assembly built without it gives its assembly version,
+`1.0.0.0`, or `0.0.0.0` built without that too; `0.0.0` when the informational version is blank or
+the name has no version; no build here makes any of them; ADR 0047), and `Banner` is `copywcs ` plus
+it; `LicenseInfo.Copyright` reads the second, with a literal fallback for an assembly built without
+the attribute, the same text, which `TheCopyrightFallbackIsTheBuildPropsCopyright` holds to the
+props, so a year roll changes both (ADR 0047). `VersionTests` and `LicenseNoticeTests` bind the file
+and the assembly, and check lines 1 and 2 of every run, failed runs included.
 
 The warranty paragraph of GPLv3 section 5(d) is `LicenseInfo.WarrantyLines`: the five lines
 of each language, wrapped by hand, picked by `Ui.Current`; `Options.PrintUsage` writes them

@@ -44,7 +44,7 @@ internal static class VersionInfo
     internal static string Banner => "copywcs " + Value;
 
     /// <summary>Reads the version from the assembly's attributes.</summary>
-    /// <returns>The informational version without any source suffix; when it is missing, the assembly version ("1.0.0.0", or "0.0.0.0" for an assembly built without one); "0.0.0" when what was read is blank.</returns>
+    /// <returns>The informational version without any source suffix; when it is missing, the assembly version ("1.0.0.0", or "0.0.0.0" for an assembly built without one); "0.0.0" when it is blank or nothing was read.</returns>
     private static string Read()
     {
         var asm = typeof(VersionInfo).Assembly;
