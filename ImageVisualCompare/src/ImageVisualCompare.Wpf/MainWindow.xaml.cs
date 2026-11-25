@@ -184,7 +184,8 @@ public partial class MainWindow : Window
     /// <param name="e">The key; marked handled when it is one of the five.</param>
     private async void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (IsOpenChord(e.Key, Keyboard.Modifiers))
+        ModifierKeys modifiers = ReadModifiers();
+        if (IsOpenChord(e.Key, modifiers))
         {
             e.Handled = true;
 
@@ -195,17 +196,17 @@ public partial class MainWindow : Window
                 await OpenPairAsync("Ctrl+O");
             }
         }
-        else if (e.Key is Key.H or Key.F && Keyboard.Modifiers == ModifierKeys.None)
+        else if (e.Key is Key.H or Key.F && modifiers == ModifierKeys.None)
         {
             e.Handled = true;
             await OnModeKeyAsync(e.Key == Key.H ? DisplayMode.Histogram : DisplayMode.FalseColours, e.IsRepeat);
         }
-        else if (e.Key == Key.M && Keyboard.Modifiers == ModifierKeys.None)
+        else if (e.Key == Key.M && modifiers == ModifierKeys.None)
         {
             e.Handled = true;
             OnOverlaysKey(e.IsRepeat);
         }
-        else if (e.Key == Key.F1 && Keyboard.Modifiers == ModifierKeys.None)
+        else if (e.Key == Key.F1 && modifiers == ModifierKeys.None)
         {
             e.Handled = true;
             OnHelpKey(e.IsRepeat);
@@ -218,7 +219,7 @@ public partial class MainWindow : Window
     /// AltGr+O, a letter on some layouts, opens nothing; nor does Ctrl+Shift+O (R-063, ADR 0075).
     /// </summary>
     /// <param name="key">The key pressed.</param>
-    /// <param name="modifiers">The modifiers held, as <see cref="Keyboard.Modifiers"/> gives them.</param>
+    /// <param name="modifiers">The modifiers held, as <see cref="ReadModifiers"/> gives them.</param>
     /// <returns>True for O with Ctrl alone.</returns>
     internal static bool IsOpenChord(Key key, ModifierKeys modifiers) =>
         key == Key.O && modifiers == ModifierKeys.Control;
@@ -246,6 +247,14 @@ public partial class MainWindow : Window
     /// test replaces so that no browser starts.
     /// </summary>
     internal Action<string> OpenAddress { get; set; } = ExternalLink.Open;
+
+    /// <summary>
+    /// Gives the modifier keys held now, which <see cref="OnPreviewKeyDown"/> reads Ctrl+O, H, F,
+    /// M and F1 with: by default the keyboard's, <see cref="Keyboard.Modifiers"/>, which follows
+    /// the PC's real keyboard even on a thread whose window is not shown. A test replaces it, so
+    /// that no test reads the keys held on the PC (ADR 0081).
+    /// </summary>
+    internal Func<ModifierKeys> ReadModifiers { get; set; } = () => Keyboard.Modifiers;
 
     /// <summary>
     /// Says something in the application's dialog over this window and waits for it to be closed:

@@ -149,7 +149,14 @@ the lines a window writes around a modal dialog (a failed open, a declined paddi
 repeats of `Ctrl+O` and of the zoom keys are checked by launching (`logging.md`); a test cannot make
 a `KeyEventArgs` a repeat but through WPF's internal `SetRepeat`, so `MainWindowTests` gives a held
 `H` to `OnModeKeyAsync`, which takes the repeat as an argument (R-114, ADR 0044), and presses a
-held `F1` through that member (R-066). `AboutWindowTests` reads the About window's view
+held `F1` through that member (R-066). Every press of `F1` and `M` goes through `Press`, which
+sets the window's `ReadModifiers` to the keys the test holds, none unless it names some, so no
+press reads the PC's keyboard; `R066_F1WithAModifierHeld_OpensNothing` and
+`R067_MWithAModifierHeld_HidesNothing` hold Shift, Ctrl, Alt and Windows in turn, and the two
+`..._AModifierHeldOnThePc_...` tests mark Shift down in the test thread's own key state with
+`SetKeyboardState`, which `Keyboard.Modifiers` then reads, and press `F1` and `M` as with no key
+held (ADR 0081). `KeyDown`, the surface's `Up`, `Down` and `Tab`, bubbles and never reaches the
+window's handler. `AboutWindowTests` reads the About window's view
 model against `VersionInfo`, `UiText` and `ThirdParty`, and builds the window on the WPF test
 thread, never shown, then lays its content out at the client width, which builds the card's rows
 from their template: the body that builds it returns before its bindings take their values, in

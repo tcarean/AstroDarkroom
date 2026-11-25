@@ -15,6 +15,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -973,16 +974,16 @@ public class MainWindowTests
             {
                 OpenAddress = opened.Add,
             };
-            Assert.True(PressF1(window.Compare));
+            Assert.True(PressF1(window, window.Compare));
             window.OpenButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         });
         await WaitForPairAsync(window);
-        await WpfThread.RunAsync(() => Assert.True(PressF1(window.Compare)));
+        await WpfThread.RunAsync(() => Assert.True(PressF1(window, window.Compare)));
 
         Task switched = null!;
         await WpfThread.RunAsync(() => switched = window.ToggleModeAsync(DisplayMode.Histogram));
         await switched;
-        await WpfThread.RunAsync(() => Assert.True(PressF1(window.OpenButton)));
+        await WpfThread.RunAsync(() => Assert.True(PressF1(window, window.OpenButton)));
 
         await WpfThread.RunAsync(() => switched = window.ToggleModeAsync(DisplayMode.FalseColours));
         await switched;
@@ -1011,12 +1012,12 @@ public class MainWindowTests
 
         await WpfThread.RunAsync(() =>
         {
-            Assert.True(PressF1(window.Compare));
+            Assert.True(PressF1(window, window.Compare));
 
             // Never finishes: the second pair's decode stalls.
             _ = window.ToggleModeAsync(DisplayMode.Histogram);
         });
-        await WpfThread.RunAsync(() => Assert.True(PressF1(window.Compare)));
+        await WpfThread.RunAsync(() => Assert.True(PressF1(window, window.Compare)));
 
         Assert.Equal([ManualPage + "#the-window", ManualPage + "#opening-a-pair"], opened);
     }
@@ -1033,9 +1034,58 @@ public class MainWindowTests
         await WpfThread.RunAsync(() =>
         {
             var window = new MainWindow(new CountingDialogs(), new ImagePairLoader(new StalledLoader())) { OpenAddress = opened.Add };
-            Assert.True(PressF1(window.Compare));
-            Assert.True(PressF1(window.Compare, isRepeat: true));
-            Assert.True(PressF1(window.Compare, isRepeat: true));
+            Assert.True(PressF1(window, window.Compare));
+            Assert.True(PressF1(window, window.Compare, isRepeat: true));
+            Assert.True(PressF1(window, window.Compare, isRepeat: true));
+        });
+
+        Assert.Equal([ManualPage + "#opening-a-pair"], opened);
+    }
+
+    /// <summary>
+    /// A modifier held on the PC while the tests run, here Shift marked down in the test thread's
+    /// own key state (no key is sent), leaves a test's F1 as pressed with no key held: the tests
+    /// never read the PC's keyboard (R-066, ADR 0081).
+    /// </summary>
+    [Fact]
+    public async Task R066_AModifierHeldOnThePc_LeavesF1AsWithNoKeyHeld()
+    {
+        var opened = new List<string>();
+        await WpfThread.RunAsync(() =>
+        {
+            var window = new MainWindow(new CountingDialogs(), new ImagePairLoader(new StalledLoader())) { OpenAddress = opened.Add };
+            using (HeldOnThisThread(VkShift, VkLeftShift))
+            {
+                Assert.Equal(ModifierKeys.Shift, Keyboard.Modifiers);
+                Assert.True(PressF1(window, window.Compare));
+            }
+        });
+
+        Assert.Equal([ManualPage + "#opening-a-pair"], opened);
+    }
+
+    /// <summary>
+    /// F1 with Shift, Ctrl, Alt or Windows held, through the window's own key handler, is not
+    /// taken and opens nothing; on the same window, with no key held, it opens the manual
+    /// (R-066). The keys held are the test's, through the window's <c>ReadModifiers</c> (ADR 0081).
+    /// </summary>
+    /// <param name="held">The modifier key held with F1.</param>
+    [Theory]
+    [InlineData(ModifierKeys.Shift)]
+    [InlineData(ModifierKeys.Control)]
+    [InlineData(ModifierKeys.Alt)]
+    [InlineData(ModifierKeys.Windows)]
+    public async Task R066_F1WithAModifierHeld_OpensNothing(ModifierKeys held)
+    {
+        var opened = new List<string>();
+        await WpfThread.RunAsync(() =>
+        {
+            var window = new MainWindow(new CountingDialogs(), new ImagePairLoader(new StalledLoader())) { OpenAddress = opened.Add };
+
+            Assert.False(PressF1(window, window.Compare, held: held));
+            Assert.Empty(opened);
+
+            Assert.True(PressF1(window, window.Compare));
         });
 
         Assert.Equal([ManualPage + "#opening-a-pair"], opened);
@@ -1096,7 +1146,7 @@ public class MainWindowTests
             Assert.Equal(Visibility.Visible, window.Compare.Minimap.Visibility);
             Assert.Equal(Visibility.Visible, window.Compare.ZoomBadge.Visibility);
 
-            Assert.True(Press(window.Compare, Key.M));
+            Assert.True(Press(window, window.Compare, Key.M));
 
             Assert.True(window.Compare.OverlaysHidden);
             Assert.Equal(Visibility.Collapsed, window.Compare.Minimap.Visibility);
@@ -1104,7 +1154,7 @@ public class MainWindowTests
             Assert.Equal(Visibility.Visible, window.Compare.DividerLine.Visibility);
             Assert.Equal(Visibility.Visible, window.Compare.DividerHandle.Visibility);
 
-            Assert.True(Press(window.Compare, Key.M));
+            Assert.True(Press(window, window.Compare, Key.M));
 
             Assert.False(window.Compare.OverlaysHidden);
             Assert.Equal(Visibility.Visible, window.Compare.Minimap.Visibility);
@@ -1170,13 +1220,60 @@ public class MainWindowTests
         {
             var window = new MainWindow(new CountingDialogs(), new ImagePairLoader(new StalledLoader()));
 
-            Assert.True(Press(window.Compare, Key.M));
+            Assert.True(Press(window, window.Compare, Key.M));
             Assert.True(window.Compare.OverlaysHidden);
 
             // After each repeat, not at the end only: two repeats that acted would cancel out.
-            Assert.True(Press(window.Compare, Key.M, isRepeat: true));
+            Assert.True(Press(window, window.Compare, Key.M, isRepeat: true));
             Assert.True(window.Compare.OverlaysHidden);
-            Assert.True(Press(window.Compare, Key.M, isRepeat: true));
+            Assert.True(Press(window, window.Compare, Key.M, isRepeat: true));
+            Assert.True(window.Compare.OverlaysHidden);
+        });
+    }
+
+    /// <summary>
+    /// A modifier held on the PC while the tests run, here Shift marked down in the test thread's
+    /// own key state (no key is sent), leaves a test's M as pressed with no key held: the tests
+    /// never read the PC's keyboard (R-067, ADR 0081).
+    /// </summary>
+    [Fact]
+    public async Task R067_AModifierHeldOnThePc_LeavesMAsWithNoKeyHeld()
+    {
+        await WpfThread.RunAsync(() =>
+        {
+            var window = new MainWindow(new CountingDialogs(), new ImagePairLoader(new StalledLoader()));
+            using (HeldOnThisThread(VkShift, VkLeftShift))
+            {
+                Assert.Equal(ModifierKeys.Shift, Keyboard.Modifiers);
+                Assert.True(Press(window, window.Compare, Key.M));
+            }
+
+            Assert.True(window.Compare.OverlaysHidden);
+        });
+    }
+
+    /// <summary>
+    /// M with Shift, Ctrl, Alt or Windows held, through the window's own key handler, is not
+    /// taken and hides nothing; on the same window, with no key held, it hides the minimap and
+    /// the zoom badge (R-067). The keys held are the test's, through the window's
+    /// <c>ReadModifiers</c> (ADR 0081).
+    /// </summary>
+    /// <param name="held">The modifier key held with M.</param>
+    [Theory]
+    [InlineData(ModifierKeys.Shift)]
+    [InlineData(ModifierKeys.Control)]
+    [InlineData(ModifierKeys.Alt)]
+    [InlineData(ModifierKeys.Windows)]
+    public async Task R067_MWithAModifierHeld_HidesNothing(ModifierKeys held)
+    {
+        await WpfThread.RunAsync(() =>
+        {
+            var window = new MainWindow(new CountingDialogs(), new ImagePairLoader(new StalledLoader()));
+
+            Assert.False(Press(window, window.Compare, Key.M, held: held));
+            Assert.False(window.Compare.OverlaysHidden);
+
+            Assert.True(Press(window, window.Compare, Key.M));
             Assert.True(window.Compare.OverlaysHidden);
         });
     }
@@ -1321,16 +1418,19 @@ public class MainWindowTests
         return e.Handled;
     }
 
-    /// <summary>Raises a key-down of F1, without a modifier, on <paramref name="target"/>, as the
-    /// keyboard would with the focus there, a repeat of a held key when asked; returns whether
-    /// something handled it.</summary>
-    private static bool PressF1(UIElement target, bool isRepeat = false) => Press(target, Key.F1, isRepeat);
+    /// <summary>Raises a key-down of F1 on <paramref name="target"/>, as <see cref="Press"/>
+    /// does.</summary>
+    private static bool PressF1(MainWindow window, UIElement target, bool isRepeat = false, ModifierKeys held = ModifierKeys.None) =>
+        Press(window, target, Key.F1, isRepeat, held);
 
-    /// <summary>Raises a key-down of <paramref name="key"/>, without a modifier, on
-    /// <paramref name="target"/>, as the keyboard would with the focus there, a repeat of a held
-    /// key when asked; returns whether something handled it.</summary>
-    private static bool Press(UIElement target, Key key, bool isRepeat = false)
+    /// <summary>Raises a key-down of <paramref name="key"/> on <paramref name="target"/>, inside
+    /// <paramref name="window"/>, as the keyboard would with the focus there, a repeat of a held
+    /// key when asked; returns whether something handled it. The modifier keys held are the
+    /// test's, <paramref name="held"/>, set on the window's <c>ReadModifiers</c>, never the PC's
+    /// keyboard, which a person or another program may hold while the tests run (ADR 0081).</summary>
+    private static bool Press(MainWindow window, UIElement target, Key key, bool isRepeat = false, ModifierKeys held = ModifierKeys.None)
     {
+        window.ReadModifiers = () => held;
         var e = new KeyEventArgs(Keyboard.PrimaryDevice, new KeySource(), 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
         if (isRepeat)
         {
@@ -1343,6 +1443,44 @@ public class MainWindowTests
 
         target.RaiseEvent(e);
         return e.Handled;
+    }
+
+    private const byte VkShift = 0x10;
+
+    private const byte VkLeftShift = 0xA0;
+
+    /// <summary>
+    /// Marks keys down in the calling thread's own key state, which <c>Keyboard.Modifiers</c>
+    /// reads, as a key held on the PC would (measured on 2026-11-25: Shift so marked on the test
+    /// thread reads <c>Shift</c> and stays so); no key is sent, so nothing else on the desktop
+    /// sees it. Disposing puts the state as it was back.
+    /// </summary>
+    /// <param name="virtualKeys">The virtual-key codes to mark down.</param>
+    /// <returns>What puts the thread's key state back when disposed.</returns>
+    private static IDisposable HeldOnThisThread(params byte[] virtualKeys)
+    {
+        var saved = new byte[256];
+        Assert.True(GetKeyboardState(saved));
+        var held = (byte[])saved.Clone();
+        foreach (byte key in virtualKeys)
+        {
+            held[key] = 0x80;
+        }
+
+        Assert.True(SetKeyboardState(held));
+        return new KeyStateRestorer(saved);
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetKeyboardState(byte[] keyState);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetKeyboardState(byte[] keyState);
+
+    /// <summary>Puts a thread's saved key state back (<see cref="HeldOnThisThread"/>).</summary>
+    private sealed class KeyStateRestorer(byte[] saved) : IDisposable
+    {
+        public void Dispose() => SetKeyboardState(saved);
     }
 
     /// <summary>The presentation source a key event names: a window never shown has none, and
