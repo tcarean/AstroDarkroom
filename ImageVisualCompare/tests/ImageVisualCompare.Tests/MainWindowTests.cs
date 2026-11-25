@@ -1044,8 +1044,9 @@ public class MainWindowTests
 
     /// <summary>
     /// A modifier held on the PC while the tests run, here Shift marked down in the test thread's
-    /// own key state (no key is sent), leaves a test's F1 as pressed with no key held: the tests
-    /// never read the PC's keyboard (R-066, ADR 0081).
+    /// own key state (no key is sent), leaves a test's F1 as pressed with no key held: the press
+    /// reads the keys the test holds, not the PC's (R-066, ADR 0081). The test reads
+    /// <c>Keyboard.Modifiers</c> once, to check that the mark took.
     /// </summary>
     [Fact]
     public async Task R066_AModifierHeldOnThePc_LeavesF1AsWithNoKeyHeld()
@@ -1233,8 +1234,9 @@ public class MainWindowTests
 
     /// <summary>
     /// A modifier held on the PC while the tests run, here Shift marked down in the test thread's
-    /// own key state (no key is sent), leaves a test's M as pressed with no key held: the tests
-    /// never read the PC's keyboard (R-067, ADR 0081).
+    /// own key state (no key is sent), leaves a test's M as pressed with no key held: the press
+    /// reads the keys the test holds, not the PC's (R-067, ADR 0081). The test reads
+    /// <c>Keyboard.Modifiers</c> once, to check that the mark took.
     /// </summary>
     [Fact]
     public async Task R067_AModifierHeldOnThePc_LeavesMAsWithNoKeyHeld()
@@ -1300,8 +1302,8 @@ public class MainWindowTests
     /// <summary>
     /// A cleanup item of the review of 2026-11-13: Ctrl+O was any chord that held Ctrl, so
     /// Ctrl+Shift+O and AltGr+O, which Windows gives as Ctrl and Alt, opened a pair too, where
-    /// H and F ask for no modifier at all. The window reads <c>Keyboard.Modifiers</c>, which a
-    /// test cannot set, and hands it to this check.
+    /// H and F ask for no modifier at all. The window hands what <c>ReadModifiers</c> gives to
+    /// this check, which is called here with each set of modifiers directly (ADR 0081).
     /// </summary>
     [Theory]
     [InlineData(Key.O, ModifierKeys.Control, true)]
@@ -1427,7 +1429,8 @@ public class MainWindowTests
     /// <paramref name="window"/>, as the keyboard would with the focus there, a repeat of a held
     /// key when asked; returns whether something handled it. The modifier keys held are the
     /// test's, <paramref name="held"/>, set on the window's <c>ReadModifiers</c>, never the PC's
-    /// keyboard, which a person or another program may hold while the tests run (ADR 0081).</summary>
+    /// keyboard, which a person or another program may hold while the tests run (ADR
+    /// 0081).</summary>
     private static bool Press(MainWindow window, UIElement target, Key key, bool isRepeat = false, ModifierKeys held = ModifierKeys.None)
     {
         window.ReadModifiers = () => held;
@@ -1449,11 +1452,18 @@ public class MainWindowTests
 
     private const byte VkLeftShift = 0xA0;
 
+    /// <summary>The modifiers' virtual keys: Shift, Ctrl and Alt, each also as its left and right
+    /// key, and the two Windows keys.</summary>
+    private static readonly byte[] ModifierVirtualKeys =
+        [0x10, 0x11, 0x12, 0x5B, 0x5C, 0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5];
+
     /// <summary>
     /// Marks keys down in the calling thread's own key state, which <c>Keyboard.Modifiers</c>
     /// reads, as a key held on the PC would (measured on 2026-11-25: Shift so marked on the test
     /// thread reads <c>Shift</c> and stays so); no key is sent, so nothing else on the desktop
-    /// sees it. Disposing puts the state as it was back.
+    /// sees it. Every other modifier is marked up, so a key someone holds on the PC is not in the
+    /// state; one that goes down or up between the mark and the test's read still reaches it.
+    /// Disposing puts the state as it was back.
     /// </summary>
     /// <param name="virtualKeys">The virtual-key codes to mark down.</param>
     /// <returns>What puts the thread's key state back when disposed.</returns>
@@ -1462,6 +1472,11 @@ public class MainWindowTests
         var saved = new byte[256];
         Assert.True(GetKeyboardState(saved));
         var held = (byte[])saved.Clone();
+        foreach (byte modifier in ModifierVirtualKeys)
+        {
+            held[modifier] = 0;
+        }
+
         foreach (byte key in virtualKeys)
         {
             held[key] = 0x80;
@@ -1480,7 +1495,7 @@ public class MainWindowTests
     /// <summary>Puts a thread's saved key state back (<see cref="HeldOnThisThread"/>).</summary>
     private sealed class KeyStateRestorer(byte[] saved) : IDisposable
     {
-        public void Dispose() => SetKeyboardState(saved);
+        public void Dispose() => Assert.True(SetKeyboardState(saved));
     }
 
     /// <summary>The presentation source a key event names: a window never shown has none, and

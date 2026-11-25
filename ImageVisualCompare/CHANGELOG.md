@@ -242,9 +242,6 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Internal
 
-- The main window's tests that press `F1` and `M` no longer read the PC's real keyboard: a Shift,
-  Ctrl, Alt or Windows key held anywhere on the PC while they ran failed them. The window reads
-  the modifier keys through a seam the tests set (ADR 0081).
 - The project follows the ClaudeCodeStarterKit process (ADR 0001 to 0007): `scripts/verify.ps1`
   is the gate (the kit's scripts, skills, agent and rules synced, `kit.json`, the test data
   manifest, `dotnet format`, warnings as errors, the tests), package versions live once in
@@ -277,6 +274,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   tested), the FITS card size, a size in pixels, the zoom's percentage and the divider handle's
   corner radius. A TIFF whose sample tags cannot be read takes WIC's own path instead of being
   refused, as the log already assumed.
+- A Shift, Ctrl, Alt or Windows key held anywhere on the PC while the tests ran failed the main
+  window's tests that press `F1` and `M`. The window now reads the modifier keys through a seam
+  the tests set (ADR 0081).
 
 ## [1.1.1] - 2026-09-09
 

@@ -5,18 +5,20 @@ Status: accepted 2026-11-25
 
 ## Context
 
-CopyWcs's window test R035 failed once in a gate on 2026-11-25. The cause, measured that day in
-CopyWcs (its ADR 0049): its F1 handler read `Keyboard.Modifiers`, which asks Windows
-(`GetKeyState`) for the state of the real keyboard, and that state follows the PC's keyboard even
-on the tests' STA thread, whose windows are never shown. With one Left Shift held, 5 of its 16
-F1 tests failed. CopyWcs's F1 test was copied from this project's.
+CopyWcs's window test R035 failed once in a gate on 2026-11-25; the gate kept no message. The
+cause, shown that day in CopyWcs by reproducing the failure (its ADR 0049): its F1 handler read
+`Keyboard.Modifiers`, which asks Windows (`GetKeyState`) for the calling thread's key state, and
+that state follows the PC's real keyboard even on the tests' STA thread, whose windows are never
+shown. With one Left Shift held, the 5 tests that press F1 failed, of the 16 of the two classes
+run. CopyWcs's F1 test was copied from this project's.
 
 ImageVisualCompare's main window reads `Keyboard.Modifiers` in `OnPreviewKeyDown` for Ctrl+O, H,
 F, M and F1. Five tests press F1 or M through that handler:
 `R066_F1AndHelp_OpenTheManualAtTheSectionOfTheViewOnScreen`,
 `R066_F1UnderTheLoadingVeil_OpensOpeningAPair`, `R066_AHeldF1_OpensTheManualOnce`,
 `R067_M_HidesTheMinimapAndTheZoomBadge_AndShowsThemAgain` and `R067_AHeldM_ActsOnce`. Each
-failed whenever Shift, Ctrl, Alt or Windows was held on the PC while it ran.
+would fail whenever Shift, Ctrl, Alt or Windows was held on the PC while it ran, as the two tests
+below show.
 
 Measured on 2026-11-25, without sending a key: `SetKeyboardState`, called on an STA thread that
 runs a dispatcher with a window never shown, marks Shift down in that thread's own key state.
@@ -42,9 +44,11 @@ takes no modifier.
    `R066_F1WithAModifierHeld_OpensNothing` and `R067_MWithAModifierHeld_HidesNothing` hold Shift,
    Ctrl, Alt and Windows in turn.
 4. **A key held on the PC is simulated.** `R066_AModifierHeldOnThePc_LeavesF1AsWithNoKeyHeld`
-   and `R067_AModifierHeldOnThePc_LeavesMAsWithNoKeyHeld` mark Shift down in the test thread's
-   key state with `SetKeyboardState`, check that `Keyboard.Modifiers` reads it, and press F1 and
-   M, which must act as with no key held. They are the failing tests this change started from.
+   and `R067_AModifierHeldOnThePc_LeavesMAsWithNoKeyHeld` mark Shift down, and every other
+   modifier up, in the test thread's key state with `SetKeyboardState`, check that
+   `Keyboard.Modifiers` reads Shift, and press F1 and M, which must act as with no key held. They
+   are the failing tests this change started from. Their check reads the keyboard on purpose: a
+   real modifier going down or up in the instant between the mark and the read still reaches it.
 5. **`CompareView` keeps reading the keyboard.** A future test that presses its keys, or turns
    the wheel with Shift, through its handlers needs the same seam there.
 
@@ -72,7 +76,9 @@ Points 2 and 3 follow CopyWcs's ADR 0049, and the owner approved them with the p
 The requirements do not change: R-063, R-066 and R-067 already say "without a modifier" or
 "with Ctrl alone". The default of `ReadModifiers`, the keyboard, runs in no test, as
 `OpenAddress`'s browser runs in none. `CompareView`'s reads of the keyboard stay, as point 5
-says.
+says. ADR 0075 and ADR 0078 give as the reason for their guards that a test cannot hold a
+modifier down; since this decision a test can, through `ReadModifiers` for the main window and
+`SetKeyboardState` for any handler, and the guards stay as they are.
 
 Source: src/ImageVisualCompare.Wpf/MainWindow.xaml.cs;
 tests/ImageVisualCompare.Tests/MainWindowTests.cs; CopyWcs's ADR 0049.

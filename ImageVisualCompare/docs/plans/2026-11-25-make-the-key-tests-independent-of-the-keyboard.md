@@ -158,9 +158,9 @@ green, since they hold no key through the seam.
 
 ## Outcome
 
-Done on 2026-11-25, on the branch, in one commit: the seam `MainWindow.ReadModifiers`, read once
-at the top of `OnPreviewKeyDown`; `Press` and `PressF1` taking the window and the keys held (15
-presses changed, as counted); the two `..._AModifierHeldOnThePc_...` tests with the helper
+Done on 2026-11-25, on the branch: the seam `MainWindow.ReadModifiers`, read once at the top of
+`OnPreviewKeyDown`; `Press` and `PressF1` taking the window and the keys held (13 presses
+changed); the two `..._AModifierHeldOnThePc_...` tests with the helper
 `HeldOnThisThread`; the two theories `R066_F1WithAModifierHeld_OpensNothing` and
 `R067_MWithAModifierHeld_HidesNothing`; `shell.md`, `testing.md`, `rendering.md`, ADR 0081 and
 the CHANGELOG's `Internal` line.
@@ -176,3 +176,24 @@ What was shown:
   among them. Put back with `cp` and `touch`.
 - With the default of `ReadModifiers` made to answer `Shift` for one run, all 775 tests outside
   `Category=Validation` passed, so none reads the default. Put back with `cp` and `touch`.
+- After the review's fixes below, with `Press` made not to set `ReadModifiers` for one run, both
+  `..._AModifierHeldOnThePc_...` tests failed; put back with `cp` and `touch`, both passed.
+
+Where the work left the plan, after the review of the branch (a subagent, 2026-11-25, on
+97ad6a76):
+
+- The presses changed are 13, not the 15 the plan counts at "Every caller passes its window".
+- The helper is `HeldOnThisThread`, not `ModifiersHeldOnThisThread`. It marks every other
+  modifier up as well as Shift down, so that a Ctrl, Alt or Windows key someone holds on the PC is
+  not in the state the two tests check; a modifier going down or up in the instant between the
+  mark and their check still reaches it, which ADR 0081 says. Its restore asserts that
+  `SetKeyboardState` succeeded.
+- The plan's Context says "5 of its 16 F1 tests failed" of CopyWcs: the 16 were all the tests of
+  its two classes, and the 5 every one that presses F1. ADR 0081 says so.
+- `testing.md` names the mechanism and ADR 0081, not the tests and what each holds, which the ADR
+  lists; `rendering.md` says that `CompareView.OnKeyDown` reads the keyboard for every key, but
+  that no test's result depends on it, in place of "none reads the PC's keyboard there".
+- Two test comments that still said a test cannot set the modifiers (the `IsOpenChord` theory's
+  and `CompareViewTests`' chord theory's) now say how the checks are called; ADR 0081 notes that
+  the reason ADR 0075 and ADR 0078 give for their guards no longer holds.
+- The CHANGELOG line went to the end of `Internal`, which lists oldest first.

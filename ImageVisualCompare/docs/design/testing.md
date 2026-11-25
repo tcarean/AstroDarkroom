@@ -150,19 +150,16 @@ repeats of `Ctrl+O` and of the zoom keys are checked by launching (`logging.md`)
 a `KeyEventArgs` a repeat but through WPF's internal `SetRepeat`, so `MainWindowTests` gives a held
 `H` to `OnModeKeyAsync`, which takes the repeat as an argument (R-114, ADR 0044), and presses a
 held `F1` through that member (R-066). Every press of `F1` and `M` goes through `Press`, which
-sets the window's `ReadModifiers` to the keys the test holds, none unless it names some, so no
-press reads the PC's keyboard; `R066_F1WithAModifierHeld_OpensNothing` and
-`R067_MWithAModifierHeld_HidesNothing` hold Shift, Ctrl, Alt and Windows in turn, and the two
-`..._AModifierHeldOnThePc_...` tests mark Shift down in the test thread's own key state with
-`SetKeyboardState`, which `Keyboard.Modifiers` then reads, and press `F1` and `M` as with no key
-held (ADR 0081). `KeyDown`, the surface's `Up`, `Down` and `Tab`, bubbles and never reaches the
-window's handler. `AboutWindowTests` reads the About window's view
-model against `VersionInfo`, `UiText` and `ThirdParty`, and builds the window on the WPF test
-thread, never shown, then lays its content out at the client width, which builds the card's rows
-from their template: the body that builds it returns before its bindings take their values, in
-the dispatcher's data-binding pass, and so do the rows' after the layout, so later bodies read
-the title, the logo, Close's Enter and Esc, the links and the row's text, as `MainWindowTests`
-waits for a pair (ADR 0045). `Win32Resources`
+sets the window's `ReadModifiers` to the keys the test holds, none unless it names some; a key
+held on the PC is simulated by marking it in the test thread's own key state with
+`SetKeyboardState`, which `Keyboard.Modifiers` reads (ADR 0081). `KeyDown`, which presses the
+surface's `Up`, `Down` and `Tab`, bubbles and never reaches the window's handler.
+`AboutWindowTests` reads the About window's view model against `VersionInfo`, `UiText` and
+`ThirdParty`, and builds the window on the WPF test thread, never shown, then lays its content out
+at the client width, which builds the card's rows from their template: the body that builds it
+returns before its bindings take their values, in the dispatcher's data-binding pass, and so do the
+rows' after the layout, so later bodies read the title, the logo, Close's Enter and Esc, the links
+and the row's text, as `MainWindowTests` waits for a pair (ADR 0045). `Win32Resources`
 reads one resource of a type out of a built file, loaded as data, for `AppIconTests` (the icon
 group) and `AppManifestTests` (the manifest).
 

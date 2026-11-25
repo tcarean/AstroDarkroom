@@ -438,8 +438,8 @@ public class CompareViewTests
     /// <summary>
     /// The review of 2026-11-13, its cleanup list: after Ctrl+O took Ctrl alone (ADR 0075), the
     /// surface's Ctrl+0 and Ctrl+1 still took any chord that held Ctrl, Ctrl+Shift+0 and AltGr+1
-    /// too. The surface reads <c>Keyboard.Modifiers</c>, which a test cannot set, and hands it to
-    /// these checks (ADR 0078).
+    /// too. The surface reads <c>Keyboard.Modifiers</c> and hands it to these checks, which are
+    /// called here with each set of modifiers directly (ADR 0078, ADR 0081).
     /// </summary>
     [Theory]
     [InlineData(Key.D0, ModifierKeys.Control, true, false)]
