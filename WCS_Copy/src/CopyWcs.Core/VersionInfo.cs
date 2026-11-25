@@ -35,8 +35,8 @@ internal static class VersionInfo
     /// <summary>
     /// The version as <c>Directory.Build.props</c> states it, "1.0.0"; for an assembly built
     /// without the informational version, its assembly version in four parts, "1.0.0.0", or
-    /// "0.0.0.0" when it was built without that too; "0.0.0" only for a name with no version,
-    /// which a loaded assembly does not have.
+    /// "0.0.0.0" when it was built without that too; "0.0.0" when the informational version is
+    /// blank or the name has no version, which no build here makes.
     /// </summary>
     internal static string Value { get; } = Read();
 
@@ -44,7 +44,7 @@ internal static class VersionInfo
     internal static string Banner => "copywcs " + Value;
 
     /// <summary>Reads the version from the assembly's attributes.</summary>
-    /// <returns>The informational version without any source suffix; else the assembly version ("1.0.0.0", or "0.0.0.0" for an assembly built without one); else "0.0.0".</returns>
+    /// <returns>The informational version without any source suffix; when it is missing, the assembly version ("1.0.0.0", or "0.0.0.0" for an assembly built without one); "0.0.0" when what was read is blank.</returns>
     private static string Read()
     {
         var asm = typeof(VersionInfo).Assembly;
@@ -52,7 +52,8 @@ internal static class VersionInfo
         // InformationalVersion comes straight from <Version> and keeps the form "1.0.0".
         // AssemblyVersion, "1.0.0.0", is only the fallback for an assembly built without it
         // (measured on 2026-11-25 with GenerateAssemblyInformationalVersionAttribute false: the
-        // banner read "copywcs 1.0.0.0"); every assembly has one, so "0.0.0" is the last resort.
+        // banner read "copywcs 1.0.0.0"). "0.0.0" is for a blank informational version, which `??`
+        // does not pass over, or a name with no version.
         var v = asm.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
                 ?? asm.GetName().Version?.ToString();
         if (string.IsNullOrWhiteSpace(v))

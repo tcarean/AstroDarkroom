@@ -757,18 +757,20 @@ that next touches the file.
   --lang ro` read by eye, its columns aligned; ADR 0047).
 - `LicenseInfo.cs:20-22`: "Hardcode nothing here" above a file whose line 78 holds the
   copyright as a fallback: a year roll has that second place to change.
-  **Status:** fixed 5cd2404d (the fallback, there since d3ccd6c6 of 2026-09-01, stays, as in the
-  seven other projects of the `photo` repository that hold it, the owner's answer of 2026-11-25;
-  the file's comments and `Directory.Build.props`'s say it is a second copy, and
+  **Status:** fixed 5cd2404d and 225919a3 (the fallback, there since d3ccd6c6 of 2026-09-01,
+  stays, as in the seven other projects of the `photo` repository that hold it, the owner's
+  answer of 2026-11-25; the file's comments and `Directory.Build.props`'s say it is a second copy,
+  and
   `TheCopyrightFallbackIsTheBuildPropsCopyright` compares it with `<Copyright>`, so a year roll
   is red until it follows: shown that day with the fallback's year set to 2027, red in that test
   alone. ADR 0047, which supersedes ADR 0003's "hardcode nothing" and "in this one place").
 - `VersionInfo.cs:41`: the `<returns>` says `or "0.0.0"`; with the attribute missing the first
   fallback gives the four-part `1.0.0.0`.
-  **Status:** fixed 869be2bc (comments only, the code as the siblings', the owner's answer of
-  2026-11-25: `Value` and `Read` say the informational version, else the assembly version,
-  `1.0.0.0`, or `0.0.0.0` for an assembly built without one too, else `0.0.0`, which a loaded
-  assembly never gives. Measured that day: the console built with
+  **Status:** fixed 869be2bc and 225919a3 (comments only, the code as the siblings', the owner's
+  answer of 2026-11-25: `Value` and `Read` say the informational version, else the assembly
+  version, `1.0.0.0`, or `0.0.0.0` for an assembly built without one too, and `0.0.0` for a blank
+  informational version or a name with no version, which no build here makes. Measured that day:
+  the console built with
   `GenerateAssemblyInformationalVersionAttribute` false printed `copywcs 1.0.0.0`, built again
   normally `copywcs 1.0.0`; ADR 0047).
 - `VersionInfo.cs:24`, `tests/CopyWcs.Tests/VersionTests.cs:24`: "bumps it by hand" is stale

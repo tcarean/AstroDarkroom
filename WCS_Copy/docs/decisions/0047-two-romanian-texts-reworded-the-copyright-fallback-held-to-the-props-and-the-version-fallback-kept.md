@@ -57,8 +57,8 @@ The owner's four choices of 2026-11-25, each the recommended option:
 
 ## Consequences
 
-R-021 says which two wordings changed on 2026-11-25, beside the counts ADR 0013 reworded; the
-texts added since 2026-10-26 have their own wordings.
+R-021 says which two wordings changed on 2026-11-25, beside the `--force` line ADR 0012 reworded
+and the counts ADR 0013 reworded; the texts added since 2026-10-26 have their own wordings.
 `R021_TheRomanianUsageSaysOnceWhatDashOWrites` and
 `R002_TheRomanianTwoFilesErrorNamesTheSourceAndTheDestination` were red before the change and
 pin the two texts.

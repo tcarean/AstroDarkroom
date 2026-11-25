@@ -105,8 +105,9 @@ choosing its own singular for one key (ADR 0013).
 `<Version>` and `<Copyright>` in `Directory.Build.props` (ADR 0003) become
 `AssemblyInformationalVersion` and `AssemblyCopyright`; `VersionInfo.Value` reads the first,
 cuts any `+commit` suffix and yields `1.0.0` (an assembly built without it gives its assembly
-version, `1.0.0.0`, or `0.0.0.0` built without that too, which no build here makes; `0.0.0` is
-the last resort for a name with no version; ADR 0047), and `Banner` is `copywcs ` plus it;
+version, `1.0.0.0`, or `0.0.0.0` built without that too; `0.0.0` when the informational version
+is blank or the name has no version; no build here makes any of them; ADR 0047), and `Banner` is
+`copywcs ` plus it;
 `LicenseInfo.Copyright` reads the second, with a literal fallback for an assembly built
 without the attribute, the same text, which `TheCopyrightFallbackIsTheBuildPropsCopyright` holds
 to the props, so a year roll changes both (ADR 0047). `VersionTests` and `LicenseNoticeTests`
