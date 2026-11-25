@@ -26,6 +26,6 @@ internal static class Loggers
     /// <summary>The application's own flow: its start, its arguments, its exit.</summary>
     internal const string App = "App";
 
-    /// <summary>The main window, the main view-model, the About window.</summary>
+    /// <summary>The main window, the main view-model, the About window, and the pieces of <c>Presentation/</c> they call: the title bar, the screen's work area, the links.</summary>
     internal const string Window = "Window";
 }

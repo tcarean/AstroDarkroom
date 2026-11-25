@@ -129,7 +129,8 @@ Every logger is a `Logger` named `Log`, taken from `LogManager.GetLogger` with `
 `private static readonly` field everywhere but `LogSetup` and `App`, whose are fetched on use
 (above). The names: `Process` (the first and last lines, the crashes), `FitsHeader`, `WcsCopy`,
 `Cli`, and the window's from `Loggers`: `App` (the start, the exit) and `Window` (the main window,
-the view-model, the About window).
+the view-model, the About window, and `DarkTitleBar`, `ScreenArea` and `ExternalLink`, which
+they call).
 
 ## A copy's lines
 
@@ -182,6 +183,7 @@ a build that does not.
 | `MainWindow` | Info, Debug, Warn | the file picked in each of the three dialogs, or the dialog closed without one; `About opened`; `Help opened: <address>`, for the Help button and F1 alike (R-039); `close asked while a run is in flight: the window closes when it ends`, once however many closes, and `the run ended: the window closes` after the run's done line (R-050); at Warn `the window closed while a run is in flight: Windows ended the session, the run is cut short`, when Windows closes the window during a run (a logoff, a shutdown) |
 | `MainViewModel.Facts` | Debug | no facts under a box: the header could not be read (with the exception), or has no `NAXIS1` or `NAXIS2`; written, as the reader's `read` line of an existing file, by the look at the box's file on a pool thread (R-052), before the start line of any run that follows; the looks again of R-054 write them after a run's done line and each time the window comes back to the front |
 | `AboutWindow.OpenLink` | Debug | a link that could not be opened, with the exception |
+| `DarkTitleBar.Apply` | Debug | `the title bar cannot be darkened on this system`, with the exception, when `dwmapi.dll` or its entry point is missing (R-037, R-043); a Windows that refuses the attribute writes nothing |
 | `ScreenArea.WorkAreaOf` | Debug | `the work area of the window's screen could not be read; the primary screen's is used`, with the exception when the call into Windows failed (R-055) |
 | `ExternalLink.Open` | Debug | `the link <address> is not a web address, so it was not opened`; `the link <address> could not be opened`, with the exception |
 

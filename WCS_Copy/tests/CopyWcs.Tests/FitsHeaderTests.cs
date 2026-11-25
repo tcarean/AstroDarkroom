@@ -15,6 +15,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Globalization;
+
 namespace CopyWcs.Tests;
 
 public class FitsHeaderTests
@@ -54,6 +56,29 @@ public class FitsHeaderTests
         });
 
         Assert.Throws<InvalidDataException>(() => FitsHeader.ReadFrom(new MemoryStream(bytes)));
+    }
+
+    /// <summary>
+    /// A keyword starts in column 1 (ADR 0043): a first card whose <c>SIMPLE</c> has a space in
+    /// front does not begin with SIMPLE, as Siril 1.4.4 reads a keyword, where the trim at both
+    /// ends took it for one (Cleanup 2 of the review of 2026-11-16).
+    /// </summary>
+    [Fact]
+    public void R015_ReadFrom_SimpleWithASpaceInFront_DoesNotLookLikeFits()
+    {
+        var bytes = FitsTestData.HeaderBlock(new[]
+        {
+            FitsTestData.Pad(" SIMPLE =                    T"),
+            FitsTestData.Card("NAXIS", "0"),
+        });
+
+        InvalidDataException ex;
+        using (Ui.Use(UiLanguage.English))
+        {
+            ex = Assert.Throws<InvalidDataException>(() => FitsHeader.ReadFrom(new MemoryStream(bytes)));
+        }
+
+        Assert.Equal("The file does not begin with SIMPLE - it does not look like FITS.", ex.Message);
     }
 
     [Fact]
@@ -219,6 +244,76 @@ public class FitsHeaderTests
         Assert.Equal(-1, header.GetInt("HISTORY"));
     }
 
+    /// <summary>
+    /// Only the space pads an integer (ADR 0043): a character 0x09 to 0x0D before or after the
+    /// digits makes the value no integer, where the parse with .NET's default styles read it as 100
+    /// (Cleanup 1 of the review of 2026-11-16). Stricter than Siril 1.4.4, measured on 2026-11-24:
+    /// it refuses a tab after the digits, but reads a tab, a line feed or a carriage return right
+    /// before them as 100.
+    /// </summary>
+    [Theory]
+    [InlineData(0x09, true)]
+    [InlineData(0x09, false)]
+    [InlineData(0x0A, true)]
+    [InlineData(0x0B, false)]
+    [InlineData(0x0C, true)]
+    [InlineData(0x0D, false)]
+    public void R060_GetInt_ACharacter0x09To0x0DBesideTheDigits_IsNoInteger(int character, bool before)
+    {
+        var c = ((char)character).ToString();
+        var header = ReadHeader(FitsTestData.Card("NAXIS1", before ? c + "100" : "100" + c));
+
+        Assert.Equal(-1, header.GetInt("NAXIS1"));
+    }
+
+    /// <summary>
+    /// A NUL anywhere in the value makes it no integer (ADR 0043). NAXIS1's, right after the
+    /// digits, is the case the explicit check is for: .NET's parse ignores NULs that end the text
+    /// whatever the styles and read <c>100</c> and a NUL as 100. NAXIS2's, before the digits, and
+    /// NAXIS3's, after a space after them, .NET and the spaces-only style refuse on their own; they
+    /// pin the rule whatever parse reads it. Stricter than Siril 1.4.4, which loaded a file whose
+    /// NAXIS1 is <c>100</c> and a NUL, or <c>100</c>, a space and a NUL, as 100 (measured on
+    /// 2026-11-24): the owner's choice of that day, after the Opus review of the branch, only
+    /// spaces around the digits.
+    /// </summary>
+    [Fact]
+    public void R060_GetInt_ANulInTheValue_IsNoInteger()
+    {
+        var nul = ((char)0).ToString();
+        var header = ReadHeader(FitsTestData.Card("NAXIS1", "100" + nul), FitsTestData.Card("NAXIS2", nul + "80"),
+            FitsTestData.Card("NAXIS3", "3 " + nul));
+
+        Assert.Equal(-1, header.GetInt("NAXIS1"));
+        Assert.Equal(-1, header.GetInt("NAXIS2"));
+        Assert.Equal(-1, header.GetInt("NAXIS3"));
+    }
+
+    /// <summary>
+    /// An integer's sign is read the same in any culture (ADR 0043), as GetDouble reads its
+    /// number: under a culture whose minus and plus signs are not the hyphen and the plus,
+    /// <c>BITPIX = -32</c> is still -32 and <c>+100</c> still 100.
+    /// </summary>
+    [Fact]
+    public void R060_GetInt_ReadsASignTheSameInAnyCulture()
+    {
+        var header = ReadHeader(FitsTestData.Card("BITPIX", "-32"), FitsTestData.Card("NAXIS1", "+100"));
+        var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        culture.NumberFormat.NegativeSign = "~";
+        culture.NumberFormat.PositiveSign = "#";
+        var before = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = culture;
+
+            Assert.Equal(-32, header.GetInt("BITPIX"));
+            Assert.Equal(100, header.GetInt("NAXIS1"));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
+    }
+
     [Fact]
     public void SetCard_KeyExists_ReplacesInPlacePreservingPosition()
     {
@@ -269,6 +364,53 @@ public class FitsHeaderTests
         Assert.Null(header.GetDouble("MISSING"));
     }
 
+    /// <summary>A number is padded by spaces alone too (ADR 0043): a tab beside a CD value makes it no number for R-017's determinant.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R017_GetDouble_ATabBesideTheNumber_IsNoNumber(bool before)
+    {
+        var tab = ((char)0x09).ToString();
+        var header = ReadHeader(FitsTestData.Card("CD1_1", before ? tab + "-0.000264" : "-0.000264" + tab));
+
+        Assert.Null(header.GetDouble("CD1_1"));
+    }
+
+    /// <summary>A NUL that ends a number makes it no number, as for an integer (ADR 0043), where .NET's parse ignores it; not measured with Siril for a CD value.</summary>
+    [Fact]
+    public void R017_GetDouble_ANulAfterTheNumber_IsNoNumber()
+    {
+        var header = ReadHeader(FitsTestData.Card("CD1_1", "-1.0E-05" + (char)0));
+
+        Assert.Null(header.GetDouble("CD1_1"));
+    }
+
+    /// <summary>
+    /// A number is read the same in any culture (ADR 0043): under a culture whose minus sign is not
+    /// the hyphen and whose decimal separator is a comma, <c>-1.0E-05</c> is still -1.0E-05. The
+    /// Opus review of the branch found no test that would see GetDouble read in the current culture:
+    /// the core tests run with InvariantGlobalization.
+    /// </summary>
+    [Fact]
+    public void R017_GetDouble_ReadsANumberTheSameInAnyCulture()
+    {
+        var header = ReadHeader(FitsTestData.Card("CD1_1", "-1.0E-05"));
+        var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        culture.NumberFormat.NegativeSign = "~";
+        culture.NumberFormat.NumberDecimalSeparator = ",";
+        var before = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = culture;
+
+            Assert.Equal(-1.0e-05, header.GetDouble("CD1_1")!.Value, 15);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
+    }
+
     [Theory]
     [InlineData("'RA---TAN-SIP'", "RA---TAN-SIP")]
     [InlineData("'TAN     '", "TAN")]
@@ -284,27 +426,38 @@ public class FitsHeaderTests
         Assert.Null(header.GetString("MISSING"));
     }
 
+    /// <summary>
+    /// Every card of the keyword goes, wherever it stands, and the others keep their order and
+    /// their bytes (R-016). Rewritten on 2026-11-24 when RemoveCards stopped returning the cards
+    /// it took, which no caller but the tests read (ADR 0044): the same facts, read from the header.
+    /// </summary>
     [Fact]
-    public void R016_RemoveCards_RemovesEveryCardOfTheKeyword_AndReturnsThemInOrder()
+    public void R016_RemoveCards_RemovesEveryCardOfTheKeyword_TheOthersKeepTheirOrder()
     {
-        string first = FitsTestData.Card("CD1_1", "-0.000264");
-        string second = FitsTestData.Card("CD1_1", "-0.000265");
-        var header = ReadHeader(FitsTestData.Card("A", "1"), first, FitsTestData.Card("B", "2"), second);
+        string a = FitsTestData.Card("A", "1");
+        string b = FitsTestData.Card("B", "2");
+        var header = ReadHeader(a, FitsTestData.Card("CD1_1", "-0.000264"), b, FitsTestData.Card("CD1_1", "-0.000265"));
 
-        IReadOnlyList<string> removed = header.RemoveCards("CD1_1");
+        header.RemoveCards("CD1_1");
 
-        Assert.Equal([first, second], removed);
         Assert.False(header.Contains("CD1_1"));
+        Assert.Empty(header.CardsOf("CD1_1"));
         Assert.Equal(["SIMPLE", "A", "B"], header.Keywords);
+        Assert.Equal(a, header.GetCard("A"));
+        Assert.Equal(b, header.GetCard("B"));
     }
 
+    /// <summary>A keyword the header lacks removes nothing (R-016); rewritten with the test above (ADR 0044).</summary>
     [Fact]
     public void R016_RemoveCards_AKeywordTheHeaderLacks_RemovesNothing()
     {
-        var header = ReadHeader(FitsTestData.Card("A", "1"));
+        string a = FitsTestData.Card("A", "1");
+        var header = ReadHeader(a);
 
-        Assert.Empty(header.RemoveCards("CD1_1"));
+        header.RemoveCards("CD1_1");
+
         Assert.Equal(["SIMPLE", "A"], header.Keywords);
+        Assert.Equal(a, header.GetCard("A"));
     }
 
     /// <summary>
@@ -434,6 +587,30 @@ public class FitsHeaderTests
     }
 
     /// <summary>
+    /// A keyword starts in column 1 and only its trailing spaces pad it (ADR 0043): a card whose
+    /// field is two spaces and <c>NAXIS1</c> is not the <c>NAXIS1</c> card, and one whose field is
+    /// two spaces and <c>END</c> does not end the header, as Siril 1.4.4 reads a keyword (it
+    /// refuses a file whose NAXIS1 is written so), where the trim at both ends took both for the
+    /// keyword (Cleanup 2 of the review of 2026-11-16).
+    /// </summary>
+    [Fact]
+    public void R010_ReadFrom_AKeywordWithSpacesInFront_IsNotThatKeyword()
+    {
+        var header = FitsHeader.ReadFrom(new MemoryStream(FitsTestData.HeaderBlock(new[]
+        {
+            FitsTestData.Card("SIMPLE", "T"),
+            FitsTestData.Pad("  NAXIS1= 100"),
+            // Last, so that a reader taking it for END still reads the card above and each
+            // assertion fails on its own, as in the 0xA0 test above.
+            FitsTestData.Pad("  END   = 'not the end'"),
+        })));
+
+        Assert.Equal(["SIMPLE", "  NAXIS1", "  END"], header.Keywords);
+        Assert.False(header.Contains("NAXIS1"));
+        Assert.Equal(-1, header.GetInt("NAXIS1"));
+    }
+
+    /// <summary>
     /// The HISTORY card is ASCII: each letter with a diacritic is written as its base letter, the
     /// seven of R-011 by their code points so this file stays ASCII (ADR 0010).
     /// </summary>
@@ -526,19 +703,25 @@ public class FitsHeaderTests
         Assert.Throws<ArgumentOutOfRangeException>(() => header.SetValueCards("OBJECT", []));
     }
 
-    /// <summary>Removing a keyword takes each of its cards with the CONTINUE cards right under it, and CardsOf lists those same cards first (R-016, R-010).</summary>
+    /// <summary>
+    /// CardsOf lists each card of a keyword with the CONTINUE cards right under it, and removing
+    /// the keyword takes those same cards (R-016, R-010); rewritten on 2026-11-24 when RemoveCards
+    /// stopped returning them (ADR 0044): a CONTINUE card left behind would stay among the keywords.
+    /// </summary>
     [Fact]
     public void R016_RemoveCards_TakesEachCardWithItsContinueCards()
     {
-        var header = ReadHeader(FitsTestData.Card("CTYPE1", "'RA---TAN &'"), FitsTestData.Continue("'x'"),
-            FitsTestData.Card("OBJECT", "'M42'"), FitsTestData.Card("CTYPE1", "'second'"));
+        string first = FitsTestData.Card("CTYPE1", "'RA---TAN &'");
+        string continued = FitsTestData.Continue("'x'");
+        string second = FitsTestData.Card("CTYPE1", "'second'");
+        var header = ReadHeader(first, continued, FitsTestData.Card("OBJECT", "'M42'"), second);
 
-        var listed = header.CardsOf("CTYPE1");
-        var removed = header.RemoveCards("CTYPE1");
+        Assert.Equal([first, continued, second], header.CardsOf("CTYPE1"));
 
-        Assert.Equal(3, removed.Count);
-        Assert.Equal(listed, removed);
+        header.RemoveCards("CTYPE1");
+
         Assert.Equal(["SIMPLE", "OBJECT"], header.Keywords);
+        Assert.Empty(header.CardsOf("CTYPE1"));
     }
 
     [Fact]
@@ -613,6 +796,36 @@ public class FitsHeaderTests
         Assert.All(bytes[(end + 80)..2880], b => Assert.Equal((byte)' ', b));
         Assert.Equal(2880 + data.Length, bytes.Length);
         Assert.Equal(data, bytes[2880..]);
+    }
+
+    /// <summary>
+    /// A card set shorter than 80 characters, and one set longer, are written as 80 bytes each,
+    /// END right after them (R-013). The write pads nothing again, so this holds because a card is
+    /// padded or cut where it enters the header (ADR 0044; Cleanup 4 of the review of 2026-11-16:
+    /// with that padding taken out, only the two SetCard tests that read the stored card failed).
+    /// </summary>
+    [Fact]
+    public void R013_WriteWithDataFrom_ACardSetShortOrLong_IsWrittenAs80Bytes()
+    {
+        using var ws = new TempWorkspace();
+        var data = FitsTestData.DeterministicData(300);
+        var sourcePath = ws.WriteFile("dest.fit", FitsTestData.MinimalFitsFile(
+            new[] { FitsTestData.Card("SIMPLE", "T") }, data));
+        string shortCard = FitsTestData.UnpaddedCard("X", "1");
+        string longCard = FitsTestData.UnpaddedCard("OBJECT", "'" + new string('M', 90) + "'");
+
+        var header = FitsHeader.ReadPrimary(sourcePath);
+        header.SetCard("X", shortCard);
+        header.SetCard("OBJECT", longCard);
+        var targetPath = ws.FilePath("out.fit");
+        header.WriteWithDataFrom(sourcePath, targetPath);
+
+        var bytes = File.ReadAllBytes(targetPath);
+        var latin1 = System.Text.Encoding.Latin1;
+        Assert.Equal(shortCard.PadRight(80), latin1.GetString(bytes, 80, 80));
+        Assert.Equal(longCard[..80], latin1.GetString(bytes, 160, 80));
+        Assert.Equal("END" + new string(' ', 77), latin1.GetString(bytes, 240, 80));
+        Assert.Equal(2880 + data.Length, bytes.Length);
     }
 
     [Fact]
