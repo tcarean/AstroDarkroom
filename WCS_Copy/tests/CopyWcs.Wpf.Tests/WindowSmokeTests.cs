@@ -491,8 +491,58 @@ public partial class WindowSmokeTests
     {
         Assert.True(MainWindow.OpenDialog("source", "").RestoreDirectory);
         Assert.True(MainWindow.OpenDialog("destination", @"C:\Windows\win.ini").RestoreDirectory);
-        Assert.True(MainWindow.SaveDialog(@"C:\Windows\win.ini").RestoreDirectory);
+        Assert.True(MainWindow.SaveDialog(@"C:\Windows\win.ini", "").RestoreDirectory);
     }
+
+    /// <summary>
+    /// Each Browse dialog starts in the folder of the path its box makes whole, a quoted one
+    /// included; the new file's starts in the folder of the new file's path, made whole against
+    /// the destination's folder as a run takes it, with its name typed, and beside the
+    /// destination when its folder does not exist (the name typed) or its box is empty (no name) (R-051; Cleanup 24 of the review of
+    /// 2026-11-16: the dialogs got the boxes' text as typed, so a quoted path proposed no folder,
+    /// and the new file's always started beside the destination).
+    /// </summary>
+    [Fact]
+    public Task R051_EachDialogStartsWhereItsBoxPoints()
+        => _sta.InvokeAsync(async () =>
+        {
+            using WindowFixture f = new();
+            string other = Directory.CreateDirectory(Path.Combine(f.Dir, "other")).FullName;
+            string beside = Path.GetDirectoryName(f.Dest)!;
+            MainViewModel vm = new() { Source = "\"" + f.Source + "\"", Dest = "\"" + f.Dest + "\"", WriteInPlace = false };
+            MainWindow w = new(vm);
+            List<(string Folder, string Name)> shown = [];
+            w.ShowFileDialog = (dialog, owner) =>
+            {
+                FileDialog file = Assert.IsAssignableFrom<FileDialog>(dialog);
+                shown.Add((file.InitialDirectory, file.FileName));
+                return false;
+            };
+            FrameworkElement window = (FrameworkElement)w.Content;
+            Render(window);
+            Button[] browse = Descendants(window).OfType<Button>().Where(b => Equals(b.Content, "Alege...")).ToArray();
+            Assert.Equal(3, browse.Length);
+
+            browse[0].RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            browse[1].RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            foreach (string output in new[] { "\"" + Path.Combine(other, "new.fit") + "\"", "bare.fit", Path.Combine(f.Dir, "missing", "gone.fit"), "" })
+            {
+                vm.Output = output;
+                browse[2].RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            }
+
+            await vm.FactsRead;
+
+            Assert.Equal(
+            [
+                (Path.GetDirectoryName(f.Source)!, ""),
+                (beside, ""),
+                (other, "new.fit"),
+                (beside, "bare.fit"),
+                (beside, "gone.fit"),
+                (beside, ""),
+            ], shown);
+        });
 
     /// <summary>
     /// The About window: its own XAML, the icon through a decoder and a link bound to a

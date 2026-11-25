@@ -137,6 +137,15 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>The source's path as <see cref="Source"/> made it whole (R-051), the path a run reads and its Browse dialog starts at; empty for an empty box.</summary>
+    internal string SourcePath => _sourcePath;
+
+    /// <summary>The destination's path as <see cref="Dest"/> made it whole (R-051), the path a run writes or takes the data from and its Browse dialog starts at; empty for an empty box.</summary>
+    internal string DestPath => _destPath;
+
+    /// <summary>The new file's path made whole against the destination's folder, as a run is given it and its Browse dialog starts at (R-051); empty for an empty box.</summary>
+    internal string OutputPath => Whole(Clean(_output), Path.GetDirectoryName(_destPath));
+
     /// <summary>True to rewrite the destination in place (the default); false to write <see cref="Output"/>.</summary>
     public bool WriteInPlace
     {
@@ -414,8 +423,7 @@ public sealed class MainViewModel : ObservableObject
     /// <param name="dryRun">True to list the cards and write nothing.</param>
     /// <returns>The request for <see cref="WcsCopy.Run"/>.</returns>
     private WcsCopyRequest Request(bool dryRun)
-        => new(_sourcePath, _destPath, _writeInPlace ? null : Whole(Clean(_output), Path.GetDirectoryName(_destPath)),
-            _includeOptical, _force, dryRun);
+        => new(_sourcePath, _destPath, _writeInPlace ? null : OutputPath, _includeOptical, _force, dryRun);
 
     /// <summary>Keeps an outcome and raises every property the outcome card binds.</summary>
     /// <param name="outcome">The core's outcome; not null.</param>

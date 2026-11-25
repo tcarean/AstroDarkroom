@@ -59,6 +59,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The window's Browse dialogs start where the boxes point: a path in quotes proposes its folder,
+  and the new file's dialog opens in the folder of the new file's path with its name typed,
+  beside the destination only when that box is empty or its folder does not exist (R-051,
+  ADR 0048; the Cleanup section of the review of 2026-11-16).
 - A line break in an argument, an option, a `--lang` value or a path no longer splits a line of
   the log in two: every path and every text given to the tool is written with each control
   character as `\xNN`, a line feed as `\x0A`, its backslashes and letters as they are (R-041,

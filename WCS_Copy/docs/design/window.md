@@ -71,8 +71,13 @@ reaches nothing.
 
 `MainWindow.xaml.cs` owns what needs a window: the two `OpenFileDialog`s and the
 `SaveFileDialog`, made by `OpenDialog` and `SaveDialog` (the FITS filter first, every file
-second, the folder of the current path proposed, and `RestoreDirectory`, so that no dialog moves
-the working folder a path typed relative is taken from, R-051) and shown through
+second, and `RestoreDirectory`, so that no dialog moves the working folder a path typed relative
+is taken from, R-051), each started where its box points, from the whole paths the view-model
+made (`SourcePath`, `DestPath`, `OutputPath`, so a quoted path counts as its path): an open
+dialog at its box's folder, the save dialog at the folder of the new file's path with its name
+typed, or beside the destination when that box is empty or its folder does not exist
+(`R051_EachDialogStartsWhereItsBoxPoints`; until 2026-11-25 they took the boxes' text as typed,
+and the save dialog always started beside the destination), and shown through
 `ShowFileDialog`, which a test replaces (ADR 0041), the About window (`ShowAbout`, About's click, through `OpenAbout`, which a test
 replaces), the manual (`ShowHelp`, behind
 `HelpClick` and `OnPreviewKeyDown`: `Manual.SectionFor` over the view-model's `HasOutcome`,
