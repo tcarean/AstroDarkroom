@@ -31,20 +31,26 @@ namespace CopyWcs;
 /// <summary>The version and the banner, both read out of the assembly.</summary>
 internal static class VersionInfo
 {
-    /// <summary>The version as <c>Directory.Build.props</c> states it, "1.0.0"; "0.0.0" when the assembly carries none.</summary>
+    /// <summary>
+    /// The version as <c>Directory.Build.props</c> states it, "1.0.0"; for an assembly built
+    /// without the informational version, its assembly version in four parts, "1.0.0.0"; "0.0.0"
+    /// when it carries neither.
+    /// </summary>
     internal static string Value { get; } = Read();
 
     /// <summary>The name and the version, exactly as they appear on the first line of every run (R-001).</summary>
     internal static string Banner => "copywcs " + Value;
 
     /// <summary>Reads the version from the assembly's attributes.</summary>
-    /// <returns>The informational version without any source suffix, or "0.0.0".</returns>
+    /// <returns>The informational version without any source suffix; else the assembly version, "1.0.0.0"; else "0.0.0".</returns>
     private static string Read()
     {
         var asm = typeof(VersionInfo).Assembly;
 
         // InformationalVersion comes straight from <Version> and keeps the form "1.0.0".
-        // AssemblyVersion would give "1.0.0.0", which is not what is shown.
+        // AssemblyVersion, "1.0.0.0", is only the fallback for an assembly built without it
+        // (measured on 2026-11-25 with GenerateAssemblyInformationalVersionAttribute false: the
+        // banner read "copywcs 1.0.0.0"); every assembly has one, so "0.0.0" is the last resort.
         var v = asm.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
                 ?? asm.GetName().Version?.ToString();
         if (string.IsNullOrWhiteSpace(v))
