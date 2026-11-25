@@ -84,13 +84,16 @@ public sealed class MainViewModel : ObservableObject
     private string _destFacts = "";
     private WcsCopyOutcome? _outcome;
 
-    // CA1822: XAML binds these two, and a binding needs an instance member; a static would not bind.
+    // CA1822: XAML binds these three, and a binding needs an instance member; a static would not bind.
 #pragma warning disable CA1822
     /// <summary>The band's first line: <c>copywcs</c> and the version, the console's line 1 (R-001, R-038).</summary>
     public string Banner => VersionInfo.Banner;
 
     /// <summary>The band's second line: the copyright, the console's line 2 (R-001, R-038).</summary>
     public string Copyright => LicenseInfo.Copyright;
+
+    /// <summary>The heading over the outcome card's error line; the window's one word, a pair.</summary>
+    public string RefusedHeading => T("Refused", "Refuzat");
 #pragma warning restore CA1822
 
     /// <summary>The source box's text, as typed; setting it makes its path whole (R-051) and starts a look at its file off the window's thread (R-052).</summary>
@@ -268,12 +271,6 @@ public sealed class MainViewModel : ObservableObject
     public string? Error => _outcome?.Error;
 
     public bool HasError => Error is not null;
-
-    /// <summary>The heading over the error line; the window's one word, a pair.</summary>
-    // CA1822: XAML binds it, and a binding needs an instance member; a static would not bind.
-#pragma warning disable CA1822
-    public string RefusedHeading => T("Refused", "Refuzat");
-#pragma warning restore CA1822
 
     /// <summary>The core's warning lines, in order; empty when there was none.</summary>
     public IReadOnlyList<string> Warnings => _outcome?.Warnings ?? [];
