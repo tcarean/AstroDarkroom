@@ -55,8 +55,8 @@ nothing again (ADR 0044; until 2026-11-24 the write padded every card a second t
   current culture read `NAXIS1  = <tab>100` as 100). That is stricter than Siril 1.4.4, measured
   that day: it reads a tab, a line feed or a carriage return right before the digits, a NUL after
   them, and anything after a space after them (`100 abc`), as 100, and refuses a tab right after
-  the digits. The run takes a -1 for `NAXIS1` or `NAXIS2` as a
-  file with no image size and refuses it before comparing (R-060), so two files that both lack
+  the digits. The run takes a negative `NAXIS1` or `NAXIS2`, -1 or a negative
+  the card holds, as a file with no image size and refuses it before comparing (R-060), so two files that both lack
   the keys no longer pass as equal sizes. `GetDouble` reads the same text (`NumberText`, shared by both) as a finite
   double, invariant, with no white space and no NUL either (`NumberStyle`, `NumberStyles.Float`
   without its two white-space styles), the FITS exponent letter `D` taken as `E`, and gives null

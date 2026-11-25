@@ -332,7 +332,7 @@ internal sealed class FitsHeader
     /// of spaces only, an optional '+' or '-' then digits, read the same in any culture (ADR 0043).
     /// </summary>
     /// <param name="key">The keyword, case-sensitive; safe for NAXIS1 and the other integer keys.</param>
-    /// <returns>The value, or -1 when the card is missing, has no '=' or does not hold an integer: a byte 0xA0, a character 0x09 to 0x0D or a NUL beside the digits makes it none, stricter than Siril 1.4.4, which reads a tab right before the digits or a NUL after them (ADR 0043).</returns>
+    /// <returns>The value, or -1 when the card is missing, has no '=' or does not hold an integer from -2,147,483,648 to 2,147,483,647: a byte 0xA0, a character 0x09 to 0x0D or a NUL beside the digits makes it none, stricter than Siril 1.4.4, which reads a tab right before the digits or a NUL after them (ADR 0043).</returns>
     public int GetInt(string key)
     {
         var value = NumberText(key);

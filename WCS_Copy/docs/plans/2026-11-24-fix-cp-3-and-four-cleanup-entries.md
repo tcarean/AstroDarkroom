@@ -23,7 +23,9 @@ entries, all four in `FitsHeader.cs`.
   normal one loads ("100x80 pixels, 16 bits"); a tab before NAXIS1's digits, a tab after them and
   `  NAXIS1=` with two spaces in front are each refused: "ffgtknjj ... Expected positive integer
   keyword NAXIS1, but instead found keyword NAXIS1 with value \t" (resp. "100\t", and "found
-  keyword  with value 100", a blank keyword), exit 1.
+  keyword  with value 100", a blank keyword), exit 1. *Corrected by the Opus review the same day
+  (see the Outcome): the file for a tab before the digits had spaces after the tab, which Siril
+  refuses; a tab right before the digits Siril reads as 100.*
 - astropy 8.0.1 `Header.fromstring` reads all three as `NAXIS1 = 100`, no warning.
 - The owner's FITS files under `E:\Photografie` (worktrees, bin, obj skipped): 4,856 headers in
   51 s, 0 with a keyword field that begins with a space, 0 with 0x09 to 0x0D in a value; signed
@@ -58,9 +60,9 @@ tab beside a CD value is no number for R-017 either. No user-visible text change
   DllNotFoundException or EntryPointNotFoundException)` writing the siblings' Debug line, the
   class summary saying so; the header comment stays "Copied from AstroDarkroom".
 - No test, reason written in the entry: the line needs `dwmapi.dll` missing or without the entry
-  point, which a test process on Windows 10 cannot arrange (the binding is made once per process,
-  at the first window a test shows, so `NativeLibrary.SetDllImportResolver` would depend on test
-  order), and a seam would make this copy differ from its five siblings' (ADR 0007); none of them
+  point, which a test process arranges only through `NativeLibrary.SetDllImportResolver`
+  (the binding is made once per process, at the first window a test shows, so the test would
+  depend on test order), and a seam would make this copy differ from its five siblings' (ADR 0007); none of them
   tests it. The existing `R037_BothWindowsAskForTheDarkTitleBar` and the logger-name check of
   `LoggingTests` stay green.
 - Docs: R-043 lists "a title bar that could not be darkened (at Debug, with the exception)";
@@ -81,7 +83,7 @@ tab beside a CD value is no number for R-017 either. No user-visible text change
   CultureInfo.InvariantCulture, out n)`; `GetDouble`: the same flags plus `AllowDecimalPoint` and
   `AllowExponent`; summaries say spaces only, invariant.
 - **Docs:** R-060 ("not a whole number": a character other than the space beside the digits
-  included, as Siril 1.4.4 refuses it); `fits-header.md`'s `GetInt` paragraph; ADR 0043;
+  included, as Siril 1.4.4 refuses it, the first measurement, corrected in the Outcome); `fits-header.md`'s `GetInt` paragraph; ADR 0043;
   CHANGELOG `Fixed`, one line for commits 2 and 3.
 
 ## Commit 3: Cleanup 2, `KeywordOf` trims the end only (ADR 0043)
@@ -195,3 +197,22 @@ tab beside a CD value is no number for R-017 either. No user-visible text change
   `R060_Run_ANAXIS1WithMoreThanSpacesBesideItsDigitsOrSpacesBeforeItsKeyword_IsRefused`, had a name
   its keyword case did not fit; R-017 now says what a number is and that a tab or a NUL beside a CD
   value leaves the mirror check out, which ADR 0043's Consequences says too.
+- **Third review, of the whole branch, at the owner's word (2026-11-25, Opus, max effort):** no
+  severity 1; every measured claim reproduced (Siril on 21 layouts, astropy, .NET, the scan of
+  the 4,856 headers, the test counts, the mutations of ADR 0044). Severity 2: R-010's promise that
+  a card with a space in front of its keyword is neither copied, replaced nor dropped had no run
+  test, two mutations of `WcsMetadataKeys` (the drop and the SIP match on trimmed keywords) leaving
+  the 424 tests green; now `R010_Run_AKeywordWithSpacesInFront_IsNeitherCopiedNorReplacedNorDropped`,
+  red under each. Severity 3: R-060 made `-100` a whole number, though the run refuses any negative
+  and any value above 2,147,483,647 as no size; R-060, `run-and-console.md` and `fits-header.md`
+  now say from 0 to 2,147,483,647, and
+  `R060_Run_ANAXIS1BelowZeroOrAbove2147483647_IsRefusedWithForceToo` pins it, red for `-100` when
+  the run tests for -1 alone. Severity 4: R-017 added to the requirements' plan sentence and to the
+  CHANGELOG line, with what it costs the mirror check; CP-3's no-test reason said a test cannot
+  arrange the failure, where a resolver can, though only in an order the tests do not promise, now
+  ADR 0045; this plan's first measurement marked where it stands; the NUL test renamed
+  `R060_GetInt_ANulInTheValue_IsNoInteger`, its summary saying which case the explicit check is
+  for; the title bar's comment names the fifth sibling; ADR 0043 quotes Siril's two spaces and takes
+  in the review's new Siril measurements (0x0B and 0x0C before the digits, a tab before a sign,
+  `100<NUL>abc`, a line feed after the digits, `<NUL>100`, ` SIMPLE`, `  END`, CD cards with spaces
+  in front). Core tests 427, window tests 108.

@@ -654,10 +654,10 @@ list by that name, as far as this review looked.
   copied, one filtered catch of the two exceptions writing `the title bar cannot be darkened on
   this system` at Debug with the exception, on the `Window` logger, as LightsCheck's, DarksCheck's,
   FlatCheck's and AstroPhotoAnalyzer's copies; R-043 lists the line, `logging.md` has its row. No
-  test: the line needs `dwmapi.dll` missing or without the entry point, which a test process on
-  Windows 10 cannot arrange, the call being bound once per process at the first window a test
-  shows, and a seam would make this copy differ from its siblings', none of which tests it; ADR
-  0007).
+  test: the line needs `dwmapi.dll` missing or without the entry point, which a test arranges only
+  with a resolver set before the first call, the call being bound once per process at the first
+  window a test shows, so that the test would depend on the order of the tests; and a seam would
+  make this copy differ from its siblings', none of which tests it; ADRs 0007 and 0045).
 
 ## Cleanup
 

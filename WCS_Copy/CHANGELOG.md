@@ -61,11 +61,13 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 - A whole number or a number is read with spaces alone around it: a tab or another character 0x09
   to 0x0D beside its digits, or a NUL after them, makes it none, and a card with a space in front
-  of its keyword is not that keyword. A `NAXIS1` written so is refused as a file with no image size, where it
-  passed as its digits and the copy went into it; Siril 1.4.4 refuses such a file when the tab
-  follows the digits or the keyword has spaces in front, and reads a tab right before the digits
-  or a NUL after them. An integer's sign is read the same in any culture (R-010, R-060, ADR 0043;
-  the Cleanup section of the review of 2026-11-16).
+  of its keyword is not that keyword. A `NAXIS1` written so is refused as a file with no image
+  size, where it passed as its digits and the copy went into it; Siril 1.4.4 refuses such a file
+  when the tab follows the digits or the keyword has spaces in front, and reads a tab right before
+  the digits or a NUL after them. A `CD`, `CDELT` or `PC` value with such a character beside it
+  leaves the mirror check out, where it was read as its number and compared. An integer's sign is
+  read the same in any culture (R-010, R-017, R-060, ADR 0043; the Cleanup section of the review
+  of 2026-11-16).
 - The window's Copy stays off while the new file's box holds only `""`, and `copywcs ... -o ""`
   is the usage error `--output needs a file name.`, where both ran the copy into an empty path
   and ended in a write error (R-002, R-030, ADR 0036; CR-025 of the review of 2026-11-16).

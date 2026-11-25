@@ -267,14 +267,17 @@ public class FitsHeaderTests
     }
 
     /// <summary>
-    /// A NUL beside the digits makes the value no integer (ADR 0043), after them too, where .NET's
-    /// parse ignores NULs that end the text whatever the styles and read <c>100</c> and a NUL as
-    /// 100. Stricter than Siril 1.4.4, which loaded a file whose NAXIS1 is <c>100</c> and a NUL,
-    /// or <c>100</c>, a space and a NUL, as 100 (measured on 2026-11-24): the owner's choice of
-    /// that day, after the Opus review of the branch, only spaces around the digits.
+    /// A NUL anywhere in the value makes it no integer (ADR 0043). NAXIS1's, right after the
+    /// digits, is the case the explicit check is for: .NET's parse ignores NULs that end the text
+    /// whatever the styles and read <c>100</c> and a NUL as 100. NAXIS2's, before the digits, and
+    /// NAXIS3's, after a space after them, .NET and the spaces-only style refuse on their own; they
+    /// pin the rule whatever parse reads it. Stricter than Siril 1.4.4, which loaded a file whose
+    /// NAXIS1 is <c>100</c> and a NUL, or <c>100</c>, a space and a NUL, as 100 (measured on
+    /// 2026-11-24): the owner's choice of that day, after the Opus review of the branch, only
+    /// spaces around the digits.
     /// </summary>
     [Fact]
-    public void R060_GetInt_ANulBesideTheDigits_IsNoInteger()
+    public void R060_GetInt_ANulInTheValue_IsNoInteger()
     {
         var nul = ((char)0).ToString();
         var header = ReadHeader(FitsTestData.Card("NAXIS1", "100" + nul), FitsTestData.Card("NAXIS2", nul + "80"),

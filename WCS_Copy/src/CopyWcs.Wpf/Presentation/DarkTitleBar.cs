@@ -71,7 +71,8 @@ internal static partial class DarkTitleBar
         catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)
         {
             // No compositor: the bar stays light, the window still opens. AstroDarkroom's,
-            // LightsCheck's, DarksCheck's and FlatCheck's copies log the same line.
+            // LightsCheck's, DarksCheck's, FlatCheck's and AstroPhotoAnalyzer's copies log the
+            // same line.
             Log.Debug(e, "the title bar cannot be darkened on this system");
         }
     }
