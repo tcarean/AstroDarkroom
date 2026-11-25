@@ -617,10 +617,10 @@ public partial class WindowSmokeTests
             vm.RunCore = request =>
             {
                 WcsCopyOutcome run = WcsCopy.Run(request);
+                string target = request.Output ?? request.Dest;
                 return run with
                 {
-                    Target = MeasuredPath,
-                    Notes = [.. run.Notes.Select(n => n.Replace(run.Target!, MeasuredPath, StringComparison.Ordinal))],
+                    Notes = [.. run.Notes.Select(n => n.Replace(target, MeasuredPath, StringComparison.Ordinal))],
                 };
             };
             await vm.FactsRead;

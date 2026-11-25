@@ -44,7 +44,6 @@ public class WcsCopyTests
         Assert.StartsWith("Nu pot citi sursa", outcome.Error, StringComparison.Ordinal);
         Assert.Empty(outcome.Warnings);
         Assert.Empty(outcome.Cards);
-        Assert.Null(outcome.Target);
         Assert.Empty(outcome.Notes);
     }
 
@@ -77,7 +76,7 @@ public class WcsCopyTests
         Assert.Equal(WcsCopyKind.Copied, outcome.Kind);
         var warning = Assert.Single(outcome.Warnings);
         Assert.StartsWith("ATENTIE: Dimensiuni diferite", warning, StringComparison.Ordinal);
-        Assert.Equal(dest, outcome.Target);
+        Assert.EndsWith($" in {dest}.", outcome.Notes[0], StringComparison.Ordinal);
         Assert.True(FitsHeader.ReadPrimary(dest).Contains("CTYPE1"));
     }
 
@@ -136,7 +135,6 @@ public class WcsCopyTests
 
         Assert.Equal(WcsCopyKind.Previewed, outcome.Kind);
         Assert.Null(outcome.Error);
-        Assert.Null(outcome.Target);
         Assert.NotEmpty(outcome.Cards);
         Assert.All(outcome.Cards, c => Assert.Equal(80, c.Length));
         Assert.Contains(expected.GetCard("CTYPE1"), outcome.Cards);
@@ -216,7 +214,6 @@ public class WcsCopyTests
         Assert.Equal(WcsCopyKind.Copied, outcome.Kind);
         Assert.Null(outcome.Error);
         Assert.Empty(outcome.Warnings);
-        Assert.Equal(output, outcome.Target);
         Assert.Equal(2, outcome.Notes.Count);
         Assert.Equal($"Copiate {outcome.Cards.Count} chei in {output}.", outcome.Notes[0]);
         Assert.Contains("Verifica vizual", outcome.Notes[1], StringComparison.Ordinal);

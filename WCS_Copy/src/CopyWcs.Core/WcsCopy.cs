@@ -68,15 +68,13 @@ internal enum WcsCopyKind
 /// <param name="Error">The one line that says why the run was refused; null unless <paramref name="Kind"/> is <see cref="WcsCopyKind.Refused"/>.</param>
 /// <param name="Warnings">The warning lines, in the order they arose, each starting with the warning word; empty when there was none.</param>
 /// <param name="Cards">The raw 80-character cards selected for the copy, in the source's order, a long string's CONTINUE cards under the card they continue (R-010), so there may be more cards than keys; empty when the run was refused, whatever stage it reached, a failed write included.</param>
-/// <param name="Target">The path of the file written; null unless <paramref name="Kind"/> is <see cref="WcsCopyKind.Copied"/>.</param>
-/// <param name="Notes">The closing lines: the heading of a preview, or the count copied and the reminder to check the annotation; empty when the run was refused.</param>
+/// <param name="Notes">The closing lines: the heading of a preview, or the count copied, naming the file written, and the reminder to check the annotation; empty when the run was refused.</param>
 /// <param name="Dropped">The one line naming the destination's old plate-solve keys the run drops, or would drop in a preview (R-016); null when there is none to drop or the run was refused.</param>
 internal sealed record WcsCopyOutcome(
     WcsCopyKind Kind,
     string? Error,
     IReadOnlyList<string> Warnings,
     IReadOnlyList<string> Cards,
-    string? Target,
     IReadOnlyList<string> Notes,
     string? Dropped);
 
@@ -270,7 +268,7 @@ internal static class WcsCopy
         if (request.DryRun)
         {
             clock.Done("previewed " + LogText.Int(present.Count) + " keys " + counts);
-            return new WcsCopyOutcome(WcsCopyKind.Previewed, null, warnings, cards, null,
+            return new WcsCopyOutcome(WcsCopyKind.Previewed, null, warnings, cards,
                 [T($"Keys that would be copied ({present.Count}):", $"Chei care ar fi copiate ({present.Count}):")],
                 dropped);
         }
@@ -327,7 +325,7 @@ internal static class WcsCopy
         clock.Lap("write");
         clock.Done("copied " + LogText.Int(present.Count) + " keys into " + target + " " + counts);
         // The count follows each language's grammar, as the drop line's (R-012, ADR 0013).
-        return new WcsCopyOutcome(WcsCopyKind.Copied, null, warnings, cards, target,
+        return new WcsCopyOutcome(WcsCopyKind.Copied, null, warnings, cards,
         [
             present.Count == 1
                 ? T($"Copied 1 key into {target}.", $"Copiata 1 cheie in {target}.")
@@ -490,7 +488,7 @@ internal static class WcsCopy
     /// <summary>A refused outcome: the error line and the warnings raised before it.</summary>
     /// <param name="error">The one line that says why.</param>
     /// <param name="warnings">The warnings raised so far; the outcome keeps them.</param>
-    /// <returns>The outcome, with no cards, no target, no notes and nothing dropped.</returns>
+    /// <returns>The outcome, with no cards, no notes and nothing dropped.</returns>
     private static WcsCopyOutcome Refused(string error, List<string> warnings)
-        => new(WcsCopyKind.Refused, error, warnings, [], null, [], null);
+        => new(WcsCopyKind.Refused, error, warnings, [], [], null);
 }
