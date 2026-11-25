@@ -220,14 +220,17 @@ its done line the outcome, and a copy from the window writes what the console's 
 ## Reading a log
 
 A process begins at its `Process <name> <version> starting` line and ends at `Process exit <code>
-after <s> s`, at every level but `off`. A crash writes a `FATAL` line with its stack; what follows depends on the error mode
-the process inherits from what started it (measured by the second review of 2026-10-30 with a
-probe): started from cmd, PowerShell or Explorer, Windows Error Reporting takes the crash and the
-log ends at the `FATAL` line; started from Git Bash, whose children inherit the crash dialog
-turned off, Windows unwinds the stack, the console's `finally` blocks run, and the `FATAL` line is
-followed by the run's `ended without an outcome` line when the crash happened inside a copy run,
-then by `exit -532462766`, the code the crashed process gets (`Program.CrashExitCode`, never the
-refusal's 1). Two processes writing at once interleave,
+after <s> s`, at every level but `off`. A crash of the console writes a `FATAL` line with its
+stack; what follows depends on the error mode the process inherits from what started it (measured
+by the second review of 2026-10-30 with a probe of the console): started from cmd, PowerShell or
+Explorer, Windows Error Reporting takes the crash and the log ends at the `FATAL` line; started
+from Git Bash, whose children inherit the crash dialog turned off, Windows unwinds the stack, the
+console's `finally` blocks run, and the `FATAL` line is followed by the run's `ended without an
+outcome` line when the crash happened inside a copy run, then by `exit -532462766`, the code the
+crashed process gets (`Program.CrashExitCode`, never the refusal's 1). The window's crash has not
+been run: its dispatcher hook is among the lines no run has written yet ("How the parts fit"), so
+which lines a crashed window leaves, and in which order, is not known (ADR 0048). Two processes
+writing at once interleave,
 and the `[pid:thread]` field separates them. A run is found from `copy start` to `copy done`,
 whose stage times say where the time went, or to `ended without an outcome` when it threw; a wrong
 WCS from the `card` lines and the two `read` lines (`ROWORDER`, `NAXIS`, the solve's `CTYPE`); an
