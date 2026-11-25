@@ -13,10 +13,10 @@ no test runs ADR 0041, for the case the minimum's four cards are measured for AD
 for the modifier keys read through a seam ADR 0049. The pieces copied from the siblings
 (`Presentation/DarkTitleBar.cs`, `Presentation/TExtension.cs`, `Presentation/Mvvm.cs`,
 `Presentation/AppIcon.cs`, `Theme/Dark.xaml`, `Views/AboutWindow.*`, the band at the top of
-`MainWindow.xaml`, the test fixture `StaFixture`) are marked as such in their headers and are
-the siblings' to improve first; `App`, `MainViewModel`, the rest of
-`MainWindow`, `AboutViewModel`, `Presentation/Manual.cs` and `Presentation/ExternalLink.cs`
-(after ImageVisualCompare's) are this project's own.
+`MainWindow.xaml`, the test fixture `StaFixture`) are marked as such in their headers and are the
+siblings' to improve first; `App`, `MainViewModel`, the rest of `MainWindow`, `AboutViewModel`,
+`Presentation/Manual.cs` and `Presentation/ExternalLink.cs` (after ImageVisualCompare's) are this
+project's own.
 
 ## The shape
 

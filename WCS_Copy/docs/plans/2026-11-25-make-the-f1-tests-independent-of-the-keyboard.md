@@ -157,11 +157,19 @@ Where the work left the plan, after the review of the branch (a subagent, 2026-1
   0049 says that, and that nothing stops a test raising its own key event or a new handler
   reading `Keyboard.Modifiers`.
 - The follow-up for ImageVisualCompare is wider than the plan says: its `CompareView` reads
-  `Keyboard.Modifiers` too, for Shift with the arrow keys and with the wheel.
+  `Keyboard.Modifiers` too, for Ctrl+0 and Ctrl+1, and for Shift with Left and Right and with
+  the wheel. Of its tests, those that press F1 and M through the main window's handler depend
+  on the PC's keyboard; no test presses the other keys through a handler.
 - The review's other points were applied as they came: two wraps, the ADR's title made as short
   as its file name, the `ReadModifiers` summary saying "by default", and this Outcome's count of
   the 16 tests.
 
-The review also noted that the Alt case of the new theory holds the modifier check alone: WPF
+The review also noted that the Alt case of the new theory tests only the modifier check: WPF
 gives a real Alt+F1 as `Key.System`, which the handler does not take as F1 either. Nothing was
 changed for it.
+
+After the review of the fixes (a second subagent, 2026-11-25, on 256d446a): the follow-up's list
+of ImageVisualCompare's keys was short of Ctrl+0 and Ctrl+1, and said that all its tests of
+those keys depend on the keyboard, where only those of F1 and M do; both were corrected in ADR
+0049 and above. The list of copied files in `window.md` was refilled, and the Alt sentence above
+reworded.

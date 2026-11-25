@@ -61,5 +61,6 @@ The owner chose this on 2026-11-25, the recommended option.
 The requirements do not change: R-039 stays as written. The default of `ReadModifiers`, the
 keyboard, runs in no test, as `OpenAddress`'s browser and `OpenAbout`'s modal window run in none.
 ImageVisualCompare reads `Keyboard.Modifiers` in its main window, for F1, H, F, M and Ctrl+O, and
-in its `CompareView`, for Shift with the arrow keys and with the wheel. Its tests that press
-those keys depend on the PC's keyboard in the same way; that is a task of its own.
+in its `CompareView`, for Ctrl+0 and Ctrl+1, and for Shift with Left and Right and with the wheel.
+Its tests that press F1 and M through the main window's handler depend on the PC's keyboard in
+the same way; that is a task of its own.
