@@ -24,6 +24,11 @@ bumps it (the kit's rule "Version and year are the owner's").
 
 ## Alternatives rejected
 
+(Corrected 2026-11-25, on the Decision above: "`VersionInfo` and `LicenseInfo` ... hardcode
+nothing" did not hold for the copyright: `LicenseInfo.Read` has held the line as its fallback for
+an assembly built without the attribute since 2026-10-26, and keeps it, held to `<Copyright>` by
+a test; ADR 0047.)
+
 - **Asking the kit for a configurable version file.** `Directory.Build.props` is where the kit
   and every sibling keep it; a parameter would serve one project's habit.
 - **A version per project.** The window and the console are one tool at one version; the

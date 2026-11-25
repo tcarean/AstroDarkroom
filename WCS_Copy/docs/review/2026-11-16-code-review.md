@@ -749,15 +749,42 @@ that next touches the file.
 - `Options.cs:129`, `102`: Romanian wording, the owner's: "in loc sa modifice destinatia in
   loc" uses "in loc" for both "instead" and "in place"; "sursa si destinatie" against "the
   source and the destination".
+  **Status:** fixed 21f14b33 (the owner's wordings of 2026-11-25: the `-o` line reads `Scrie
+  intr-un fisier nou, fara sa modifice destinatia`, the usage error `Sunt necesare exact doua
+  fisiere: sursa si destinatia.`; R-021 names the two; seen red first,
+  `R021_TheRomanianUsageSaysOnceWhatDashOWrites` and
+  `R002_TheRomanianTwoFilesErrorNamesTheSourceAndTheDestination`; the Release console's `--help
+  --lang ro` read by eye, its columns aligned; ADR 0047).
 - `LicenseInfo.cs:20-22`: "Hardcode nothing here" above a file whose line 78 holds the
   copyright as a fallback: a year roll has that second place to change.
+  **Status:** fixed 5cd2404d (the fallback stays, as in the five siblings, the owner's answer of
+  2026-11-25; the file's comments say it is a second copy, and
+  `TheCopyrightFallbackIsTheBuildPropsCopyright` compares it with `<Copyright>`, so a year roll
+  is red until it follows: shown that day with the fallback's year set to 2027, red in that test
+  alone. ADR 0003 carries dated notes at its "hardcode nothing" and its "in this one place";
+  ADR 0047).
 - `VersionInfo.cs:41`: the `<returns>` says `or "0.0.0"`; with the attribute missing the first
   fallback gives the four-part `1.0.0.0`.
+  **Status:** fixed 869be2bc (comments only, the code as the siblings', the owner's answer of
+  2026-11-25: `Value` and `Read` say the informational version, else the assembly version,
+  `1.0.0.0`, else `0.0.0`. Measured that day: the console built with
+  `GenerateAssemblyInformationalVersionAttribute` false printed `copywcs 1.0.0.0`, built again
+  normally `copywcs 1.0.0`; ADR 0047).
 - `VersionInfo.cs:24`, `tests/CopyWcs.Tests/VersionTests.cs:24`: "bumps it by hand" is stale
   beside ADR 0003.
+  **Status:** fixed 9b27a790 (comments only: the version changes only at the owner's word, by
+  hand or through `scripts/release.ps1 -Version X.Y.Z`, which writes it; ADR 0003, the kit's ADR
+  0029).
 - `Program.cs:44-45`: the comment promises that "a broken NLog on this machine" is survived;
   only a failure inside `Apply` is. An NLog that cannot load fails the type initialisers of
   the six classes with a static `Logger`. Not reachable in the single-file publish.
+  **Status:** fixed 5388428f (comments only: `Main`'s comment and `logging.md` say the guard
+  takes what `Apply` throws, not an NLog that cannot be loaded. Measured on 2026-11-25: a copy of
+  the Release console's `bin` folder without `NLog.dll` printed nothing at `--help` and ended
+  with `FileNotFoundException` for `NLog, Version=6.0.0.0` at `CopyWcsCli.Run`, exit
+  0xE0434352; the single-file publish with `kit.json`'s arguments is one `copywcs.exe` of
+  68,602,851 bytes with no `.dll` beside it, whose `--help` exits 0. No code to survive a
+  missing NLog, R-041 unchanged).
 - `LogSetup.cs:394`, `LogText.cs:167-169`: arguments and paths are logged unescaped; an
   argument that holds a line break splits the start line.
 - `LogText.cs:178-204`: `Escape` does not escape the backslash, so a card holding the text
