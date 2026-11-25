@@ -137,7 +137,7 @@ public partial class App : Application
         string? dest = null;
         foreach (string a in lang.Rest)
         {
-            if (string.IsNullOrWhiteSpace(a) || !File.Exists(a))
+            if (!File.Exists(a))
             {
                 continue;
             }
