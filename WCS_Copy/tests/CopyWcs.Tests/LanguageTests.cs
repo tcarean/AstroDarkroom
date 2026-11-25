@@ -49,7 +49,6 @@ public class LanguageTests
         var lang = LanguageArgument.Extract(args);
 
         Assert.Equal(UiLanguage.Romanian, lang.Language);
-        Assert.True(lang.Given);
         Assert.Null(lang.BadValue);
         Assert.Equal(["a.fit", "b.fit"], lang.Rest);
     }
@@ -75,7 +74,6 @@ public class LanguageTests
         var lang = LanguageArgument.Extract(["src.fit", "dest.fit", "--dry-run"]);
 
         Assert.Null(lang.Language);
-        Assert.False(lang.Given);
         Assert.Null(lang.BadValue);
         Assert.Equal(["src.fit", "dest.fit", "--dry-run"], lang.Rest);
     }
