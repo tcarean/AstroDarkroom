@@ -31,8 +31,10 @@ namespace CopyWcs.Wpf.Tests;
 /// too) and the button clicked, which keys are Help's, About opened by its click and not by F1
 /// (R-035), and the guard that hands the shell only a web address. The browser never starts and
 /// no modal window opens: the window's <c>OpenAddress</c> and <c>OpenAbout</c> are replaced and
-/// what they were given kept. The button's place, icon and words are rendered in
-/// <see cref="WindowSmokeTests"/>, the log lines read in <see cref="WindowLoggingTests"/>.
+/// what they were given kept. Every F1 is pressed with the modifier keys the test holds, through
+/// the window's <c>ReadModifiers</c>, never with the PC's keyboard (ADR 0049). The button's
+/// place, icon and words are rendered in <see cref="WindowSmokeTests"/>, the log lines read in
+/// <see cref="WindowLoggingTests"/>.
 /// </summary>
 [Collection("window")]
 public class HelpTests
@@ -76,7 +78,7 @@ public class HelpTests
             MainWindow w = new(vm) { OpenAddress = opened.Add };
             UIElement inside = FirstTextBox(w);
 
-            Assert.True(PressF1(inside));
+            Assert.True(PressF1(w, inside));
 
             await vm.Preview();
             Assert.True(vm.HasCards && !vm.HasError && !vm.HasWarnings);
@@ -181,6 +183,30 @@ public class HelpTests
     }
 
     /// <summary>
+    /// F1 pressed with Shift, Ctrl, Alt or Windows held, through the window's own key handler, is
+    /// not taken and opens nothing; on the same window, with no key held, it opens the manual
+    /// (R-039). The keys held are the test's, through the window's <c>ReadModifiers</c> (ADR 0049).
+    /// </summary>
+    /// <param name="held">The modifier key held with F1.</param>
+    [Theory]
+    [InlineData(ModifierKeys.Shift)]
+    [InlineData(ModifierKeys.Control)]
+    [InlineData(ModifierKeys.Alt)]
+    [InlineData(ModifierKeys.Windows)]
+    public void R039_F1WithAModifierHeldIsNotTheHelpKey(ModifierKeys held)
+        => _sta.Invoke(() =>
+        {
+            List<string> opened = [];
+            MainWindow w = new() { OpenAddress = opened.Add };
+
+            Assert.False(PressF1(w, held: held));
+            Assert.Empty(opened);
+
+            Assert.True(PressF1(w));
+            Assert.Equal([Page + "#the-window"], opened);
+        });
+
+    /// <summary>
     /// Only an absolute http or https address reaches the shell: any other text would be resolved
     /// against the working folder and the PATH, and a <c>file:</c> one would open a file. One
     /// that is not is a Debug line, and nothing starts (R-039).
@@ -233,14 +259,21 @@ public class HelpTests
     internal static void Click(ButtonBase button) => button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
 
     /// <summary>
-    /// F1 pressed on an element, through the preview event the keyboard raises first, so the
-    /// window's own key handler reads it wherever the focus is. After ImageVisualCompare's test.
+    /// F1 pressed on the window or on an element inside it, through the preview event the
+    /// keyboard raises first, so the window's own key handler reads it wherever the focus is.
+    /// The modifier keys held are the test's, set on the window's <c>ReadModifiers</c>, never the
+    /// PC's keyboard, which a person or another program may hold while the tests run: a Shift
+    /// held anywhere on the PC failed every test that pressed F1 (ADR 0049). After
+    /// ImageVisualCompare's test.
     /// </summary>
-    /// <param name="target">The element the key goes to: the window or one inside it.</param>
+    /// <param name="window">The window whose key handler reads the key.</param>
+    /// <param name="on">The element inside the window the key goes to; null for the window itself.</param>
     /// <param name="isRepeat">True for a repeat of the key held down.</param>
+    /// <param name="held">The modifier keys held with F1; none by default.</param>
     /// <returns>Whether a handler took the key.</returns>
-    internal static bool PressF1(UIElement target, bool isRepeat = false)
+    internal static bool PressF1(MainWindow window, UIElement? on = null, bool isRepeat = false, ModifierKeys held = ModifierKeys.None)
     {
+        window.ReadModifiers = () => held;
         KeyEventArgs e = new(Keyboard.PrimaryDevice, new KeySource(), 0, Key.F1) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
         if (isRepeat)
         {
@@ -251,7 +284,7 @@ public class HelpTests
                 .Invoke(e, [true]);
         }
 
-        target.RaiseEvent(e);
+        (on ?? window).RaiseEvent(e);
         return e.Handled;
     }
 

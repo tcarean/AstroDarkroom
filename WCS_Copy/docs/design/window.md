@@ -9,13 +9,14 @@ off the window's thread ADR 0025, for the card emptied on a change and during a 
 for the files looked at again ADR 0027, for the window's size and its fit into the screen ADR
 0029, for a new file's path that is blank once cleaned ADR 0036, for the DPI awareness ADR 0038,
 for a check box's label that wraps ADR 0039, for the dialogs shown through a seam and the start
-no test runs ADR 0041, and for the case the minimum's four cards are measured for ADR 0042. The
-pieces copied from the siblings (`Presentation/DarkTitleBar.cs`, `Presentation/TExtension.cs`,
-`Presentation/Mvvm.cs`, `Presentation/AppIcon.cs`, `Theme/Dark.xaml`, `Views/AboutWindow.*`, the
-band at the top of `MainWindow.xaml`, the test fixture `StaFixture`) are marked as such in their
-headers and are the siblings' to improve first; `App`, `MainViewModel`, the rest of
-`MainWindow`, `AboutViewModel`, `Presentation/Manual.cs` and `Presentation/ExternalLink.cs`
-(after ImageVisualCompare's) are this project's own.
+no test runs ADR 0041, for the case the minimum's four cards are measured for ADR 0042, and
+for the modifier keys read through a seam ADR 0049. The pieces copied from the siblings
+(`Presentation/DarkTitleBar.cs`, `Presentation/TExtension.cs`, `Presentation/Mvvm.cs`,
+`Presentation/AppIcon.cs`, `Theme/Dark.xaml`, `Views/AboutWindow.*`, the band at the top of
+`MainWindow.xaml`, the test fixture `StaFixture`) are marked as such in their headers and are the
+siblings' to improve first; `App`, `MainViewModel`, the rest of `MainWindow`, `AboutViewModel`,
+`Presentation/Manual.cs` and `Presentation/ExternalLink.cs` (after ImageVisualCompare's) are this
+project's own.
 
 ## The shape
 
@@ -64,10 +65,11 @@ and the closing notes. The built-in `BooleanToVisibilityConverter` does every vi
 there is no converter of the project's own. Every label is `{l:T En='...', Ro='...'}`,
 resolved by `TExtension` when the element is made (its header says why a binding and not a
 string). About's click opens `AboutWindow` modally, made anew at every open. Help's click and F1
-open the manual: the window reads F1 without a modifier (`IsHelpKey`) in its `PreviewKeyDown`,
-before any control sees it, and takes it, a repeat of a held key included, which then does
-nothing; the window binds no command, so `ApplicationCommands.Help`, whose gesture F1 is,
-reaches nothing.
+open the manual: the window reads F1 without a modifier (`IsHelpKey`, over the modifiers
+`ReadModifiers` gives, the keyboard's `Keyboard.Modifiers` unless a test replaced it) in its
+`PreviewKeyDown`, before any control sees it, and takes it, a repeat of a held key included,
+which then does nothing; the window binds no command, so `ApplicationCommands.Help`, whose
+gesture F1 is, reaches nothing.
 
 `MainWindow.xaml.cs` owns what needs a window: the two `OpenFileDialog`s and the
 `SaveFileDialog`, made by `OpenDialog` and `SaveDialog` (the FITS filter first, every file
@@ -302,8 +304,10 @@ and during a held run, when the card holds no outcome (R-053),
 with `OpenAddress` replaced so no browser starts; a held F1 opens once, F1 with a modifier is
 not the Help key, About's click opens About once while F1 does not open it, and
 `ExternalLink` refuses a relative, `file:` or `mailto:` address with a Debug line.
-`IsHelpKey` is tested on its own; that the key handler hands it the keyboard's modifiers is
-not, since a test's key event reads the real keyboard's state.
+`IsHelpKey` is tested on its own, and through the key handler with Shift, Ctrl, Alt and Windows
+held in turn (`R039_F1WithAModifierHeldIsNotTheHelpKey`). Every press of F1 in the tests goes
+through `HelpTests.PressF1`, which sets the window's `ReadModifiers` to the keys the test holds,
+none unless it names some; the default, the PC's keyboard, runs in no test (ADR 0049).
 The window's handlers are run by a `Click` raised on the button, which runs a handler whether
 the button is enabled or not: Preview and Copy, their enabled state read apart (off without the
 files, on with them, off during the run), the core's request recorded through `RunCore`, the test
