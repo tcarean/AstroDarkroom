@@ -84,13 +84,16 @@ public sealed class MainViewModel : ObservableObject
     private string _destFacts = "";
     private WcsCopyOutcome? _outcome;
 
-    // CA1822: XAML binds these two, and a binding needs an instance member; a static would not bind.
+    // CA1822: XAML binds these three, and a binding needs an instance member; a static would not bind.
 #pragma warning disable CA1822
     /// <summary>The band's first line: <c>copywcs</c> and the version, the console's line 1 (R-001, R-038).</summary>
     public string Banner => VersionInfo.Banner;
 
     /// <summary>The band's second line: the copyright, the console's line 2 (R-001, R-038).</summary>
     public string Copyright => LicenseInfo.Copyright;
+
+    /// <summary>The heading over the outcome card's error line; the window's one word, a pair.</summary>
+    public string RefusedHeading => T("Refused", "Refuzat");
 #pragma warning restore CA1822
 
     /// <summary>The source box's text, as typed; setting it makes its path whole (R-051) and starts a look at its file off the window's thread (R-052).</summary>
@@ -136,6 +139,15 @@ public sealed class MainViewModel : ObservableObject
             }
         }
     }
+
+    /// <summary>The source's path as <see cref="Source"/> made it whole (R-051), the path a run reads and its Browse dialog starts at; empty for an empty box.</summary>
+    internal string SourcePath => _sourcePath;
+
+    /// <summary>The destination's path as <see cref="Dest"/> made it whole (R-051), the path a run writes or takes the data from and its Browse dialog starts at; empty for an empty box.</summary>
+    internal string DestPath => _destPath;
+
+    /// <summary>The new file's path made whole against the destination's folder, as a run is given it and its Browse dialog starts at (R-051); empty for an empty box.</summary>
+    internal string OutputPath => Whole(Clean(_output), Path.GetDirectoryName(_destPath));
 
     /// <summary>True to rewrite the destination in place (the default); false to write <see cref="Output"/>.</summary>
     public bool WriteInPlace
@@ -259,12 +271,6 @@ public sealed class MainViewModel : ObservableObject
     public string? Error => _outcome?.Error;
 
     public bool HasError => Error is not null;
-
-    /// <summary>The heading over the error line; the window's one word, a pair.</summary>
-    // CA1822: XAML binds it, and a binding needs an instance member; a static would not bind.
-#pragma warning disable CA1822
-    public string RefusedHeading => T("Refused", "Refuzat");
-#pragma warning restore CA1822
 
     /// <summary>The core's warning lines, in order; empty when there was none.</summary>
     public IReadOnlyList<string> Warnings => _outcome?.Warnings ?? [];
@@ -414,8 +420,7 @@ public sealed class MainViewModel : ObservableObject
     /// <param name="dryRun">True to list the cards and write nothing.</param>
     /// <returns>The request for <see cref="WcsCopy.Run"/>.</returns>
     private WcsCopyRequest Request(bool dryRun)
-        => new(_sourcePath, _destPath, _writeInPlace ? null : Whole(Clean(_output), Path.GetDirectoryName(_destPath)),
-            _includeOptical, _force, dryRun);
+        => new(_sourcePath, _destPath, _writeInPlace ? null : OutputPath, _includeOptical, _force, dryRun);
 
     /// <summary>Keeps an outcome and raises every property the outcome card binds.</summary>
     /// <param name="outcome">The core's outcome; not null.</param>
@@ -601,7 +606,7 @@ public sealed class MainViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
         {
-            Log.Debug(ex, "no facts under the " + (source ? "source" : "destination") + " box: the header of " + path + " could not be read");
+            Log.Debug(ex, "no facts under the " + (source ? "source" : "destination") + " box: the header of " + LogText.Text(path) + " could not be read");
             return "";
         }
 
@@ -610,7 +615,7 @@ public sealed class MainViewModel : ObservableObject
         int height = header.GetInt("NAXIS2");
         if (width < 0 || height < 0)
         {
-            Log.Debug("no facts under the " + (source ? "source" : "destination") + " box: " + path + " has no NAXIS1 or NAXIS2");
+            Log.Debug("no facts under the " + (source ? "source" : "destination") + " box: " + LogText.Text(path) + " has no NAXIS1 or NAXIS2");
             return "";
         }
 

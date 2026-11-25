@@ -200,10 +200,10 @@ public partial class MainWindow : Window
     /// <param name="e">The click.</param>
     private void BrowseSource(object sender, RoutedEventArgs e)
     {
-        OpenFileDialog dlg = OpenDialog(T("Plate-solved source (FITS)", "Sursa plate-solved (FITS)"), _vm.Source);
+        OpenFileDialog dlg = OpenDialog(T("Plate-solved source (FITS)", "Sursa plate-solved (FITS)"), _vm.SourcePath);
         if (ShowFileDialog(dlg, this) == true)
         {
-            Log.Info("source picked in the dialog: " + dlg.FileName);
+            Log.Info("source picked in the dialog: " + LogText.Text(dlg.FileName));
             _vm.PickSource(dlg.FileName);
         }
         else
@@ -217,10 +217,10 @@ public partial class MainWindow : Window
     /// <param name="e">The click.</param>
     private void BrowseDest(object sender, RoutedEventArgs e)
     {
-        OpenFileDialog dlg = OpenDialog(T("Destination (FITS)", "Destinatia (FITS)"), _vm.Dest);
+        OpenFileDialog dlg = OpenDialog(T("Destination (FITS)", "Destinatia (FITS)"), _vm.DestPath);
         if (ShowFileDialog(dlg, this) == true)
         {
-            Log.Info("destination picked in the dialog: " + dlg.FileName);
+            Log.Info("destination picked in the dialog: " + LogText.Text(dlg.FileName));
             _vm.PickDest(dlg.FileName);
         }
         else
@@ -229,15 +229,15 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>The new file's Browse button: asks where to write, starting beside the destination.</summary>
+    /// <summary>The new file's Browse button: asks where to write, starting at the new file's path, or beside the destination (R-051).</summary>
     /// <param name="sender">The button.</param>
     /// <param name="e">The click.</param>
     private void BrowseOutput(object sender, RoutedEventArgs e)
     {
-        SaveFileDialog dlg = SaveDialog(_vm.Dest);
+        SaveFileDialog dlg = SaveDialog(_vm.DestPath, _vm.OutputPath);
         if (ShowFileDialog(dlg, this) == true)
         {
-            Log.Info("new file picked in the dialog: " + dlg.FileName);
+            Log.Info("new file picked in the dialog: " + LogText.Text(dlg.FileName));
             _vm.Output = dlg.FileName;
         }
         else
@@ -314,7 +314,7 @@ public partial class MainWindow : Window
     /// (R-051).
     /// </summary>
     /// <param name="title">The dialog's title, in the run's language.</param>
-    /// <param name="current">The path in the box, whose folder is proposed when it exists; may be empty.</param>
+    /// <param name="current">The box's whole path (<see cref="MainViewModel.SourcePath"/>, <see cref="MainViewModel.DestPath"/>), whose folder is proposed when it exists; may be empty.</param>
     /// <returns>The dialog, not yet shown.</returns>
     internal static OpenFileDialog OpenDialog(string title, string current)
     {
@@ -329,12 +329,15 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The save dialog of the new file, for FITS files, asking before it overwrites one, starting
-    /// beside the destination, that puts the working folder back as it closes (R-051).
+    /// The save dialog of the new file, for FITS files, asking before it overwrites one, that puts
+    /// the working folder back as it closes (R-051): it starts in the folder of the new file's
+    /// path with its name typed, or beside the destination when the path is empty (no name) or
+    /// its folder does not exist (the name typed).
     /// </summary>
-    /// <param name="dest">The destination's box, whose folder is proposed when it exists; may be empty.</param>
+    /// <param name="dest">The destination's whole path, whose folder is proposed when the new file's is not; may be empty.</param>
+    /// <param name="output">The new file's whole path, as a run would be given it (<see cref="MainViewModel.OutputPath"/>); may be empty.</param>
     /// <returns>The dialog, not yet shown.</returns>
-    internal static SaveFileDialog SaveDialog(string dest)
+    internal static SaveFileDialog SaveDialog(string dest, string output)
     {
         SaveFileDialog dlg = new()
         {
@@ -345,10 +348,20 @@ public partial class MainWindow : Window
             OverwritePrompt = true,
             RestoreDirectory = true,
         };
-        string? beside = Path.GetDirectoryName(dest);
-        if (!string.IsNullOrEmpty(beside) && Directory.Exists(beside))
+        string? folder = output.Length > 0 ? Path.GetDirectoryName(output) : null;
+        if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
         {
-            dlg.InitialDirectory = beside;
+            folder = Path.GetDirectoryName(dest);
+        }
+
+        if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder))
+        {
+            dlg.InitialDirectory = folder;
+        }
+
+        if (output.Length > 0)
+        {
+            dlg.FileName = Path.GetFileName(output);
         }
 
         return dlg;

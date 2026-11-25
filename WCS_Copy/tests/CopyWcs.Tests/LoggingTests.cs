@@ -246,6 +246,22 @@ public class LoggingTests
         Assert.EndsWith("; pid=" + Environment.ProcessId, line, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// An argument holding a control character is written with it as <c>\xNN</c>, so the first
+    /// line stays one line (R-041; Cleanup 15 of the review of 2026-11-16: a line break in an
+    /// argument split it, the rest of the line without its time or level).
+    /// </summary>
+    [Fact]
+    public void R041_AnArgumentHoldingALineBreakStaysOnTheFirstLine()
+    {
+        string line = LogSetup.StartupLine("copywcs", ["a\nb.fit", "c\r\nd.fit", "e\tf.fit"],
+                                           @"D:\tools\log", false, LogLevel.Debug);
+
+        Assert.DoesNotContain('\n', line);
+        Assert.DoesNotContain('\r', line);
+        Assert.Contains(@"; args=[""a\x0Ab.fit"", ""c\x0D\x0Ad.fit"", ""e\x09f.fit""]; cwd=", line, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void R041_TheConfigurationHasOneFileTargetAndNoConsole()
     {
@@ -889,6 +905,53 @@ public class LoggingTests
     }
 
     /// <summary>
+    /// A path holding a line break, a source, a destination or a new file, is written in every
+    /// line with it as <c>\x0A</c> or <c>\x0D\x0A</c>, so no line splits, the Trace lines of the
+    /// write included; only the exception's text runs over the lines under its line (R-042;
+    /// Cleanup 15 of the review of 2026-11-16, measured on 2026-11-25 with the Release console:
+    /// the start line, the request, the refusals, the write's lines and each of its Trace lines
+    /// split).
+    /// </summary>
+    [Fact]
+    public void R042_APathHoldingALineBreakSplitsNoLine()
+    {
+        using var ws = new TempWorkspace();
+        var (src, dst) = Pair(ws);
+        string output = Path.Combine(ws.Dir, "out\nx.fit");
+        using var capture = LogCapture.Start();
+
+        Assert.Equal(1, Cli(src + "\nx", dst, "--dry-run").Code);
+        Assert.Equal(1, Cli(src, dst + "\r\nx", "--dry-run").Code);
+        Assert.Equal(1, Cli(src, dst, "-o", output).Code);
+
+        Assert.DoesNotContain(capture.Messages, m => m.Contains('\n', StringComparison.Ordinal) || m.Contains('\r', StringComparison.Ordinal));
+        string escaped = output.Replace("\n", @"\x0A", StringComparison.Ordinal);
+        Assert.Contains("copy start source=" + src + @"\x0Ax dest=" + dst + " output=in place optical=yes force=no dryRun=yes", capture.Messages);
+        Assert.Contains("cannot read the source " + src + @"\x0Ax", capture.Messages);
+        Assert.Contains("cannot read the destination " + dst + @"\x0D\x0Ax", capture.Messages);
+        Assert.Contains(capture.Messages, m => m.StartsWith("write " + escaped + " through ", StringComparison.Ordinal));
+        Assert.Contains(capture.Messages, m => m.StartsWith(escaped + " card 1: SIMPLE", StringComparison.Ordinal));
+        Assert.Contains("the write of " + escaped + " failed", capture.Messages);
+    }
+
+    /// <summary>
+    /// A usage error's line and a refused <c>--lang</c> are written as the user was shown them,
+    /// save a control character, written <c>\xNN</c>, so an option or a value holding a line
+    /// break splits no line (R-042, R-046; Cleanup 15 of the review of 2026-11-16).
+    /// </summary>
+    [Fact]
+    public void R042_AnOptionOrALangValueHoldingALineBreakSplitsNoLine()
+    {
+        using var capture = LogCapture.Start();
+
+        Assert.Equal(2, Cli("--lang", "en", "a.fit", "b.fit", "--dry\nrun").Code);
+        Assert.Equal(1, Cli("--lang", "r\no").Code);
+
+        Assert.Contains(capture.Events, e => e.Logger == "Cli" && e.Message == @"usage error (exit 2): Unknown option: --dry\x0Arun");
+        Assert.Contains(capture.Events, e => e.Logger == "Cli" && e.Message == @"refused (exit 1): --lang expects en or ro, got 'r\x0Ao'");
+    }
+
+    /// <summary>
     /// A header read from a stream that cannot seek (a named pipe) has no length to tell: the
     /// read line says so instead of throwing, and the run goes on as it did before the log
     /// (R-041, R-042; the review of 2026-10-30 found <c>FileStream.Length</c> ending such a run
@@ -1014,6 +1077,78 @@ public class LoggingTests
 
         Assert.Contains(@"card OBJECT: OBJECT  = 'M42' / Orion \xC5 | dest: OBJECT  = 'M42'", capture.Messages);
         Assert.DoesNotContain(capture.Text, c => c > 0x7F);
+    }
+
+    /// <summary>
+    /// A backslash in a card is written <c>\x5C</c>, so every <c>\xNN</c> of a card line stands for
+    /// one byte: a card holding the text <c>\x00</c> does not read as a NUL, and the Trace lines
+    /// give a header back exactly (R-042; Cleanup 16 of the review of 2026-11-16; none of the
+    /// owner's 4,874 FITS headers held a backslash on 2026-11-25).
+    /// </summary>
+    [Fact]
+    public void R042_ABackslashInACardIsLoggedAsItsHexCode()
+    {
+        using var ws = new TempWorkspace();
+        List<string> cards = FitsTestData.PlateSolvedCards();
+        int obj = cards.FindIndex(c => c.StartsWith("OBJECT", StringComparison.Ordinal));
+        cards[obj] = FitsTestData.Card("OBJECT", "'M42'", @"a\x00b");
+        var (src, dst) = Pair(ws, source: cards);
+        using var capture = LogCapture.Start();
+
+        Assert.Equal(0, Cli(src, dst, "--dry-run").Code);
+
+        Assert.Contains(@"card OBJECT: OBJECT  = 'M42' / a\x5Cx00b | dest: OBJECT  = 'M42'", capture.Messages);
+    }
+
+    /// <summary>
+    /// A read line writes a key's value as the reader takes it, after the card's first <c>=</c>
+    /// wherever it stands: <c>NAXIS1  =100</c> and <c>NAXIS1    = 100</c>, which the reader reads
+    /// as 100, were logged <c>NAXIS1==100</c> and <c>NAXIS1== 100</c> (R-042; Cleanup 17 of the
+    /// review of 2026-11-16; none of the owner's 4,874 FITS headers held such a card on
+    /// 2026-11-25).
+    /// </summary>
+    /// <param name="card">The NAXIS1 card the source holds.</param>
+    [Theory]
+    [InlineData("NAXIS1  =100")]
+    [InlineData("NAXIS1    = 100")]
+    [InlineData("NAXIS1  =100 / the width")]
+    public void R042_AReadLineWritesAKeysValueAsTheReaderTakesIt(string card)
+    {
+        var (header, line) = ReadWithNaxis1(card);
+
+        Assert.Equal(100, header.GetInt("NAXIS1"));
+        Assert.Contains(" NAXIS1=100 NAXIS2=", line, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A card with no <c>=</c>, which the reader takes for one with no value, is written in a read
+    /// line with its text from column 9, as before 2026-11-25, so the log shows what the card holds
+    /// (R-042; the owner's answer of 2026-11-25 on Cleanup 17 of the review of 2026-11-16).
+    /// </summary>
+    [Fact]
+    public void R042_AReadLineWritesACardWithNoEqualsSignAsItsTextFromColumn9()
+    {
+        var (header, line) = ReadWithNaxis1("NAXIS1    100");
+
+        Assert.Equal(-1, header.GetInt("NAXIS1"));
+        Assert.Contains(" NAXIS1=100 NAXIS2=", line, StringComparison.Ordinal);
+    }
+
+    /// <summary>Reads a source whose NAXIS1 card is the one given, its read line captured.</summary>
+    /// <param name="card">The NAXIS1 card's text, which the helper pads to 80 characters.</param>
+    /// <returns>The header read and its read line.</returns>
+    private static (FitsHeader Header, string Line) ReadWithNaxis1(string card)
+    {
+        using var ws = new TempWorkspace();
+        List<string> cards = FitsTestData.PlateSolvedCards();
+        int naxis1 = cards.FindIndex(c => c.StartsWith("NAXIS1 ", StringComparison.Ordinal));
+        cards[naxis1] = FitsTestData.Pad(card);
+        string path = ws.WriteFile("source.fit", FitsTestData.MinimalFitsFile(cards, FitsTestData.DeterministicData(400)));
+        using var capture = LogCapture.Start();
+
+        FitsHeader header = FitsHeader.ReadPrimary(path);
+
+        return (header, Assert.Single(capture.Messages, m => m.StartsWith("read ", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -1261,22 +1396,36 @@ public class LoggingTests
     /// <summary>A file's path as the assertions name it: relative to the repository, with forward slashes.</summary>
     private static string Rel(string f) => Path.GetRelativePath(TestData.FindRepoRoot(), f).Replace('\\', '/');
 
-    /// <summary>Only the two entry points configure the log for a user's run, and nothing but
-    /// LogSetup (for them) and LogCapture (for the tests) sets NLog's configuration at all; so a
-    /// library use logs into nothing and every test into the capture (ADR 0009).</summary>
+    /// <summary>
+    /// Only the two entry points configure the log for a user's run, and nothing but LogSetup (for
+    /// them) and LogCapture (for the tests) names a member of NLog's log manager other than
+    /// GetLogger, LogCapture its configuration alone; so a library use logs into nothing and every
+    /// test into the capture (ADR 0009; Cleanup 20 of the review of 2026-11-16: the check saw a
+    /// configuration set and Setup only, not a Shutdown, a Flush or a ThrowExceptions elsewhere).
+    /// It reads the class's name and the member after it, so another way into NLog's state, its
+    /// internal logger or an alias of the class, would pass unseen; none is used.
+    /// </summary>
     [Fact]
     public void OnlyTheTwoEntryPointsConfigureTheLog()
     {
         var callers = CsSources("src", "tests")
             .Where(f => Regex.IsMatch(File.ReadAllText(f), @"LogSetup\.(Apply|Close)\("))
             .Select(Rel).OrderBy(f => f, StringComparer.Ordinal).ToArray();
-        var configurers = CsSources("src", "tests")
-            .Where(f => Regex.IsMatch(File.ReadAllText(f), @"LogManager\.(Configuration\s*=[^=]|Setup\()"))
+        var touchers = CsSources("src", "tests")
+            .Where(f => ManagerMembers(File.ReadAllText(f)).Any(m => m != "GetLogger"))
             .Select(Rel).OrderBy(f => f, StringComparer.Ordinal).ToArray();
+        string capture = Path.Combine(TestData.FindRepoRoot(), "tests", "CopyWcs.Tests", "LogCapture.cs");
 
         Assert.Equal(["src/CopyWcs.Cli/Program.cs", "src/CopyWcs.Wpf/App.xaml.cs"], callers);
-        Assert.Equal(["src/CopyWcs.Core/Logging/LogSetup.cs", "tests/CopyWcs.Tests/LogCapture.cs"], configurers);
+        Assert.Equal(["src/CopyWcs.Core/Logging/LogSetup.cs", "tests/CopyWcs.Tests/LogCapture.cs"], touchers);
+        Assert.Equal(["Configuration"], ManagerMembers(File.ReadAllText(capture)).Where(m => m != "GetLogger").Distinct());
     }
+
+    /// <summary>The members of NLog's log manager a C# source names, comments included, in order.</summary>
+    /// <param name="text">The source.</param>
+    /// <returns>Each name after <c>LogManager.</c>: <c>GetLogger</c>, <c>Configuration</c>, ...</returns>
+    private static IEnumerable<string> ManagerMembers(string text)
+        => Regex.Matches(text, @"\bLogManager\.(\w+)").Select(m => m.Groups[1].Value);
 
     /// <summary>
     /// A call whose text becomes a log line: a logger's, the run clock's start, its laps and its

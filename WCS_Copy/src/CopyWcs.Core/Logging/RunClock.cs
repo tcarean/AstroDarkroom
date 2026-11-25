@@ -28,7 +28,10 @@ namespace CopyWcs;
 /// <c>copy start ...</c>, then <c>copy done copied 15 keys ... in 60 ms (source 1 ms, dest 1 ms,
 /// select 0 ms, write 58 ms)</c> (R-042). Held in a <c>using</c>: a run that leaves without
 /// <see cref="Done"/>, because it threw, writes <c>ended without an outcome after N ms</c> with
-/// the stages it reached; its caller logs the exception.
+/// the stages it reached, once its stack unwinds. The exception is not logged here: neither
+/// caller of <see cref="WcsCopy.Run"/>, the console's or the window's, catches it, and the
+/// process's hooks write it at Fatal (<see cref="LogSetup.Fatal"/>; the order of the lines in
+/// <c>logging.md</c>, "Reading a log").
 /// </summary>
 internal sealed class RunClock : IDisposable
 {

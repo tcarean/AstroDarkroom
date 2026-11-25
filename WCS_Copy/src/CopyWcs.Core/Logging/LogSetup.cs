@@ -109,7 +109,7 @@ internal static class LogSetup
     /// nothing. With <see cref="LevelVariable"/> at <c>off</c> nothing is created.
     /// </summary>
     /// <param name="entryName">The executable's name as built (<c>copywcs</c>, <c>CopyWcs.Wpf</c>), used when the process path names a host instead (<c>dotnet</c>).</param>
-    /// <param name="args">The command line without the executable, logged verbatim; not null.</param>
+    /// <param name="args">The command line without the executable, logged verbatim save a control character, written <c>\xNN</c>; not null.</param>
     internal static void Apply(string entryName, IReadOnlyList<string> args)
     {
         if (Interlocked.CompareExchange(ref _clock, Stopwatch.StartNew(), null) != null)
@@ -329,7 +329,7 @@ internal static class LogSetup
     /// <param name="folder">The log folder; must exist.</param>
     /// <param name="executableName">The start of the files' names.</param>
     /// <returns>The file's path, or null when the executable has no file there yet.</returns>
-    internal static string? NewestLog(string folder, string executableName)
+    private static string? NewestLog(string folder, string executableName)
     {
         string? best = null;
         int bestNumber = -1;
@@ -392,7 +392,8 @@ internal static class LogSetup
     /// <summary>
     /// The process's first line: the executable and its version, the path, the arguments
     /// verbatim, the working folder, the log folder, the level, the machine (OS, processors,
-    /// memory), the runtime, the culture, the time zone and the process id (R-041).
+    /// memory), the runtime, the culture, the time zone and the process id (R-041); the paths and
+    /// the arguments through <see cref="LogText.Text"/>, a control character as <c>\xNN</c>.
     /// </summary>
     /// <param name="executableName">The executable's name.</param>
     /// <param name="args">The command line without the executable; not null.</param>
@@ -406,10 +407,10 @@ internal static class LogSetup
         TimeSpan offset = TimeZoneInfo.Local.GetUtcOffset(DateTime.Now);
         var sb = new StringBuilder();
         sb.Append(executableName).Append(' ').Append(VersionInfo.Value).Append(" starting");
-        sb.Append("; exe=").Append(Environment.ProcessPath ?? "?");
-        sb.Append("; args=[").Append(string.Join(", ", args.Select(a => "\"" + a + "\""))).Append(']');
-        sb.Append("; cwd=").Append(CurrentDirectory());
-        sb.Append("; log=").Append(folder);
+        sb.Append("; exe=").Append(LogText.Text(Environment.ProcessPath ?? "?"));
+        sb.Append("; args=[").Append(string.Join(", ", args.Select(a => "\"" + LogText.Text(a) + "\""))).Append(']');
+        sb.Append("; cwd=").Append(LogText.Text(CurrentDirectory()));
+        sb.Append("; log=").Append(LogText.Text(folder));
         if (fellBack)
         {
             sb.Append(" (fallback: the folder beside the executable cannot be written)");

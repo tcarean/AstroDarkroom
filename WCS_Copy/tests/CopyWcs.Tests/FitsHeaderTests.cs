@@ -235,13 +235,18 @@ public class FitsHeaderTests
         Assert.Equal(-1, header.GetInt("NAXIS1"));
     }
 
+    /// <summary>
+    /// A card with no <c>=</c> anywhere has no value, whatever it holds: the reader looks for the
+    /// card's first <c>=</c>, not at column 9. The keyword is digits, which FITS allows, so the
+    /// whole card would parse as 2880 were the missing <c>=</c> not caught (Cleanup 21 of the
+    /// review of 2026-11-16: a HISTORY card gave -1 either way, its text being no number).
+    /// </summary>
     [Fact]
     public void GetInt_CardWithNoEqualsSign_ReturnsNegativeOne()
     {
-        // HISTORY and COMMENT cards have no '=' in column 9.
-        var header = ReadHeader(FitsTestData.Pad("HISTORY something happened"));
+        var header = ReadHeader(FitsTestData.Pad("2880"));
 
-        Assert.Equal(-1, header.GetInt("HISTORY"));
+        Assert.Equal(-1, header.GetInt("2880"));
     }
 
     /// <summary>

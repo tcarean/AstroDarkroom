@@ -29,8 +29,8 @@ using NLog;
 namespace CopyWcs.Wpf;
 
 /// <summary>
-/// The About window: the icon, the version, the copyright and the GPLv3 notice, all from
-/// <see cref="AboutViewModel"/> (R-035).
+/// The About window: the icon, the version, the copyright, the GPLv3 notice and the third-party
+/// list, all from <see cref="AboutViewModel"/> (R-035).
 /// </summary>
 public partial class AboutWindow : Window
 {

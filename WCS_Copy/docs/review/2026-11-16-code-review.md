@@ -788,29 +788,78 @@ that next touches the file.
   missing NLog, R-041 unchanged).
 - `LogSetup.cs:394`, `LogText.cs:167-169`: arguments and paths are logged unescaped; an
   argument that holds a line break splits the start line.
+  **Status:** fixed b85dd69c (the owner's answer of 2026-11-25: every path and every text given to
+  the tool goes into a log line through `LogText.Text`, as given save each control character,
+  written `\xNN`, a line feed `\x0A`, its backslashes and letters as they are. Measured that day
+  with the Release console and a line break in a source, a destination, a new file, an option and a
+  `--lang` value: the first line, the request, the two read refusals, the write's Debug line, each
+  of its 114 Trace card lines, the failed write and both console refusals split; the same runs after
+  the fix split none. Seen red first: `R041_AnArgumentHoldingALineBreakStaysOnTheFirstLine`,
+  `R042_APathHoldingALineBreakSplitsNoLine` and
+  `R042_AnOptionOrALangValueHoldingALineBreakSplitsNoLine`; R-041, R-042, R-046, ADR 0048).
 - `LogText.cs:178-204`: `Escape` does not escape the backslash, so a card holding the text
   `\x00` reads as an escaped NUL.
+  **Status:** fixed bd256bfc (the owner's answer of 2026-11-25: a backslash in a card is written
+  `\x5C`, so a card's own text `\x00` is logged `\x5Cx00`; seen red first,
+  `R042_ABackslashInACardIsLoggedAsItsHexCode`. None of the 4,874 FITS primary headers under
+  `E:\Photografie` held a backslash that day; R-042, ADR 0048).
 - `LogText.cs:127-130`: a card with `=` in column 9 and no space after it is logged as
   `NAXIS1==100`.
+  **Status:** fixed bd256bfc (the owner's answer of 2026-11-25: a read line writes a key's value
+  where the reader takes it, after the card's first `=`, so `NAXIS1  =100` and `NAXIS1    = 100`,
+  which `GetInt` reads as 100, are `NAXIS1=100`; a card with no `=` keeps its text from column 9.
+  Seen red first, `R042_AReadLineWritesAKeysValueAsTheReaderTakesIt`; the case with no `=`, green
+  before and after, is `R042_AReadLineWritesACardWithNoEqualsSignAsItsTextFromColumn9`. None of the
+  4,874 headers held such a card; R-042, ADR 0048).
 - `LogSetup.cs:316`: `NewestLog` is `internal`, used by `CanWrite` alone.
+  **Status:** fixed 67f6c0d8 (`NewestLog` private; no test, the R-040 tests green).
 - `RunClock.cs:30-31`: "its caller logs the exception"; no caller of `WcsCopy.Run` does.
+  **Status:** fixed 77f2191b (comment only: neither the clock nor a caller of `WcsCopy.Run` logs a
+  run's exception, no caller catching it, and the process's hooks write it at Fatal; no test).
 - `tests/CopyWcs.Tests/LoggingTests.cs:900`: the configurer check does not see
   `LogManager.Shutdown()` or `LogManager.ThrowExceptions =` outside `LogSetup`.
+  **Status:** fixed dfb75fd8 (`OnlyTheTwoEntryPointsConfigureTheLog` wants no source but `LogSetup`
+  and `LogCapture` to name a member of the log manager other than `GetLogger`, and `LogCapture` to
+  name its configuration alone, which covers `Shutdown`, `Flush`, `ThrowExceptions` and any other.
+  Shown able to fail that day, each taken out after: a `Shutdown` named in `VersionTests.cs`, a
+  `Flush` named in `LogCapture.cs`).
 - `tests/CopyWcs.Tests/FitsHeaderTests.cs:152-159`:
   `GetInt_CardWithNoEqualsSign_ReturnsNegativeOne` gives -1 with or without the branch it
   names.
+  **Status:** fixed 5a619e75 (the test reads a card whose keyword is digits, `2880`, which FITS
+  allows, so without the branch the whole card parses as 2880; its comment says the reader looks for
+  the card's first `=`, not at column 9. Shown on 2026-11-25: red with the branch taken out for one
+  run, where the HISTORY card it read before gave -1).
 - `docs/design/logging.md:158`: "the two warnings and the two refusals"; since R-017 there are
   three of each. Lines 171-184 describe the console's crash order alone.
+  **Status:** fixed d1178b79 and 60a2b22c (d1178b79, CR-001's fix, had rewritten the first sentence:
+  "the three warnings and the refusals without one"; the crash paragraph now says it is the
+  console's, measured on 2026-10-30, and that the window's crash has not been run, which the owner
+  chose on 2026-11-25 to leave unmeasured; ADR 0048).
 - `MainViewModel.cs:237`: `Request`'s summary says "without their surrounding whitespace";
   `Clean` takes the quotes off too. Lines 51 and 167: two pragma blocks for one reason.
   (The summary was rewritten by CR-006's fix, 9dc2a351, and no longer says it; the two pragma
   blocks stay.)
+  **Status:** fixed 9dc2a351 and 23fff945 (9dc2a351, CR-006's fix, had rewritten the summary;
+  `RefusedHeading` now sits under the one CA1822 block with `Banner` and `Copyright`, its comment
+  naming the three; no test).
 - `MainWindow.xaml.cs:123`, `166`: `Path.GetDirectoryName` gets the raw box text, so a quoted
   path proposes no folder; the Save dialog ignores the output box's own path, against
   `docs/design/window.md:41-42`.
+  **Status:** fixed e390d76f (the owner's answer of 2026-11-25: the three handlers pass the
+  view-model's whole paths, `SourcePath`, `DestPath` and `OutputPath`, so a quoted path proposes its
+  folder; the new file's dialog starts in the folder of the new file's path, made whole against the
+  destination's folder as a run takes it, with its name typed, and beside the destination when its
+  box is empty or its folder does not exist. Seen red first,
+  `R051_EachDialogStartsWhereItsBoxPoints`; R-051, ADR 0048).
 - `App.xaml.cs:138`: `string.IsNullOrWhiteSpace(a) ||` is redundant before `File.Exists(a)`.
+  **Status:** fixed acd277d1 (`File.Exists(a)` alone; no new test:
+  `R034_TheFirstTwoExistingFilesAreTheSourceAndTheDestination` passes `""` and `"  "`, green, and
+  was red on 2026-11-25 with the file check taken out for one run).
 - `Views/AboutWindow.xaml.cs:31-34`: the summary lists the About window's parts without the
   third-party card.
+  **Status:** fixed a1a1a750 (the summary names the third-party list; DarksCheck's copy already did,
+  so the fix is CopyWcs's alone; no test).
 - `README.md:98-99`: "after a copy the destination reads `already plate-solved`" holds for an
   in-place copy alone (R-032 says so).
   **Status:** fixed 277cc6bd (with CR-010's fix: `README.md:137-138` says "after an in-place copy
