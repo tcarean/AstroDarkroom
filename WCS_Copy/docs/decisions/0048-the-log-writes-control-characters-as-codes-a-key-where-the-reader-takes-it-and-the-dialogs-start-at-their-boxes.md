@@ -41,8 +41,8 @@ The owner's five choices of 2026-11-25, each the recommended option:
   with no `=` keeps its text from column 9.
 - The new file's dialog starts in the folder of the new file's path, made whole against the
   destination's folder as a run takes it, with its name typed; beside the destination when its
-  box is empty. Every dialog takes its box's whole path, so a quoted one proposes its folder
-  (R-051).
+  box is empty (no name) or its folder does not exist (the name typed). Every dialog takes its
+  box's whole path, so a quoted one proposes its folder (R-051).
 - The crash paragraph says it is the console's and that the window's crash has not been run;
   nothing is measured for it.
 
@@ -64,10 +64,12 @@ The owner's five choices of 2026-11-25, each the recommended option:
 ## Consequences
 
 `R041_AnArgumentHoldingALineBreakStaysOnTheFirstLine`, `R042_APathHoldingALineBreakSplitsNoLine`,
-`R043_AnOptionOrALangValueHoldingALineBreakSplitsNoLine`,
+`R042_AnOptionOrALangValueHoldingALineBreakSplitsNoLine`,
 `R042_ABackslashInACardIsLoggedAsItsHexCode`, `R042_AReadLineWritesAKeysValueAsTheReaderTakesIt`
-and `R051_EachDialogStartsWhereItsBoxPoints` were red before the changes. The window's lines go
-through `LogText.Text` too, so the rule has no exception, though a path there names a file that
-exists and cannot hold a line break; a refused `--lang` in the window is written in `App`, which
-no test starts (ADR 0041). A path in a log line still shows its backslashes as they are, so a
-folder named `x0A` reads like an escape there; a path is never given back from the log.
+(its case with no `=` now `R042_AReadLineWritesACardWithNoEqualsSignAsItsTextFromColumn9`, green
+before and after) and `R051_EachDialogStartsWhereItsBoxPoints` were red before the changes. The
+window's lines go through `LogText.Text` too, so the rule has no exception, though a path there
+cannot hold a line break, Windows allowing no character 1 to 31 in a file name; a refused `--lang`
+in the window is written in `App`, which no test starts (ADR 0041). A path in a log line still shows
+its backslashes as they are, so a folder named `x0A` reads like an escape there; a path is never
+given back from the log.

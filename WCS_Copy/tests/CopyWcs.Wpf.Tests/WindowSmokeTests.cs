@@ -496,9 +496,10 @@ public partial class WindowSmokeTests
 
     /// <summary>
     /// Each Browse dialog starts in the folder of the path its box makes whole, a quoted one
-    /// included; the new file's starts in the folder of the new file's path, made whole against
-    /// the destination's folder as a run takes it, with its name typed, and beside the
-    /// destination when its folder does not exist (the name typed) or its box is empty (no name) (R-051; Cleanup 24 of the review of
+    /// included, the source and the destination each in a folder of its own; the new file's starts
+    /// in the folder of the new file's path, made whole against the destination's folder as a run
+    /// takes it, with its name typed, and beside the destination when its folder does not exist
+    /// (the name typed) or its box is empty (no name) (R-051; Cleanup 24 of the review of
     /// 2026-11-16: the dialogs got the boxes' text as typed, so a quoted path proposed no folder,
     /// and the new file's always started beside the destination).
     /// </summary>
@@ -509,7 +510,10 @@ public partial class WindowSmokeTests
             using WindowFixture f = new();
             string other = Directory.CreateDirectory(Path.Combine(f.Dir, "other")).FullName;
             string beside = Path.GetDirectoryName(f.Dest)!;
-            MainViewModel vm = new() { Source = "\"" + f.Source + "\"", Dest = "\"" + f.Dest + "\"", WriteInPlace = false };
+            string solved = Directory.CreateDirectory(Path.Combine(f.Dir, "solved")).FullName;
+            string source = Path.Combine(solved, "source.fit");
+            File.Copy(f.Source, source);
+            MainViewModel vm = new() { Source = "\"" + source + "\"", Dest = "\"" + f.Dest + "\"", WriteInPlace = false };
             MainWindow w = new(vm);
             List<(string Folder, string Name)> shown = [];
             w.ShowFileDialog = (dialog, owner) =>
@@ -535,7 +539,7 @@ public partial class WindowSmokeTests
 
             Assert.Equal(
             [
-                (Path.GetDirectoryName(f.Source)!, ""),
+                (solved, ""),
                 (beside, ""),
                 (other, "new.fit"),
                 (beside, "bare.fit"),

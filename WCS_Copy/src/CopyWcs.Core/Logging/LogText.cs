@@ -103,22 +103,23 @@ internal static class LogText
     /// trailing spaces, each control character, each backslash and each byte above 0x7F written as
     /// <c>\xNN</c>, so a malformed header never puts a NUL byte in the log, a header holding a byte
     /// the standard forbids, which the copy keeps as it is (R-010), is logged as that byte's code
-    /// with the log itself staying ASCII (ADR 0010), and every <c>\xNN</c> of the line stands for
-    /// one byte: a card holding the text <c>\x00</c> is logged <c>\x5Cx00</c> (R-042).
+    /// with the card's text staying ASCII (ADR 0010), and every <c>\xNN</c> of it stands for one
+    /// byte: a card holding the text <c>\x00</c> is logged <c>\x5Cx00</c> (R-042).
     /// </summary>
     /// <param name="card">The card, normally 80 characters.</param>
     /// <returns>The text.</returns>
     internal static string Card(string card) => CardText(card.TrimEnd(' '));
 
     /// <summary>
-    /// A card's value as written, for the log only, taken where the reader takes it
-    /// (<see cref="FitsHeader.GetInt"/>, <see cref="FitsHeader.GetString"/>): after the card's first
-    /// <c>=</c>, wherever it stands, its leading spaces trimmed, a quoted string up to and including
-    /// its closing quote (a doubled quote inside is part of it), anything else up to the first
-    /// <c>/</c>, trimmed; a card with no <c>=</c>, the text from column 9, trimmed. So
-    /// <c>NAXIS1  =100</c> and <c>NAXIS1    = 100</c>, which the reader reads as 100, give
-    /// <c>100</c> (R-042). Written as <see cref="Card"/> writes a card: control characters,
-    /// backslashes and bytes above 0x7F as <c>\xNN</c>.
+    /// A card's value as written, for the log only. A card with an <c>=</c> gives what follows its
+    /// first one, wherever it stands, as the reader takes it (<see cref="FitsHeader.GetInt"/>,
+    /// <see cref="FitsHeader.GetString"/>): its leading spaces trimmed, a quoted string up to and
+    /// including its closing quote (a doubled quote inside is part of it), anything else up to the
+    /// first <c>/</c>, trimmed; so <c>NAXIS1  =100</c> and <c>NAXIS1    = 100</c>, which the reader
+    /// reads as 100, give <c>100</c> (R-042). A card with no <c>=</c>, which the reader takes for
+    /// one with no value, gives its text from column 9, trimmed, so the log shows what it holds.
+    /// Written as <see cref="Card"/> writes a card: control characters, backslashes and bytes above
+    /// 0x7F as <c>\xNN</c>.
     /// </summary>
     /// <param name="card">The card; null when the header has none.</param>
     /// <returns>The value's text, or <c>none</c> for a missing card or an empty value.</returns>
@@ -223,8 +224,9 @@ internal static class LogText
     /// <summary>
     /// Whether a card's character is one the log writes as <c>\xNN</c>: a control character or one
     /// above 0x7F, the code of the byte the file holds (a card's characters are its bytes one to
-    /// one, R-010), so the log stays ASCII whatever a header holds; and the backslash, so that a
-    /// card's own <c>\x</c> text does not read as an escape (Cleanup 16 of the review of 2026-11-16).
+    /// one, R-010), so a card's text in the log stays ASCII whatever a header holds; and the
+    /// backslash, so that a card's own <c>\x</c> text does not read as an escape (Cleanup 16 of the
+    /// review of 2026-11-16).
     /// </summary>
     /// <param name="c">The character.</param>
     /// <returns>True below 0x20, for the backslash, for 0x7F and above it.</returns>

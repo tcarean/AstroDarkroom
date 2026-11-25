@@ -1086,18 +1086,41 @@ public class LoggingTests
     /// <summary>
     /// A read line writes a key's value as the reader takes it, after the card's first <c>=</c>
     /// wherever it stands: <c>NAXIS1  =100</c> and <c>NAXIS1    = 100</c>, which the reader reads
-    /// as 100, were logged <c>NAXIS1==100</c> and <c>NAXIS1== 100</c>; a card with no <c>=</c> keeps
-    /// its text from column 9 (R-042; Cleanup 17 of the review of 2026-11-16; none of the owner's
-    /// 4,874 FITS headers held such a card on 2026-11-25).
+    /// as 100, were logged <c>NAXIS1==100</c> and <c>NAXIS1== 100</c> (R-042; Cleanup 17 of the
+    /// review of 2026-11-16; none of the owner's 4,874 FITS headers held such a card on
+    /// 2026-11-25).
     /// </summary>
     /// <param name="card">The NAXIS1 card the source holds.</param>
-    /// <param name="expected">The read line's keys around it.</param>
     [Theory]
-    [InlineData("NAXIS1  =100", " NAXIS1=100 NAXIS2=")]
-    [InlineData("NAXIS1    = 100", " NAXIS1=100 NAXIS2=")]
-    [InlineData("NAXIS1  =100 / the width", " NAXIS1=100 NAXIS2=")]
-    [InlineData("NAXIS1    100", " NAXIS1=100 NAXIS2=")]
-    public void R042_AReadLineWritesAKeysValueAsTheReaderTakesIt(string card, string expected)
+    [InlineData("NAXIS1  =100")]
+    [InlineData("NAXIS1    = 100")]
+    [InlineData("NAXIS1  =100 / the width")]
+    public void R042_AReadLineWritesAKeysValueAsTheReaderTakesIt(string card)
+    {
+        var (header, line) = ReadWithNaxis1(card);
+
+        Assert.Equal(100, header.GetInt("NAXIS1"));
+        Assert.Contains(" NAXIS1=100 NAXIS2=", line, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A card with no <c>=</c>, which the reader takes for one with no value, is written in a read
+    /// line with its text from column 9, as before 2026-11-25, so the log shows what the card holds
+    /// (R-042; the owner's answer of 2026-11-25 on Cleanup 17 of the review of 2026-11-16).
+    /// </summary>
+    [Fact]
+    public void R042_AReadLineWritesACardWithNoEqualsSignAsItsTextFromColumn9()
+    {
+        var (header, line) = ReadWithNaxis1("NAXIS1    100");
+
+        Assert.Equal(-1, header.GetInt("NAXIS1"));
+        Assert.Contains(" NAXIS1=100 NAXIS2=", line, StringComparison.Ordinal);
+    }
+
+    /// <summary>Reads a source whose NAXIS1 card is the one given, its read line captured.</summary>
+    /// <param name="card">The NAXIS1 card, padded to 80 characters.</param>
+    /// <returns>The header read and its read line.</returns>
+    private static (FitsHeader Header, string Line) ReadWithNaxis1(string card)
     {
         using var ws = new TempWorkspace();
         List<string> cards = FitsTestData.PlateSolvedCards();
@@ -1106,10 +1129,9 @@ public class LoggingTests
         string path = ws.WriteFile("source.fit", FitsTestData.MinimalFitsFile(cards, FitsTestData.DeterministicData(400)));
         using var capture = LogCapture.Start();
 
-        FitsHeader.ReadPrimary(path);
+        FitsHeader header = FitsHeader.ReadPrimary(path);
 
-        string read = Assert.Single(capture.Messages, m => m.StartsWith("read ", StringComparison.Ordinal));
-        Assert.Contains(expected, read, StringComparison.Ordinal);
+        return (header, Assert.Single(capture.Messages, m => m.StartsWith("read ", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -1172,10 +1194,10 @@ public class LoggingTests
     /// <summary>
     /// A usage error's line and a refused <c>--lang</c> are written as the user was shown them,
     /// save a control character, written <c>\xNN</c>, so an option or a value holding a line
-    /// break splits no line (R-043, R-046; Cleanup 15 of the review of 2026-11-16).
+    /// break splits no line (R-042, R-046; Cleanup 15 of the review of 2026-11-16).
     /// </summary>
     [Fact]
-    public void R043_AnOptionOrALangValueHoldingALineBreakSplitsNoLine()
+    public void R042_AnOptionOrALangValueHoldingALineBreakSplitsNoLine()
     {
         using var capture = LogCapture.Start();
 
@@ -1374,12 +1396,15 @@ public class LoggingTests
     /// <summary>A file's path as the assertions name it: relative to the repository, with forward slashes.</summary>
     private static string Rel(string f) => Path.GetRelativePath(TestData.FindRepoRoot(), f).Replace('\\', '/');
 
-    /// <summary>Only the two entry points configure the log for a user's run, and nothing but
-    /// LogSetup (for them) and LogCapture (for the tests) touches NLog's global state at all:
-    /// elsewhere a source names no member of the log manager but GetLogger, and LogCapture names
-    /// its configuration alone; so a library use logs into nothing and every test into the capture
-    /// (ADR 0009; Cleanup 20 of the review of 2026-11-16: the check saw a configuration set and
-    /// Setup only, not a Shutdown, a Flush or a ThrowExceptions elsewhere).</summary>
+    /// <summary>
+    /// Only the two entry points configure the log for a user's run, and nothing but LogSetup (for
+    /// them) and LogCapture (for the tests) names a member of NLog's log manager other than
+    /// GetLogger, LogCapture its configuration alone; so a library use logs into nothing and every
+    /// test into the capture (ADR 0009; Cleanup 20 of the review of 2026-11-16: the check saw a
+    /// configuration set and Setup only, not a Shutdown, a Flush or a ThrowExceptions elsewhere).
+    /// It reads the class's name and the member after it, so another way into NLog's state, its
+    /// internal logger or an alias of the class, would pass unseen; none is used.
+    /// </summary>
     [Fact]
     public void OnlyTheTwoEntryPointsConfigureTheLog()
     {

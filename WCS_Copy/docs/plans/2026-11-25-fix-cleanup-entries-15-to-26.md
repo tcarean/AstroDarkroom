@@ -9,6 +9,10 @@ entry, CP-1 to CP-3 and the first fourteen Cleanup entries closed (last merged 1
 owner asked for the last twelve ("Rezolva si restul de 12 intrari"). Lines are those of the
 worktree at 1abe832e:
 
+*Note (2026-11-25, after the review of the branch): the quoted request is the owner's Romanian,
+"resolve the remaining 12 entries too"; the plan should have given it in English, as earlier plans
+did, and the approved text keeps it.*
+
 | Entry | Today |
 | --- | --- |
 | 15 | `LogSetup.StartupLine` (`LogSetup.cs:410`) writes each argument as `"` + it + `"`, `LogText.Request` the three paths as given, and every other log line a path or a user's text as given: a line break in one splits the line |
@@ -210,3 +214,19 @@ Two things met on the way:
 - A mutation put back with `mv` keeps the original file's old time, so the incremental build kept
   the mutated assembly and the next gate was red in the mutated case (5a619e75's first try). The
   file was touched and rebuilt; later mutations were put back with `cp` and `touch`.
+
+The reviews:
+
+- **Review of the whole branch** (a subagent, 2026-11-25): nothing of severity 1 to 3; ten of
+  severity 4, applied in the commit after 285290d2: ADR 0048's dialog bullet without the missing
+  folder; `R051_EachDialogStartsWhereItsBoxPoints` with the source and the destination in one
+  folder, so swapped paths would pass (the source now in a folder of its own); the read-line
+  theory's case with no `=`, where `GetInt` reads -1, under a name that says "as the reader takes
+  it" (now `R042_AReadLineWritesACardWithNoEqualsSignAsItsTextFromColumn9`, and `Value`'s summary
+  says the reader takes such a card for one with no value); the option and `--lang` test named R043
+  for a rule of R-042 and R-046 (now `R042_`); a window path said to name a file that exists, where
+  the Save dialog's pick need not; the configurer check's summary claiming more than it reads;
+  U+2028 and U+2029, not control characters, left as they are, now said in `logging.md`; "the log
+  itself stays ASCII", true of a card's text only, in R-042, `logging.md` and two summaries; the
+  console's comment "the line as the user saw it"; five wrapped comment blocks over 100 columns; and
+  the plan's untranslated request, which a note under Context marks.

@@ -125,7 +125,7 @@ whose message costs a loop is guarded by `IsDebugEnabled` or `IsTraceEnabled`. A
 by `LogText.Card` as the header holds it: no trailing spaces, a control character, a backslash
 and a byte above 0x7F each as `\xNN`, so a NUL in a malformed header never reaches the log, a byte
 the standard forbids, which the copy keeps as it is (R-010, ADR 0010), is named by its code with
-the log itself staying ASCII (a card's characters are its bytes one to one, so the code is the
+the card's text staying ASCII (a card's characters are its bytes one to one, so the code is the
 byte's; `R042_AByteAboveAsciiInACardIsLoggedAsItsHexCode` reads `Orion \xC5`), and every `\xNN`
 of a card line stands for one byte, a card's own text `\x00` being `\x5Cx00`
 (`R042_ABackslashInACardIsLoggedAsItsHexCode`), so the Trace lines give a header back exactly. The
@@ -139,18 +139,19 @@ card as read (R-010).
 A path, and a text the user gave (an argument of the first line, an option or a `--lang` value in
 the console's refusals, a box's path), is written by `LogText.Text`: as given, its backslashes and
 its letters included (the log is UTF-8), save each control character (`char.IsControl`: 0x00 to
-0x1F, 0x7F to 0x9F), written `\xNN`, so a line break in one, `\x0A`, never splits the line. Every
-log line that names a path or such a text passes it through `Text`, those whose path is known to
-open (a file read, a dialog's pick) too, so the rule has no exception to remember; the exception's
-own text under a line keeps its line breaks. Measured on 2026-11-25 before the rule, with a line
-break in a source, a destination, a new file, an option and a `--lang` value: the first line, the
-request, the refusals, the write's Debug line, each of its Trace card lines, the failed write and
-both console refusals split; `R041_AnArgumentHoldingALineBreakStaysOnTheFirstLine`,
-`R042_APathHoldingALineBreakSplitsNoLine` and
-`R043_AnOptionOrALangValueHoldingALineBreakSplitsNoLine` pin them. A path in the window's lines
-cannot hold a line break: the window looks only at a file that exists, and Windows documents 1 to 31
-as characters no file name may hold; a refused `--lang` in the window runs in `App`, which no test
-starts (ADR 0041).
+0x1F, 0x7F to 0x9F), written `\xNN`, so a line break in one, `\x0A`, never splits the line; U+2028
+and U+2029, the Unicode line and paragraph separators, are no control characters and stay as they
+are, though some editors show a break there. Every log line that names a path or such a text passes
+it through `Text`, those whose path is known to open (a file read, a dialog's pick) too, so the rule
+has no exception to remember; the exception's own text under a line keeps its line breaks. Measured
+on 2026-11-25 before the rule, with a line break in a source, a destination, a new file, an option
+and a `--lang` value: the first line, the request, the refusals, the write's Debug line, each of its
+Trace card lines, the failed write and both console refusals split;
+`R041_AnArgumentHoldingALineBreakStaysOnTheFirstLine`, `R042_APathHoldingALineBreakSplitsNoLine` and
+`R042_AnOptionOrALangValueHoldingALineBreakSplitsNoLine` pin them. A path in the window's lines
+cannot hold a line break: Windows documents 1 to 31 as characters no file name may hold, and each
+such path names a file the window looked at, which exists, or one a file dialog gave back; a refused
+`--lang` in the window runs in `App`, which no test starts (ADR 0041).
 
 Every logger is a `Logger` named `Log`, taken from `LogManager.GetLogger` with `using NLog`: a
 `private static readonly` field everywhere but `LogSetup` and `App`, whose are fetched on use

@@ -796,7 +796,7 @@ that next touches the file.
   of its 114 Trace card lines, the failed write and both console refusals split; the same runs after
   the fix split none. Seen red first: `R041_AnArgumentHoldingALineBreakStaysOnTheFirstLine`,
   `R042_APathHoldingALineBreakSplitsNoLine` and
-  `R043_AnOptionOrALangValueHoldingALineBreakSplitsNoLine`; R-041, R-042, R-046, ADR 0048).
+  `R042_AnOptionOrALangValueHoldingALineBreakSplitsNoLine`; R-041, R-042, R-046, ADR 0048).
 - `LogText.cs:178-204`: `Escape` does not escape the backslash, so a card holding the text
   `\x00` reads as an escaped NUL.
   **Status:** fixed bd256bfc (the owner's answer of 2026-11-25: a backslash in a card is written
