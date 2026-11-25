@@ -9,13 +9,13 @@ Status: accepted 2026-11-23
 that starts with a dash for an unknown option, so `copywcs -stack.fit out.fit` gives `Unknown
 option: -stack.fit`, and there is no `--` to end the options. `--DRY-RUN` and `--output=x.fit`
 are unknown, while `--lang`, taken out before the parse by `LanguageArgument`, a copy of
-FlatCheck's, takes any letter case and the form `--lang=ro`. CR-026 of the review of 2026-11-16
+FlatCheck's, takes any letter case and the form `--lang=ro`.
+(Restated 2026-11-25: "a copy of FlatCheck's" no longer holds, since ADR 0046 took out its
+`Given`; the letter case and the `=` form are read as before.) CR-026 of the review of 2026-11-16
 put this to the owner: each case fails safely, with exit 2 and nothing written. ADR 0030 had
 already said that a file name after `-o` that starts with a dash is written `.\-x.fit`.
 AstroDarkroom's launcher starts every tool with `--lang=ro` or `--lang=en`, one token
 (`AstroDarkroom.Core/Launcher.cs`), so `--lang`'s `=` form is the suite's.
-(Restated 2026-11-25: `LanguageArgument` is adapted from FlatCheck's since ADR 0046 took out its
-`Given`; the letter case and the `=` form are read as before.)
 
 ## Decision
 

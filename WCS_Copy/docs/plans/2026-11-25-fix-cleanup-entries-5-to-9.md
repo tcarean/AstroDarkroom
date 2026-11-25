@@ -167,3 +167,7 @@ Assumptions stated here for the approval:
   assert was added, where one was replaced; and ADR 0046, which makes ADR 0004's "FlatCheck's
   API" false for `Given`, supersedes that part (the kit's ADR 0024), ADR 0004's Status saying so,
   with a dated note at ADR 0037's "a copy of FlatCheck's".
+- **Review of a683c9de (2026-11-25), the fixes alone:** the four fixes found right, the walks, the
+  sums per round and the assert counts recounted. Two severity 4, applied: ADR 0037's note sat at
+  the end of its paragraph and did not name the phrase it restates, now right after "a copy of
+  FlatCheck's" and quoting it; ADR 0046 said "whole" twice in one sentence.

@@ -20,8 +20,7 @@ bytes allocated, of which the array is 56; the same body with the keys in a stat
 walks the header 18 times for the Siril source, which holds no `CDi_j` card, and 10 times for the
 SyQon destination, which does. The four calls take about 0.1 ms of a copy; a forced dry run of the
 two header-only fixtures took 1.557 ms over 200 runs, both reads included, and a real copy writes
-the whole file: the console's whole write of the 290 MB Veil stack onto E: took 2.7 to 3.2 s (ADR
-0031).
+the whole file: the console wrote the 290 MB Veil stack onto E: in 2.7 to 3.2 s (ADR 0031).
 
 `WcsCopyOutcome.Target`, the path of the file written, was read by no application: the console
 prints the notes, whose first line names the file, and the window reads the destination's facts
