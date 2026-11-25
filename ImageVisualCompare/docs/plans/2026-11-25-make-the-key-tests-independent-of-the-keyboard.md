@@ -206,3 +206,12 @@ line says "would fail"; the helper's summary says it clears modifiers, not every
 clearing a modifier really held on the PC was not measured; `testing.md` says the helper marks
 every other modifier up; wraps. Left as it is: the restore's assertion in `Dispose`, which would
 hide the body's own failure only if the restore failed too.
+
+The rule "Run the application" (2026-11-26, at 34e75d17, the PC locked and idle 9 minutes): the
+Release build of the worktree, started on `de_printat.png` and `de_printat_PRINT_preview_16bit.tif`
+from the main checkout's `tests/testdata/large/`, wrote its first line, `load done mode=Linear
+padded=no canvas=5938x3888 ... in 4164 ms`, no `ERROR`, and `exit 0 after 33.9 s` once its window
+was closed. A screenshot by `PrintWindow` showed the title bar and a white client area, as a
+WPF window on a locked session draws nothing; UI Automation read the window instead: both file
+names, the toolbar, `24%`, the status bar `5938 × 3888  ·  A 16-bit RGB  ·  B 16-bit RGB` and
+the hint line. No key was pressed in it.
