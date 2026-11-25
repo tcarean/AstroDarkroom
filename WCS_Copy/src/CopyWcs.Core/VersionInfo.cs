@@ -21,8 +21,9 @@
 // here: MSBuild turns <Version> into AssemblyInformationalVersion, and that is read back. So
 // there is one place to change.
 //
-// The owner bumps it by hand, per feature or fix (the kit's rule "Version and year are the
-// owner's").
+// It changes only at the owner's word: by hand, at any time, or through scripts/release.ps1
+// -Version X.Y.Z, which writes it (ADR 0003; the kit's rule "Version and year are the owner's",
+// the kit's ADR 0029).
 
 using System.Reflection;
 
