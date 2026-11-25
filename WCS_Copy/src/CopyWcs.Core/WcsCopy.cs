@@ -199,7 +199,10 @@ internal static class WcsCopy
             warnings.Add(T($"WARNING: {msg} Continuing anyway (--force).", $"ATENTIE: {msg} Continui oricum (--force)."));
         }
 
-        if (!source.Contains("CTYPE1"))
+        // A source without CTYPE1 holds no plate solve as the run sees it: the copy warns (R-006)
+        // and drops none of the destination's old plate-solve keys (R-016).
+        bool solved = source.Contains("CTYPE1");
+        if (!solved)
         {
             Log.Warn("the source has no CTYPE1, it does not look plate-solved; the copy goes on");
             warnings.Add(T("WARNING: the source does not look plate-solved (CTYPE1 is missing).",
@@ -260,7 +263,7 @@ internal static class WcsCopy
         // A plate solve replaces the destination's own whole (R-016): a card of the old one that
         // the source lacks would stay beside the copied ones, and Siril 1.4.4 reads a CD matrix
         // over PC and CDELT (ADR 0011). Only a source with a plate solve has one to give.
-        List<string> drop = source.Contains("CTYPE1") ? WcsMetadataKeys.SelectKeysToDrop(source, dest) : [];
+        List<string> drop = solved ? WcsMetadataKeys.SelectKeysToDrop(source, dest) : [];
         string counts = LogSelection(present, values, dest, request.IncludeOptical, drop);
         clock.Lap("select");
 
