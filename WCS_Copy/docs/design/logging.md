@@ -15,8 +15,13 @@ FlatCheck's `FlatCheck.Core/Logging/` with its names and shapes, so a fix carrie
 
 `LogSetup.Apply` is the first call of `Program.Main` and of `App`'s constructor, each in a `try`
 that swallows anything it throws, because the log never stops the tool; `LogSetup.Close` is the
-last of `Main` (in a `finally`) and of `App.OnExit`, guarded the same way. `Apply` runs once per
-process:
+last of `Main` (in a `finally`) and of `App.OnExit`, guarded the same way. The guard takes what
+`Apply` throws, not an NLog that cannot be loaded at all: the classes that log hold their
+`Logger` in a static field, and the first of them called fails. Measured on 2026-11-25 with a
+copy of the Release console's `bin` folder without `NLog.dll`: `copywcs --help` printed nothing
+and ended with `FileNotFoundException` for `NLog, Version=6.0.0.0` at `CopyWcsCli.Run`, exit
+0xE0434352. The single-file publish carries NLog inside `copywcs.exe` (no `.dll` beside it), so
+only a build folder can lose it; the window was not tried. `Apply` runs once per process:
 
 1. `Plan` decides the place without configuring anything: the level from `COPYWCS_LOG`
    (`LevelFrom`), the executable's name (`ExecutableName`: the process path's file name, the

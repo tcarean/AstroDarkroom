@@ -104,7 +104,7 @@ internal sealed class Options
         {
             throw new ArgumentException(T(
                 "Exactly two files are needed: the source and the destination.",
-                "Sunt necesare exact doua fisiere: sursa si destinatie."));
+                "Sunt necesare exact doua fisiere: sursa si destinatia."));
         }
 
         o.Source = positional[0];
@@ -134,7 +134,7 @@ internal sealed class Options
           copywcs <sursa.fit> <destinatie.fit> [optiuni]
 
         Optiuni:
-          -o, --output <fisier>  Scrie intr-un fisier nou in loc sa modifice destinatia in loc
+          -o, --output <fisier>  Scrie intr-un fisier nou, fara sa modifice destinatia
               --dry-run          Arata ce s-ar copia, fara sa scrie nimic
               --force            Continua chiar daca dimensiunile difera sau imaginea e oglindita
               --no-optical       Copiaza doar cheile WCS, fara metadatele optice

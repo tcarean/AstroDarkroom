@@ -41,8 +41,11 @@ internal static class Program
     /// <returns>The exit code: 0 on success, 1 when the copy was refused, 2 on a usage error.</returns>
     private static int Main(string[] args)
     {
-        // The log never stops the tool: a folder that cannot be probed, a broken NLog on this
-        // machine, and the run goes on without a log, stdout and stderr untouched (R-041).
+        // The log never stops the tool when its setup fails: whatever Apply throws (a folder that
+        // cannot be probed, say) is swallowed, and the run goes on without a log, stdout and
+        // stderr untouched (R-041). An NLog that cannot be loaded at all is not survived:
+        // CopyWcsCli, which logs, fails at its first call; the single-file publish carries NLog
+        // inside copywcs.exe, so only a build folder can lose it (docs/design/logging.md).
         try { LogSetup.Apply("copywcs", args); }
         catch (Exception) { }
 

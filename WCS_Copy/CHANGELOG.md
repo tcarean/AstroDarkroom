@@ -59,6 +59,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- Two Romanian texts read plainly: the usage's `-o` line is `Scrie intr-un fisier nou, fara sa
+  modifice destinatia`, where `in loc` stood for both "instead" and "in place", and the usage
+  error for a count of paths other than two ends `sursa si destinatia.`, as the English names
+  the source and the destination (R-021, ADR 0047; the Cleanup section of the review of
+  2026-11-16).
 - A whole number or a number is read with spaces alone around it: a tab or another character 0x09
   to 0x0D beside its digits, or a NUL after them, makes it none, and a card with a space in front
   of its keyword is not that keyword. A `NAXIS1` written so is refused as a file with no image

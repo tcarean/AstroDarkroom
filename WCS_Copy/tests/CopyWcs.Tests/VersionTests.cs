@@ -21,8 +21,8 @@ using System.Text.RegularExpressions;
 namespace CopyWcs.Tests;
 
 /// <summary>
-/// The version is bumped by hand, and the source of truth is <c>&lt;Version&gt;</c> in
-/// Directory.Build.props; <see cref="VersionInfo"/> reads it from the assembly, never hardcodes it. These
+/// The version changes only at the owner's word, by hand or through scripts/release.ps1, and the
+/// source of truth is <c>&lt;Version&gt;</c> in Directory.Build.props; <see cref="VersionInfo"/> reads it from the assembly, never hardcodes it. These
 /// tests check that plumbing, and that the banner really appears on the first line of every
 /// run: otherwise a pasted output no longer says which version produced it.
 /// </summary>

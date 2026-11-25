@@ -21,8 +21,9 @@
 // here: MSBuild turns <Version> into AssemblyInformationalVersion, and that is read back. So
 // there is one place to change.
 //
-// The owner bumps it by hand, per feature or fix (the kit's rule "Version and year are the
-// owner's").
+// It changes only at the owner's word: by hand, at any time, or through scripts/release.ps1
+// -Version X.Y.Z, which writes it (ADR 0003; the kit's rule "Version and year are the owner's",
+// the kit's ADR 0029).
 
 using System.Reflection;
 
@@ -31,20 +32,28 @@ namespace CopyWcs;
 /// <summary>The version and the banner, both read out of the assembly.</summary>
 internal static class VersionInfo
 {
-    /// <summary>The version as <c>Directory.Build.props</c> states it, "1.0.0"; "0.0.0" when the assembly carries none.</summary>
+    /// <summary>
+    /// The version as <c>Directory.Build.props</c> states it, "1.0.0"; for an assembly built
+    /// without the informational version, its assembly version in four parts, "1.0.0.0", or
+    /// "0.0.0.0" when it was built without that too; "0.0.0" when the informational version is
+    /// blank or the name has no version, which no build here makes.
+    /// </summary>
     internal static string Value { get; } = Read();
 
     /// <summary>The name and the version, exactly as they appear on the first line of every run (R-001).</summary>
     internal static string Banner => "copywcs " + Value;
 
     /// <summary>Reads the version from the assembly's attributes.</summary>
-    /// <returns>The informational version without any source suffix, or "0.0.0".</returns>
+    /// <returns>The informational version without any source suffix; when it is missing, the assembly version ("1.0.0.0", or "0.0.0.0" for an assembly built without one); "0.0.0" when it is blank or nothing was read.</returns>
     private static string Read()
     {
         var asm = typeof(VersionInfo).Assembly;
 
         // InformationalVersion comes straight from <Version> and keeps the form "1.0.0".
-        // AssemblyVersion would give "1.0.0.0", which is not what is shown.
+        // AssemblyVersion, "1.0.0.0", is only the fallback for an assembly built without it
+        // (measured on 2026-11-25 with GenerateAssemblyInformationalVersionAttribute false: the
+        // banner read "copywcs 1.0.0.0"). "0.0.0" is for a blank informational version, which `??`
+        // does not pass over, or a name with no version.
         var v = asm.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
                 ?? asm.GetName().Version?.ToString();
         if (string.IsNullOrWhiteSpace(v))

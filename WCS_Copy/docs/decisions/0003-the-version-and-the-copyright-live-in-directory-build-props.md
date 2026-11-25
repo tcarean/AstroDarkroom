@@ -1,7 +1,7 @@
 # 0003. The version, the copyright and the licence expression live in `Directory.Build.props`
 
 Date: 2026-10-26
-Status: accepted 2026-10-26
+Status: accepted 2026-10-26; LicenseInfo hardcoding nothing and the year in one place superseded by 0047
 
 ## Context
 

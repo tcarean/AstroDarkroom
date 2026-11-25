@@ -152,6 +152,23 @@ public class LanguageTests
         }
     }
 
+    /// <summary>
+    /// The Romanian usage's <c>-o</c> line says once what the option does (R-021, ADR 0047;
+    /// Cleanup 10 of the review of 2026-11-16: it read "in loc ... in loc", one phrase for both
+    /// "instead" and "in place").
+    /// </summary>
+    [Fact]
+    public void R021_TheRomanianUsageSaysOnceWhatDashOWrites()
+    {
+        using (Ui.Use(UiLanguage.English))
+        {
+            var help = Run("--help", "--lang", "ro");
+
+            var lines = help.Stdout.Replace("\r\n", "\n").Split('\n');
+            Assert.Contains("  -o, --output <fisier>  Scrie intr-un fisier nou, fara sa modifice destinatia", lines);
+        }
+    }
+
     [Theory]
     [InlineData("xx", "--lang expects en or ro, got 'xx'")]
     [InlineData("", "--lang expects a language, en or ro, and got nothing")]
