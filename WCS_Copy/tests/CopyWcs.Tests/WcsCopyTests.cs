@@ -823,21 +823,24 @@ public class WcsCopyTests
     };
 
     /// <summary>
-    /// A destination whose NAXIS1 is a whole number below 0 or above 2,147,483,647 has no image
-    /// size either (R-060): it is refused with R-060's line, with the option to force too, and not
-    /// compared as a size (R-005); the destination keeps every byte.
+    /// A destination whose NAXIS1 or NAXIS2 is a whole number below 0 or above 2,147,483,647 has
+    /// no image size either (R-060): it is refused with R-060's line, with the option to force too,
+    /// and not compared as a size (R-005); the destination keeps every byte.
     /// </summary>
-    /// <param name="naxis1">NAXIS1's value as the card writes it.</param>
+    /// <param name="keyword">The size card that holds the value, NAXIS1 or NAXIS2.</param>
+    /// <param name="value">Its value as the card writes it.</param>
     [Theory]
-    [InlineData("-100")]
-    [InlineData("2147483648")]
-    public void R060_Run_ANAXIS1BelowZeroOrAbove2147483647_IsRefusedWithForceToo(string naxis1)
+    [InlineData("NAXIS1", "-100")]
+    [InlineData("NAXIS1", "2147483648")]
+    [InlineData("NAXIS2", "-80")]
+    [InlineData("NAXIS2", "2147483648")]
+    public void R060_Run_ASizeBelowZeroOrAbove2147483647_IsRefusedWithForceToo(string keyword, string value)
     {
         using var ws = new TempWorkspace();
         using IDisposable _ = Ui.Use(UiLanguage.English);
         var source = ws.WriteFile("source.fit", FitsTestData.MinimalFitsFile(FitsTestData.PlateSolvedCards(100, 80)));
-        var cards = Without(FitsTestData.ProcessedCards(100, 80), "NAXIS1");
-        cards.Insert(3, FitsTestData.Card("NAXIS1", naxis1));
+        var cards = Without(FitsTestData.ProcessedCards(100, 80), keyword);
+        cards.Insert(keyword == "NAXIS1" ? 3 : 4, FitsTestData.Card(keyword, value));
         var destBytes = FitsTestData.MinimalFitsFile(cards);
         var dest = ws.WriteFile("dest.fit", destBytes);
 
@@ -1488,8 +1491,9 @@ public class WcsCopyTests
     /// 0043): the source's <c> A_1_1</c> is not copied as a SIP coefficient, and the destination's
     /// <c>  CD1_1</c> and <c> CTYPE1</c> are neither dropped as an old plate solve (R-016) nor
     /// replaced, each kept byte for byte, the source's <c>CTYPE1</c> appended beside them. Siril
-    /// 1.4.4 ignores such a card too: given CD cards written so beside CDELT and PC cards, it saved
-    /// the scale of the CDELT and PC cards (measured on 2026-11-25).
+    /// 1.4.4 does not read such a card as its keyword either: given CD cards written so beside
+    /// CDELT and PC cards, it saved the scale of the CDELT and PC cards, and left the spaced cards
+    /// out (measured on 2026-11-25).
     /// </summary>
     [Fact]
     public void R010_Run_AKeywordWithSpacesInFront_IsNeitherCopiedNorReplacedNorDropped()

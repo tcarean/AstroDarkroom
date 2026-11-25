@@ -60,10 +60,12 @@ tab beside a CD value is no number for R-017 either. No user-visible text change
   DllNotFoundException or EntryPointNotFoundException)` writing the siblings' Debug line, the
   class summary saying so; the header comment stays "Copied from AstroDarkroom".
 - No test, reason written in the entry: the line needs `dwmapi.dll` missing or without the entry
-  point, which a test process arranges only through `NativeLibrary.SetDllImportResolver`
-  (the binding is made once per process, at the first window a test shows, so the test would
-  depend on test order), and a seam would make this copy differ from its five siblings' (ADR 0007); none of them
-  tests it. The existing `R037_BothWindowsAskForTheDarkTitleBar` and the logger-name check of
+  point, which a test process on Windows 10 cannot arrange (the binding is made once per process,
+  at the first window a test shows, so `NativeLibrary.SetDllImportResolver` would depend on test
+  order), and a seam would make this copy differ from its five siblings' (ADR 0007); none of them
+  tests it. *Corrected on 2026-11-25 (see the Outcome): a test project of its own, in a process of
+  its own, could set the resolver before any window is shown, with no seam; put to the owner, ADR
+  0045.* The existing `R037_BothWindowsAskForTheDarkTitleBar` and the logger-name check of
   `LoggingTests` stay green.
 - Docs: R-043 lists "a title bar that could not be darkened (at Debug, with the exception)";
   `logging.md`'s table gets a `DarkTitleBar.Apply` row; `window.md`'s sentence on `Apply`.
@@ -83,7 +85,8 @@ tab beside a CD value is no number for R-017 either. No user-visible text change
   CultureInfo.InvariantCulture, out n)`; `GetDouble`: the same flags plus `AllowDecimalPoint` and
   `AllowExponent`; summaries say spaces only, invariant.
 - **Docs:** R-060 ("not a whole number": a character other than the space beside the digits
-  included, as Siril 1.4.4 refuses it, the first measurement, corrected in the Outcome); `fits-header.md`'s `GetInt` paragraph; ADR 0043;
+  included, as Siril 1.4.4 refuses it, the first measurement, corrected in the Outcome);
+  `fits-header.md`'s `GetInt` paragraph; ADR 0043;
   CHANGELOG `Fixed`, one line for commits 2 and 3.
 
 ## Commit 3: Cleanup 2, `KeywordOf` trims the end only (ADR 0043)
@@ -216,3 +219,17 @@ tab beside a CD value is no number for R-017 either. No user-visible text change
   in the review's new Siril measurements (0x0B and 0x0C before the digits, a tab before a sign,
   `100<NUL>abc`, a line feed after the digits, `<NUL>100`, ` SIMPLE`, `  END`, CD cards with spaces
   in front). Core tests 427, window tests 108.
+- **Review of d269ab50 at the owner's word (2026-11-25):** no severity 1. Severity 2: R-060's
+  range was pinned for NAXIS1 alone, a mutation that checks NAXIS2 for -1 alone leaving the 427
+  tests green; the theory, renamed
+  `R060_Run_ASizeBelowZeroOrAbove2147483647_IsRefusedWithForceToo`, has NAXIS2 cases now, red under
+  it. Severity 3: the two design notes did not give the upper bound the bullet above says they
+  gave, now they do; and ADR 0045's reason against a process of its own was untrue: a resolver set
+  on the window's assembly needs no seam (the review's probe, run again here), so a test project
+  of its own could test the line. The plan's reason, rewritten in place by d269ab50, is restored
+  and marked, and the choice goes to the owner: ADR 0045 proposed. Severity 4: ADR 0043's rejected
+  alternative and its not-measured list claim no more than was measured, `100<NUL>abc` moved to
+  the NUL case, and Siril leaves the spaced CD cards out of the file it saves, where it was said to
+  ignore them; the requirements' plan sentence names the change of 2026-11-25 to R-060;
+  `GetInt`'s `<returns>` says a NUL anywhere; two notes rewrapped. Core tests 429, window tests
+  108.

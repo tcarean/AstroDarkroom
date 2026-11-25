@@ -44,7 +44,8 @@ loaded `<NUL>100` as an image 0 pixels wide. It refused a first card ` SIMPLE` (
 look like a FITS file.`), and a card `  END` did not end the header: `dumpheader` listed the card
 after it. A file whose four CD cards had two spaces in front of their keywords, beside CDELT and
 PC cards, was saved with the scale of the CDELT and PC cards, as the same file without the CD
-cards was; with the CD keywords in column 1 it was saved with the CD scale.
+cards was, and without the four spaced cards (`Keyword name contains embedded space(s):   CD1_1`
+in its log); with the CD keywords in column 1 it was saved with the CD scale.
 
 ## Decision
 
@@ -67,9 +68,9 @@ spaces only all the same, the strict rule.
   with a space in front of its keyword would replace the destination's good card with one Siril
   does not read as that keyword.
 - **Exactly as Siril reads it**: the value its first word, up to a space or a `/`, ending at its
-  first NUL, a character 0x09 to 0x0D allowed right before the digits or a sign and nothing after
-  them. It matches every layout measured, but copies cfitsio's reader, reads `100 abc` as 100 and
-  `<NUL>100` as 0.
+  first NUL, a character 0x09 to 0x0D allowed right before the digits and a tab before a sign,
+  and no tab or line feed after them. It matches every layout measured, but copies cfitsio's
+  reader, reads `100 abc` as 100 and `<NUL>100` as 0.
 - **Spaces, and NULs at the end ignored**, the code after the first review of the branch: a quirk of
   .NET's parse rather than a rule, and a rule no simpler to state than the strict one.
 - **`GetInt` alone.** `GetDouble`'s summary says it reads like `GetInt`; a white-space rule of its
@@ -79,9 +80,9 @@ spaces only all the same, the strict rule.
 
 The rule is stricter than Siril in the cases measured where Siril reads the number, none in the
 owner's files: a character 0x09 to 0x0D right before the digits, a tab before a sign, a NUL after
-the digits, with more text after it or not, and anything after a space after the digits
-(`100 abc` and `100<NUL>abc`, which the code before this ADR refused too); `<NUL>100`, which Siril
-loads as an image 0 pixels wide, is no number here either. A `NAXIS1` or `NAXIS2` written in any
+the digits, with more text after it (`100<NUL>abc`, which the code before this ADR refused too) or
+not, and anything after a space after the digits (`100 abc`, refused before this ADR too);
+`<NUL>100`, which Siril loads as an image 0 pixels wide, is no number here either. A `NAXIS1` or `NAXIS2` written in any
 of those ways, or in the ways Siril refuses, or with a space in front of its keyword, is R-060's
 file with no image size, refused with R-060's line, which says `NAXIS1 or NAXIS2 is
 missing` and that the image may be in an extension, as for a `NAXIS1 = 'abc'` before: the review
@@ -91,7 +92,8 @@ case none of the 4,856 headers holds). A CD, CDELT or PC value with a tab or a N
 number, so R-017's determinant of that solve is unknown and the two orientations are not compared.
 A first card ` SIMPLE` does not look like FITS (R-015), and `  END` does not end the header, both
 as Siril reads them. A card with a space in front of its keyword is neither copied, replaced nor
-dropped, as Siril ignores a CD card written so.
+dropped: it stays byte for byte, where Siril, which does not read a CD card written so as a CD
+card either, leaves it out of the file it saves.
 
 `R060_GetInt_ACharacter0x09To0x0DBesideTheDigits_IsNoInteger`,
 `R060_GetInt_ANulInTheValue_IsNoInteger`, `R060_GetInt_ReadsASignTheSameInAnyCulture`,
@@ -104,7 +106,9 @@ dropped, as Siril ignores a CD card written so.
 For R-017 the strict rule leaves more out rather than refusing more: a CD, CDELT or PC value with a
 tab beside it or a NUL after it, which the code before this ADR read as its number, now leaves the mirror
 check out, so such a destination's mirror image is not refused. Siril was not measured on a tab or
-a NUL beside a CD value. The subjects of commits
+a NUL beside a CD value, on a character other than the tab before a sign, on a carriage return, a
+vertical tab or a form feed after the digits, nor on a space in front of a keyword other than
+`NAXIS1`, `SIMPLE`, `END` and the CD keywords. The subjects of commits
 d8ba5f1e ("as Siril refuses a tab beside NAXIS1's digits"), 592c3bb0 ("a trailing NUL stays ignored
 as Siril reads it") and 8e111768 ("only NULs that end a value are ignored, GetDouble's too") say
 what this ADR no longer does; they were not rewritten.
