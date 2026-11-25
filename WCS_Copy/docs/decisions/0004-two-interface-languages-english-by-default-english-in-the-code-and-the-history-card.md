@@ -1,7 +1,7 @@
 # 0004. Two interface languages chosen by `--lang`, English by default; English in the code, the comments, the docs and the HISTORY card; the tests run in Romanian
 
 Date: 2026-10-26
-Status: accepted 2026-10-26
+Status: accepted 2026-10-26; FlatCheck's API for LanguageArgument, its Given, superseded by 0046
 
 ## Context
 

@@ -14,6 +14,8 @@ put this to the owner: each case fails safely, with exit 2 and nothing written. 
 already said that a file name after `-o` that starts with a dash is written `.\-x.fit`.
 AstroDarkroom's launcher starts every tool with `--lang=ro` or `--lang=en`, one token
 (`AstroDarkroom.Core/Launcher.cs`), so `--lang`'s `=` form is the suite's.
+(Restated 2026-11-25: `LanguageArgument` is adapted from FlatCheck's since ADR 0046 took out its
+`Given`; the letter case and the `=` form are read as before.)
 
 ## Decision
 

@@ -2,6 +2,7 @@
 
 Date: 2026-11-25
 Status: accepted 2026-11-25
+Supersedes: 0004 in part (FlatCheck's API for LanguageArgument, its Given)
 
 ## Context
 
@@ -16,9 +17,11 @@ rounds of a million calls each after 10,000 to warm up: 16.1 to 34.8 µs a call,
 bytes allocated, of which the array is 56; the same body with the keys in a static array allocated
 56 bytes less and took 16.9 to 52.9 µs, within the rounds' spread. The bytes are the card search's:
 `FitsHeader.IndexOf` cuts the keyword of every card it walks as a new string, and one determinant
-walks the header about twenty times. The four calls take about 0.1 ms of a copy; a forced dry run
-of the two header-only fixtures took 1.557 ms over 200 runs, both reads included, and a real copy
-writes the whole file, 2.7 to 3.2 s for the flush alone of the 290 MB Veil stack (ADR 0031).
+walks the header 18 times for the Siril source, which holds no `CDi_j` card, and 10 times for the
+SyQon destination, which does. The four calls take about 0.1 ms of a copy; a forced dry run of the
+two header-only fixtures took 1.557 ms over 200 runs, both reads included, and a real copy writes
+the whole file: the console's whole write of the 290 MB Veil stack onto E: took 2.7 to 3.2 s (ADR
+0031).
 
 `WcsCopyOutcome.Target`, the path of the file written, was read by no application: the console
 prints the notes, whose first line names the file, and the window reads the destination's facts
@@ -40,7 +43,8 @@ recommended options.
 - **The four keys in a static array.** It saves 56 of the 73,624 bytes a call allocates, and no
   time the measurement could tell from the rounds' spread.
 - **One determinant per header, handed to the mirror check and to the log line.** It saves about
-  0.06 ms of a copy, and changes `Mirrored`'s signature and its tests.
+  0.05 ms of a copy (the two determinants' sum, 46.6 to 56.1 µs in the three rounds), and changes
+  `Mirrored`'s signature and its tests.
 - **`Target` kept for the tests.** The closing line and the file written show the same facts, and
   a member no application reads says the applications need it.
 - **`Given` kept, as FlatCheck's and DarksCheck's copies have it.** No copy reads it outside its
@@ -64,5 +68,6 @@ in 20, `R020_Extract_SpacedAndEqualsForms_InAnyCase_NameRomanian` among them.
 
 With `Given` went the local `given` of `Extract`, which only guarded `BadValue`, where the value of
 the last `--lang` is null exactly when there was none. CopyWcs's `LanguageArgument` departs from
-FlatCheck's API by that member, which its header comment says; ADR 0004's decision lists no member
-of it and stands.
+FlatCheck's API by that member, which its header comment says, so this ADR supersedes ADR 0004's
+"FlatCheck's API" for that member alone (the kit's ADR 0024); the rest of ADR 0004 stands, the
+forms `--lang <code>` and `--lang=<code>` in any letter case, the last one counting, among it.

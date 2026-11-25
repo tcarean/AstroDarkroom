@@ -40,6 +40,9 @@ overlap. The bytes are `FitsHeader.IndexOf`'s: `KeywordOf` cuts an 8-character s
 card it walks, and `Determinant` walks the header about twenty times. The four calls of a copy
 take about 0.1 ms, against 1.6 ms for a dry run of two header-only files; a real copy writes the
 whole file (2.7 to 3.2 s for the flush alone of the 290 MB Veil stack on E:, ADR 0031).
+*Corrected by the review of the branch (2026-11-25), see the Outcome: `Determinant` walks the
+header 18 times for the Siril source and 10 times for the SyQon destination; ADR 0031's 2.7 to
+3.2 s are the console's whole write of the stack onto E:, not the flush alone.*
 
 ## The owner's answers (2026-11-25), all three the recommended option
 
@@ -139,7 +142,9 @@ Assumptions stated here for the approval:
 - Commits: 4bc53bd6 (Cleanup 6), c30714f3 (Cleanup 7, ADR 0046), db59e4e5 (Cleanup 8), 3aa0cdcd
   (Cleanup 9, ADR 0046); Cleanup 5 rejected with no code change; the seven bullets closed, ADR
   0046 and this file in the commit that adds this file. Core tests 429, window tests 108,
-  unchanged in number: the work removed asserts and added none.
+  unchanged in number: the work removed five asserts (three of `Target`, two of `Given`),
+  replaced one (`R005_Run_DimensionMismatchWithForce_...`'s, by one on the closing line) and
+  added no test.
 - The mutations, each run against the core suite and taken out, red where the plan said: the run
   ignoring `-o` in 22 tests; the R-006 warning never raised in 5 (written as
   `!solved && warnings.Count < 0`, since a literal `false` makes the block unreachable code, a
@@ -151,3 +156,14 @@ Assumptions stated here for the approval:
   manifest's). The two copies were deleted, the build copied them again with the repository's
   hashes, and the core suite and the gate were green. A mutation that redirects a write is
   followed by a check of the copies' hashes before the next run.
+- **Review of the branch (2026-11-25):** no severity 1 to 3; the code, the tests and the comments
+  found sound, every reader of the two members gone, the old and the new `BadValue` equal for
+  every input, the figures checked against the scratch output. Four severity 4, all applied:
+  ADR 0031's 2.7 to 3.2 s are the console's whole write of the Veil stack onto E:, which ADR 0046
+  and this plan called the flush alone; "about twenty walks" is the source's figure, counted 18
+  for the Siril source and 10 for the SyQon destination (4 + 1 + 1 + 6 x 2, and 1 + 1 + 4 x 2), in
+  ADR 0046, this plan and the list; one determinant per header saves about 0.05 ms, not 0.06 (the
+  owner was told 0.06 in the question, which changes nothing in the choice); this Outcome said no
+  assert was added, where one was replaced; and ADR 0046, which makes ADR 0004's "FlatCheck's
+  API" false for `Given`, supersedes that part (the kit's ADR 0024), ADR 0004's Status saying so,
+  with a dated note at ADR 0037's "a copy of FlatCheck's".

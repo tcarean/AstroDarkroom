@@ -710,9 +710,10 @@ that next touches the file.
   million calls: `Determinant` takes 16.1 to 34.8 µs and allocates 43,800 or 73,624 bytes a call,
   of which the array is 56; the same body with a static array allocated 56 bytes less and took as
   long, within the rounds' spread. The bytes are `FitsHeader.IndexOf`'s, which cuts every card's
-  keyword as a new string, about twenty walks of the header a call. The four calls take about
-  0.1 ms of a copy, against 1.557 ms for a forced dry run of the two header-only fixtures, both
-  reads included, and seconds for a real copy, which writes the whole file; ADR 0046.
+  keyword as a new string, 18 walks of the header a call for the source, 10 for the destination,
+  which holds the `CDi_j` cards. The four calls take about 0.1 ms of a copy, against 1.557 ms for
+  a forced dry run of the two header-only fixtures, both reads included, and seconds for a real
+  copy, which writes the whole file; ADR 0046.
 - `WcsCopy.cs:55`, `66`: the comments of `Refused` and `Cards` say "before writing" and
   "before the selection"; a write error comes after both.
   **Status:** fixed 4bc53bd6 (comments only: `Refused` says the run stopped before it wrote the
@@ -736,10 +737,11 @@ that next touches the file.
   **Status:** fixed 3aa0cdcd (`Given` gone, the owner's answer of 2026-11-25, and with it the local
   `given`, which only guarded `BadValue`, where the value of the last `--lang` is null exactly when
   there was none; the two `LanguageTests` asserts of `Given` went, the language, `BadValue` and the
-  rest asserted beside them stay. CopyWcs's copy departs from FlatCheck's API (ADR 0004) by that
-  member, as LightsCheck's already did; FlatCheck's and DarksCheck's keep theirs. Shown with a
-  mutation that day, taken out: `BadValue` as the value alone was red in 20 core tests,
-  `R020_Extract_SpacedAndEqualsForms_InAnyCase_NameRomanian` among them; ADR 0046).
+  rest asserted beside them stay. CopyWcs's copy departs from FlatCheck's API (ADR 0004, that part
+  superseded by ADR 0046) by that member, as LightsCheck's already did; FlatCheck's and
+  DarksCheck's keep theirs. Shown with a mutation that day, taken out: `BadValue` as the value
+  alone was red in 20 core tests, `R020_Extract_SpacedAndEqualsForms_InAnyCase_NameRomanian` among
+  them; ADR 0046).
 - `Options.cs:137-139`, `156-157`: the same two closing lines in both language branches.
   **Status:** fixed f965fa3d (with CR-023's fix: `PrintUsage` picks `RomanianUsage` or
   `EnglishUsage` in one line, then writes the blank line and the warranty once; checked in the
