@@ -1,7 +1,7 @@
 # 0003. The version, the copyright and the licence expression live in `Directory.Build.props`
 
 Date: 2026-10-26
-Status: accepted 2026-10-26
+Status: accepted 2026-10-26; LicenseInfo hardcoding nothing and the year in one place superseded by 0047
 
 ## Context
 
@@ -24,11 +24,6 @@ bumps it (the kit's rule "Version and year are the owner's").
 
 ## Alternatives rejected
 
-(Corrected 2026-11-25, on the Decision above: "`VersionInfo` and `LicenseInfo` ... hardcode
-nothing" did not hold for the copyright: `LicenseInfo.Read` has held the line as its fallback for
-an assembly built without the attribute since 2026-10-26, and keeps it, held to `<Copyright>` by
-a test; ADR 0047.)
-
 - **Asking the kit for a configurable version file.** `Directory.Build.props` is where the kit
   and every sibling keep it; a parameter would serve one project's habit.
 - **A version per project.** The window and the console are one tool at one version; the
@@ -38,8 +33,4 @@ a test; ADR 0047.)
 
 - A release is `scripts/release.ps1 -Version X.Y.Z`, which edits this file; nothing else
   carries the number. `copy_wcs.py` carries no `__version__`, as before.
-- The copyright year rolls only at the owner's word, in this one place. (Corrected 2026-11-25:
-  `LicenseInfo.Read` holds the same line as its fallback for an assembly built without the
-  attribute, a second place, which
-  `LicenseNoticeTests.TheCopyrightFallbackIsTheBuildPropsCopyright` holds to `<Copyright>`;
-  ADR 0047.)
+- The copyright year rolls only at the owner's word, in this one place.

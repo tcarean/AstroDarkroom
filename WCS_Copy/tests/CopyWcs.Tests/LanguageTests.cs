@@ -166,7 +166,6 @@ public class LanguageTests
 
             var lines = help.Stdout.Replace("\r\n", "\n").Split('\n');
             Assert.Contains("  -o, --output <fisier>  Scrie intr-un fisier nou, fara sa modifice destinatia", lines);
-            Assert.DoesNotContain("in loc", help.Stdout, StringComparison.Ordinal);
         }
     }
 

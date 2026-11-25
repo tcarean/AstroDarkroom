@@ -67,6 +67,8 @@ Assumptions stated here for the approval:
   is in the usage, and "in loc" nowhere in it) and `R002_TheRomanianTwoFilesErrorNamesTheSourceAndTheDestination`
   (one path under the tests' Romanian default: the stderr line is `ERROR: Sunt necesare exact
   doua fisiere: sursa si destinatia.`, the prefix as the console writes it).
+  *Corrected in the Outcome: a usage error has no prefix, and the test asserts the bare line; the
+  "in loc nowhere" assert was taken out after the review of the branch.*
 - `Options.cs`: the two strings. `LanguageTests`' list of Romanian words and every R-023
   scenario stay green.
 - `CHANGELOG.md`, `Fixed`: the Romanian `-o` line and the two-files error read plainly.
@@ -82,6 +84,8 @@ Assumptions stated here for the approval:
   `Copyright` summary says so too.
 - ADR 0003's Consequences line "in this one place" gets a dated note (the kit's ADR 0024):
   `(Corrected 2026-11-25: ...)`, naming the fallback and the test.
+  *Changed by the review of the branch, see the Outcome: ADR 0047 supersedes that part of ADR
+  0003 instead, and ADR 0003 changes only its Status line.*
 
 ## Commit 3: Cleanup 12, `VersionInfo`'s fallback described (ADR 0047)
 
@@ -89,6 +93,8 @@ Assumptions stated here for the approval:
   the four-part assembly version (`1.0.0.0`, for an assembly built without the informational
   version), else `0.0.0`; the code comment says the assembly version is that fallback. No test
   (comments only; the measurement above shows the case).
+  *Corrected by the review of the branch, see the Outcome: an assembly built without either
+  version reads `0.0.0.0`; `0.0.0` comes only from a name with no version.*
 
 ## Commit 4: Cleanup 13, who changes the version
 
@@ -130,9 +136,24 @@ Assumptions stated here for the approval:
   - The design note `run-and-console.md` names both fallbacks, so commits 2 and 3 updated its
     banner paragraph, which the plan did not list.
   - ADR 0003's Decision itself says `VersionInfo` and `LicenseInfo` "hardcode nothing", which
-    the copyright fallback, there since 2026-10-26 (514a9a10), never let hold: a second dated
-    note, right after that section, quoting it (the kit's ADR 0024), beside the planned one at
-    "in this one place".
+    the copyright fallback, there since d3ccd6c6 (2026-09-01; 514a9a10 only moved it), never
+    let hold: commit 6 gave it a second dated note beside the planned one, both replaced after
+    the review by a partial supersession (below).
   - `logging.md`'s paragraph on the guard said "swallows anything it throws, because the log
     never stops the tool", true of `Apply` alone: it now says the guard does not reach an NLog
     that cannot be loaded, with the measurement, and that the window was not tried.
+  - A usage error has no `ERROR:` prefix (`CopyWcsCli` writes the exception's message alone), so
+    the R002 test asserts the bare line, where commit 1 of the plan named a prefix.
+- **Review of the branch (2026-11-25):** no severity 1 to 3; the outputs, the tests and the
+  measurement without `NLog.dll` checked again. Seven severity 4, applied: `VersionInfo`'s summary,
+  the design note and the list said `0.0.0` for an assembly without either version, which the
+  reviewer measured as `0.0.0.0`; `Directory.Build.props`'s comment still said "bumped by hand"
+  and "hardcode nothing", now in the words of `VersionInfo.cs` and `LicenseInfo.cs`; R-021 and
+  ADR 0047 claimed every other Romanian text was the tool's from before 2026-10-26, though ADR
+  0013 reworded the counts and many texts came later; the fallback dates from d3ccd6c6, not
+  514a9a10; the prefix above; seven other projects hold the fallback, not five (the owner was
+  told five in the question, which changes nothing in the choice); and ADR 0047, which keeps a
+  hardcoded copy, supersedes ADR 0003's "hardcode nothing" and "in this one place" in part (the
+  kit's ADR 0024), ADR 0003 changing only its Status line, its two notes taken out. Also, the
+  R021 test's `DoesNotContain("in loc")` went: a later "in locul" would have been red for
+  nothing, and the exact line already pins the fix.

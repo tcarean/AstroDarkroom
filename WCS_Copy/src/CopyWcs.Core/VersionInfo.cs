@@ -34,8 +34,9 @@ internal static class VersionInfo
 {
     /// <summary>
     /// The version as <c>Directory.Build.props</c> states it, "1.0.0"; for an assembly built
-    /// without the informational version, its assembly version in four parts, "1.0.0.0"; "0.0.0"
-    /// when it carries neither.
+    /// without the informational version, its assembly version in four parts, "1.0.0.0", or
+    /// "0.0.0.0" when it was built without that too; "0.0.0" only for a name with no version,
+    /// which a loaded assembly does not have.
     /// </summary>
     internal static string Value { get; } = Read();
 
@@ -43,7 +44,7 @@ internal static class VersionInfo
     internal static string Banner => "copywcs " + Value;
 
     /// <summary>Reads the version from the assembly's attributes.</summary>
-    /// <returns>The informational version without any source suffix; else the assembly version, "1.0.0.0"; else "0.0.0".</returns>
+    /// <returns>The informational version without any source suffix; else the assembly version ("1.0.0.0", or "0.0.0.0" for an assembly built without one); else "0.0.0".</returns>
     private static string Read()
     {
         var asm = typeof(VersionInfo).Assembly;
