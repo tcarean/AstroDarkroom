@@ -9,16 +9,16 @@ CopyWcs's window test R035 failed once in a gate on 2026-11-25; the gate kept no
 cause, shown that day in CopyWcs by reproducing the failure (its ADR 0049): its F1 handler read
 `Keyboard.Modifiers`, which asks Windows (`GetKeyState`) for the calling thread's key state, and
 that state follows the PC's real keyboard even on the tests' STA thread, whose windows are never
-shown. With one Left Shift held, the 5 tests that press F1 failed, of the 16 of the two classes
-run. CopyWcs's F1 test was copied from this project's.
+shown. With one Left Shift held, the 5 tests that press F1 failed; the 16 tests of their two
+classes ran. CopyWcs's F1 test was copied from this project's.
 
 ImageVisualCompare's main window reads `Keyboard.Modifiers` in `OnPreviewKeyDown` for Ctrl+O, H,
 F, M and F1. Five tests press F1 or M through that handler:
 `R066_F1AndHelp_OpenTheManualAtTheSectionOfTheViewOnScreen`,
 `R066_F1UnderTheLoadingVeil_OpensOpeningAPair`, `R066_AHeldF1_OpensTheManualOnce`,
 `R067_M_HidesTheMinimapAndTheZoomBadge_AndShowsThemAgain` and `R067_AHeldM_ActsOnce`. Each
-would fail whenever Shift, Ctrl, Alt or Windows was held on the PC while it ran, as the two tests
-below show.
+would fail whenever Shift, Ctrl, Alt or Windows was held on the PC while it ran: the two tests
+below show it for Shift, and the handler takes F1 and M only when no modifier is held.
 
 Measured on 2026-11-25, without sending a key: `SetKeyboardState`, called on an STA thread that
 runs a dispatcher with a window never shown, marks Shift down in that thread's own key state.
@@ -28,8 +28,8 @@ failed on the code before this decision with `Assert.True() Failure` on the pres
 
 `CompareView` reads `Keyboard.Modifiers` too: in `OnKeyDown`, for Ctrl+0 and Ctrl+1 and for
 Shift with Left and Right, and in its wheel handler, for Shift. No test's result depends on
-those reads. The one key test raised on the surface presses Up, Down and Tab, whose outcome
-takes no modifier.
+those reads. The one test whose key reaches `OnKeyDown`, `R063_UpAndDown_...`, presses Up, Down
+and Tab, whose outcome no modifier changes.
 
 ## Decision
 
@@ -78,7 +78,8 @@ The requirements do not change: R-063, R-066 and R-067 already say "without a mo
 `OpenAddress`'s browser runs in none. `CompareView`'s reads of the keyboard stay, as point 5
 says. ADR 0075 and ADR 0078 give as the reason for their guards that a test cannot hold a
 modifier down; since this decision a test can, through `ReadModifiers` for the main window and
-`SetKeyboardState` for any handler, and the guards stay as they are.
+`SetKeyboardState` for any handler, and the guards stay as they are. Each of the two carries a
+dated note saying so.
 
 Source: src/ImageVisualCompare.Wpf/MainWindow.xaml.cs;
 tests/ImageVisualCompare.Tests/MainWindowTests.cs; CopyWcs's ADR 0049.

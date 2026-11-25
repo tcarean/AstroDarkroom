@@ -30,6 +30,8 @@ chord without Ctrl.
 - The surface's `Ctrl+0` and `Ctrl+1` still take any chord that holds Ctrl, as do `+`, `−` and
   the arrows any modifier (`CompareView.OnKeyDown`); they were not part of this change.
 - Guard: `MainWindowTests.R063_CtrlO_OpensAPairWithCtrlAlone`, on the check the window hands
-  `Keyboard.Modifiers` to, since a test cannot hold a modifier down.
+  `Keyboard.Modifiers` to, since a test cannot hold a modifier down. (Restated 2026-11-26: since
+  ADR 0081 a test can, through the window's `ReadModifiers` or by marking the key in the test
+  thread's own key state; the guard stays as it is.)
 
 Source: docs/review/2026-11-13-code-review.md (Cleanup); src/ImageVisualCompare.Wpf/MainWindow.xaml.cs.

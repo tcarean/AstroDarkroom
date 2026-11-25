@@ -185,8 +185,8 @@ image, the minimap and each thumb, on a window never shown. How a toolbar click 
 back is in `shell.md`. `Ctrl+0` and `Ctrl+1` want Ctrl alone, as `Ctrl+O` does in the window:
 the surface hands `Keyboard.Modifiers` to `IsFitChord` and `IsActualSizeChord`, which
 `CompareViewTests.R063_...` call (ADR 0078). `OnKeyDown` reads it for every key, but no test's
-result depends on it: the one key test raised on the surface, `R063_UpAndDown_...`, presses keys
-that take no modifier (ADR 0081).
+result depends on it: the one test whose key reaches `OnKeyDown`, `R063_UpAndDown_...`, presses
+`Up`, `Down` and `Tab`, whose outcome no modifier changes (ADR 0081).
 
 **The scrollbars are a thumb and nothing else.** The two thin styles of `Theme.xaml` have a
 `Track` with a `Thumb` and no repeat buttons, so there is no arrow and no track to click, and

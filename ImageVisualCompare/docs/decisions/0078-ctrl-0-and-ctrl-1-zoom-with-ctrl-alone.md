@@ -29,6 +29,7 @@ two digits is left to the window, as a digit without Ctrl already was.
 - `+`, `−` and the arrows still take any modifier, `Shift` choosing the arrows' 10-pixel step;
   they are not chords with Ctrl.
 - Guard: `CompareViewTests.R063_Ctrl0AndCtrl1_ZoomWithCtrlAlone`, on the two checks, since a
-  test cannot hold a modifier down.
+  test cannot hold a modifier down. (Restated 2026-11-26: since ADR 0081 a test can, by marking
+  the key in the test thread's own key state; the guard stays as it is.)
 
 Source: docs/review/2026-11-13-code-review.md (Cleanup); src/ImageVisualCompare.Wpf/Controls/CompareView.xaml.cs.

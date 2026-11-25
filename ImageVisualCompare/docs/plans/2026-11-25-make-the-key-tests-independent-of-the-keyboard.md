@@ -159,11 +159,10 @@ green, since they hold no key through the seam.
 ## Outcome
 
 Done on 2026-11-25, on the branch: the seam `MainWindow.ReadModifiers`, read once at the top of
-`OnPreviewKeyDown`; `Press` and `PressF1` taking the window and the keys held (13 presses
-changed); the two `..._AModifierHeldOnThePc_...` tests with the helper
-`HeldOnThisThread`; the two theories `R066_F1WithAModifierHeld_OpensNothing` and
-`R067_MWithAModifierHeld_HidesNothing`; `shell.md`, `testing.md`, `rendering.md`, ADR 0081 and
-the CHANGELOG's `Internal` line.
+`OnPreviewKeyDown`; `Press` and `PressF1` taking the window and the keys held (13 presses changed);
+the two `..._AModifierHeldOnThePc_...` tests with the helper `HeldOnThisThread`; the two theories
+`R066_F1WithAModifierHeld_OpensNothing` and `R067_MWithAModifierHeld_HidesNothing`; `shell.md`,
+`testing.md`, `rendering.md`, ADR 0081 and the CHANGELOG's `Internal` line.
 
 What was shown:
 
@@ -197,3 +196,13 @@ Where the work left the plan, after the review of the branch (a subagent, 2026-1
   and `CompareViewTests`' chord theory's) now say how the checks are called; ADR 0081 notes that
   the reason ADR 0075 and ADR 0078 give for their guards no longer holds.
 - The CHANGELOG line went to the end of `Internal`, which lists oldest first.
+
+After the review of the fixes (a second subagent, 2026-11-26, on cb5c3b04): `ReadModifiers`'
+summary now says that no press through the tests' `Press` reads the PC's keys, where it said no
+test did; ADR 0075 and ADR 0078 carry a dated note that a test can now hold a modifier down; the
+surface's one test whose key reaches `OnKeyDown` is named as such, in `rendering.md` and ADR
+0081; ADR 0081 says the two simulation tests show the failure for Shift only, and the CHANGELOG
+line says "would fail"; the helper's summary says it clears modifiers, not every key, and that
+clearing a modifier really held on the PC was not measured; `testing.md` says the helper marks
+every other modifier up; wraps. Left as it is: the restore's assertion in `Dispose`, which would
+hide the body's own failure only if the restore failed too.

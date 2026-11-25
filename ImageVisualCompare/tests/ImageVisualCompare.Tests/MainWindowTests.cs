@@ -1429,8 +1429,8 @@ public class MainWindowTests
     /// <paramref name="window"/>, as the keyboard would with the focus there, a repeat of a held
     /// key when asked; returns whether something handled it. The modifier keys held are the
     /// test's, <paramref name="held"/>, set on the window's <c>ReadModifiers</c>, never the PC's
-    /// keyboard, which a person or another program may hold while the tests run (ADR
-    /// 0081).</summary>
+    /// keyboard, which a person or another program may hold while the tests run
+    /// (ADR 0081).</summary>
     private static bool Press(MainWindow window, UIElement target, Key key, bool isRepeat = false, ModifierKeys held = ModifierKeys.None)
     {
         window.ReadModifiers = () => held;
@@ -1461,9 +1461,9 @@ public class MainWindowTests
     /// Marks keys down in the calling thread's own key state, which <c>Keyboard.Modifiers</c>
     /// reads, as a key held on the PC would (measured on 2026-11-25: Shift so marked on the test
     /// thread reads <c>Shift</c> and stays so); no key is sent, so nothing else on the desktop
-    /// sees it. Every other modifier is marked up, so a key someone holds on the PC is not in the
-    /// state; one that goes down or up between the mark and the test's read still reaches it.
-    /// Disposing puts the state as it was back.
+    /// sees it. Every other modifier is marked up, so that a modifier someone holds on the PC is
+    /// not in the state (not measured with a real key held); one that goes down or up between the
+    /// mark and the test's read still reaches it. Disposing puts the state as it was back.
     /// </summary>
     /// <param name="virtualKeys">The virtual-key codes to mark down.</param>
     /// <returns>What puts the thread's key state back when disposed.</returns>

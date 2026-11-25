@@ -252,7 +252,7 @@ public partial class MainWindow : Window
     /// Gives the modifier keys held now, which <see cref="OnPreviewKeyDown"/> reads Ctrl+O, H, F,
     /// M and F1 with: by default the keyboard's, <see cref="Keyboard.Modifiers"/>, which follows
     /// the PC's real keyboard even on a thread whose window is not shown. A test replaces it, so
-    /// that no test reads the keys held on the PC (ADR 0081).
+    /// that no press through the tests' <c>Press</c> reads the keys held on the PC (ADR 0081).
     /// </summary>
     internal Func<ModifierKeys> ReadModifiers { get; set; } = () => Keyboard.Modifiers;
 
