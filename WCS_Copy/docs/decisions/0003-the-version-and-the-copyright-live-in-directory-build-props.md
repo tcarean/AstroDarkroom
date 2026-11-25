@@ -33,4 +33,8 @@ bumps it (the kit's rule "Version and year are the owner's").
 
 - A release is `scripts/release.ps1 -Version X.Y.Z`, which edits this file; nothing else
   carries the number. `copy_wcs.py` carries no `__version__`, as before.
-- The copyright year rolls only at the owner's word, in this one place.
+- The copyright year rolls only at the owner's word, in this one place. (Corrected 2026-11-25:
+  `LicenseInfo.Read` holds the same line as its fallback for an assembly built without the
+  attribute, a second place, which
+  `LicenseNoticeTests.TheCopyrightFallbackIsTheBuildPropsCopyright` holds to `<Copyright>`;
+  ADR 0047.)

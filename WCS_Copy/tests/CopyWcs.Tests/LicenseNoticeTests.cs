@@ -60,6 +60,26 @@ public class LicenseNoticeTests
         Assert.Equal(m.Groups[1].Value.Trim(), LicenseInfo.Copyright);
     }
 
+    /// <summary>
+    /// LicenseInfo's fallback, the one literal it holds for an assembly built without the
+    /// attribute, is the props' copyright: a year roll in Directory.Build.props is red here until
+    /// the fallback follows (ADR 0047; Cleanup 11 of the review of 2026-11-16: the file said "one
+    /// place to change" and held this second one).
+    /// </summary>
+    [Fact]
+    public void TheCopyrightFallbackIsTheBuildPropsCopyright()
+    {
+        var props = File.ReadAllText(Path.Combine(RepoDir(), "Directory.Build.props"));
+        var source = File.ReadAllText(Path.Combine(RepoDir(), "src", "CopyWcs.Core", "LicenseInfo.cs"));
+
+        var copyright = Regex.Match(props, @"<Copyright>([^<]+)</Copyright>");
+        var literals = Regex.Matches(source, "\"(Copyright \\(C\\)[^\"]*)\"");
+
+        Assert.True(copyright.Success, "Directory.Build.props has no <Copyright>");
+        var fallback = Assert.Single(literals);
+        Assert.Equal(copyright.Groups[1].Value.Trim(), fallback.Groups[1].Value);
+    }
+
     [Fact]
     public void TheCopyrightNamesTheAuthorAndTheYear()
     {

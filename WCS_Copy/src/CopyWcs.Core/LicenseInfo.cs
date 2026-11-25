@@ -18,9 +18,11 @@
 // LicenseInfo.cs - the copyright notice, read from the assembly, and the warranty paragraph.
 //
 // THE SOURCE OF TRUTH for the copyright is <Copyright> in Directory.Build.props (ADR 0003).
-// Hardcode nothing here: MSBuild turns <Copyright> into AssemblyCopyrightAttribute, and that is
-// read back. So there is one place to change. The warranty paragraph GPLv3 section 5(d) asks
-// for lives here too, so that --help and the About window say the same words (ADR 0007).
+// MSBuild turns <Copyright> into AssemblyCopyrightAttribute, and that is read back. The one copy
+// here is Read's fallback for an assembly built without the attribute; a year roll changes it
+// with <Copyright>, and LicenseNoticeTests.TheCopyrightFallbackIsTheBuildPropsCopyright is red
+// until it does (ADR 0047). The warranty paragraph GPLv3 section 5(d) asks for lives here too, so
+// that --help and the About window say the same words (ADR 0007).
 
 using System.Reflection;
 
@@ -65,7 +67,8 @@ internal static class LicenseInfo
     /// <see cref="VersionInfo"/>; R-001). The program is GPLv3 (see LICENSE), and the licence
     /// asks that every copy carry the notice; a pasted output then says on its own whose tool
     /// it is. It comes from <c>Directory.Build.props</c>; the literal in <see cref="Read"/> is
-    /// only a safety net for an assembly built without the attribute.
+    /// only a safety net for an assembly built without the attribute, the same text, which a
+    /// test holds to the props.
     /// </summary>
     internal static string Copyright { get; } = Read();
 
