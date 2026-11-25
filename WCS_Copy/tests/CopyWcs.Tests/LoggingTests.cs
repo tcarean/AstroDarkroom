@@ -1062,6 +1062,56 @@ public class LoggingTests
         Assert.DoesNotContain(capture.Text, c => c > 0x7F);
     }
 
+    /// <summary>
+    /// A backslash in a card is written <c>\x5C</c>, so every <c>\xNN</c> of a card line stands for
+    /// one byte: a card holding the text <c>\x00</c> does not read as a NUL, and the Trace lines
+    /// give a header back exactly (R-042; Cleanup 16 of the review of 2026-11-16; none of the
+    /// owner's 4,874 FITS headers held a backslash on 2026-11-25).
+    /// </summary>
+    [Fact]
+    public void R042_ABackslashInACardIsLoggedAsItsHexCode()
+    {
+        using var ws = new TempWorkspace();
+        List<string> cards = FitsTestData.PlateSolvedCards();
+        int obj = cards.FindIndex(c => c.StartsWith("OBJECT", StringComparison.Ordinal));
+        cards[obj] = FitsTestData.Card("OBJECT", "'M42'", @"a\x00b");
+        var (src, dst) = Pair(ws, source: cards);
+        using var capture = LogCapture.Start();
+
+        Assert.Equal(0, Cli(src, dst, "--dry-run").Code);
+
+        Assert.Contains(@"card OBJECT: OBJECT  = 'M42' / a\x5Cx00b | dest: OBJECT  = 'M42'", capture.Messages);
+    }
+
+    /// <summary>
+    /// A read line writes a key's value as the reader takes it, after the card's first <c>=</c>
+    /// wherever it stands: <c>NAXIS1  =100</c> and <c>NAXIS1    = 100</c>, which the reader reads
+    /// as 100, were logged <c>NAXIS1==100</c> and <c>NAXIS1== 100</c>; a card with no <c>=</c> keeps
+    /// its text from column 9 (R-042; Cleanup 17 of the review of 2026-11-16; none of the owner's
+    /// 4,874 FITS headers held such a card on 2026-11-25).
+    /// </summary>
+    /// <param name="card">The NAXIS1 card the source holds.</param>
+    /// <param name="expected">The read line's keys around it.</param>
+    [Theory]
+    [InlineData("NAXIS1  =100", " NAXIS1=100 NAXIS2=")]
+    [InlineData("NAXIS1    = 100", " NAXIS1=100 NAXIS2=")]
+    [InlineData("NAXIS1  =100 / the width", " NAXIS1=100 NAXIS2=")]
+    [InlineData("NAXIS1    100", " NAXIS1=100 NAXIS2=")]
+    public void R042_AReadLineWritesAKeysValueAsTheReaderTakesIt(string card, string expected)
+    {
+        using var ws = new TempWorkspace();
+        List<string> cards = FitsTestData.PlateSolvedCards();
+        int naxis1 = cards.FindIndex(c => c.StartsWith("NAXIS1 ", StringComparison.Ordinal));
+        cards[naxis1] = FitsTestData.Pad(card);
+        string path = ws.WriteFile("source.fit", FitsTestData.MinimalFitsFile(cards, FitsTestData.DeterministicData(400)));
+        using var capture = LogCapture.Start();
+
+        FitsHeader.ReadPrimary(path);
+
+        string read = Assert.Single(capture.Messages, m => m.StartsWith("read ", StringComparison.Ordinal));
+        Assert.Contains(expected, read, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void R042_ARunThatEndsWithoutAnOutcomeSaysSoWithItsStages()
     {

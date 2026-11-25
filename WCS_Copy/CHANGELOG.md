@@ -63,6 +63,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   the log in two: every path and every text given to the tool is written with each control
   character as `\xNN`, a line feed as `\x0A`, its backslashes and letters as they are (R-041,
   R-042, R-046, ADR 0048; the Cleanup section of the review of 2026-11-16).
+- The log writes a backslash in a card as `\x5C`, so a card's own text `\x00` no longer reads as
+  a NUL, and a key's value in a read line as the tool reads it: `NAXIS1  =100` is `NAXIS1=100`,
+  no longer `NAXIS1==100` (R-042, ADR 0048; the Cleanup section of the review of 2026-11-16).
 - Two Romanian texts read plainly: the usage's `-o` line is `Scrie intr-un fisier nou, fara sa
   modifice destinatia`, where `in loc` stood for both "instead" and "in place", and the usage
   error for a count of paths other than two ends `sursa si destinatia.`, as the English names
