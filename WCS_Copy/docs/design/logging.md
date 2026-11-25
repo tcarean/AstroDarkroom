@@ -130,6 +130,21 @@ log itself staying ASCII (a card's characters are its bytes one to one, so the c
 builds is ASCII before it is logged (`AsciiText`, R-011). A value is written by `LogText.Value` (the text of a value card up to its comment, a quoted
 string whole). Neither feeds the copy, which stays the card as read (R-010).
 
+A path, and a text the user gave (an argument of the first line, an option or a `--lang` value in
+the console's refusals, a box's path), is written by `LogText.Text`: as given, its backslashes and
+its letters included (the log is UTF-8), save each control character (`char.IsControl`: 0x00 to
+0x1F, 0x7F to 0x9F), written `\xNN`, so a line break in one, `\x0A`, never splits the line. Every
+log line that names a path or such a text passes it through `Text`, those whose path is known to
+open (a file read, a dialog's pick) too, so the rule has no exception to remember; the exception's
+own text under a line keeps its line breaks. Measured on 2026-11-25 before the rule, with a line
+break in a source, a destination, a new file, an option and a `--lang` value: the first line, the
+request, the refusals, the write's Debug line, each of its Trace card lines, the failed write and
+both console refusals split; `R041_AnArgumentHoldingALineBreakStaysOnTheFirstLine`,
+`R042_APathHoldingALineBreakSplitsNoLine` and `R043_AnOptionOrALangValueHoldingALineBreakSplitsNoLine`
+pin them. A path in the window's lines cannot hold a line break: the window looks only at a file
+that exists, and Windows documents 1 to 31 as characters no file name may hold; a refused
+`--lang` in the window runs in `App`, which no test starts (ADR 0041).
+
 Every logger is a `Logger` named `Log`, taken from `LogManager.GetLogger` with `using NLog`: a
 `private static readonly` field everywhere but `LogSetup` and `App`, whose are fetched on use
 (above). The names: `Process` (the first and last lines, the crashes), `FitsHeader`, `WcsCopy`,

@@ -92,7 +92,7 @@ public partial class App : Application
         if (_start.BadLanguage is not null)
         {
             string message = LanguageArgument.BadValueMessage(_start.BadLanguage);
-            Log.Warn("refused: " + message + "; the window goes on in English");
+            Log.Warn("refused: " + LogText.Text(message) + "; the window goes on in English");
             MessageBox.Show(window, message, "CopyWcs", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
@@ -105,8 +105,8 @@ public partial class App : Application
     /// <returns>The line: <c>language=ro source from the command line: a.fit dest: b.fit</c>.</returns>
     internal static string StartLine(StartArgs start)
         => "language=" + (start.Language == UiLanguage.Romanian ? "ro" : "en")
-           + " source from the command line: " + LogText.Str(start.Source)
-           + " dest: " + LogText.Str(start.Dest);
+           + " source from the command line: " + LogText.Text(LogText.Str(start.Source))
+           + " dest: " + LogText.Text(LogText.Str(start.Dest));
 
     /// <summary>Writes the diagnostic log's last line, with the exit code, and closes it.</summary>
     /// <param name="e">The exit's arguments.</param>

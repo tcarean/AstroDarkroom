@@ -122,7 +122,7 @@ internal sealed class FitsHeader
         var h = ReadFrom(fs);
 
         long? length = LengthOf(fs);
-        Log.Info("read " + path + " (" + (length is long n ? LogText.Size(n) : "size unknown") + ") bytes=" + LogText.Int(length)
+        Log.Info("read " + LogText.Text(path) + " (" + (length is long n ? LogText.Size(n) : "size unknown") + ") bytes=" + LogText.Int(length)
                  + " cards=" + LogText.Int(h._cards.Count) + " blocks=" + LogText.Int(h._dataOffset / BlockSize)
                  + " dataOffset=" + LogText.Int(h._dataOffset) + " data=" + LogText.Int(length - h._dataOffset)
                  + " " + LogText.Keys(h));
@@ -164,7 +164,7 @@ internal sealed class FitsHeader
 
         for (var i = 0; i < _cards.Count; i++)
         {
-            Log.Trace(path + " card " + LogText.Int(i + 1) + ": " + LogText.Card(_cards[i]));
+            Log.Trace(LogText.Text(path) + " card " + LogText.Int(i + 1) + ": " + LogText.Card(_cards[i]));
         }
     }
 
@@ -588,8 +588,8 @@ internal sealed class FitsHeader
         string full = Path.GetFullPath(target);
         string temp = TemporaryBeside(full);
 
-        Log.Debug("write " + target + " through " + temp + ", the data from byte " + LogText.Int(_dataOffset)
-                  + " of " + dataSource);
+        Log.Debug("write " + LogText.Text(target) + " through " + LogText.Text(temp) + ", the data from byte " + LogText.Int(_dataOffset)
+                  + " of " + LogText.Text(dataSource));
         TraceCards(target);
 
         long headerBytes;
@@ -688,7 +688,7 @@ internal sealed class FitsHeader
             }
         }
 
-        Log.Info("wrote " + target + " (" + LogText.Size(total) + ") bytes=" + LogText.Int(total)
+        Log.Info("wrote " + LogText.Text(target) + " (" + LogText.Size(total) + ") bytes=" + LogText.Int(total)
                  + " cards=" + LogText.Int(_cards.Count) + " blocks=" + LogText.Int(headerBytes / BlockSize)
                  + " data=" + LogText.Int(total - headerBytes));
     }
@@ -759,7 +759,7 @@ internal sealed class FitsHeader
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Log.Warn(ex, "the backup " + backup + " of the replaced file could not be removed");
+            Log.Warn(ex, "the backup " + LogText.Text(backup) + " of the replaced file could not be removed");
         }
     }
 
@@ -785,17 +785,17 @@ internal sealed class FitsHeader
             try
             {
                 File.Move(backup, full);
-                Log.Warn("the replace of " + full + " failed halfway; the old file was put back from " + backup);
+                Log.Warn("the replace of " + LogText.Text(full) + " failed halfway; the old file was put back from " + LogText.Text(backup));
                 return BackupFate.PutBack;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                Log.Error(ex, "the old file could not be put back from " + backup + " to " + full);
+                Log.Error(ex, "the old file could not be put back from " + LogText.Text(backup) + " to " + LogText.Text(full));
             }
         }
 
-        Log.Error("the replace of " + full + " failed halfway; the old file is kept as " + backup
-                  + " and the new one as " + temp);
+        Log.Error("the replace of " + LogText.Text(full) + " failed halfway; the old file is kept as " + LogText.Text(backup)
+                  + " and the new one as " + LogText.Text(temp));
         return BackupFate.Kept;
     }
 
@@ -822,11 +822,11 @@ internal sealed class FitsHeader
         try
         {
             File.Delete(temp);
-            Log.Debug("removed " + temp + ", the temporary file of the failed write");
+            Log.Debug("removed " + LogText.Text(temp) + ", the temporary file of the failed write");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Log.Warn(ex, "the temporary file " + temp + " of the failed write could not be removed");
+            Log.Warn(ex, "the temporary file " + LogText.Text(temp) + " of the failed write could not be removed");
         }
     }
 

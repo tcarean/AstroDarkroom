@@ -246,6 +246,22 @@ public class LoggingTests
         Assert.EndsWith("; pid=" + Environment.ProcessId, line, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// An argument holding a control character is written with it as <c>\xNN</c>, so the first
+    /// line stays one line (R-041; Cleanup 15 of the review of 2026-11-16: a line break in an
+    /// argument split it, the rest of the line without its time or level).
+    /// </summary>
+    [Fact]
+    public void R041_AnArgumentHoldingALineBreakStaysOnTheFirstLine()
+    {
+        string line = LogSetup.StartupLine("copywcs", ["a\nb.fit", "c\r\nd.fit", "e\tf.fit"],
+                                           @"D:\tools\log", false, LogLevel.Debug);
+
+        Assert.DoesNotContain('\n', line);
+        Assert.DoesNotContain('\r', line);
+        Assert.Contains(@"; args=[""a\x0Ab.fit"", ""c\x0D\x0Ad.fit"", ""e\x09f.fit""]; cwd=", line, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void R041_TheConfigurationHasOneFileTargetAndNoConsole()
     {
@@ -889,6 +905,36 @@ public class LoggingTests
     }
 
     /// <summary>
+    /// A path holding a line break, a source, a destination or a new file, is written in every
+    /// line with it as <c>\x0A</c> or <c>\x0D\x0A</c>, so no line splits, the Trace lines of the
+    /// write included; only the exception's text runs over the lines under its line (R-042;
+    /// Cleanup 15 of the review of 2026-11-16, measured on 2026-11-25 with the Release console:
+    /// the start line, the request, the refusals, the write's lines and each of its Trace lines
+    /// split).
+    /// </summary>
+    [Fact]
+    public void R042_APathHoldingALineBreakSplitsNoLine()
+    {
+        using var ws = new TempWorkspace();
+        var (src, dst) = Pair(ws);
+        string output = Path.Combine(ws.Dir, "out\nx.fit");
+        using var capture = LogCapture.Start();
+
+        Assert.Equal(1, Cli(src + "\nx", dst, "--dry-run").Code);
+        Assert.Equal(1, Cli(src, dst + "\r\nx", "--dry-run").Code);
+        Assert.Equal(1, Cli(src, dst, "-o", output).Code);
+
+        Assert.DoesNotContain(capture.Messages, m => m.Contains('\n', StringComparison.Ordinal) || m.Contains('\r', StringComparison.Ordinal));
+        string escaped = output.Replace("\n", @"\x0A", StringComparison.Ordinal);
+        Assert.Contains("copy start source=" + src + @"\x0Ax dest=" + dst + " output=in place optical=yes force=no dryRun=yes", capture.Messages);
+        Assert.Contains("cannot read the source " + src + @"\x0Ax", capture.Messages);
+        Assert.Contains("cannot read the destination " + dst + @"\x0D\x0Ax", capture.Messages);
+        Assert.Contains(capture.Messages, m => m.StartsWith("write " + escaped + " through ", StringComparison.Ordinal));
+        Assert.Contains(capture.Messages, m => m.StartsWith(escaped + " card 1: SIMPLE", StringComparison.Ordinal));
+        Assert.Contains("the write of " + escaped + " failed", capture.Messages);
+    }
+
+    /// <summary>
     /// A header read from a stream that cannot seek (a named pipe) has no length to tell: the
     /// read line says so instead of throwing, and the run goes on as it did before the log
     /// (R-041, R-042; the review of 2026-10-30 found <c>FileStream.Length</c> ending such a run
@@ -1071,6 +1117,23 @@ public class LoggingTests
             Assert.Contains(capture.Events, e => e.Logger == "Cli" && e.Level == LogLevel.Warn
                 && e.Message == "refused (exit 1): --lang expects en or ro, got 'xx'");
         }
+    }
+
+    /// <summary>
+    /// A usage error's line and a refused <c>--lang</c> are written as the user was shown them,
+    /// save a control character, written <c>\xNN</c>, so an option or a value holding a line
+    /// break splits no line (R-043, R-046; Cleanup 15 of the review of 2026-11-16).
+    /// </summary>
+    [Fact]
+    public void R043_AnOptionOrALangValueHoldingALineBreakSplitsNoLine()
+    {
+        using var capture = LogCapture.Start();
+
+        Assert.Equal(2, Cli("--lang", "en", "a.fit", "b.fit", "--dry\nrun").Code);
+        Assert.Equal(1, Cli("--lang", "r\no").Code);
+
+        Assert.Contains(capture.Events, e => e.Logger == "Cli" && e.Message == @"usage error (exit 2): Unknown option: --dry\x0Arun");
+        Assert.Contains(capture.Events, e => e.Logger == "Cli" && e.Message == @"refused (exit 1): --lang expects en or ro, got 'r\x0Ao'");
     }
 
     // ---------------------------------------------------------------- R-044: the level

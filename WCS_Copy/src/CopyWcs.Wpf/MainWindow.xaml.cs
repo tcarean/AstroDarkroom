@@ -203,7 +203,7 @@ public partial class MainWindow : Window
         OpenFileDialog dlg = OpenDialog(T("Plate-solved source (FITS)", "Sursa plate-solved (FITS)"), _vm.Source);
         if (ShowFileDialog(dlg, this) == true)
         {
-            Log.Info("source picked in the dialog: " + dlg.FileName);
+            Log.Info("source picked in the dialog: " + LogText.Text(dlg.FileName));
             _vm.PickSource(dlg.FileName);
         }
         else
@@ -220,7 +220,7 @@ public partial class MainWindow : Window
         OpenFileDialog dlg = OpenDialog(T("Destination (FITS)", "Destinatia (FITS)"), _vm.Dest);
         if (ShowFileDialog(dlg, this) == true)
         {
-            Log.Info("destination picked in the dialog: " + dlg.FileName);
+            Log.Info("destination picked in the dialog: " + LogText.Text(dlg.FileName));
             _vm.PickDest(dlg.FileName);
         }
         else
@@ -237,7 +237,7 @@ public partial class MainWindow : Window
         SaveFileDialog dlg = SaveDialog(_vm.Dest);
         if (ShowFileDialog(dlg, this) == true)
         {
-            Log.Info("new file picked in the dialog: " + dlg.FileName);
+            Log.Info("new file picked in the dialog: " + LogText.Text(dlg.FileName));
             _vm.Output = dlg.FileName;
         }
         else

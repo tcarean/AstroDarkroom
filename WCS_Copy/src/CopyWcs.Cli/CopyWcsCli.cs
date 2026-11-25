@@ -57,7 +57,7 @@ internal static class CopyWcsCli
         {
             string message = LanguageArgument.BadValueMessage(lang.BadValue);
             stderr.WriteLine("ERROR: " + message);
-            Log.Warn("refused (exit 1): " + message);
+            Log.Warn("refused (exit 1): " + LogText.Text(message));
             return 1;
         }
 
@@ -83,7 +83,7 @@ internal static class CopyWcsCli
         {
             stderr.WriteLine(ex.Message);
             // The line as the user saw it, in the run's language (R-046).
-            Log.Warn("usage error (exit 2): " + ex.Message);
+            Log.Warn("usage error (exit 2): " + LogText.Text(ex.Message));
             Options.PrintUsage(stdout);
             return 2;
         }

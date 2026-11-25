@@ -106,7 +106,7 @@ internal static class LogText
     /// </summary>
     /// <param name="card">The card, normally 80 characters.</param>
     /// <returns>The text.</returns>
-    internal static string Card(string card) => Escape(card.TrimEnd(' '));
+    internal static string Card(string card) => CardText(card.TrimEnd(' '));
 
     /// <summary>
     /// A card's value as written, for the log only: when columns 9 and 10 hold <c>= </c>, the text
@@ -126,7 +126,7 @@ internal static class LogText
 
         if (card.Length < 10 || card[8] != '=' || card[9] != ' ')
         {
-            return Str(Escape(card.Length > 8 ? card[8..].Trim(' ') : ""));
+            return Str(CardText(card.Length > 8 ? card[8..].Trim(' ') : ""));
         }
 
         string rest = card[10..].TrimStart(' ');
@@ -145,14 +145,14 @@ internal static class LogText
                     continue;
                 }
 
-                return Escape(rest[..(i + 1)]);
+                return CardText(rest[..(i + 1)]);
             }
 
-            return Escape(rest.TrimEnd(' '));   // no closing quote: the text as written
+            return CardText(rest.TrimEnd(' '));   // no closing quote: the text as written
         }
 
         int slash = rest.IndexOf('/', StringComparison.Ordinal);
-        return Str(Escape((slash >= 0 ? rest[..slash] : rest).Trim(' ')));
+        return Str(CardText((slash >= 0 ? rest[..slash] : rest).Trim(' ')));
     }
 
     /// <summary>The keys a header read names, as <c>KEY=value</c> through <see cref="Value"/>, <c>none</c> for the missing ones.</summary>
@@ -161,23 +161,39 @@ internal static class LogText
     internal static string Keys(FitsHeader header) =>
         string.Join(" ", DecidingKeys.Select(k => k + "=" + Value(header.GetCard(k))));
 
-    /// <summary>A copy's request: the three paths and the three options.</summary>
+    /// <summary>A copy's request: the three paths, each through <see cref="Text"/>, and the three options.</summary>
     /// <param name="r">The request.</param>
     /// <returns>The text: <c>source=a.fit dest=b.fit output=in place optical=yes force=no dryRun=no</c>.</returns>
     internal static string Request(WcsCopyRequest r) =>
-        "source=" + r.Source + " dest=" + r.Dest + " output=" + (r.Output ?? "in place")
+        "source=" + Text(r.Source) + " dest=" + Text(r.Dest) + " output=" + (r.Output is { } o ? Text(o) : "in place")
         + " optical=" + Yes(r.IncludeOptical) + " force=" + Yes(r.Force) + " dryRun=" + Yes(r.DryRun);
 
     /// <summary>
-    /// A card's text as the header holds it: each character below 0x20, 0x7F, and each one above
-    /// 0x7F written as <c>\xNN</c>, the code of the byte the file holds (a card's characters are
-    /// its bytes one to one, R-010), so the log stays ASCII whatever a header holds.
+    /// A path or a text the user gave (an argument, an option, a <c>--lang</c> value) as the log
+    /// writes it: as given, its backslashes and its letters included, save each control character
+    /// (0x00 to 0x1F, 0x7F to 0x9F), written as <c>\xNN</c>, so a line break in it (<c>\x0A</c>)
+    /// never splits the line (R-042; Cleanup 15 of the review of 2026-11-16).
+    /// </summary>
+    /// <param name="s">The text; not null.</param>
+    /// <returns>The text, unchanged when it holds no control character.</returns>
+    internal static string Text(string s) => Escape(s, char.IsControl);
+
+    /// <summary>A card's text, or a piece of it, with each character <see cref="IsEscapedInCard"/> picks written as <c>\xNN</c>.</summary>
+    /// <param name="s">The text, its characters the card's bytes one to one (R-010).</param>
+    /// <returns>The text, unchanged when it holds no such character.</returns>
+    private static string CardText(string s) => Escape(s, IsEscapedInCard);
+
+    /// <summary>
+    /// A text with each character a predicate picks written as <c>\xNN</c>, its code in two hex
+    /// digits: a card's control characters and bytes above 0x7F (<see cref="CardText"/>), or a
+    /// path's control characters (<see cref="Text"/>).
     /// </summary>
     /// <param name="s">The text.</param>
+    /// <param name="escaped">Whether a character is written as its code; only characters up to 0xFF reach it as picked, whose code two digits hold (a card's are bytes, and <see cref="char.IsControl(char)"/> picks none above 0x9F).</param>
     /// <returns>The text, unchanged when it holds no such character.</returns>
-    private static string Escape(string s)
+    private static string Escape(string s, Func<char, bool> escaped)
     {
-        if (!s.Any(IsEscaped))
+        if (!s.Any(escaped))
         {
             return s;
         }
@@ -185,7 +201,7 @@ internal static class LogText
         var sb = new StringBuilder(s.Length + 8);
         foreach (char c in s)
         {
-            if (IsEscaped(c))
+            if (escaped(c))
             {
                 sb.Append("\\x").Append(((int)c).ToString("X2", Inv));
             }
@@ -198,8 +214,12 @@ internal static class LogText
         return sb.ToString();
     }
 
-    /// <summary>Whether a character is one the log writes as <c>\xNN</c>: a control character or one above 0x7F.</summary>
+    /// <summary>
+    /// Whether a card's character is one the log writes as <c>\xNN</c>: a control character or one
+    /// above 0x7F, the code of the byte the file holds (a card's characters are its bytes one to
+    /// one, R-010), so the log stays ASCII whatever a header holds.
+    /// </summary>
     /// <param name="c">The character.</param>
     /// <returns>True below 0x20, for 0x7F and above it.</returns>
-    private static bool IsEscaped(char c) => c < 0x20 || c >= 0x7F;
+    private static bool IsEscapedInCard(char c) => c < 0x20 || c >= 0x7F;
 }

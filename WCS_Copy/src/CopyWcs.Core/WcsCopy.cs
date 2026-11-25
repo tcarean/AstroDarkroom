@@ -118,7 +118,7 @@ internal static class WcsCopy
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
         {
-            Log.Warn(ex, "cannot read the source " + request.Source);
+            Log.Warn(ex, "cannot read the source " + LogText.Text(request.Source));
             clock.Lap("source");
             clock.Done("refused: cannot read the source");
             return Refused(T($"Cannot read the source '{request.Source}': {ex.Message}",
@@ -134,7 +134,7 @@ internal static class WcsCopy
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
         {
-            Log.Warn(ex, "cannot read the destination " + request.Dest);
+            Log.Warn(ex, "cannot read the destination " + LogText.Text(request.Dest));
             clock.Lap("dest");
             clock.Done("refused: cannot read the destination");
             return Refused(T($"Cannot read the destination '{request.Dest}': {ex.Message}",
@@ -316,7 +316,7 @@ internal static class WcsCopy
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            Log.Error(ex, "the write of " + target + " failed");
+            Log.Error(ex, "the write of " + LogText.Text(target) + " failed");
             clock.Lap("write");
             clock.Done("refused: the write failed");
 
@@ -326,7 +326,7 @@ internal static class WcsCopy
         }
 
         clock.Lap("write");
-        clock.Done("copied " + LogText.Int(present.Count) + " keys into " + target + " " + counts);
+        clock.Done("copied " + LogText.Int(present.Count) + " keys into " + LogText.Text(target) + " " + counts);
         // The count follows each language's grammar, as the drop line's (R-012, ADR 0013).
         return new WcsCopyOutcome(WcsCopyKind.Copied, null, warnings, cards,
         [
@@ -355,7 +355,7 @@ internal static class WcsCopy
         {
             return (T("The source and the destination are the same file. Nothing to copy.",
                     "Sursa si destinatia sunt acelasi fisier. Nimic de copiat."),
-                "the source " + request.Source + " and the destination " + request.Dest + " are the same file",
+                "the source " + LogText.Text(request.Source) + " and the destination " + LogText.Text(request.Dest) + " are the same file",
                 "the source and the destination are the same file");
         }
 
@@ -370,7 +370,7 @@ internal static class WcsCopy
                       + "Choose another name for the new file.",
                     $"Fisierul nou '{output}' este chiar sursa: scrierea lui ar suprascrie sursa plate-solved. "
                     + "Alege alt nume pentru fisierul nou."),
-                "the new file " + output + " is the source " + request.Source,
+                "the new file " + LogText.Text(output) + " is the source " + LogText.Text(request.Source),
                 "the new file is the source");
         }
 
@@ -379,7 +379,7 @@ internal static class WcsCopy
             return (T($"The new file '{output}' is the destination itself. Write into the destination instead, "
                       + "or choose another name for the new file.",
                     $"Fisierul nou '{output}' este chiar destinatia. Scrie in destinatie sau alege alt nume pentru fisierul nou."),
-                "the new file " + output + " is the destination " + request.Dest,
+                "the new file " + LogText.Text(output) + " is the destination " + LogText.Text(request.Dest),
                 "the new file is the destination");
         }
 

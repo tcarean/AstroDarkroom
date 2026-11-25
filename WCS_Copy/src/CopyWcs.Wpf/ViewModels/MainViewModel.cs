@@ -601,7 +601,7 @@ public sealed class MainViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
         {
-            Log.Debug(ex, "no facts under the " + (source ? "source" : "destination") + " box: the header of " + path + " could not be read");
+            Log.Debug(ex, "no facts under the " + (source ? "source" : "destination") + " box: the header of " + LogText.Text(path) + " could not be read");
             return "";
         }
 
@@ -610,7 +610,7 @@ public sealed class MainViewModel : ObservableObject
         int height = header.GetInt("NAXIS2");
         if (width < 0 || height < 0)
         {
-            Log.Debug("no facts under the " + (source ? "source" : "destination") + " box: " + path + " has no NAXIS1 or NAXIS2");
+            Log.Debug("no facts under the " + (source ? "source" : "destination") + " box: " + LogText.Text(path) + " has no NAXIS1 or NAXIS2");
             return "";
         }
 
