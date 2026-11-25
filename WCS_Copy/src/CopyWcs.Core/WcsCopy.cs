@@ -53,7 +53,10 @@ internal enum WcsCopyKind
     /// <summary>A dry run: the cards were selected and nothing was written.</summary>
     Previewed,
 
-    /// <summary>The run stopped before writing; <see cref="WcsCopyOutcome.Error"/> says why.</summary>
+    /// <summary>
+    /// The run stopped before it wrote the target, or its write failed (R-014);
+    /// <see cref="WcsCopyOutcome.Error"/> says why.
+    /// </summary>
     Refused,
 }
 
@@ -64,7 +67,7 @@ internal enum WcsCopyKind
 /// <param name="Kind">How the run ended.</param>
 /// <param name="Error">The one line that says why the run was refused; null unless <paramref name="Kind"/> is <see cref="WcsCopyKind.Refused"/>.</param>
 /// <param name="Warnings">The warning lines, in the order they arose, each starting with the warning word; empty when there was none.</param>
-/// <param name="Cards">The raw 80-character cards selected for the copy, in the source's order, a long string's CONTINUE cards under the card they continue (R-010), so there may be more cards than keys; empty when the run was refused before the selection.</param>
+/// <param name="Cards">The raw 80-character cards selected for the copy, in the source's order, a long string's CONTINUE cards under the card they continue (R-010), so there may be more cards than keys; empty when the run was refused, whatever stage it reached, a failed write included.</param>
 /// <param name="Target">The path of the file written; null unless <paramref name="Kind"/> is <see cref="WcsCopyKind.Copied"/>.</param>
 /// <param name="Notes">The closing lines: the heading of a preview, or the count copied and the reminder to check the annotation; empty when the run was refused.</param>
 /// <param name="Dropped">The one line naming the destination's old plate-solve keys the run drops, or would drop in a preview (R-016); null when there is none to drop or the run was refused.</param>
