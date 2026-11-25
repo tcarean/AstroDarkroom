@@ -64,6 +64,14 @@ public partial class MainWindow : Window
     /// </summary>
     internal Func<CommonDialog, Window, bool?> ShowFileDialog { get; set; } = (dialog, owner) => dialog.ShowDialog(owner);
 
+    /// <summary>
+    /// Gives the modifier keys held now, which F1 is read with (<see cref="IsHelpKey"/>): the
+    /// keyboard's, <see cref="Keyboard.Modifiers"/>, which follows the PC's real keyboard even
+    /// on a thread whose window is not shown. A test replaces it, so that no test reads the keys
+    /// held on the PC (ADR 0049).
+    /// </summary>
+    internal Func<ModifierKeys> ReadModifiers { get; set; } = () => Keyboard.Modifiers;
+
     /// <summary>The window over a new view-model.</summary>
     public MainWindow() : this(new MainViewModel())
     {
@@ -280,7 +288,7 @@ public partial class MainWindow : Window
     /// <param name="e">The key; marked handled when it is F1 alone (<see cref="IsHelpKey"/>).</param>
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (IsHelpKey(e.Key, Keyboard.Modifiers))
+        if (IsHelpKey(e.Key, ReadModifiers()))
         {
             e.Handled = true;
             if (!e.IsRepeat)
@@ -292,7 +300,7 @@ public partial class MainWindow : Window
 
     /// <summary>Whether a key pressed with these modifiers is Help's: F1 alone (R-039).</summary>
     /// <param name="key">The key pressed.</param>
-    /// <param name="modifiers">The modifier keys held with it, as <see cref="Keyboard.Modifiers"/> reads them.</param>
+    /// <param name="modifiers">The modifier keys held with it, as <see cref="ReadModifiers"/> gives them.</param>
     /// <returns>True for F1 with no modifier; false for any other key and for F1 with Shift, Ctrl, Alt or Windows.</returns>
     internal static bool IsHelpKey(Key key, ModifierKeys modifiers) => key == Key.F1 && modifiers == ModifierKeys.None;
 

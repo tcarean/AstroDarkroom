@@ -187,6 +187,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Internal
 
+- The window's tests that press F1 no longer read the PC's real keyboard: a Shift, Ctrl, Alt or
+  Windows key held anywhere on the PC while they ran failed them now and then. The window reads
+  the modifier keys through a seam the tests set (ADR 0049).
 - The window's project file no longer names `ApplicationHighDpiMode`, which only Windows Forms
   reads: the window was and stays system DPI aware, as its siblings, and builds the same, byte
   for byte (ADR 0038; CR-027 of the review of 2026-11-16).
