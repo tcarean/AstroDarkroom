@@ -69,7 +69,7 @@ The owner's five choices of 2026-11-25, each the recommended option:
 (its case with no `=` now `R042_AReadLineWritesACardWithNoEqualsSignAsItsTextFromColumn9`, green
 before and after) and `R051_EachDialogStartsWhereItsBoxPoints` were red before the changes. The
 window's lines go through `LogText.Text` too, so the rule has no exception, though a path there
-cannot hold a line break, Windows allowing no character 1 to 31 in a file name; a refused `--lang`
+cannot hold a CR or an LF, Windows allowing no character 1 to 31 in a file name; a refused `--lang`
 in the window is written in `App`, which no test starts (ADR 0041). A path in a log line still shows
 its backslashes as they are, so a folder named `x0A` reads like an escape there; a path is never
 given back from the log.

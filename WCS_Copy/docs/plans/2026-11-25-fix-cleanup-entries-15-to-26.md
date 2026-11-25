@@ -9,10 +9,6 @@ entry, CP-1 to CP-3 and the first fourteen Cleanup entries closed (last merged 1
 owner asked for the last twelve ("Rezolva si restul de 12 intrari"). Lines are those of the
 worktree at 1abe832e:
 
-*Note (2026-11-25, after the review of the branch): the quoted request is the owner's Romanian,
-"resolve the remaining 12 entries too"; the plan should have given it in English, as earlier plans
-did, and the approved text keeps it.*
-
 | Entry | Today |
 | --- | --- |
 | 15 | `LogSetup.StartupLine` (`LogSetup.cs:410`) writes each argument as `"` + it + `"`, `LogText.Request` the three paths as given, and every other log line a path or a user's text as given: a line break in one splits the line |
@@ -27,6 +23,10 @@ did, and the approved text keeps it.*
 | 24 | `MainWindow.OpenDialog(title, current)` and `SaveDialog(dest)` get the boxes' raw text: a quoted path proposes no folder; the Save dialog always starts beside the destination, whatever the new file's box holds, where `window.md` says "the folder of the current path proposed" |
 | 25 | `App.Parse` (`App.xaml.cs:140`): `string.IsNullOrWhiteSpace(a) ||` before `!File.Exists(a)`, which is false for null, empty and blank; `AppTests:74` passes `""` and `"  "` |
 | 26 | `AboutWindow`'s summary lists the icon, version, copyright and GPLv3 notice, not the third-party card it shows (`AboutWindow.xaml:67-69`); DarksCheck's copy already names it, so the fix is local |
+
+*Note (2026-11-25, after the review of the branch): the quoted request is the owner's Romanian,
+"resolve the remaining 12 entries too"; the plan should have given it in English, as earlier plans
+did, and the approved text keeps it.*
 
 **Measured on 2026-11-25:**
 - The worktree's Release console copied to the scratchpad, run by a Python probe at
@@ -230,3 +230,11 @@ The reviews:
   itself stays ASCII", true of a card's text only, in R-042, `logging.md` and two summaries; the
   console's comment "the line as the user saw it"; five wrapped comment blocks over 100 columns; and
   the plan's untranslated request, which a note under Context marks.
+- **Review of c999a8da alone** (a subagent, 2026-11-25): the ten fixes true; seven slips of severity
+  4, applied in the next commit: the Cleanup 17 Status line still gave the case with no `=` to the
+  theory; `logging.md` put that case under "where the reader takes it"; the console's comment at 103
+  columns; the renamed `R042_AnOptionOrALangValueHoldingALineBreakSplitsNoLine` still under the
+  R-043 banner of `LoggingTests` (moved into R-042's section); `ReadWithNaxis1`'s parameter read as
+  if the caller padded the card; "cannot hold a line break" where Windows forbids CR and LF but not
+  U+2028 (now "a CR or an LF"); the note under Context set between a sentence and its table (moved
+  below the table).

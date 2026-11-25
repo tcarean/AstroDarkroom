@@ -808,8 +808,9 @@ that next touches the file.
   **Status:** fixed bd256bfc (the owner's answer of 2026-11-25: a read line writes a key's value
   where the reader takes it, after the card's first `=`, so `NAXIS1  =100` and `NAXIS1    = 100`,
   which `GetInt` reads as 100, are `NAXIS1=100`; a card with no `=` keeps its text from column 9.
-  Seen red first, `R042_AReadLineWritesAKeysValueAsTheReaderTakesIt`, its case with no `=` green
-  before and after. None of the 4,874 headers held such a card; R-042, ADR 0048).
+  Seen red first, `R042_AReadLineWritesAKeysValueAsTheReaderTakesIt`; the case with no `=`, green
+  before and after, is `R042_AReadLineWritesACardWithNoEqualsSignAsItsTextFromColumn9`. None of the
+  4,874 headers held such a card; R-042, ADR 0048).
 - `LogSetup.cs:316`: `NewestLog` is `internal`, used by `CanWrite` alone.
   **Status:** fixed 67f6c0d8 (`NewestLog` private; no test, the R-040 tests green).
 - `RunClock.cs:30-31`: "its caller logs the exception"; no caller of `WcsCopy.Run` does.

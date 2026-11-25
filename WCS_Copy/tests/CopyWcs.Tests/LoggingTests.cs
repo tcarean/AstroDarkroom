@@ -935,6 +935,23 @@ public class LoggingTests
     }
 
     /// <summary>
+    /// A usage error's line and a refused <c>--lang</c> are written as the user was shown them,
+    /// save a control character, written <c>\xNN</c>, so an option or a value holding a line
+    /// break splits no line (R-042, R-046; Cleanup 15 of the review of 2026-11-16).
+    /// </summary>
+    [Fact]
+    public void R042_AnOptionOrALangValueHoldingALineBreakSplitsNoLine()
+    {
+        using var capture = LogCapture.Start();
+
+        Assert.Equal(2, Cli("--lang", "en", "a.fit", "b.fit", "--dry\nrun").Code);
+        Assert.Equal(1, Cli("--lang", "r\no").Code);
+
+        Assert.Contains(capture.Events, e => e.Logger == "Cli" && e.Message == @"usage error (exit 2): Unknown option: --dry\x0Arun");
+        Assert.Contains(capture.Events, e => e.Logger == "Cli" && e.Message == @"refused (exit 1): --lang expects en or ro, got 'r\x0Ao'");
+    }
+
+    /// <summary>
     /// A header read from a stream that cannot seek (a named pipe) has no length to tell: the
     /// read line says so instead of throwing, and the run goes on as it did before the log
     /// (R-041, R-042; the review of 2026-10-30 found <c>FileStream.Length</c> ending such a run
@@ -1118,7 +1135,7 @@ public class LoggingTests
     }
 
     /// <summary>Reads a source whose NAXIS1 card is the one given, its read line captured.</summary>
-    /// <param name="card">The NAXIS1 card, padded to 80 characters.</param>
+    /// <param name="card">The NAXIS1 card's text, which the helper pads to 80 characters.</param>
     /// <returns>The header read and its read line.</returns>
     private static (FitsHeader Header, string Line) ReadWithNaxis1(string card)
     {
@@ -1189,23 +1206,6 @@ public class LoggingTests
             Assert.Contains(capture.Events, e => e.Logger == "Cli" && e.Level == LogLevel.Warn
                 && e.Message == "refused (exit 1): --lang expects en or ro, got 'xx'");
         }
-    }
-
-    /// <summary>
-    /// A usage error's line and a refused <c>--lang</c> are written as the user was shown them,
-    /// save a control character, written <c>\xNN</c>, so an option or a value holding a line
-    /// break splits no line (R-042, R-046; Cleanup 15 of the review of 2026-11-16).
-    /// </summary>
-    [Fact]
-    public void R042_AnOptionOrALangValueHoldingALineBreakSplitsNoLine()
-    {
-        using var capture = LogCapture.Start();
-
-        Assert.Equal(2, Cli("--lang", "en", "a.fit", "b.fit", "--dry\nrun").Code);
-        Assert.Equal(1, Cli("--lang", "r\no").Code);
-
-        Assert.Contains(capture.Events, e => e.Logger == "Cli" && e.Message == @"usage error (exit 2): Unknown option: --dry\x0Arun");
-        Assert.Contains(capture.Events, e => e.Logger == "Cli" && e.Message == @"refused (exit 1): --lang expects en or ro, got 'r\x0Ao'");
     }
 
     // ---------------------------------------------------------------- R-044: the level

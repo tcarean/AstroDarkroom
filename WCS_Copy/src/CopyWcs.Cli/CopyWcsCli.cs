@@ -82,7 +82,8 @@ internal static class CopyWcsCli
         catch (ArgumentException ex)
         {
             stderr.WriteLine(ex.Message);
-            // The line as the user saw it, in the run's language, a control character as \xNN (R-046).
+            // The line as the user saw it, in the run's language, a control character written
+            // as \xNN (R-046).
             Log.Warn("usage error (exit 2): " + LogText.Text(ex.Message));
             Options.PrintUsage(stdout);
             return 2;

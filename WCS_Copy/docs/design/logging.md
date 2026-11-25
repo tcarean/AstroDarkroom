@@ -122,19 +122,20 @@ padded to five, `[pid:thread]`, the logger's name, the message, and on the next 
 `Exception.ToString()` when there is one. Messages are composed from `LogText` and logged as plain
 strings, so NLog never parses them as message templates and a `{` in a path is harmless; a line
 whose message costs a loop is guarded by `IsDebugEnabled` or `IsTraceEnabled`. A card is written
-by `LogText.Card` as the header holds it: no trailing spaces, a control character, a backslash
-and a byte above 0x7F each as `\xNN`, so a NUL in a malformed header never reaches the log, a byte
-the standard forbids, which the copy keeps as it is (R-010, ADR 0010), is named by its code with
-the card's text staying ASCII (a card's characters are its bytes one to one, so the code is the
-byte's; `R042_AByteAboveAsciiInACardIsLoggedAsItsHexCode` reads `Orion \xC5`), and every `\xNN`
-of a card line stands for one byte, a card's own text `\x00` being `\x5Cx00`
+by `LogText.Card` as the header holds it: no trailing spaces, a control character, a backslash and a
+byte above 0x7F each as `\xNN`, so a NUL in a malformed header never reaches the log, a byte the
+standard forbids, which the copy keeps as it is (R-010, ADR 0010), is named by its code with the
+card's text staying ASCII (a card's characters are its bytes one to one, so the code is the byte's;
+`R042_AByteAboveAsciiInACardIsLoggedAsItsHexCode` reads `Orion \xC5`), and every `\xNN` of a card
+line stands for one byte, a card's own text `\x00` being `\x5Cx00`
 (`R042_ABackslashInACardIsLoggedAsItsHexCode`), so the Trace lines give a header back exactly. The
 HISTORY card the tool builds is ASCII before it is logged (`AsciiText`, R-011). A value is written
-by `LogText.Value`, taken where the reader takes it: after the card's first `=`, wherever it
-stands, up to its comment, a quoted string whole; a card with no `=`, its text from column 9.
-`NAXIS1  =100` and `NAXIS1    = 100`, which `GetInt` reads as 100, are thus `NAXIS1=100`
-(`R042_AReadLineWritesAKeysValueAsTheReaderTakesIt`). Neither feeds the copy, which stays the
-card as read (R-010).
+by `LogText.Value`: a card with an `=` gives what follows its first one, wherever it stands, where
+the reader takes it, up to its comment, a quoted string whole; a card with no `=`, which the reader
+takes for one with no value, gives its text from column 9. `NAXIS1  =100` and `NAXIS1    = 100`,
+which `GetInt` reads as 100, are thus `NAXIS1=100`
+(`R042_AReadLineWritesAKeysValueAsTheReaderTakesIt`). Neither feeds the copy, which stays the card
+as read (R-010).
 
 A path, and a text the user gave (an argument of the first line, an option or a `--lang` value in
 the console's refusals, a box's path), is written by `LogText.Text`: as given, its backslashes and
@@ -149,7 +150,7 @@ and a `--lang` value: the first line, the request, the refusals, the write's Deb
 Trace card lines, the failed write and both console refusals split;
 `R041_AnArgumentHoldingALineBreakStaysOnTheFirstLine`, `R042_APathHoldingALineBreakSplitsNoLine` and
 `R042_AnOptionOrALangValueHoldingALineBreakSplitsNoLine` pin them. A path in the window's lines
-cannot hold a line break: Windows documents 1 to 31 as characters no file name may hold, and each
+cannot hold a CR or an LF: Windows documents 1 to 31 as characters no file name may hold, and each
 such path names a file the window looked at, which exists, or one a file dialog gave back; a refused
 `--lang` in the window runs in `App`, which no test starts (ADR 0041).
 
