@@ -1,4 +1,4 @@
-# 0049. The window reads the modifier keys through a seam, so no test reads the PC's keyboard
+# 0049. The window reads the modifier keys through a seam
 
 Date: 2026-11-25
 Status: accepted 2026-11-25
@@ -36,7 +36,8 @@ The window already has three seams that a test replaces: `OpenAddress`, `OpenAbo
    it returns to `IsHelpKey`. A person's F1 is read as before.
 2. **The tests hold their own keys.** The tests' `PressF1` sets the window's `ReadModifiers` to
    the keys the test holds, none unless it names some, before it raises the key. A test that
-   presses F1 therefore never reads the PC's keyboard, and a new one cannot forget to.
+   presses F1 through `PressF1` therefore never reads the PC's keyboard. Nothing stops a test
+   that raises a key event of its own, or a new handler that reads `Keyboard.Modifiers`.
 3. **F1 with a modifier is tested through the handler.**
    `R039_F1WithAModifierHeldIsNotTheHelpKey` holds Shift, Ctrl, Alt and Windows in turn. Until
    now only `IsHelpKey` was tested on its own.
@@ -52,11 +53,13 @@ The owner chose this on 2026-11-25, the recommended option.
 - **Left as it was.** The failure is rare, but a gate can run while the owner types elsewhere or
   while another session sends keys.
 - **Each test waits until no modifier is held before it presses F1.** No change to the window,
-  but a key can still go down between the check and the press.
+  but a key can still go down between the check and the press. Considered while this was
+  written, not put to the owner.
 
 ## Consequences
 
 The requirements do not change: R-039 stays as written. The default of `ReadModifiers`, the
 keyboard, runs in no test, as `OpenAddress`'s browser and `OpenAbout`'s modal window run in none.
-ImageVisualCompare's window reads `Keyboard.Modifiers` for F1, H, F, M and Ctrl+O, and its tests
-that press those keys depend on the PC's keyboard in the same way; that is a task of its own.
+ImageVisualCompare reads `Keyboard.Modifiers` in its main window, for F1, H, F, M and Ctrl+O, and
+in its `CompareView`, for Shift with the arrow keys and with the wheel. Its tests that press
+those keys depend on the PC's keyboard in the same way; that is a task of its own.

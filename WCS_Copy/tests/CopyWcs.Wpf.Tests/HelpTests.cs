@@ -33,8 +33,8 @@ namespace CopyWcs.Wpf.Tests;
 /// no modal window opens: the window's <c>OpenAddress</c> and <c>OpenAbout</c> are replaced and
 /// what they were given kept. Every F1 is pressed with the modifier keys the test holds, through
 /// the window's <c>ReadModifiers</c>, never with the PC's keyboard (ADR 0049). The button's
-/// place, icon and words are rendered in
-/// <see cref="WindowSmokeTests"/>, the log lines read in <see cref="WindowLoggingTests"/>.
+/// place, icon and words are rendered in <see cref="WindowSmokeTests"/>, the log lines read in
+/// <see cref="WindowLoggingTests"/>.
 /// </summary>
 [Collection("window")]
 public class HelpTests

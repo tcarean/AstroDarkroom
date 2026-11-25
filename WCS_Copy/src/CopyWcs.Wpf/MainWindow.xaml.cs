@@ -65,10 +65,10 @@ public partial class MainWindow : Window
     internal Func<CommonDialog, Window, bool?> ShowFileDialog { get; set; } = (dialog, owner) => dialog.ShowDialog(owner);
 
     /// <summary>
-    /// Gives the modifier keys held now, which F1 is read with (<see cref="IsHelpKey"/>): the
-    /// keyboard's, <see cref="Keyboard.Modifiers"/>, which follows the PC's real keyboard even
-    /// on a thread whose window is not shown. A test replaces it, so that no test reads the keys
-    /// held on the PC (ADR 0049).
+    /// Gives the modifier keys held now, which F1 is read with (<see cref="IsHelpKey"/>): by
+    /// default the keyboard's, <see cref="Keyboard.Modifiers"/>, which follows the PC's real
+    /// keyboard even on a thread whose window is not shown. A test replaces it, so that no test
+    /// reads the keys held on the PC (ADR 0049).
     /// </summary>
     internal Func<ModifierKeys> ReadModifiers { get; set; } = () => Keyboard.Modifiers;
 

@@ -11,9 +11,10 @@ for the files looked at again ADR 0027, for the window's size and its fit into t
 for a check box's label that wraps ADR 0039, for the dialogs shown through a seam and the start
 no test runs ADR 0041, for the case the minimum's four cards are measured for ADR 0042, and
 for the modifier keys read through a seam ADR 0049. The pieces copied from the siblings
-(`Presentation/DarkTitleBar.cs`, `Presentation/TExtension.cs`, `Presentation/Mvvm.cs`, `Presentation/AppIcon.cs`, `Theme/Dark.xaml`, `Views/AboutWindow.*`, the
-band at the top of `MainWindow.xaml`, the test fixture `StaFixture`) are marked as such in their
-headers and are the siblings' to improve first; `App`, `MainViewModel`, the rest of
+(`Presentation/DarkTitleBar.cs`, `Presentation/TExtension.cs`, `Presentation/Mvvm.cs`,
+`Presentation/AppIcon.cs`, `Theme/Dark.xaml`, `Views/AboutWindow.*`, the band at the top of
+`MainWindow.xaml`, the test fixture `StaFixture`) are marked as such in their headers and are
+the siblings' to improve first; `App`, `MainViewModel`, the rest of
 `MainWindow`, `AboutViewModel`, `Presentation/Manual.cs` and `Presentation/ExternalLink.cs`
 (after ImageVisualCompare's) are this project's own.
 
@@ -306,9 +307,7 @@ not the Help key, About's click opens About once while F1 does not open it, and
 `IsHelpKey` is tested on its own, and through the key handler with Shift, Ctrl, Alt and Windows
 held in turn (`R039_F1WithAModifierHeldIsNotTheHelpKey`). Every press of F1 in the tests goes
 through `HelpTests.PressF1`, which sets the window's `ReadModifiers` to the keys the test holds,
-none unless it names some; the default, the PC's keyboard, runs in no test. Until 2026-11-25
-the handler read `Keyboard.Modifiers` itself, which follows the real keyboard even on the tests'
-thread, so a Shift held anywhere on the PC failed the five tests that pressed F1 (ADR 0049).
+none unless it names some; the default, the PC's keyboard, runs in no test (ADR 0049).
 The window's handlers are run by a `Click` raised on the button, which runs a handler whether
 the button is enabled or not: Preview and Copy, their enabled state read apart (off without the
 files, on with them, off during the run), the core's request recorded through `RunCore`, the test

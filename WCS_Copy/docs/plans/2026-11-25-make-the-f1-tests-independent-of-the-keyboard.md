@@ -139,9 +139,29 @@ taking the window and the keys held, `R039_F1WithAModifierHeldIsNotTheHelpKey` (
 What was shown:
 
 - With the key handler made to ignore the modifiers (`IsHelpKey(e.Key, ModifierKeys.None)`) for
-  one run, the four cases of the new test failed and the other 16 F1 tests passed; put back with
-  `cp` and `touch`, all 20 passed.
+  one run, the four cases of the new test failed and the other 16 tests of `HelpTests` and
+  `WindowLoggingTests` passed; put back with `cp` and `touch`, all 20 passed.
 - The held-Shift probe was not run again: its guard found the PC in use (idle 47 s, then 0 s with
   WinRAR in front), so no key was sent. In its place, the default of `ReadModifiers` was made to
   answer `Shift` for one run, as a Shift held on the PC would have before: all 113 window tests
   passed, so none reads the default. Put back with `cp` and `touch`.
+
+Where the work left the plan, after the review of the branch (a subagent, 2026-11-25):
+
+- `window.md` gives no history of the change and no measurement: the sentence the plan asked for
+  ("until 2026-11-25 the tests read the PC's keyboard ...") repeated ADR 0049, which a design
+  note may not, so it ends at "(ADR 0049)".
+- ADR 0049 lists a third rejected option, each test waiting until no modifier is held, considered
+  while the ADR was written and not put to the owner, and says so.
+- "A future test cannot forget it" holds only for a test that presses through `PressF1`; ADR
+  0049 says that, and that nothing stops a test raising its own key event or a new handler
+  reading `Keyboard.Modifiers`.
+- The follow-up for ImageVisualCompare is wider than the plan says: its `CompareView` reads
+  `Keyboard.Modifiers` too, for Shift with the arrow keys and with the wheel.
+- The review's other points were applied as they came: two wraps, the ADR's title made as short
+  as its file name, the `ReadModifiers` summary saying "by default", and this Outcome's count of
+  the 16 tests.
+
+The review also noted that the Alt case of the new theory holds the modifier check alone: WPF
+gives a real Alt+F1 as `Key.System`, which the handler does not take as F1 either. Nothing was
+changed for it.
