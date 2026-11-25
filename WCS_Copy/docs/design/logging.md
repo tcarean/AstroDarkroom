@@ -146,10 +146,11 @@ own text under a line keeps its line breaks. Measured on 2026-11-25 before the r
 break in a source, a destination, a new file, an option and a `--lang` value: the first line, the
 request, the refusals, the write's Debug line, each of its Trace card lines, the failed write and
 both console refusals split; `R041_AnArgumentHoldingALineBreakStaysOnTheFirstLine`,
-`R042_APathHoldingALineBreakSplitsNoLine` and `R043_AnOptionOrALangValueHoldingALineBreakSplitsNoLine`
-pin them. A path in the window's lines cannot hold a line break: the window looks only at a file
-that exists, and Windows documents 1 to 31 as characters no file name may hold; a refused
-`--lang` in the window runs in `App`, which no test starts (ADR 0041).
+`R042_APathHoldingALineBreakSplitsNoLine` and
+`R043_AnOptionOrALangValueHoldingALineBreakSplitsNoLine` pin them. A path in the window's lines
+cannot hold a line break: the window looks only at a file that exists, and Windows documents 1 to 31
+as characters no file name may hold; a refused `--lang` in the window runs in `App`, which no test
+starts (ADR 0041).
 
 Every logger is a `Logger` named `Log`, taken from `LogManager.GetLogger` with `using NLog`: a
 `private static readonly` field everywhere but `LogSetup` and `App`, whose are fetched on use
