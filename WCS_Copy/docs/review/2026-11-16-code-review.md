@@ -705,13 +705,47 @@ that next touches the file.
   0044).
 - `WcsMetadataKeys.cs:98`: the `cd` array is made on every call, and `Determinant` runs four
   times per copy.
+  **Status:** rejected: the code stays as it is, the owner's answer of 2026-11-25. Measured that
+  day by a scratch console on the two fixture headers (96 and 118 cards), three rounds of a
+  million calls: `Determinant` takes 16.1 to 34.8 µs and allocates 43,800 or 73,624 bytes a call,
+  of which the array is 56; the same body with a static array allocated 56 bytes less and took as
+  long, within the rounds' spread. The bytes are `FitsHeader.IndexOf`'s, which cuts every card's
+  keyword as a new string, 18 walks of the header a call for the source, 10 for the destination,
+  which holds the `CDi_j` cards. The four calls take about 0.1 ms of a copy, against 1.557 ms for
+  a forced dry run of the two header-only fixtures, both reads included, and seconds for a real
+  copy, which writes the whole file; ADR 0046.
 - `WcsCopy.cs:55`, `66`: the comments of `Refused` and `Cards` say "before writing" and
   "before the selection"; a write error comes after both.
+  **Status:** fixed 4bc53bd6 (comments only: `Refused` says the run stopped before it wrote the
+  target or its write failed, R-014; `Cards` is empty when the run was refused, whatever stage it
+  reached, a failed write included, as the outcome always was; no test, nothing the code does
+  changing).
 - `WcsCopy.cs:75`: `WcsCopyOutcome.Target` is read by no application.
+  **Status:** fixed c30714f3 (`Target` gone from the record, the owner's answer of 2026-11-25; the
+  copy's closing line names the file written, which `run-and-console.md`'s table now says. The
+  tests rewritten for the signature with the same facts: the asserts that a refusal and a preview
+  have no target went, the kind, the empty notes and the untouched destination saying it; the
+  forced in-place copy asserts that its closing line ends in ` in <dest>.`; the window's R055 test
+  replaces the request's target in the notes. Shown with a mutation that day, taken out: the run
+  ignoring `-o` was red in 22 core tests, none reading `Target`; ADR 0046).
 - `WcsCopy.cs:160`, `218`: `source.Contains("CTYPE1")` twice.
+  **Status:** fixed db59e4e5 (one local, `solved`, read by the R-006 warning and by the R-016
+  drop, with a comment that ties the two. Shown with two mutations that day, each taken out: the
+  warning never raised was red in 5 core tests, both R006 run tests among them; the drop made for
+  any source, red in 4, `R016_Run_SourceWithoutCtype1_DropsNothing` among them).
 - `LanguageArgument.cs:31`: `Given` has no reader in `src/`.
+  **Status:** fixed 3aa0cdcd (`Given` gone, the owner's answer of 2026-11-25, and with it the local
+  `given`, which only guarded `BadValue`, where the value of the last `--lang` is null exactly when
+  there was none; the two `LanguageTests` asserts of `Given` went, the language, `BadValue` and the
+  rest asserted beside them stay. CopyWcs's copy departs from FlatCheck's API (ADR 0004, that part
+  superseded by ADR 0046) by that member, as LightsCheck's already did; FlatCheck's and
+  DarksCheck's keep theirs. Shown with a mutation that day, taken out: `BadValue` as the value
+  alone was red in 20 core tests, `R020_Extract_SpacedAndEqualsForms_InAnyCase_NameRomanian` among
+  them; ADR 0046).
 - `Options.cs:137-139`, `156-157`: the same two closing lines in both language branches.
-  (Done with CR-023's fix, f965fa3d: the two branches are one, which picks the language's text.)
+  **Status:** fixed f965fa3d (with CR-023's fix: `PrintUsage` picks `RomanianUsage` or
+  `EnglishUsage` in one line, then writes the blank line and the warranty once; checked in the
+  code on 2026-11-25).
 - `Options.cs:129`, `102`: Romanian wording, the owner's: "in loc sa modifice destinatia in
   loc" uses "in loc" for both "instead" and "in place"; "sursa si destinatie" against "the
   source and the destination".
@@ -750,5 +784,6 @@ that next touches the file.
 - `Views/AboutWindow.xaml.cs:31-34`: the summary lists the About window's parts without the
   third-party card.
 - `README.md:98-99`: "after a copy the destination reads `already plate-solved`" holds for an
-  in-place copy alone (R-032 says so). (Done with CR-010's fix, 277cc6bd: the README says "after
-  an in-place copy".)
+  in-place copy alone (R-032 says so).
+  **Status:** fixed 277cc6bd (with CR-010's fix: `README.md:137-138` says "after an in-place copy
+  the destination reads `already plate-solved`"; checked on 2026-11-25).

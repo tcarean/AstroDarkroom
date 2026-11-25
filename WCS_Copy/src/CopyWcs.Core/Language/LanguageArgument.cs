@@ -17,18 +17,18 @@
 
 // LanguageArgument.cs - the --lang option, read before anything else on the command line, by
 // both applications: the console needs the language before it can word a usage or a parse
-// error, the window before it loads its first view. A copy of FlatCheck's.
+// error, the window before it loads its first view. Adapted from FlatCheck's, without its
+// Given, which nothing here read (ADR 0046).
 
 namespace CopyWcs;
 
 /// <summary>The <c>--lang</c> option taken out of a command line (R-020, R-022).</summary>
 /// <param name="Language">The language named by the last <c>--lang</c>, or null when there
 /// was none or its value is not a language this program has.</param>
-/// <param name="Given">True when the command line holds at least one <c>--lang</c>.</param>
 /// <param name="BadValue">The value of the last <c>--lang</c> when it names no language (an
 /// empty string when that <c>--lang</c> came last, with nothing after it); null otherwise.</param>
 /// <param name="Rest">Every other argument, in its order.</param>
-internal sealed record LanguageArgument(UiLanguage? Language, bool Given, string? BadValue, string[] Rest)
+internal sealed record LanguageArgument(UiLanguage? Language, string? BadValue, string[] Rest)
 {
     /// <summary>The option's name.</summary>
     internal const string Option = "--lang";
@@ -47,20 +47,19 @@ internal sealed record LanguageArgument(UiLanguage? Language, bool Given, string
         ArgumentNullException.ThrowIfNull(args);
 
         var rest = new List<string>();
+
+        // The value of the last --lang; null exactly when there was none.
         string? value = null;
-        var given = false;
         for (var i = 0; i < args.Count; i++)
         {
             var a = args[i];
             if (a.Equals(Option, StringComparison.OrdinalIgnoreCase))
             {
-                given = true;
                 // The last argument has nothing after it to be its value.
                 value = i + 1 < args.Count ? args[++i] : string.Empty;
             }
             else if (a.StartsWith(Option + "=", StringComparison.OrdinalIgnoreCase))
             {
-                given = true;
                 value = a[(Option.Length + 1)..];
             }
             else
@@ -70,8 +69,8 @@ internal sealed record LanguageArgument(UiLanguage? Language, bool Given, string
         }
 
         var language = Parse(value);
-        var bad = given && language == null ? value : null;
-        return new LanguageArgument(language, given, bad, rest.ToArray());
+        var bad = language == null ? value : null;
+        return new LanguageArgument(language, bad, rest.ToArray());
     }
 
     /// <summary>The language a code names.</summary>
