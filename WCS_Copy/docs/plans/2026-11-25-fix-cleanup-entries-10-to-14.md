@@ -169,3 +169,8 @@ Assumptions stated here for the approval:
   `VersionInfo`'s comments, the design note, the list and the plan's note; the Status lines of
   Cleanup 11 and 12 name 225919a3 beside their first commit; and the approved R-021 bullet above has
   its marked note.
+- **Review of 55f8c1de and d2961c15 (2026-11-25), at the owner's word:** R-021's list found
+  complete (of the 25 Romanian texts at d3ccd6c6, 21 are unchanged, the other four are the ones it
+  names); four severity 4, applied in 2bc234df: three paragraphs wrapped unevenly and two plan
+  lines over 100 characters, now reflowed; Cleanup 12's Status names 55f8c1de too; and
+  `VersionInfo.Read`'s `<returns>` says "blank or nothing was read".
