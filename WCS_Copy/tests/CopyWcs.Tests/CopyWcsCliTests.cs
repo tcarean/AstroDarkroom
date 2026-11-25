@@ -608,6 +608,20 @@ public class CopyWcsCliTests
     }
 
     /// <summary>
+    /// The Romanian usage error for a count of paths other than two names the source and the
+    /// destination as the English one does (R-002, R-021, ADR 0047; Cleanup 10 of the review of
+    /// 2026-11-16: it read "sursa si destinatie").
+    /// </summary>
+    [Fact]
+    public void R002_TheRomanianTwoFilesErrorNamesTheSourceAndTheDestination()
+    {
+        var result = Run("only-one-arg");
+
+        Assert.Equal("Sunt necesare exact doua fisiere: sursa si destinatia.",
+            result.Stderr.Replace("\r\n", "\n").TrimEnd('\n'));
+    }
+
+    /// <summary>
     /// `--help` is taken once the parser reaches it (R-003; CR-029 of the review of 2026-11-16):
     /// an unknown option before it is still the usage error, exit 2, and one after it is never
     /// read, the help shown with exit 0.
