@@ -296,6 +296,29 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- Three tables keep their figures under their titles: the report's cloud table with a cloud
+  that has a long name (`LDN 1495 (B7, B10, ...)`, 54 characters, stood 26 columns right of
+  its header), the size table with a dpi of four digits (a 6000 px frame at 13 cm), and the
+  dpi scale of the Resolution tab, whose titles after `pixel mm` were shifted, by another
+  amount in each language (CR-030 of the code review of 2026-11-13, R-100, R-115, ADR 0130).
+- On a black-and-white image the texts no longer speak of colour or of three channels: the
+  note on the edges that differ from the sky said `but without a colour of their own` and
+  `most likely it is the object itself`, and now says that it may be the object or a
+  difference in the background, which an image without colour cannot tell apart; Appendix E
+  and the Colour tab label their one value `background colour, one channel` instead of the
+  bare `the background`; on the Tones tab the mean is `Mean brightness`, without `each channel
+  (red, green, blue)`, and the landmarks are shares of the pixels, not of `the green
+  channel's pixels` (CR-028 of the code review of 2026-11-13, R-093, R-113, R-116, ADR 0129).
+- An edge darker than the sky by the same amount on every channel is no longer explained as
+  `the object itself (the Milky Way entering a corner, say)`: the note says it may be dust at
+  the edge of the frame or a difference in brightness left over (vignetting, the edge of the
+  background correction); with brighter and darker edges together it gives both explanations,
+  and the guide of the Colour tab says the same of the two. The note stays at OK level (CR-029
+  of the code review of 2026-11-13, R-093, R-116, ADR 0128).
+- The size of the framed print names only what the print gets: with `--passepartout 0
+  --frame 2` the report said `~64 x 44 cm with the passepartout and the frame`; it now says `with the frame`
+  (or `with the passepartout` when the frame is 0), and with both at 0 it no longer gives the
+  image's own size a second time (CR-027 of the code review of 2026-11-13, R-094, ADR 0127).
 - On the Tones tab, the note under the histogram is true on every paper too: it said that
   left of the yellow line the paper still tells the tones apart, false on canvas, where all
   of that is under paper black; it says what the eye does there, in the words of the row

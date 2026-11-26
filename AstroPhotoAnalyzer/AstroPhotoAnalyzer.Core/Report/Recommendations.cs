@@ -307,22 +307,66 @@ namespace AstroPhotoAnalyzer
 
             // The NEUTRAL deviations, all in a single note: an edge brighter by the same amount on
             // every channel is most often the object itself (the Milky Way band entering the
-            // corner), not a gradient. The tool cannot tell them apart; it says so and lets the
-            // user look at the edges.
+            // corner), not a gradient; one darker by the same amount is dust at the frame's edge
+            // or a difference in brightness left over, which the Milky Way does not make (ADR
+            // 0128). The tool cannot tell them apart; it says so and lets the user look at the
+            // edges.
             var neutral = b.FlaggedRegions.Where(x => !x.Coloured).ToList();
             if (neutral.Count > 0)
             {
                 string list = string.Join("; ", neutral.Select(e =>
                     $"{e.Name} {(b.ColorApplicable ? string.Join("/", e.Deltas.Select(Fmt.S1)) : Fmt.S1(e.Deltas[0]))}"));
-                bool brighter = neutral.All(e => e.Deltas.Average() > 0);
+                bool brighter = neutral.All(e => e.Deltas.Average() > 0), darker = neutral.All(e => e.Deltas.Average() < 0);
                 o.Add(new Recommendation(Topic.Colour, Verdict.Ok,
-                    Tr.Pick((brighter ? "Some edges are brighter than the rest of the sky, but without a colour of their own: " : "Some edges differ from the rest of the sky, but without a colour of their own: ")
-                            + "most likely it is the object itself (the Milky Way entering a corner, say), not a difference in the background; look at the edges before you correct anything.",
-                            (brighter ? "Unele margini sunt mai luminoase decat restul cerului, dar fara o culoare a lor: " : "Unele margini difera de restul cerului, dar fara o culoare a lor: ")
-                            + "cel mai probabil e chiar obiectul (de exemplu Calea Lactee intrand in colt), nu o diferenta de fundal; uita-te la margini inainte sa corectezi ceva."),
-                    Tr.Pick($"against the rest of the sky, in levels: {list} (threshold {Fmt.F1(Thresholds.CornerGradientLevels)}); all the channels change alike, so it is not a colour", $"fata de restul cerului, in niveluri: {list} (prag {Fmt.F1(Thresholds.CornerGradientLevels)}); toate canalele se schimba la fel, deci nu e o culoare")));
+                    NeutralEdges(brighter, darker, b.ColorApplicable),
+                    Tr.Pick($"against the rest of the sky, in levels: {list} (threshold {Fmt.F1(Thresholds.CornerGradientLevels)}); ", $"fata de restul cerului, in niveluri: {list} (prag {Fmt.F1(Thresholds.CornerGradientLevels)}); ")
+                    // On mono there are no channels to compare: the evidence says so instead
+                    // of calling one channel "alike" (ADR 0129).
+                    + (b.ColorApplicable
+                        ? Tr.Pick("all the channels change alike, so it is not a colour", "toate canalele se schimba la fel, deci nu e o culoare")
+                        : Tr.Pick("a single channel, so it cannot be said whether it is a colour", "un singur canal, deci nu se poate spune daca e o culoare"))));
             }
         }
+
+        /// <summary>
+        /// The text of the one note for the flagged neutral edges (ADR 0018), by the direction
+        /// of their departure: brighter than the sky, most likely the object; darker, dust at
+        /// the frame's edge or a difference in brightness left over; some of each, both
+        /// explanations (ADR 0128). On a black-and-white image nothing is said of a colour, and
+        /// a brighter edge may be the object or a difference in the background alike: the
+        /// colour that tells them apart on a colour image is not there (ADR 0129).
+        /// </summary>
+        /// <param name="brighter">Every flagged neutral edge is brighter than the sky.</param>
+        /// <param name="darker">Every one is darker; with both false there are some of each.</param>
+        /// <param name="colour">The image has colour; false for one channel.</param>
+        /// <returns>The sentence, in the language in use.</returns>
+        static string NeutralEdges(bool brighter, bool darker, bool colour)
+            => !colour ? MonoEdges(brighter, darker)
+                : brighter
+                ? Tr.Pick("Some edges are brighter than the rest of the sky, but without a colour of their own: most likely it is the object itself (the Milky Way entering a corner, say), not a difference in the background; look at the edges before you correct anything.",
+                          "Unele margini sunt mai luminoase decat restul cerului, dar fara o culoare a lor: cel mai probabil e chiar obiectul (de exemplu Calea Lactee intrand in colt), nu o diferenta de fundal; uita-te la margini inainte sa corectezi ceva.")
+                : darker
+                ? Tr.Pick("Some edges are darker than the rest of the sky, but without a colour of their own: it may be dust at the edge of the frame, which is part of the object, or a difference in brightness left over (vignetting, the edge of the background correction), which is corrected on the linear data (GraXpert); look at the edges before you correct anything.",
+                          "Unele margini sunt mai intunecate decat restul cerului, dar fara o culoare a lor: poate fi praf la marginea cadrului, care face parte din obiect, sau o diferenta de luminozitate ramasa (vinietare, marginea corectiei de fundal), care se corecteaza pe datele liniare (GraXpert); uita-te la margini inainte sa corectezi ceva.")
+                : Tr.Pick("Some edges differ from the rest of the sky, but without a colour of their own: a brighter one is most likely the object itself (the Milky Way entering a corner, say); a darker one may be dust at the edge of the frame or a difference in brightness left over (vignetting, the edge of the background correction); look at the edges before you correct anything.",
+                          "Unele margini difera de restul cerului, dar fara o culoare a lor: una mai luminoasa e cel mai probabil chiar obiectul (de exemplu Calea Lactee intrand in colt); una mai intunecata poate fi praf la marginea cadrului sau o diferenta de luminozitate ramasa (vinietare, marginea corectiei de fundal); uita-te la margini inainte sa corectezi ceva.");
+
+        /// <summary>
+        /// <see cref="NeutralEdges"/> on a black-and-white image: the same three directions,
+        /// without a word on a colour of the edges (ADR 0129).
+        /// </summary>
+        /// <param name="brighter">Every flagged edge is brighter than the sky.</param>
+        /// <param name="darker">Every one is darker; with both false there are some of each.</param>
+        /// <returns>The sentence, in the language in use.</returns>
+        static string MonoEdges(bool brighter, bool darker)
+            => brighter
+                ? Tr.Pick("Some edges are brighter than the rest of the sky: it may be the object itself (the Milky Way entering a corner, say) or a difference in the background, and a black-and-white image has no colour to tell the two apart; look at the edges before you correct anything.",
+                          "Unele margini sunt mai luminoase decat restul cerului: poate fi chiar obiectul (de exemplu Calea Lactee intrand in colt) sau o diferenta de fundal, iar o imagine alb-negru nu are culoare dupa care sa le deosebesti; uita-te la margini inainte sa corectezi ceva.")
+                : darker
+                ? Tr.Pick("Some edges are darker than the rest of the sky: it may be dust at the edge of the frame, which is part of the object, or a difference in brightness left over (vignetting, the edge of the background correction), which is corrected on the linear data (GraXpert); look at the edges before you correct anything.",
+                          "Unele margini sunt mai intunecate decat restul cerului: poate fi praf la marginea cadrului, care face parte din obiect, sau o diferenta de luminozitate ramasa (vinietare, marginea corectiei de fundal), care se corecteaza pe datele liniare (GraXpert); uita-te la margini inainte sa corectezi ceva.")
+                : Tr.Pick("Some edges differ from the rest of the sky: a brighter one may be the object itself (the Milky Way entering a corner, say) or a difference in the background, and a black-and-white image has no colour to tell the two apart; a darker one may be dust at the edge of the frame or a difference in brightness left over (vignetting, the edge of the background correction); look at the edges before you correct anything.",
+                          "Unele margini difera de restul cerului: una mai luminoasa poate fi chiar obiectul (de exemplu Calea Lactee intrand in colt) sau o diferenta de fundal, iar o imagine alb-negru nu are culoare dupa care sa le deosebesti; una mai intunecata poate fi praf la marginea cadrului sau o diferenta de luminozitate ramasa (vinietare, marginea corectiei de fundal); uita-te la margini inainte sa corectezi ceva.");
 
         /// <summary>The colour of a region's departure, by its deltas alone (R-093).</summary>
         enum RegionColour
@@ -462,7 +506,7 @@ namespace AstroPhotoAnalyzer
                             evidence));
                     else if (row.PointAtViewingDistance)
                         o.Add(new Recommendation(Topic.Size, Verdict.Ok,
-                            Tr.Pick($"Recommended: a {Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm image, ~{Fmt.F0(row.OuterWidthCm)} x {Fmt.F0(row.OuterHeightCm)} cm with the passepartout and the frame.", $"Recomandat: imaginea de {Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm, ~{Fmt.F0(row.OuterWidthCm)} x {Fmt.F0(row.OuterHeightCm)} cm cu passepartout si rama."),
+                            Tr.Pick($"Recommended: a {Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm image{OuterSize(row, r.Parameters)}.", $"Recomandat: imaginea de {Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm{OuterSize(row, r.Parameters)}."),
                             evidence));
                     else
                         o.Add(new Recommendation(Topic.Size, Verdict.Attention,
@@ -487,7 +531,7 @@ namespace AstroPhotoAnalyzer
                             ? Tr.Pick($"Without a viewing distance no size is recommended, and every width of the list is over {Fmt.F0(Thresholds.OversizeCm)} cm. The image looks equally sharp at any size, because a larger print is viewed from farther away; choose the size by the wall. If it will be seen from close up (a hallway, an office), give the distance and add widths up to {Fmt.F0(Thresholds.OversizeCm)} cm: then the program can choose a size.",
                                       $"Fara distanta de privire nu se recomanda o marime, iar toate latimile din lista trec de {Fmt.F0(Thresholds.OversizeCm)} cm. Imaginea arata la fel de clara la orice marime, fiindca un print mai mare se priveste de mai departe; alege marimea dupa perete. Daca va fi privita de aproape (hol, birou), da distanta si adauga latimi pana la {Fmt.F0(Thresholds.OversizeCm)} cm: atunci programul poate alege o marime.")
                         : sharp
-                            ? Tr.Pick($"Without a viewing distance no size is recommended: up to {Fmt.Given(row.WidthCm)} cm (a {Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm image, ~{Fmt.F0(row.OuterWidthCm)} x {Fmt.F0(row.OuterHeightCm)} cm with the passepartout and the frame) it looks equally sharp, because a larger print is viewed from farther away; choose the size by the wall. If it will be seen from close up (a hallway, an office), give the distance: then the program can choose a size.", $"Fara distanta de privire nu se recomanda o marime: pana la {Fmt.Given(row.WidthCm)} cm (imaginea de {Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm, ~{Fmt.F0(row.OuterWidthCm)} x {Fmt.F0(row.OuterHeightCm)} cm cu passepartout si rama) arata la fel de clara, fiindca un print mai mare se priveste de mai departe; alege marimea dupa perete. Daca va fi privita de aproape (hol, birou), da distanta: atunci programul poate alege o marime.")
+                            ? Tr.Pick($"Without a viewing distance no size is recommended: up to {Fmt.Given(row.WidthCm)} cm (a {Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm image{OuterSize(row, r.Parameters)}) it looks equally sharp, because a larger print is viewed from farther away; choose the size by the wall. If it will be seen from close up (a hallway, an office), give the distance: then the program can choose a size.", $"Fara distanta de privire nu se recomanda o marime: pana la {Fmt.Given(row.WidthCm)} cm (imaginea de {Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm{OuterSize(row, r.Parameters)}) arata la fel de clara, fiindca un print mai mare se priveste de mai departe; alege marimea dupa perete. Daca va fi privita de aproape (hol, birou), da distanta: atunci programul poate alege o marime.")
                             : Tr.Pick($"Seen from the usual distance for their size, the stars look like small discs at every size: the image is soft for the pixels it has. The smallest size ({Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm) makes them least visible. Give the viewing distance, so that it is judged on that.", $"Privite de la distanta obisnuita pentru marimea lor, stelele se vad ca mici discuri la orice marime: imaginea e moale fata de cati pixeli are. Cea mai mica marime ({Fmt.Given(row.WidthCm)} x {Fmt.F0(row.HeightCm)} cm) le face cel mai putin vizibile. Da distanta de privire, ca judecata sa se faca pe ea."),
                         stars + Tr.Pick($" and looks like a point {(sharp ? "" : "only ")}from {Fmt.F2(row.MinDistanceM)} m, while the print is viewed from the usual distance {Fmt.F2(row.NaturalDistanceM)} m ({factor} x the diagonal; tolerance {tolerance} %); the ratio of the two distances is the same at every size",
                                         $" si se vede ca punct {(sharp ? "" : "abia ")}de la {Fmt.F2(row.MinDistanceM)} m, iar printul se priveste de la distanta obisnuita {Fmt.F2(row.NaturalDistanceM)} m ({factor} x diagonala; toleranta {tolerance} %); raportul dintre cele doua distante e acelasi la orice marime")));
@@ -512,6 +556,27 @@ namespace AstroPhotoAnalyzer
                     st.Insufficient
                         ? Tr.Pick($"the sizes over {Fmt.F0(Thresholds.OversizeCm)} cm have enough pixels, but are not recommended", $"marimile peste {Fmt.F0(Thresholds.OversizeCm)} cm au destui pixeli, dar nu se recomanda")
                         : Tr.Pick($"the sizes over {Fmt.F0(Thresholds.OversizeCm)} cm have enough detail, but are not recommended", $"marimile peste {Fmt.F0(Thresholds.OversizeCm)} cm au destul detaliu, dar nu se recomanda")));
+        }
+
+        /// <summary>
+        /// A row's outer size as the clause that follows the image's own size in section 4. It
+        /// names only what the print gets: the passepartout, the frame or both; with neither
+        /// the outer size is the image's, and nothing is added (ADR 0127).
+        /// </summary>
+        /// <param name="row">The size row, with its outer size in cm.</param>
+        /// <param name="p">The parameters the analysis ran with: the passepartout and the frame, in cm, 0 for none.</param>
+        /// <returns>
+        /// ", ~74 x 53 cm with the passepartout and the frame", "... with the passepartout" or
+        /// "... with the frame" in the language in use; "" when both are 0.
+        /// </returns>
+        static string OuterSize(SizeRow row, Parameters p)
+        {
+            bool passepartout = p.PassepartoutCm > 0, frame = p.FrameCm > 0;
+            if (!passepartout && !frame) return "";
+            string with = passepartout && frame ? Tr.Pick("with the passepartout and the frame", "cu passepartout si rama")
+                : passepartout ? Tr.Pick("with the passepartout", "cu passepartout")
+                : Tr.Pick("with the frame", "cu rama");
+            return $", ~{Fmt.F0(row.OuterWidthCm)} x {Fmt.F0(row.OuterHeightCm)} cm {with}";
         }
 
         // ------------------------------------------------------------ 5. denoise

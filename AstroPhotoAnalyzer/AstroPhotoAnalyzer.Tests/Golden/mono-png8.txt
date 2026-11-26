@@ -85,7 +85,7 @@ Anexa D. Rezolutie si marime
   fara rand recomandat: fara stele nu se stie cat detaliu are imaginea, se verifica doar sa nu se vada pixelii (prag 180 dpi) - o limita a fisierului, nu a imaginii
 
 Anexa E. Culoarea fundalului
-  fundalul, un singur canal (0..255): 64.0; masurat pe dalele de cer de deasupra benzii de jos
+  culoarea fundalului, un singur canal (0..255): 64.0; masurat pe dalele de cer de deasupra benzii de jos
   colt stanga-sus    64.0                   fata de cer 0.0
   colt dreapta-sus   64.0                   fata de cer 0.0
   colt stanga-jos    64.0                   fata de cer 0.0

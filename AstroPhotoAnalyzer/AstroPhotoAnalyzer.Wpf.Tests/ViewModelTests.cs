@@ -283,6 +283,106 @@ public class ViewModelTests
     }
 
     /// <summary>
+    /// CR-028: on a black-and-white image the Tones tab explained its one mean as "each channel
+    /// (red, green, blue)" with a tint to judge "when the three differ", and the landmarks of
+    /// the only channel as shares "of the green channel's pixels"; the Colour tab's first row
+    /// was labelled with the bare "Background". On mono the three say what is there; a colour
+    /// image keeps its texts (ADR 0129).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R113_OnAMonoImageTheTonesAndColourRowsSpeakOfOneChannel(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        AnalysisResult mono = Result(Scenes.MonoSky());
+        var tones = new TonesTabViewModel(); tones.Populate(mono);
+        var background = new BackgroundTabViewModel(); background.Populate(mono);
+
+        MetricRow mean = Assert.Single(tones.Rows, r => r.Label == Tr.Pick("Mean brightness (0..255)", "Luminozitatea medie (0..255)"));
+        Assert.Equal(Tr.Pick(
+            "How bright the image is on average, on the 0..255 scale of Siril's histogram. The sky fills almost the whole frame, so the mean really says how high the sky sits.",
+            "Cat de luminoasa e imaginea in medie, pe scara 0..255 a histogramei din Siril. Cerul ocupa aproape tot cadrul, asa ca media spune de fapt cat de sus sta cerul."),
+            mean.Description);
+        MetricRow landmarks = Assert.Single(tones.Rows, r => r.Label == Tr.Pick("Landmarks on the only channel (0..255)", "Repere pe singurul canal (0..255)"));
+        Assert.StartsWith(Tr.Pick("The level under which a given share of the pixels lies: p50 = half the pixels are under it, ",
+                                  "Nivelul sub care se afla un anumit procent din pixeli: p50 = jumatate din pixeli sunt sub el, "), landmarks.Description);
+        Assert.Equal(Tr.Pick("Background colour, one channel (0..255)", "Culoarea fundalului, un singur canal (0..255)"), background.Rows[0].Label);
+
+        // A colour image keeps the texts that name its three channels and the green one.
+        AnalysisResult colour = Result(Scenes.CleanSky());
+        var colourTones = new TonesTabViewModel(); colourTones.Populate(colour);
+        var colourBackground = new BackgroundTabViewModel(); colourBackground.Populate(colour);
+        Assert.Contains(colourTones.Rows, r => r.Label == Tr.Pick("Channel means (0..255)", "Medii pe canal (0..255)")
+            && r.Description.Contains(Tr.Pick("each channel (red, green, blue)", "fiecare canal (rosu, verde, albastru)")));
+        Assert.Contains(colourTones.Rows, r => r.Description.StartsWith(Tr.Pick("The level under which a given share of the green channel's pixels lies: ", "Nivelul sub care se afla un anumit procent din pixelii canalului verde: ")));
+        Assert.Equal(Tr.Pick("Background colour, R / G / B (0..255)", "Culoarea fundalului, R / G / B (0..255)"), colourBackground.Rows[0].Label);
+    }
+
+    /// <summary>
+    /// CR-030: in the Resolution tab the dpi ladder's title "pixel mm", eight characters, stood
+    /// over a column six wide, so every title after it was shifted, by another amount in each
+    /// language; and the size table's header was the tab's own copy of the report's. Each title
+    /// of the ladder ends over its figures in both languages, and the size table is the
+    /// report's, header included (ADR 0130).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R115_TheDpiLadderAndTheSizeTableKeepTheirColumns(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        AnalysisResult a = Result(Scenes.CleanSky(), new Parameters { ViewingDistanceM = 2.0 });
+        a.Size = PrintSizeAnalyzer.Analyze(6000, 4000, a.Stars.FwhmMedian, a.Parameters with { CandidateWidthsCm = new double[] { 13, 15, 20 } });
+        var tab = new ResolutionTabViewModel();
+        tab.Populate(a);
+
+        // The ladder: dpi, the pixel in mm, the distance, each ending where its title ends.
+        Assert.Equal(Tr.Pick("dpi   pixel mm     pixels vanish from   that is", "dpi   pixel mm   pixelii dispar de la   adica"), tab.DpiRows[0]);
+        Assert.Equal(1 + 6, tab.DpiRows.Count);
+        Assert.StartsWith("300       0.08                 0.29 m   ", tab.DpiRows[1]);
+        Assert.All(tab.DpiRows, row =>
+        {
+            foreach (int end in new[] { 3, 14, 37 })
+            {
+                Assert.True(row[end - 1] != ' ', row);
+                Assert.Equal("   ", row[end..(end + 3)]);
+            }
+            Assert.True(row[40] != ' ', row);
+        });
+
+        // The size table: the report's lines, with the dpi column wide enough for 1172.
+        Assert.Equal(ReportWriter.SizeTable(a.Size), tab.SizeRows.Skip(1).Take(1 + 3));
+        Assert.Contains(tab.SizeRows, row => row.Contains("   1172   "));
+    }
+
+    /// <summary>
+    /// CR-029, in the Colour tab's guide: the paragraph "Coloured or neutral" said of every edge
+    /// whose three differences go together that it "is most likely the object itself (the Milky
+    /// Way entering the corner)", which section 3 no longer says of an edge darker than the sky.
+    /// The guide gives both directions, in the words of the note (ADR 0128).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R116_TheGuideSaysWhatANeutralEdgeIsBrighterAndDarkerThanTheSky(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        var tab = new BackgroundTabViewModel();
+        tab.Populate(Result(Scenes.CleanSky()));
+
+        GuideParagraph neutral = Assert.Single(tab.Guide, g => g.Lead == Tr.Pick("Coloured or neutral.", "Colorat sau neutru."));
+        Assert.StartsWith(Tr.Pick(
+            "When the three differences go together, the edge has no colour of its own and stays OK, with the advice to look at the edges before you correct anything: "
+            + "brighter than the sky, it is most likely the object itself (the Milky Way entering the corner); darker, it may be dust at the edge of the frame "
+            + "or a difference in brightness left over (vignetting). When they go apart (the channels differ from each other by over 3 levels",
+            "Daca cele trei diferente merg impreuna, marginea nu are o culoare a ei si ramane OK, cu sfatul sa te uiti la margini inainte sa corectezi ceva: "
+            + "mai luminoasa decat cerul, e cel mai probabil chiar obiectul (Calea Lactee care intra in colt); mai intunecata, poate fi praf la marginea cadrului "
+            + "sau o diferenta de luminozitate ramasa (vinietare). Daca merg diferit (canalele difera intre ele cu peste 3 niveluri"),
+            neutral.Text);
+    }
+
+    /// <summary>
     /// CR-024: the description of "Under L* 15" said "The paper still tells these tones apart"
     /// and "The share includes the pixels under paper black". On canvas paper black is L* 20.7,
     /// above 15: the paper tells none of them apart, and the share holds only a part of the

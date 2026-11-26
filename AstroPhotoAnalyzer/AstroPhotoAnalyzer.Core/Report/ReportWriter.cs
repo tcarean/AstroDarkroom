@@ -211,9 +211,12 @@ namespace AstroPhotoAnalyzer
             {
                 w.WriteLine(Tr.Pick($"  the clouds from the catalogue with at least {Thresholds.DustCloudMinPatches} patches ({Clouds(s.Clouds.Count)}), darkest first; L* = the threshold under which {Fmt.F0(Thresholds.DustCloudFraction * 100)} % of the cloud's patches lie; target = the background at which the cloud reaches paper black:",
                                     $"  norii din catalog cu cel putin {Thresholds.DustCloudMinPatches} dale ({Clouds(s.Clouds.Count)}), de la cel mai intunecat; L* = pragul sub care stau {Fmt.F0(Thresholds.DustCloudFraction * 100)} % din dalele norului; tinta = fundalul la care norul ajunge pe negrul hartiei:"));
-                w.WriteLine("  " + CloudHeader);
-                foreach (CloudRow c in s.Clouds.Take(Thresholds.DustCloudReportRows))
-                    w.WriteLine("  " + CloudLine(c));
+                // The name column is as wide as the longest name printed (ADR 0130).
+                var shown = s.Clouds.Take(Thresholds.DustCloudReportRows).ToList();
+                int nameWidth = CloudNameWidth(shown);
+                w.WriteLine("  " + CloudHeaderFor(nameWidth));
+                foreach (CloudRow c in shown)
+                    w.WriteLine("  " + CloudLine(c, nameWidth));
                 if (s.Clouds.Count > Thresholds.DustCloudReportRows)
                     w.WriteLine(Tr.Pick($"  ... and {Clouds(s.Clouds.Count - Thresholds.DustCloudReportRows)} more (the map window shows them all)",
                                         $"  ... si inca {Clouds(s.Clouds.Count - Thresholds.DustCloudReportRows)} (fereastra cu harta ii arata pe toti)"));
@@ -443,19 +446,46 @@ namespace AstroPhotoAnalyzer
                            $"{Fmt.Int(c.CutStartPx)} px {(width ? "la stanga" : "sus")} si {Fmt.Int(c.CutEndPx)} px {(width ? "la dreapta" : "jos")} din {c.Axis}");
         }
 
-        internal static string CloudHeader => Tr.Pick(
-            "cloud                     patches   L*     target",
-            "nor                          dale   L*     tinta");
+        /// <summary>
+        /// The least width of the cloud table's name column, in characters: most catalogue
+        /// names fit it ("LDN 1769 (B275, B278)"), and the table had it before the column
+        /// could grow (ADR 0130).
+        /// </summary>
+        internal const int CloudNameMinWidth = 28;
 
         /// <summary>
-        /// A row of the cloud table, under <see cref="CloudHeader"/>, without the indent.
+        /// The width of the cloud table's name column for the rows it prints: the longest name
+        /// among them, never under <see cref="CloudNameMinWidth"/>, so a cloud identified with
+        /// many Barnard numbers keeps its figures under the header (ADR 0130).
+        /// </summary>
+        /// <param name="shown">The rows the table prints; may be empty.</param>
+        /// <returns>The width, in characters.</returns>
+        internal static int CloudNameWidth(IEnumerable<CloudRow> shown)
+            => Math.Max(CloudNameMinWidth, shown.Select(c => c.Name.Length).DefaultIfEmpty(0).Max());
+
+        /// <summary>
+        /// The cloud table's header for a name column of the given width, without the indent;
+        /// each English title ends where the Romanian one does, over the right-aligned figures.
+        /// </summary>
+        /// <param name="nameWidth">The name column's width, from <see cref="CloudNameWidth"/>.</param>
+        /// <returns>The header, in the language in use.</returns>
+        internal static string CloudHeaderFor(int nameWidth)
+        {
+            string name = Tr.Pick("cloud", "nor");
+            // The patches' title ends where their figures do: the name, a space, four digits.
+            return name + Tr.Pick("patches", "dale").PadLeft(nameWidth + 1 + 4 - name.Length) + "   L*     " + Tr.Pick("target", "tinta");
+        }
+
+        /// <summary>
+        /// A row of the cloud table, under <see cref="CloudHeaderFor"/>, without the indent.
         /// </summary>
         /// <param name="c">The cloud's row.</param>
+        /// <param name="nameWidth">The name column's width, the one the header was given.</param>
         /// <returns>
         /// The name, the patch count, the L* and the exact target (<see cref="TargetText"/>).
         /// </returns>
-        internal static string CloudLine(CloudRow c)
-            => $"{c.Name,-28} {Fmt.Int(c.Patches),4}   {Fmt.F1(c.Lstar),4}   {TargetText(c.ExactTarget)}";
+        internal static string CloudLine(CloudRow c, int nameWidth)
+            => $"{c.Name.PadRight(nameWidth)} {Fmt.Int(c.Patches),4}   {Fmt.F1(c.Lstar),4}   {TargetText(c.ExactTarget)}";
 
         /// <summary>
         /// The line that stands for the JPEG table of an image a JPEG cannot hold
@@ -552,26 +582,49 @@ namespace AstroPhotoAnalyzer
                 + (double.IsNaN(s.CornerToCenterRatio) ? "" : Tr.Pick("; weakest corner / centre ", "; cel mai slab colt / centru ") + Fmt.F2(s.CornerToCenterRatio)));
             w.WriteLine(Tr.Pick($"  sizes for {Fmt.Dim(ps.PixelW, ps.PixelH)} px{(r.Crop.Needed ? " (after the crop)" : "")}:",
                                 $"  marimi pentru {Fmt.Dim(ps.PixelW, ps.PixelH)} px{(r.Crop.Needed ? " (dupa decupaj)" : "")}:"));
-            w.WriteLine(Tr.Pick("   width cm     height   dpi   star mm    point from       dist. used   outer frame cm",
-                                "  latime cm   inaltime   dpi   stea mm   punct de la   dist. folosita   rama ext. cm"));
-            foreach (SizeRow row in ps.Rows)
-                w.WriteLine("  " + SizeTableRow(row));
+            foreach (string line in SizeTable(ps))
+                w.WriteLine("  " + line);
             foreach (string line in SizeTableFooter(ps))
                 w.WriteLine("  " + line);
         }
 
         /// <summary>
-        /// A row of the size table, without the indent - the same in the report and in the
-        /// Rezolutie tab.
+        /// The least width of the size table's dpi column, in characters: three digits, which
+        /// the default widths, 50 cm and up, give on any image up to 19 600 px wide (ADR 0130).
+        /// </summary>
+        internal const int SizeDpiMinWidth = 3;
+
+        /// <summary>
+        /// The size table, without the indent: its header and one row per candidate width, the
+        /// same lines in the report and in the Rezolutie tab. The dpi column is as wide as the
+        /// widest dpi of the table, never under <see cref="SizeDpiMinWidth"/>, so a small
+        /// width on a large image (1172 dpi) keeps the later columns under their titles (ADR
+        /// 0130).
+        /// </summary>
+        /// <param name="ps">The size table's result.</param>
+        /// <returns>The header, then the rows in the table's order.</returns>
+        internal static IEnumerable<string> SizeTable(PrintSizeResult ps)
+        {
+            int dpiWidth = Math.Max(SizeDpiMinWidth, ps.Rows.Select(row => Fmt.F0(row.Dpi).Length).DefaultIfEmpty(0).Max());
+            // Each English column title ends where the Romanian one does.
+            yield return Tr.Pick(" width cm     height", "latime cm   inaltime") + "   " + "dpi".PadLeft(dpiWidth) + "   "
+                + Tr.Pick("star mm    point from       dist. used   outer frame cm", "stea mm   punct de la   dist. folosita   rama ext. cm");
+            foreach (SizeRow row in ps.Rows)
+                yield return SizeTableRow(row, dpiWidth);
+        }
+
+        /// <summary>
+        /// A row of the size table, without the indent, as <see cref="SizeTable"/> writes it.
         /// </summary>
         /// <param name="row">The row.</param>
+        /// <param name="dpiWidth">The dpi column's width, the table's; <see cref="SizeDpiMinWidth"/> for a row on its own.</param>
         /// <returns>
         /// The width as given (" *" on the recommended row), the height, the dpi, the star in mm, the
         /// distance from which it is a point, the distance used and the outer size, with
         /// "(over the limit)" ("(peste limita)") over <see cref="Thresholds.OversizeCm"/>.
         /// </returns>
-        internal static string SizeTableRow(SizeRow row) =>
-            $"{Fmt.Given(row.WidthCm),6}{(row.Recommended ? " *" : "  ")}    {Fmt.F1(row.HeightCm),8}   {Fmt.F0(row.Dpi),3}   {Fmt.F2(row.StarMm),7}   {Fmt.F2(row.MinDistanceM) + " m",11}   {Fmt.F2(row.ViewingDistanceM) + " m",14}   {Fmt.F0(row.OuterWidthCm)} x {Fmt.F0(row.OuterHeightCm)}{(row.Oversize ? Tr.Pick("  (over the limit)", "  (peste limita)") : "")}";
+        internal static string SizeTableRow(SizeRow row, int dpiWidth = SizeDpiMinWidth) =>
+            $"{Fmt.Given(row.WidthCm),6}{(row.Recommended ? " *" : "  ")}    {Fmt.F1(row.HeightCm),8}   {Fmt.F0(row.Dpi).PadLeft(dpiWidth)}   {Fmt.F2(row.StarMm),7}   {Fmt.F2(row.MinDistanceM) + " m",11}   {Fmt.F2(row.ViewingDistanceM) + " m",14}   {Fmt.F0(row.OuterWidthCm)} x {Fmt.F0(row.OuterHeightCm)}{(row.Oversize ? Tr.Pick("  (over the limit)", "  (peste limita)") : "")}";
 
         /// <summary>
         /// The table's legend: the asterisk when there is a recommended row; otherwise why there
@@ -624,7 +677,9 @@ namespace AstroPhotoAnalyzer
             w.WriteLine(Tr.Pick("Appendix E. Background colour", "Anexa E. Culoarea fundalului"));
             string levels = b.ColorApplicable
                 ? Tr.Pick("background colour, R / G / B (0..255)", "culoarea fundalului, R / G / B (0..255)")
-                : Tr.Pick("the background, one channel (0..255)", "fundalul, un singur canal (0..255)");
+                // The label says which of the background's two measurements this is, on mono
+                // too (the rule "Fundal names one thing", ADR 0129).
+                : Tr.Pick("background colour, one channel (0..255)", "culoarea fundalului, un singur canal (0..255)");
             w.WriteLine($"  {levels}: {string.Join(" / ", b.Levels.Select(Fmt.F1))}"
                 + (b.ColorApplicable ? Tr.Pick($"; green over red and blue {Fmt.S1(b.GreenExcess)}; red over blue {Fmt.S1(b.RedMinusBlue)}; L* {Fmt.F1(b.Lab.L)}, a* {Fmt.S1(b.Lab.A)}, b* {Fmt.S1(b.Lab.B)}, how far from a grey (chroma) {Fmt.F1(b.Chroma)}",
                                                 $"; verdele peste rosu si albastru {Fmt.S1(b.GreenExcess)}; rosul peste albastru {Fmt.S1(b.RedMinusBlue)}; L* {Fmt.F1(b.Lab.L)}, a* {Fmt.S1(b.Lab.A)}, b* {Fmt.S1(b.Lab.B)}, cat de departe e de un gri (croma) {Fmt.F1(b.Chroma)}") : "")

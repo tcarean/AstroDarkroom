@@ -289,6 +289,43 @@ public class RecommendationsTests
             Recommendations.Build(usual).First(x => x.Topic == Topic.Size).Text);
     }
 
+    /// <summary>
+    /// CR-027: section 4 gave the outer size as "with the passepartout and the frame" whatever
+    /// the two were, so with <c>--passepartout 0</c> it named a passepartout the print does not
+    /// have, and with both at 0 it gave the image's own size twice. The clause names only what
+    /// is there, and is left out when there is neither (ADR 0127), in the recommended size and
+    /// in the sentence without a distance.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R094_TheOuterSizeNamesOnlyThePassepartoutAndTheFrameThatAreThere(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        // The 512 px scene's stars are points at 10 cm from 40 m, so 10 cm is recommended.
+        static string Recommended(double passepartout, double frame)
+            => Of(Run(Scenes.CleanSky(), new Parameters { ViewingDistanceM = 40, CandidateWidthsCm = new double[] { 10 }, PassepartoutCm = passepartout, FrameCm = frame }), Topic.Size).First().Text;
+        // Without a distance, on a frame of 6000 x 4000 px whose stars are points at every size.
+        static string UpTo(double passepartout, double frame)
+        {
+            AnalysisResult a = Run(Scenes.CleanSky(), new Parameters { PassepartoutCm = passepartout, FrameCm = frame });
+            a.Size = PrintSizeAnalyzer.Analyze(6000, 4000, a.Stars.FwhmMedian, a.Parameters);
+            return Recommendations.Build(a).First(x => x.Topic == Topic.Size).Text;
+        }
+
+        Assert.Equal(Tr.Pick("Recommended: a 10 x 10 cm image, ~30 x 30 cm with the passepartout and the frame.", "Recomandat: imaginea de 10 x 10 cm, ~30 x 30 cm cu passepartout si rama."), Recommended(7, 3));
+        Assert.Equal(Tr.Pick("Recommended: a 10 x 10 cm image, ~14 x 14 cm with the frame.", "Recomandat: imaginea de 10 x 10 cm, ~14 x 14 cm cu rama."), Recommended(0, 2));
+        Assert.Equal(Tr.Pick("Recommended: a 10 x 10 cm image, ~24 x 24 cm with the passepartout.", "Recomandat: imaginea de 10 x 10 cm, ~24 x 24 cm cu passepartout."), Recommended(7, 0));
+        Assert.Equal(Tr.Pick("Recommended: a 10 x 10 cm image.", "Recomandat: imaginea de 10 x 10 cm."), Recommended(0, 0));
+
+        Assert.StartsWith(Tr.Pick("Without a viewing distance no size is recommended: up to 100 cm (a 100 x 67 cm image, ~104 x 71 cm with the frame) it looks equally sharp,",
+                                  "Fara distanta de privire nu se recomanda o marime: pana la 100 cm (imaginea de 100 x 67 cm, ~104 x 71 cm cu rama) arata la fel de clara,"), UpTo(0, 2));
+        Assert.StartsWith(Tr.Pick("Without a viewing distance no size is recommended: up to 100 cm (a 100 x 67 cm image, ~114 x 81 cm with the passepartout) it looks equally sharp,",
+                                  "Fara distanta de privire nu se recomanda o marime: pana la 100 cm (imaginea de 100 x 67 cm, ~114 x 81 cm cu passepartout) arata la fel de clara,"), UpTo(7, 0));
+        Assert.StartsWith(Tr.Pick("Without a viewing distance no size is recommended: up to 100 cm (a 100 x 67 cm image) it looks equally sharp,",
+                                  "Fara distanta de privire nu se recomanda o marime: pana la 100 cm (imaginea de 100 x 67 cm) arata la fel de clara,"), UpTo(0, 0));
+    }
+
     [Fact]
     public void R096_AnUpscaledFileAndAMissingProfileAreWarnings()
     {
@@ -367,7 +404,7 @@ public class RecommendationsTests
     [Fact]
     public void R093_ACornerDarkerThanTheSkyIsNamedADarkeningNotAGlow()
     {
-        // The top-left corner of the 2026-08-12 core, in miniature: brown, under the sky on
+        // The upper-left corner of the 2026-08-12 core, in miniature: brown, under the sky on
         // every channel, the blue missing most. Its patches are dust, so the region is measured
         // on every pixel; the departure is coloured, and the words must say "darker", not
         // "horizon glow".
@@ -429,6 +466,178 @@ public class RecommendationsTests
         Assert.Equal(2, lines.Count);
         Assert.Contains(lines, t => t.StartsWith("Colt dreapta-jos: mai cald decat restul cerului (lumina de la orizont sau poluare luminoasa). "));
         Assert.Contains(lines, t => t.StartsWith("Latura de jos: mai cald decat restul cerului (lumina de la orizont sau poluare luminoasa). "));
+    }
+
+    /// <summary>
+    /// CR-029: the one note for the flagged neutral edges explained every one of them as "the
+    /// object itself (the Milky Way entering a corner, say)", also an edge darker than the sky,
+    /// which the Milky Way does not make. A darker edge gets the darkening's explanation, dust
+    /// or a difference in brightness left over, and a mix of the two gets both; the note stays
+    /// at Ok level and the brighter edges keep their text (ADR 0128).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R093_ANeutralEdgeDarkerThanTheSkyGetsTheDarkeningsExplanation(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        // The two top corners, 48 x 64 px of 320 x 320, each moved by the same number of levels
+        // on every channel: a departure without a colour.
+        static Recommendation Note(float left, float right)
+        {
+            const float sky = 0.14f;
+            Raster r = SyntheticRasters.From(320, 320, 3, (x, y, p) => y < 48 && x < 64 ? sky + left / 255 : y < 48 && x >= 256 ? sky + right / 255 : sky);
+            return Assert.Single(Of(Run(r), Topic.Colour), x => x.Text.StartsWith(Tr.Pick("Some edges", "Unele margini")));
+        }
+
+        Recommendation brighter = Note(6, 0), darker = Note(-6, 0), mixed = Note(6, -6);
+
+        Assert.Equal(Tr.Pick(
+            "Some edges are brighter than the rest of the sky, but without a colour of their own: most likely it is the object itself (the Milky Way entering a corner, say), not a difference in the background; look at the edges before you correct anything.",
+            "Unele margini sunt mai luminoase decat restul cerului, dar fara o culoare a lor: cel mai probabil e chiar obiectul (de exemplu Calea Lactee intrand in colt), nu o diferenta de fundal; uita-te la margini inainte sa corectezi ceva."),
+            brighter.Text);
+        Assert.Equal(Tr.Pick(
+            "Some edges are darker than the rest of the sky, but without a colour of their own: it may be dust at the edge of the frame, which is part of the object, or a difference in brightness left over (vignetting, the edge of the background correction), which is corrected on the linear data (GraXpert); look at the edges before you correct anything.",
+            "Unele margini sunt mai intunecate decat restul cerului, dar fara o culoare a lor: poate fi praf la marginea cadrului, care face parte din obiect, sau o diferenta de luminozitate ramasa (vinietare, marginea corectiei de fundal), care se corecteaza pe datele liniare (GraXpert); uita-te la margini inainte sa corectezi ceva."),
+            darker.Text);
+        Assert.Equal(Tr.Pick(
+            "Some edges differ from the rest of the sky, but without a colour of their own: a brighter one is most likely the object itself (the Milky Way entering a corner, say); a darker one may be dust at the edge of the frame or a difference in brightness left over (vignetting, the edge of the background correction); look at the edges before you correct anything.",
+            "Unele margini difera de restul cerului, dar fara o culoare a lor: una mai luminoasa e cel mai probabil chiar obiectul (de exemplu Calea Lactee intrand in colt); una mai intunecata poate fi praf la marginea cadrului sau o diferenta de luminozitate ramasa (vinietare, marginea corectiei de fundal); uita-te la margini inainte sa corectezi ceva."),
+            mixed.Text);
+
+        Assert.All(new[] { brighter, darker, mixed }, n => Assert.Equal(Verdict.Ok, n.Verdict));
+        Assert.Contains(Tr.Pick("upper-left corner -6.0/-6.0/-6.0", "colt stanga-sus -6.0/-6.0/-6.0"), darker.Because);
+        Assert.Contains(Tr.Pick("upper-left corner +6.0/+6.0/+6.0; upper-right corner -6.0/-6.0/-6.0", "colt stanga-sus +6.0/+6.0/+6.0; colt dreapta-sus -6.0/-6.0/-6.0"), mixed.Because);
+        Assert.All(new[] { brighter, darker, mixed }, n => Assert.EndsWith(Tr.Pick("all the channels change alike, so it is not a colour", "toate canalele se schimba la fel, deci nu e o culoare"), n.Because));
+    }
+
+    /// <summary>
+    /// CR-028: on a black-and-white image the note on the flagged edges said "but without a
+    /// colour of their own", with the evidence "all the channels change alike, so it is not a
+    /// colour", of an image with one channel; and it called a brighter edge "most likely the
+    /// object", which on colour rests on a glow having a colour. On mono the note says that it
+    /// may be either and that no colour can tell them apart, the darker edges take CR-029's
+    /// explanation without the words on colour, and Appendix E's first line names the
+    /// measurement, the background's colour, instead of the bare "the background" (ADR 0129).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R093_OnAMonoImageTheNoteOnTheEdgesDoesNotSpeakOfColour(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        // The two top corners of a 320 x 320 px frame with one channel, moved by six levels.
+        static AnalysisResult Mono(float left, float right)
+        {
+            const float sky = 0.14f;
+            return Run(SyntheticRasters.From(320, 320, 1, (x, y, p) => y < 48 && x < 64 ? sky + left / 255 : y < 48 && x >= 256 ? sky + right / 255 : sky));
+        }
+        static Recommendation Note(AnalysisResult a)
+            => Assert.Single(Of(a, Topic.Colour), x => x.Text.StartsWith(Tr.Pick("Some edges", "Unele margini")));
+
+        AnalysisResult bright = Mono(6, 0);
+        Recommendation brighter = Note(bright), darker = Note(Mono(-6, 0)), mixed = Note(Mono(6, -6));
+
+        Assert.Equal(Tr.Pick(
+            "Some edges are brighter than the rest of the sky: it may be the object itself (the Milky Way entering a corner, say) or a difference in the background, and a black-and-white image has no colour to tell the two apart; look at the edges before you correct anything.",
+            "Unele margini sunt mai luminoase decat restul cerului: poate fi chiar obiectul (de exemplu Calea Lactee intrand in colt) sau o diferenta de fundal, iar o imagine alb-negru nu are culoare dupa care sa le deosebesti; uita-te la margini inainte sa corectezi ceva."),
+            brighter.Text);
+        Assert.Equal(Tr.Pick(
+            "Some edges are darker than the rest of the sky: it may be dust at the edge of the frame, which is part of the object, or a difference in brightness left over (vignetting, the edge of the background correction), which is corrected on the linear data (GraXpert); look at the edges before you correct anything.",
+            "Unele margini sunt mai intunecate decat restul cerului: poate fi praf la marginea cadrului, care face parte din obiect, sau o diferenta de luminozitate ramasa (vinietare, marginea corectiei de fundal), care se corecteaza pe datele liniare (GraXpert); uita-te la margini inainte sa corectezi ceva."),
+            darker.Text);
+        Assert.Equal(Tr.Pick(
+            "Some edges differ from the rest of the sky: a brighter one may be the object itself (the Milky Way entering a corner, say) or a difference in the background, and a black-and-white image has no colour to tell the two apart; a darker one may be dust at the edge of the frame or a difference in brightness left over (vignetting, the edge of the background correction); look at the edges before you correct anything.",
+            "Unele margini difera de restul cerului: una mai luminoasa poate fi chiar obiectul (de exemplu Calea Lactee intrand in colt) sau o diferenta de fundal, iar o imagine alb-negru nu are culoare dupa care sa le deosebesti; una mai intunecata poate fi praf la marginea cadrului sau o diferenta de luminozitate ramasa (vinietare, marginea corectiei de fundal); uita-te la margini inainte sa corectezi ceva."),
+            mixed.Text);
+
+        Assert.All(new[] { brighter, darker, mixed }, n => Assert.Equal(Verdict.Ok, n.Verdict));
+        Assert.Equal(Tr.Pick(
+            "against the rest of the sky, in levels: upper-left corner +6.0 (threshold 3.0); a single channel, so it cannot be said whether it is a colour",
+            "fata de restul cerului, in niveluri: colt stanga-sus +6.0 (prag 3.0); un singur canal, deci nu se poate spune daca e o culoare"),
+            brighter.Because);
+        Assert.All(new[] { darker, mixed }, n => Assert.EndsWith(Tr.Pick("a single channel, so it cannot be said whether it is a colour", "un singur canal, deci nu se poate spune daca e o culoare"), n.Because));
+
+        // Appendix E's first line says which of the background's two measurements it shows.
+        Assert.Contains(Tr.Pick("  background colour, one channel (0..255): ", "  culoarea fundalului, un singur canal (0..255): "), bright.ReportBody);
+        Assert.DoesNotContain(Tr.Pick("the background, one channel", "fundalul, un singur canal"), bright.ReportBody);
+    }
+
+    /// <summary>
+    /// CR-030: the cloud table gave a name 28 columns, and three catalogue names are longer (the
+    /// longest has 54 characters), so such a row stood right of its header; the size table gave
+    /// the dpi 3 columns, and a 6000 px frame at 13 cm has 1172. Both columns are as wide as
+    /// the widest value shown, never narrower than before, and the header moves with them
+    /// (ADR 0130).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R100_TheCloudAndSizeTablesKeepTheirColumnsWithALongNameOrFourDigitsOfDpi(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+
+        // The cloud table: a short name and the catalogue's longest, 54 characters.
+        string longName = "LDN 1495 (B7, B10, B211, B209, B216, B213, B218, B217)";
+        Assert.Equal(54, longName.Length);
+        var clouds = new[]
+        {
+            new CloudRow { Name = "LDN 42 (B78)", Patches = 12, Lstar = 38.5, ExactTarget = 0.187 },
+            new CloudRow { Name = longName, Patches = 250, Lstar = 7.1, ExactTarget = 0.104 },
+        };
+        int nameWidth = ReportWriter.CloudNameWidth(clouds);
+        Assert.Equal(54, nameWidth);
+        string cloudHeader = ReportWriter.CloudHeaderFor(nameWidth);
+        string patchesTitle = Tr.Pick("patches", "dale"), targetTitle = Tr.Pick("target", "tinta");
+        int patchesEnd = cloudHeader.IndexOf(patchesTitle, StringComparison.Ordinal) + patchesTitle.Length;
+        int lstarEnd = cloudHeader.IndexOf("L*", StringComparison.Ordinal) + 2;
+        int targetStart = cloudHeader.IndexOf(targetTitle, StringComparison.Ordinal);
+        Assert.Equal(54 + 1 + 4, patchesEnd);
+        foreach (CloudRow c in clouds)
+        {
+            string line = ReportWriter.CloudLine(c, nameWidth);
+            Assert.StartsWith(c.Name, line);
+            Assert.Equal(Fmt.Int(c.Patches), line[..patchesEnd].Substring(nameWidth + 1).Trim());
+            Assert.Equal(Fmt.F1(c.Lstar), line[patchesEnd..(lstarEnd + 2)].Trim());
+            Assert.Equal(ReportWriter.TargetText(c.ExactTarget), line[targetStart..]);
+        }
+        // With no name over 28 characters the table is as it was.
+        Assert.Equal(28, ReportWriter.CloudNameWidth(clouds.Take(1)));
+        Assert.Equal(Tr.Pick("cloud                     patches   L*     target", "nor                          dale   L*     tinta"), ReportWriter.CloudHeaderFor(28));
+        Assert.Equal("LDN 42 (B78)                   12   38.5   0.187", ReportWriter.CloudLine(clouds[0], 28));
+
+        // The size table: 6000 x 4000 px at 13, 15 and 20 cm is 1172, 1016 and 762 dpi.
+        PrintSizeResult wide = PrintSizeAnalyzer.Analyze(6000, 4000, 3.0, new Parameters { CandidateWidthsCm = new double[] { 13, 15, 20 } });
+        var table = ReportWriter.SizeTable(wide).ToList();
+        Assert.Equal(1 + 3, table.Count);
+        Assert.Equal(Tr.Pick(" width cm     height    dpi   star mm    point from       dist. used   outer frame cm",
+                             "latime cm   inaltime    dpi   stea mm   punct de la   dist. folosita   rama ext. cm"), table[0]);
+        int dpiEnd = table[0].IndexOf("dpi", StringComparison.Ordinal) + 3;
+        string starTitle = Tr.Pick("star mm", "stea mm");
+        int starEnd = table[0].IndexOf(starTitle, StringComparison.Ordinal) + starTitle.Length;
+        Assert.Equal(new[] { "1172", "1016", "762" }, table.Skip(1).Select(row => row[(dpiEnd - 4)..dpiEnd].Trim()));
+        Assert.All(table.Skip(1), row =>
+        {
+            Assert.Equal("   ", row[(dpiEnd - 7)..(dpiEnd - 4)]);
+            Assert.Equal("   ", row[dpiEnd..(dpiEnd + 3)]);
+            Assert.True(char.IsDigit(row[starEnd - 1]) && row[starEnd] == ' ', row);
+        });
+
+        // With three digits at most the table is as it was.
+        PrintSizeResult usual = PrintSizeAnalyzer.Analyze(6000, 4000, 3.0, new Parameters());
+        Assert.Equal(Tr.Pick(" width cm     height   dpi   star mm    point from       dist. used   outer frame cm",
+                             "latime cm   inaltime   dpi   stea mm   punct de la   dist. folosita   rama ext. cm"), ReportWriter.SizeTable(usual).First());
+        Assert.Equal(ReportWriter.SizeTableRow(usual.Rows.First()), ReportWriter.SizeTable(usual).Skip(1).First());
+
+        // The report prints the two tables with those columns.
+        AnalysisResult a = Run(Scenes.CleanSky());
+        a.Size = wide;
+        a.Simulation = a.Simulation with { Clouds = clouds };
+        var body = new StringWriter();
+        ReportWriter.WriteBody(a, body);
+        string text = body.ToString();
+        Assert.Contains("  " + cloudHeader + Environment.NewLine + "  " + ReportWriter.CloudLine(clouds[0], nameWidth) + Environment.NewLine + "  " + ReportWriter.CloudLine(clouds[1], nameWidth) + Environment.NewLine, text);
+        Assert.Contains("  " + string.Join(Environment.NewLine + "  ", table) + Environment.NewLine, text);
     }
 
     [Fact]

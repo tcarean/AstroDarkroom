@@ -102,12 +102,12 @@ entry gives. Paths are relative to the project folder.
 | CR-024 | 3 | some setups | confirmed | The description of "Under L* 15" is false on canvas | fixed e3b2ad43 |
 | CR-025 | 3 | some setups | confirmed | Parameters typed with decimals are reported rounded | fixed 46dad6e6 |
 | CR-026 | 3 | some setups | confirmed | A width over 100 cm gets three texts that contradict the table | fixed 93b6e8fe |
-| CR-027 | 3 | some setups | confirmed | "with the passepartout and the frame" when there is none | open |
-| CR-028 | 3 | some setups | confirmed | On a mono image five texts still speak of colour and of three channels | open |
-| CR-029 | 3 | some setups | confirmed | A neutral edge darker than the sky is explained as "the Milky Way entering a corner" | open |
-| CR-030 | 3 | some setups | confirmed | Three tables lose their columns | open |
+| CR-027 | 3 | some setups | confirmed | "with the passepartout and the frame" when there is none | fixed a8bc925d |
+| CR-028 | 3 | some setups | confirmed | On a mono image five texts still speak of colour and of three channels | fixed f9112450 |
+| CR-029 | 3 | some setups | confirmed | A neutral edge darker than the sky is explained as "the Milky Way entering a corner" | fixed 53851095 |
+| CR-030 | 3 | some setups | confirmed | Three tables lose their columns | fixed 62be3d1d |
 | CR-031 | 3 | some setups | confirmed | The red sentence of two tabs is cut at the right edge | fixed 24933a57 |
-| CR-032 | 3 | some setups | to measure | The map, the preview and the full screen open on the primary screen | open |
+| CR-032 | 3 | some setups | to measure | The map, the preview and the full screen open on the primary screen | rejected: measured, the windows open on the main window's screen |
 | CR-033 | 3 | some setups | to measure | A cloud's name on the map is cut to the width of its circle | open |
 | CR-034 | 3 | some setups | to measure | The map window's cloud list has no room on a low screen | open |
 | CR-035 | 3 | some setups | to measure | The window is not per-monitor DPI aware | open |
@@ -162,6 +162,9 @@ entry gives. Paths are relative to the project folder.
 | CR-084 | 3 | some setups | owner | Two size texts give the end of the list of widths as a limit | open |
 | CR-085 | 3 | some setups | owner | The note under the histogram is false on canvas, as the row beside it was | fixed 2bc2f490 |
 | CR-086 | 3 | some setups | owner | The README says a sky under L* 15 prints apart from black, on every paper | open |
+| CR-087 | 3 | some setups | owner | On a mono image the Colour tab's first row is still described as a colour, of each channel | open |
+| CR-088 | 3 | rare | confirmed | Two more table columns can be outgrown: the size table's width, the cloud table's patch count | open |
+| CR-089 | 3 | rare | owner | The Colour tab's guide explains every coloured edge as a glow, also one darker than the sky | open |
 
 9 entries of severity 1, 4 of severity 2, 39 of severity 3, 15 of severity 4; 45 confirmed, 14
 to measure, 8 for the owner. (As counted on 2026-11-13; CR-068 and CR-069 were added on 2026-11-14, CR-070 to
@@ -172,7 +175,8 @@ on 2026-11-17 by the reviews of the paper fit's target (ADR 0109), CR-081 on 202
 fix of CR-012, CR-082 on 2026-11-21 with the whole image in the two paper tabs (ADR 0118), CR-083 on
 2026-11-21 by the review of the fixes of CR-016 to CR-020, CR-084 and CR-085 on 2026-11-22 by the
 review of the fixes of CR-021 to CR-026, CR-086 on 2026-11-26 by the review of the fixes of
-CR-084 and CR-085, and the
+CR-084 and CR-085, CR-087 on 2026-11-26 by the fix of CR-028, CR-088 and CR-089 the same day by
+the reviews of the fixes of CR-027 to CR-030, and the
 Status column says what has been closed since.) After the entries: what the owner may want to
 look at though no rule is broken, then the cleanup list (dead code, duplicates, work done twice).
 
@@ -684,7 +688,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
   both at 0 the sentence gives the image's own size twice.
 - Should: name only what is there; drop the outer size when it is the image's.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed a8bc925d (ADR 0127, R-094; the clause names only the passepartout or the frame that is there and is left out with neither, the owner's choice of 2026-11-26)
 
 ### CR-028 On a mono image five texts still speak of colour and of three channels
 
@@ -701,7 +705,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
 - Should: the mono wording the neighbouring rows already have.
 - Test: `R093_MonoHasNoColourToJudge` covers the first line; the golden pins Appendix E.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed f9112450 (ADR 0129, R-093, R-113, R-116; the wordings are the owner's choice of 2026-11-26: on mono the note says a brighter edge may be the object or a difference in the background, which an image without colour cannot tell apart; the label is `background colour, one channel`, in Appendix E and on the Colour tab; the Tones tab's mean is `Mean brightness`, and its landmarks are shares of the pixels; the text for brighter and darker edges together joins the two chosen ones and was shown to the owner after the review of the branch, who kept it. The Colour tab's first row is still described as a colour of each channel: CR-087)
 
 ### CR-029 A neutral edge darker than the sky is explained as "the Milky Way entering a corner"
 
@@ -713,7 +717,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
   vignetting (`:286`). ADR 0018 decided the note for a neutral brightening.
 - Should: the darkening's own explanation.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 53851095, the guide in c67e3a25 (ADR 0128, R-093, R-116; a darker neutral edge gets the darkening's explanation, dust or a difference in brightness left over, a mix of brighter and darker gets both, and the note stays at Ok level, the owner's choice of 2026-11-26; after the review of the branch, also the Colour tab's guide, whose paragraph "Coloured or neutral" called every neutral edge most likely the object)
 
 ### CR-030 Three tables lose their columns
 
@@ -728,7 +732,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
 - Should: a name cut or a column as wide as the longest name shown; a dpi column of four; the
   scale's widths as `language.md` asks.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 62be3d1d (ADR 0130, R-100, R-115; the cloud table's name column and the size table's dpi column are as wide as the widest value shown, never under 28 and 3, so no golden moved; the Rezolutie tab takes the report's size table, header included, and the dpi scale's titles are right-aligned over their figures. Checked in the catalogue: three names are longer than 28 characters, 30, 46 and 54)
 
 ### CR-031 The red sentence of two tabs is cut at the right edge
 
@@ -755,7 +759,37 @@ the rule is R-031's first clause, as it was before ADR 0105.
   Soft proof tab likely covers the primary screen, and has no title bar to drag it back with.
 - Should: the screen the main window is on.
 - Evidence: to measure (a two-screen run; known WPF behaviour, not provable by reading).
-- Status: open
+- Status: rejected: measured on 2026-11-26, the case does not show. On this PC (three screens of
+  1920 x 1080 at 100 %, the primary in the middle, Windows 10) a window that belongs to another
+  window (WPF's `Owner`) and has no place of its own gets its default place on that window's
+  screen, and `MainWindow` makes the three windows its own (`Owner = this`). A throw-away program built over the project's
+  `AstroPhotoAnalyzer.Wpf.dll` made a parent window on each screen in turn (`owner` in its output) and the
+  three windows as `MainWindow.Open` makes them; every window was transparent and never activated, and nothing
+  was shown maximised (WPF refuses to show a maximised window without activating it, so the
+  place was read from the window's handle, which WPF creates maximised). Its output for the
+  left screen, the same on the right one:
+
+  ```
+  screen 1: (-1920,0)-(0,1080), work area (-1920,0)-(0,1040)
+  screen 2 (primary): (0,0)-(1920,1080), work area (0,0)-(1920,1040)
+  owner normal, shown on screen 1 (scale 1): screen 1, rect (-1820,100)-(-1220,500), maximised False
+    MapWindow        WITHOUT an owner, handle only:   screen 2 (primary), rect (-8,-8)-(1928,1048), maximised True
+    MapWindow        (Maximized in XAML) handle only:  screen 1, rect (-1928,-8)-(8,1048), maximised True
+    MapWindow        shown, not activated:        screen 1, rect (-1928,-8)-(8,1048), maximised True
+    PreviewWindow    shown, not activated:        screen 1, rect (-1928,-8)-(8,1048), maximised True
+    SoftProofWindow  shown, not activated:        screen 1, rect (-1928,-8)-(8,1088), maximised True
+  owner maximised, handle only on screen 1 (scale 1): screen 1, rect (-1928,-8)-(8,1048), maximised True
+    MapWindow        (Maximized in XAML) handle only:  screen 1, rect (-1928,-8)-(8,1048), maximised True
+    SoftProofWindow  (Maximized in XAML) handle only:  screen 1, rect (-1928,-8)-(8,1088), maximised True
+  ```
+
+  The same window with no parent window lands on the primary screen, which is the behaviour the
+  entry expected of all three. Not done: the real main window, maximised on a second screen,
+  looked at by eye (the hidden parent window above had the maximised style and rectangle set by hand).
+  For whoever touches these windows: a place on another screen given together with
+  `WindowState="Maximized"` does not move a window there; measured the same day, such a window
+  is created maximised on the primary screen (`a window given a place on screen 1 and Maximized,
+  handle only: screen 2 (primary)`), so belonging to the main window is what keeps the three on its screen.
 
 ### CR-033 A cloud's name on the map is cut to the width of its circle
 
@@ -1246,6 +1280,69 @@ CR-085 once more, in the user documentation; older than those fixes.
   the eye sees, `even on a paper that prints darker tones apart`; the wording shown to the
   owner first.
 - Test: none; nothing reads the README's prose.
+- Evidence: owner.
+- Status: open
+
+### CR-087 On a mono image the Colour tab's first row is still described as a colour, of each channel
+
+Added on 2026-11-26, by the fix of CR-028: the family of that entry, one text further.
+
+- Where: `AstroPhotoAnalyzer.Wpf/ViewModels/ResultTabs.cs` (`BackgroundTabViewModel.Populate`,
+  the first row's description).
+- What happens: the row's label follows the image (`Background colour, one channel (0..255)` on
+  mono, ADR 0129); the description under it is one text for every image: `The colour of the
+  clean sky: the middle value of each channel, taken only on the sky patches ... The tint below
+  and the edges in the next table are judged against this colour. It is not the same number as
+  the background level on the Tones tab: that one says how high the sky sits, this one what
+  colour it has.`
+- Case: a mono image. The row holds one value, no row on a tint follows it (the three are added
+  on colour only), and the description speaks of each channel, of a tint below and of what
+  colour the sky has.
+- Should: the mono wording of the texts beside it; shown to the owner first (the rule "Plain
+  words"). The guide under the region table is one text for every image and ends with its own
+  paragraph for black and white, so it is not part of this.
+- Test: none on the mono description; `R116_TheColourTextsAreInPlainWords` looks for the
+  method's words only.
+- Evidence: owner.
+- Status: open
+
+### CR-088 Two more table columns can be outgrown: the size table's width, the cloud table's patch count
+
+Added on 2026-11-26, by the review of the fixes of CR-027 to CR-030. The family of CR-030, two
+columns further; older than that fix.
+
+- Where: `Report/ReportWriter.cs` (`SizeTableRow`, `{Fmt.Given(row.WidthCm),6}`; `CloudLine`,
+  `{Fmt.Int(c.Patches),4}`).
+- What happens: both columns have a fixed width, as the dpi and the name had before ADR 0130.
+- Case (read, not run): `--sizes 59.4375,60`. Since ADR 0125 a width is printed with every
+  decimal it was given, so `59.4375` has seven characters in a column of six, and its row stands
+  one column right of the header and of the row under it. A cloud of 10 000 patches or more, on
+  a large mosaic, has five digits in a column of four.
+- Should: the two columns as wide as the widest value shown, as ADR 0130 made the two beside
+  them.
+- Test: none.
+- Evidence: confirmed (the two formats were read).
+- Status: open
+
+### CR-089 The Colour tab's guide explains every coloured edge as a glow, also one darker than the sky
+
+Added on 2026-11-26, by the second review of the fixes of CR-027 to CR-030. Older than those
+fixes: since ADR 0056.
+
+- Where: `AstroPhotoAnalyzer.Wpf/ViewModels/ResultTabs.cs` (`BackgroundTabViewModel.GuideParagraphs`,
+  the paragraph "Coloured or neutral", its second sentence); `Report/Recommendations.cs`
+  (`Colour`, the branch `darker`).
+- What happens: the guide has one explanation for an edge whose channels go apart: `it is a
+  difference in the background with a colour: glow from the horizon or light pollution; it is
+  corrected on the linear data (GraXpert)`. Section 3 names a coloured region under the sky on
+  every channel a darkening and says `It may be dust at the edge of the frame, or a difference
+  in brightness left over ...: look at the edge yourself ... dust is part of the object`.
+- Case: R-093's own example, a brown corner 8 / 7 / 12 levels under the sky. The tab marks it
+  `! coloured`, the guide under the table calls it a glow to correct in GraXpert, and the report
+  says it may be dust and to look first.
+- Should: the guide's sentence gives the darkening too, as its first sentence does for a
+  neutral edge since CR-029; the wording shown to the owner first (the rule "Plain words").
+- Test: none; `R116_TheColourTextsAreInPlainWords` looks for the method's words only.
 - Evidence: owner.
 - Status: open
 
