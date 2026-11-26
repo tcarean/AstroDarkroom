@@ -247,7 +247,8 @@ internal static class InventoryReport
     }
 
     /// <summary>
-    /// "119.2 s at ISO 400 (all frames)" or "... (17 of 20 frames; different exposures or ISOs)".
+    /// "119.2 s at ISO 400 (all frames)", "... (17 of 20 frames; the others have another exposure or
+    /// ISO)" or, when a single frame differs, "... (19 of 20 frames; the other one has ...)" (R-096).
     /// </summary>
     /// <param name="g">The group's settings, or null.</param>
     /// <returns>The settings in words; "unknown" when no frame states them.</returns>

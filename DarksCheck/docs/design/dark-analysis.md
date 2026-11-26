@@ -117,7 +117,9 @@ the hot threshold so one 600 ADU pixel does not lift its row, gives the structur
 against white noise, the median and quartiles of its amplitude at the master's hot pixels
 (above the threshold and below `Th.AmplitudeMaxFraction` of white), and the eight regions
 (four edges, four corners) of its binned reference plane against the centre, in raw ADU. The stability of the hot pixels counts, per hot
-pixel, the frames where it stays above half the threshold; the random-telegraph candidates
+pixel, the frames where it stays above half the threshold; the pixels that change much from frame to
+frame (`RtsCandidates`: the prototype's random-telegraph candidates, which measured are
+nearly all steady hot pixels and pixels bright in one frame, ADR 0076)
 are the reference plane's pixels whose temporal std exceeds `Th.RtsSigmaFactor` times the
 median per-frame sigma (the prototype's `sig1`). The noise curve averages the first n frames
 against the next n on the central crop, hot pixels masked out, and compares with
@@ -312,8 +314,8 @@ under `Th.MinDarks`, enough from the frames needed, few between.
 `ScaleReport` ends the report with `EXPLICATII SCARA ADU` (R-080, ADR 0015): eleven rows and
 four paragraphs built from the result alone. The bits come from the white level
 (`ceil(log2(white + 1))`), the settings from the first decoded dark's `FrameInfo`, the sky and
-the stack noise from the median over the decoded lights of `SkyMedian` and `SkySigma` on the
-reference plane (`sigma / sqrt(N)`), the thresholds from `Th` times the normalisation, what was
+the stack noise from `StackNoise.Of` (below: the lights' `SkyMedian` and their noise against
+the neighbours on the reference plane, that noise `/ sqrt(N)`), the thresholds from `Th` times the normalisation, what was
 found from `LeakVerdict` (`ConstantLight`, the lit frames, the offset). `CameraFacts.For` maps
 a camera name to its published figures (one entry, the D3300; a name containing `D3300` in any
 case) and `GainAt` interpolates the gain on the log2 scale between the listed ISO stops,

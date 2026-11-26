@@ -58,7 +58,8 @@ internal static class ScaleReport
     /// table.</param>
     /// <param name="Gain">The electrons per ADU at the darks' ISO, or null when unknown.</param>
     /// <param name="BiasIso">The ISO of the first readable bias, or null.</param>
-    /// <param name="Stack">The lights' sky figures, or null without lights.</param>
+    /// <param name="Stack">The lights' sky and stack figures; null without lights and when no light
+    /// gives a noise on the reference plane.</param>
     /// <param name="MasterNoise">The dark master's noise per pixel in raw ADU; NaN only when the
     /// frames' own noise could not be measured (a single frame gets a figure predicted from its
     /// noise, R-024).</param>
@@ -178,8 +179,8 @@ internal static class ScaleReport
             + $"Fisierul urca din {d.QuantStep} in {d.QuantStep} ADU, dar media multor pixeli poate iesi si o fractiune de ADU, pentru ca zgomotul face ca unii pixeli sa cada pe o treapta si altii pe urmatoarea.")
             + unknownCamera;
         string masterWords = double.IsNaN(g.MasterNoise) ? "" : T(
-            $" The dark master, made of {d.Used} frames, still has {F(g.MasterNoise, 2)} ADU of noise per pixel; that is what you compare an error with, not the noise of a single frame.",
-            $" Masterul dark, facut din {RoCount(d.Used)}cadre, mai are {F(g.MasterNoise, 2)} ADU de zgomot pe pixel; cu acesta compari o greseala, nu cu zgomotul unui singur cadru.");
+            $" The dark master, made of {RunReport.Frames(d.Used)}, still has {F(g.MasterNoise, 2)} ADU of noise per pixel; that is what you compare an error with, not the noise of a single frame.",
+            $" Masterul dark, facut din {RunReport.Frames(d.Used)}, mai are {F(g.MasterNoise, 2)} ADU de zgomot pe pixel; cu acesta compari o greseala, nu cu zgomotul unui singur cadru.");
         string p2 = T(
             "An error in the dark master is not noise. For example: light that got into the camera, or a black level moved a little. The master is subtracted from every light, so the error reaches the stack whole, however many frames you add. The noise, on the other hand, falls as you add frames: 4 times more frames halve it."
             + masterWords
@@ -322,7 +323,7 @@ internal static class ScaleReport
         string dark = $"{F(g.MasterNoise, 2)} ADU";
         List<string> bold = [dark];
         string eq = Math.Abs(g.Norm - 1) < 1e-9 ? "" : $" ({F(g.MasterNoise / g.Norm, 2)} ADU-eq)";
-        string darkWords = T($"the dark master, made of {g.Darks.Used} frames, still has {dark}{eq} of noise per pixel", $"masterul dark, facut din {RoCount(g.Darks.Used)}cadre, mai are {dark}{eq} de zgomot pe pixel");
+        string darkWords = T($"the dark master, made of {RunReport.Frames(g.Darks.Used)}, still has {dark}{eq} of noise per pixel", $"masterul dark, facut din {RunReport.Frames(g.Darks.Used)}, mai are {dark}{eq} de zgomot pe pixel");
         string stackWords;
         if (g.Stack is StackNoise st)
         {

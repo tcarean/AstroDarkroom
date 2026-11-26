@@ -2170,7 +2170,7 @@ public partial class DarkSeriesTests
         Assert.Equal("1 lipseste din 2 sau mai multe", lines[1]);
         Assert.Matches(@"^de la un cadru la altul variaza cu [0-9.]+ ADU, ceilalti pixeli cu [0-9.]+$", lines[2]);
         // the row says what the count takes in, not that the pixels jump between two levels (ADR 0076)
-        Assert.Matches(@"^[0-9]+( de)? pixel(i verzi|i|) (verde )?G1 se schimba mult de la un cadru la altul \(cu peste 6 ori cat zgomotul unui cadru, [0-9.]+\)(: cel mai des .+)?$", lines[3]);
+        Assert.Matches(@"^0 pixeli verzi G1 se schimba mult de la un cadru la altul \(cu peste 6 ori cat zgomotul unui cadru, [0-9.]+\)$", lines[3]);
         Assert.Null(stability.Table);
         Assert.True(stability.Summary);
 

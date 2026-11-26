@@ -544,8 +544,8 @@ internal static class DarkReport
             // two statements, one under the other in the window (R-063)
             string[] shared =
             [
-                T($"{p.OwnHot50InPartner50} of the session's {p.OwnHot50} above {lvl} ADU-eq are above {lvl} at the partner too{ownShare}", $"{p.OwnHot50InPartner50} din {p.OwnHot50} ai sesiunii peste {lvl} ADU-eq sunt peste {lvl} si la partener{ownShare}"),
-                T($"{p.PartnerHot50InOwn20} of the partner's {p.PartnerHot50} above {lvl} are above {F(Th.HotAdu, 0)} in the session{partnerShare}", $"{p.PartnerHot50InOwn20} din {p.PartnerHot50} ai partenerului peste {lvl} sunt peste {F(Th.HotAdu, 0)} in sesiune{partnerShare}"),
+                T($"{p.OwnHot50InPartner50} of the session's {p.OwnHot50} above {lvl} ADU-eq {(p.OwnHot50InPartner50 == 1 ? "is" : "are")} above {lvl} at the partner too{ownShare}", $"{p.OwnHot50InPartner50} din {p.OwnHot50} ai sesiunii peste {lvl} ADU-eq {(p.OwnHot50InPartner50 == 1 ? "e" : "sunt")} peste {lvl} si la partener{ownShare}"),
+                T($"{p.PartnerHot50InOwn20} of the partner's {p.PartnerHot50} above {lvl} {(p.PartnerHot50InOwn20 == 1 ? "is" : "are")} above {F(Th.HotAdu, 0)} in the session{partnerShare}", $"{p.PartnerHot50InOwn20} din {p.PartnerHot50} ai partenerului peste {lvl} {(p.PartnerHot50InOwn20 == 1 ? "e" : "sunt")} peste {F(Th.HotAdu, 0)} in sesiune{partnerShare}"),
             ];
             rows.Add(new(T("shared pixels", "pixeli comuni"), string.Join("; ", shared)) { Lines = shared });
             if (p.LightsOverPartner.Verdict != MatchVerdict.Unmeasured)
@@ -1523,8 +1523,8 @@ internal static class DarkReport
                         "refa seria dupa ce aparatul a stat mai mult in locul unde se trag dark-urile")
                     : w.TimeFromStamps
                         ? T(
-                            $"take the series again after the camera has sat where it shoots for about {rest} min (three times the {tau} min of this series)",
-                            $"refa seria dupa ce aparatul a stat vreo {rest} min in locul unde se trag dark-urile (de trei ori cele {tau} min ale seriei)")
+                            $"take the series again after the camera has sat where it shoots for about {rest} min (three times {SeriesMinutes(tau, english: true)} of this series)",
+                            $"refa seria dupa ce aparatul a stat vreo {rest} min in locul unde se trag dark-urile (de trei ori {SeriesMinutes(tau, english: false)})")
                         : T(
                             $"take the series again after the camera has sat where it shoots for the time of about {rest} frames (three times {SeriesFrames(tau, english: true)} of this series)",
                             $"refa seria dupa ce aparatul a stat in locul unde se trag dark-urile cat timp iau vreo {RoCount(rest)}cadre (de trei ori {SeriesFrames(tau, english: false)})"));
@@ -2211,6 +2211,21 @@ internal static class DarkReport
         return english
             ? $"the {frames} {(one ? "frame" : "frames")}"
             : one ? "1 cadru al seriei" : $"cele {RoCount(frames)}cadre ale seriei";
+    }
+
+    /// <summary>
+    /// The minutes a series' warming or cooling takes, as check 4's advice names them (R-096): "the 12
+    /// min" in English, to stand before "of this series"; "cele 12 min ale seriei" and "1 min al seriei"
+    /// in Romanian.
+    /// </summary>
+    /// <param name="minutes">The count as the text shows it, a whole number; not null.</param>
+    /// <param name="english">True for the English words, false for the Romanian ones: both wordings of
+    /// a pair are built whatever the run's language.</param>
+    /// <returns>The words.</returns>
+    internal static string SeriesMinutes(string minutes, bool english)
+    {
+        ArgumentNullException.ThrowIfNull(minutes);
+        return english ? $"the {minutes} min" : minutes == "1" ? "1 min al seriei" : $"cele {minutes} min ale seriei";
     }
 
     /// <summary>A pixel count in words: "1 pixel", "20 pixels" ("20 de pixeli" in Romanian, R-095).</summary>

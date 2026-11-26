@@ -31,10 +31,11 @@ namespace DarksCheck.Core;
 /// theirs first, so the two noises add in one unit.
 /// </summary>
 /// <param name="SkyAdu">The median of the lights' sky medians on the reference plane, above
-/// black, in raw ADU of the darks.</param>
+/// black, in raw ADU of the darks; NaN when none of the lights counted has a sky level.</param>
 /// <param name="LightNoiseAdu">The noise of one light: the median over the lights of the noise
 /// against the neighbours on the reference plane, in raw ADU of the darks; above 0.</param>
-/// <param name="Lights">How many lights gave both figures, at least 1.</param>
+/// <param name="Lights">How many lights gave the noise, at least 1; the sky's level is taken over
+/// those of them that have one, which for a real light is all of them.</param>
 /// <param name="MasterNoiseAdu">The dark master's per-pixel noise, in raw ADU of the darks; 0
 /// when unmeasured.</param>
 internal sealed record StackNoise(double SkyAdu, double LightNoiseAdu, int Lights, double MasterNoiseAdu)

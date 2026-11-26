@@ -132,9 +132,60 @@ public class SingularCountTests
         }
     }
 
+    /// <summary>
+    /// The review of the branch: a single dark does get a master noise, predicted from its own noise (R-024), so
+    /// "made of 1 frames" was printed, in the row and in the second paragraph.
+    /// </summary>
+    [Fact]
+    public void R096_OneDarkIsAMasterMadeOfOneFrame()
+    {
+        using SessionFixture s = new SessionFixture().WithDarkSeries(1, i => new SyntheticDark { Seed = 100 + i, Hot = SyntheticDark.OnePerLevel });
+        DarkSeriesResult r = Run(s);
+        Assert.False(double.IsNaN(r.Darks.Noise.MasterNoise));
+        Assert.StartsWith("masterul dark, facut din 1 cadru, mai are ", ScaleReport.Rows(r).Single(x => x.Label == "zgomot in master").Value, StringComparison.Ordinal);
+        Assert.Contains(" Masterul dark, facut din 1 cadru, mai are ", ScaleReport.Paragraphs(r)[1], StringComparison.Ordinal);
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.StartsWith("the dark master, made of 1 frame, still has ", ScaleReport.Rows(r).Single(x => x.Label == "master noise").Value, StringComparison.Ordinal);
+            Assert.Contains(" The dark master, made of 1 frame, still has ", ScaleReport.Paragraphs(r)[1], StringComparison.Ordinal);
+        }
+
+        using SessionFixture four = new SessionFixture().WithDarkSeries(4, i => new SyntheticDark { Seed = 100 + i, Hot = SyntheticDark.OnePerLevel });
+        Assert.StartsWith("masterul dark, facut din 4 cadre, mai are ", ScaleReport.Rows(Run(four)).Single(x => x.Label == "zgomot in master").Value, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The review of the branch: the partner's `pixeli comuni` row kept "1 din 2 ... sunt peste" for one shared pixel.
+    /// </summary>
+    [Fact]
+    public void R096_OneSharedPixelIsAboveAtThePartner()
+    {
+        // the session and the partner each have two pixels above 50 ADU, and share one of them
+        (int X, int Y, double Adu)[] own = [(21, 20, 100), (41, 40, 100)], other = [(21, 20, 100), (61, 60, 100)];
+        using SessionFixture s = new SessionFixture().WithDarkSeries(5, i => new SyntheticDark { Seed = 100 + i, Hot = own });
+        using SessionFixture p = new SessionFixture().WithDarkSeries(5, i => new SyntheticDark { Seed = 200 + i, Hot = other }, inSubfolder: false);
+        DarkSeriesResult r = DarkSeriesRun.Run(s.Root, new DarkOptions(Threads: 2, Against: p.Root));
+        Assert.Equal(2, r.Partner!.OwnHot50);
+        Assert.Equal(1, r.Partner.OwnHot50InPartner50);
+        Assert.Equal(2, r.Partner.PartnerHot50);
+        Assert.Equal(1, r.Partner.PartnerHot50InOwn20);
+        IReadOnlyList<string> Shared() => DarkReport.Sections(r).Single(x => x.Check == ReportCheck.Index).Rows.Single(row => row.Label == Ui.T("shared pixels", "pixeli comuni")).Lines!;
+        Assert.StartsWith("1 din 2 ai sesiunii peste 50 ADU-eq e peste 50 si la partener", Shared()[0], StringComparison.Ordinal);
+        Assert.StartsWith("1 din 2 ai partenerului peste 50 e peste 20 in sesiune", Shared()[1], StringComparison.Ordinal);
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.StartsWith("1 of the session's 2 above 50 ADU-eq is above 50 at the partner too", Shared()[0], StringComparison.Ordinal);
+            Assert.StartsWith("1 of the partner's 2 above 50 is above 20 in the session", Shared()[1], StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public void R096_TheStackAndTheSeriesFramesFollowTheirCount()
     {
+        Assert.Equal("1 min al seriei", DarkReport.SeriesMinutes("1", english: false));
+        Assert.Equal("cele 12 min ale seriei", DarkReport.SeriesMinutes("12", english: false));
+        Assert.Equal("the 1 min", DarkReport.SeriesMinutes("1", english: true));
+        Assert.Equal("the 12 min", DarkReport.SeriesMinutes("12", english: true));
         Assert.Equal("stack-ul facut dintr-un singur light", DarkReport.StackOfLights(1));
         Assert.Equal("stack-ul celor 5 lights", DarkReport.StackOfLights(5));
         Assert.Equal("stack-ul celor 32 de lights", DarkReport.StackOfLights(32));
