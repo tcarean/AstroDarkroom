@@ -20,8 +20,9 @@ were narrower than what they can hold (CR-030 of the code review of 2026-11-13):
 
 ## Decision
 
-Each of the three columns is as wide as the widest value the table shows, and never narrower
-than it was, so a table without such a value is printed as before:
+A column that a value outgrew is as wide as the widest value its table shows and never
+narrower than it was, so the report's two tables are printed as before when no value is that
+wide; a column narrower than its title takes the title's width:
 
 - the cloud table's name column: the longest name among the rows printed, at least 28
   (`ReportWriter.CloudNameWidth`, `CloudHeaderFor`, `CloudLine`);

@@ -2,7 +2,7 @@
 
 Date: 2026-11-26
 Status: accepted 2026-11-26
-Supersedes: 0018 in part (the note on a mono image)
+Supersedes: 0018 in part (the note on a mono image); 0128 in part (the note's texts and evidence on a mono image)
 
 ## Context
 

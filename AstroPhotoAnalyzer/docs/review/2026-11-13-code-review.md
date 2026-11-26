@@ -164,6 +164,7 @@ entry gives. Paths are relative to the project folder.
 | CR-086 | 3 | some setups | owner | The README says a sky under L* 15 prints apart from black, on every paper | open |
 | CR-087 | 3 | some setups | owner | On a mono image the Colour tab's first row is still described as a colour, of each channel | open |
 | CR-088 | 3 | rare | confirmed | Two more table columns can be outgrown: the size table's width, the cloud table's patch count | open |
+| CR-089 | 3 | rare | owner | The Colour tab's guide explains every coloured edge as a glow, also one darker than the sky | open |
 
 9 entries of severity 1, 4 of severity 2, 39 of severity 3, 15 of severity 4; 45 confirmed, 14
 to measure, 8 for the owner. (As counted on 2026-11-13; CR-068 and CR-069 were added on 2026-11-14, CR-070 to
@@ -174,8 +175,8 @@ on 2026-11-17 by the reviews of the paper fit's target (ADR 0109), CR-081 on 202
 fix of CR-012, CR-082 on 2026-11-21 with the whole image in the two paper tabs (ADR 0118), CR-083 on
 2026-11-21 by the review of the fixes of CR-016 to CR-020, CR-084 and CR-085 on 2026-11-22 by the
 review of the fixes of CR-021 to CR-026, CR-086 on 2026-11-26 by the review of the fixes of
-CR-084 and CR-085, CR-087 on 2026-11-26 by the fix of CR-028, CR-088 the same day by the
-review of the fixes of CR-027 to CR-030, and the
+CR-084 and CR-085, CR-087 on 2026-11-26 by the fix of CR-028, CR-088 and CR-089 the same day by
+the reviews of the fixes of CR-027 to CR-030, and the
 Status column says what has been closed since.) After the entries: what the owner may want to
 look at though no rule is broken, then the cleanup list (dead code, duplicates, work done twice).
 
@@ -716,7 +717,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
   vignetting (`:286`). ADR 0018 decided the note for a neutral brightening.
 - Should: the darkening's own explanation.
 - Evidence: confirmed.
-- Status: fixed 53851095 (ADR 0128, R-093; a darker neutral edge gets the darkening's explanation, dust or a difference in brightness left over, a mix of brighter and darker gets both, and the note stays at Ok level, the owner's choice of 2026-11-26; after the review of the branch, also the Colour tab's guide, whose paragraph "Coloured or neutral" called every neutral edge most likely the object)
+- Status: fixed 53851095, the guide in c67e3a25 (ADR 0128, R-093, R-116; a darker neutral edge gets the darkening's explanation, dust or a difference in brightness left over, a mix of brighter and darker gets both, and the note stays at Ok level, the owner's choice of 2026-11-26; after the review of the branch, also the Colour tab's guide, whose paragraph "Coloured or neutral" called every neutral edge most likely the object)
 
 ### CR-030 Three tables lose their columns
 
@@ -1321,6 +1322,28 @@ columns further; older than that fix.
   them.
 - Test: none.
 - Evidence: confirmed (the two formats were read).
+- Status: open
+
+### CR-089 The Colour tab's guide explains every coloured edge as a glow, also one darker than the sky
+
+Added on 2026-11-26, by the second review of the fixes of CR-027 to CR-030. Older than those
+fixes: since ADR 0056.
+
+- Where: `AstroPhotoAnalyzer.Wpf/ViewModels/ResultTabs.cs` (`BackgroundTabViewModel.GuideParagraphs`,
+  the paragraph "Coloured or neutral", its second sentence); `Report/Recommendations.cs`
+  (`Colour`, the branch `darker`).
+- What happens: the guide has one explanation for an edge whose channels go apart: `it is a
+  difference in the background with a colour: glow from the horizon or light pollution; it is
+  corrected on the linear data (GraXpert)`. Section 3 names a coloured region under the sky on
+  every channel a darkening and says `It may be dust at the edge of the frame, or a difference
+  in brightness left over ...: look at the edge yourself ... dust is part of the object`.
+- Case: R-093's own example, a brown corner 8 / 7 / 12 levels under the sky. The tab marks it
+  `! coloured`, the guide under the table calls it a glow to correct in GraXpert, and the report
+  says it may be dust and to look first.
+- Should: the guide's sentence gives the darkening too, as its first sentence does for a
+  neutral edge since CR-029; the wording shown to the owner first (the rule "Plain words").
+- Test: none; `R116_TheColourTextsAreInPlainWords` looks for the method's words only.
+- Evidence: owner.
 - Status: open
 
 ## Severity 4: robustness and cleanliness

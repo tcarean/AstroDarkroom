@@ -1,7 +1,7 @@
 # 0128. A neutral edge darker than the sky gets the darkening's explanation
 
 Date: 2026-11-26
-Status: accepted 2026-11-26
+Status: accepted 2026-11-26; the note's texts and evidence on a mono image superseded by 0129
 Supersedes: 0018 in part (the explanation of a neutral region darker than the sky)
 
 ## Context
