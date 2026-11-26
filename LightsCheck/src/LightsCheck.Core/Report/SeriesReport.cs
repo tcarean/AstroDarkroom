@@ -1779,22 +1779,38 @@ internal static class SeriesReport
     /// <param name="r">The result of the series run.</param>
     /// <returns>
     /// `22 frames (the list is under REJECTED); 65 frames stay, that is 2 h 10 min of exposure`;
-    /// frames without an exposure time add nothing to the duration.
+    /// frames without an exposure time add nothing to the duration, and when frames stay and
+    /// none of them carries one the row says so instead of a duration: `65 frames stay (their
+    /// total exposure is not known: the frames carry no exposure time)`.
     /// </returns>
     private static string Keep(SeriesResult r)
     {
         SeriesAnalysis s = r.Series;
         double kept = 0;
+        bool known = false;
         for (int i = 0; i < r.Frames.Count; i++)
         {
             if (s.Classes[i] is FrameClass.Good or FrameClass.Marginal && r.Frames[i].Info.ExposureSeconds is double e)
             {
                 kept += e;
+                known = true;
             }
         }
 
         int stayCount = s.GoodCount + s.MarginalCount;
         string leave = FramesWord(s.BadCount + s.UnknownCount), stay = FramesWord(stayCount), duration = RunReport.Duration(kept);
+        if (stayCount > 0 && !known)
+        {
+            // FITS lights without EXPTIME: a sum of nothing is no duration (R-078).
+            return stayCount == 1
+                ? T(
+                    $"{leave} (the list is under REJECTED); {stay} stays (its exposure is not known: the frame carries no exposure time)",
+                    $"{leave} (lista e la RESPINSE); ramane {stay} (expunerea lui nu se stie: cadrul nu are timpul de expunere)")
+                : T(
+                    $"{leave} (the list is under REJECTED); {stay} stay (their total exposure is not known: the frames carry no exposure time)",
+                    $"{leave} (lista e la RESPINSE); raman {stay} (expunerea lor totala nu se stie: cadrele nu au timpul de expunere)");
+        }
+
         return T(
             $"{leave} (the list is under REJECTED); {stay} {(stayCount == 1 ? "stays" : "stay")}, that is {duration} of exposure",
             $"{leave} (lista e la RESPINSE); {(stayCount == 1 ? "ramane" : "raman")} {stay}, adica {duration} de expunere");

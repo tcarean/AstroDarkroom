@@ -341,6 +341,9 @@ therefore has one label column; a label longer than the field pushes its colon r
 A level in ADU has the decimals of its scale (`RunReport.LevelDecimals`, R-101, in the note
 of the console): the `bg` cell of `FrameRows` those of its own frame, the rows of the whole
 session those of the first measured frame.
+The summary's `leave out of stack` row (`Keep`) adds up the exposures of the frames that stay,
+good and marginal, and writes no duration when frames stay and none of them carries an
+exposure time (R-078).
 `FrameRows` formats the table's cells once for the console and the window; the console's
 `Write` hands them to `TextTable` (the note of the console), the window has its own columns (`SpotCell` the
 `k/n from f` cell of a run, `-` outside one), `RejectedRows` and `RejectedHeading` the

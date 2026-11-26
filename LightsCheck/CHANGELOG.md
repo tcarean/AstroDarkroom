@@ -421,6 +421,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 - A light without a focal length (a telescope, a lens without a chip) read `- mm` in the
   `focal` column of the frames' table; it reads `-`, as every field a file does not carry
   (R-003; CR-033 of the review of 2026-11-13).
+- With lights that carry no exposure time (FITS files without `EXPTIME`) the summary's
+  `leave out of stack` row read `65 frames stay, that is 0 s of exposure`; it now reads `65
+  frames stay (their total exposure is not known: the frames carry no exposure time)` (R-078;
+  CR-034 of the review of 2026-11-13).
 
 ### Internal
 
