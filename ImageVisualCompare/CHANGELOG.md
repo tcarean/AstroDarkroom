@@ -274,6 +274,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   tested), the FITS card size, a size in pixels, the zoom's percentage and the divider handle's
   corner radius. A TIFF whose sample tags cannot be read takes WIC's own path instead of being
   refused, as the log already assumed.
+- The main window's tests that press `F1` and `M` read the PC's real keyboard, so a Shift, Ctrl,
+  Alt or Windows key held anywhere on the PC while they ran would fail them. The window now reads
+  the modifier keys through a seam the tests set (ADR 0081).
 
 ## [1.1.1] - 2026-09-09
 

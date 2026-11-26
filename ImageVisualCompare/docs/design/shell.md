@@ -220,12 +220,13 @@ on screen staying.
 does nothing there, so a held key switches once (R-114, ADR 0044); it does not pass on a repeat of
 `Ctrl+O` while a pair is being opened, which the open would ignore and log for each. It takes
 `Ctrl+O` only with Ctrl alone, as `H`, `F`, `M` and `F1` take no modifier, through `IsOpenChord`
-(R-063, ADR 0075), which `MainWindowTests` calls with the modifiers a test cannot press. `F1` goes to
-`OnHelpKey` the same way, so a held F1 opens the manual once, and `ShowHelp` writes
-`Help opened: <address>`. `M` goes to `OnOverlaysKey`, which has the surface hide or show its
-minimap and zoom badge (`CompareView.ToggleOverlays`, R-067, described in `rendering.md`) and
-writes `M: the minimap and the zoom badge are hidden|shown`; a repeat of the held key does
-nothing. `ShowPair`
+(R-063, ADR 0075), which `MainWindowTests` calls directly with six sets of modifiers. The handler
+reads the modifiers once, from `ReadModifiers`, the keyboard's `Keyboard.Modifiers` unless a test
+replaced it (ADR 0081). `F1` goes to `OnHelpKey` the same way, so a held F1 opens the manual once,
+and `ShowHelp` writes `Help opened: <address>`. `M` goes to `OnOverlaysKey`, which has the surface
+hide or show its minimap and zoom badge (`CompareView.ToggleOverlays`, R-067, described in
+`rendering.md`) and writes `M: the minimap and the zoom badge are hidden|shown`; a repeat of the
+held key does nothing. `ShowPair`
 writes the pair on screen and the memory, reading the process's memory once more before the outgoing
 pair is released.
 `DarkTitleBar` writes the HRESULTs of the DWM calls it does not act on, for a report of a white

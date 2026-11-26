@@ -183,8 +183,10 @@ theirs; `Focus()` is now in `OnPreviewMouseLeftButtonDown`, on the press's way d
 either sees it. `MainWindowTests.R063_...` raise the two keys on the surface, and a press on the
 image, the minimap and each thumb, on a window never shown. How a toolbar click hands the focus
 back is in `shell.md`. `Ctrl+0` and `Ctrl+1` want Ctrl alone, as `Ctrl+O` does in the window:
-the surface hands `Keyboard.Modifiers`, which a test cannot set, to `IsFitChord` and
-`IsActualSizeChord`, which `CompareViewTests.R063_...` call (ADR 0078).
+the surface hands `Keyboard.Modifiers` to `IsFitChord` and `IsActualSizeChord`, which
+`CompareViewTests.R063_...` call (ADR 0078). `OnKeyDown` reads it for every key, but no test's
+result depends on it: the one test whose key reaches `OnKeyDown`, `R063_UpAndDown_...`, presses
+`Up`, `Down` and `Tab`, whose outcome no modifier changes (ADR 0081).
 
 **The scrollbars are a thumb and nothing else.** The two thin styles of `Theme.xaml` have a
 `Track` with a `Thumb` and no repeat buttons, so there is no arrow and no track to click, and
