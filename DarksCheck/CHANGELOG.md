@@ -366,6 +366,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- Check 1 no longer says `the same exposure (120.2 s)` of lights taken at 119.2 s. Exposures up
+  to 2 % apart still count as one setting, but when they print differently the line names both:
+  `almost the same exposure as the lights (120.2 s against 119.2 s; up to 2 % apart counts as
+  the same)` (R-007; CR-026 of the code review).
+
 - The charts' horizontal lines stand at round values, and each label says its line's value.
   The lines used to stand at equal parts of the axis and their labels were rounded, so a line
   labelled `1.1` stood above the guide drawn at 1.1, and evenly spaced lines read `1`, `3`,

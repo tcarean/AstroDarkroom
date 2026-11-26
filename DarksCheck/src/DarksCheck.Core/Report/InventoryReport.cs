@@ -298,7 +298,8 @@ internal static class InventoryReport
 
     /// <summary>
     /// Check 1's match: whether the darks have the lights' exposure and ISO; the darks are the
-    /// session's or, in a lights-only run, the partner's.
+    /// session's or, in a lights-only run, the partner's. An OK names the one exposure when the two
+    /// print the same and both when they differ within the tolerance (R-007).
     /// </summary>
     /// <param name="m">Check 1's match.</param>
     /// <param name="partner">True when the darks compared are the partner's (R-054).</param>
@@ -314,10 +315,16 @@ internal static class InventoryReport
                     : T("UNMEASURED: the frames do not state the exposure or the ISO", "NEMASURAT: cadrele nu spun expunerea sau ISO-ul");
             case Verdict.Ok:
                 string exposure = Exposure(m.Darks!.ExposureSeconds);
+                string lightsExposure = Exposure(m.Lights!.ExposureSeconds);
                 string iso = Opt(m.Darks.Iso, 0);
-                return partner
-                    ? T($"OK: the partner's darks have the same exposure ({exposure} s) and the same ISO ({iso}) as the lights", $"OK: dark-urile partenerului au aceeasi expunere ({exposure} s) si acelasi ISO ({iso}) ca lights-urile")
-                    : T($"OK: the darks have the same exposure ({exposure} s) and the same ISO ({iso}) as the lights", $"OK: dark-urile au aceeasi expunere ({exposure} s) si acelasi ISO ({iso}) ca lights-urile");
+                string matching = partner ? T("the partner's darks", "dark-urile partenerului") : T("the darks", "dark-urile");
+                // two exposures within the tolerance are one setting; when they print differently both
+                // are named, since "the same exposure (120.2 s)" under lights of 119.2 s is not true (CR-026)
+                return exposure == lightsExposure
+                    ? T($"OK: {matching} have the same exposure ({exposure} s) and the same ISO ({iso}) as the lights", $"OK: {matching} au aceeasi expunere ({exposure} s) si acelasi ISO ({iso}) ca lights-urile")
+                    : T(
+                        $"OK: {matching} have almost the same exposure as the lights ({exposure} s against {lightsExposure} s; up to {RunReport.F(Th.ExposureTolerance * 100, 0)} % apart counts as the same) and the same ISO ({iso})",
+                        $"OK: {matching} au aproape aceeasi expunere ca lights-urile ({exposure} s fata de {lightsExposure} s; pana la {RunReport.F(Th.ExposureTolerance * 100, 0)} % diferenta conteaza ca aceeasi) si acelasi ISO ({iso})");
             default:
                 string settings = $"{Exposure(m.Darks!.ExposureSeconds)} s";
                 string darkIso = Opt(m.Darks.Iso, 0);
