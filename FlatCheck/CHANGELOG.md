@@ -237,6 +237,13 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The window reads a FITS header as the console reads the file (R-008, ADR 0121, the review's
+  CR-029 and CR-048). On a file whose image is in an extension behind an empty primary HDU, the
+  Sintetic tab's prefill had no focal length, no camera and a master of 0 x 0, and the Split
+  tab counted 0 pixels; they now take the header of the HDU that holds the image. A text in
+  quotes is read whole by both (`INSTRUME= 'A/B cam'` gave `A` to the console and `A/B cam` to
+  the window). A compressed image or an impossible header is refused by the prefill with the
+  sentence the console prints, and a header longer than 1000 blocks is no longer cut.
 - A `--raw` file that does not exist or cannot be read is an error, exit 1, before the master is
   read (R-002, ADR 0120, the review's CR-028). A typo after `--raw` used to print the whole
   report, with `cannot compare: the raw beside the master could not be read`, and exit on the

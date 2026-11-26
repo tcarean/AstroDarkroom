@@ -861,6 +861,158 @@ public class FitsReaderTests
         Assert.NotNull(f.Image);
     }
 
+    // ---------------------------------------------------------------- one walk, one card reading (R-008)
+
+    /// <summary>A file written to disk, read both ways: the full load and the metadata read.</summary>
+    static (LoadedFrame Full, LoadedFrame Info) BothReads(TempWorkspace ws, byte[] file)
+    {
+        string path = ws.WriteFile("both.fit", file);
+        return (ImageLoader.Load(path), ImageLoader.LoadInfo(path));
+    }
+
+    /// <summary>An image HDU carrying a shot's cards, made into an extension behind an empty
+    /// primary: the layout of a file funpack or another program writes.</summary>
+    static byte[] ShotInAnExtension(int w, int h)
+    {
+        byte[] hdu = FitsTestData.BuildFits(w, h, (x, y) => 1000 + x, bitpix: 16,
+            extraCards: FitsTestData.OpticsCards(135, 3.9).Concat(FitsTestData.BayerCards("RGGB")).Append(FitsTestData.Card("INSTRUME", "'Nikon D3300'")));
+        byte[] card = System.Text.Encoding.ASCII.GetBytes("XTENSION= 'IMAGE   '".PadRight(FitsTestData.CardSize));
+        Array.Copy(card, hdu, card.Length);
+        return EmptyPrimary().Concat(hdu).ToArray();
+    }
+
+    /// <summary>
+    /// R-008, the review's CR-029: the metadata read walks to the HDU the full load reads. It
+    /// used to stop at the primary HDU, so on an empty primary plus an image extension the
+    /// Sintetic tab's prefill had no focal length, no camera, no CFA and a master of 0 x 0,
+    /// where the full load of the same file had them all.
+    /// </summary>
+    [Fact]
+    public void R008_TheMetadataReadAnswersOnTheHduTheFullLoadReads()
+    {
+        using var ws = new TempWorkspace();
+
+        var (full, info) = BothReads(ws, ShotInAnExtension(6, 4));
+
+        Assert.Null(info.Image);
+        Assert.Equal(135, info.FocalMm);
+        Assert.Equal("Nikon D3300", info.Camera);
+        Assert.Equal(full.Cfa.Letters, info.Cfa.Letters);
+        Assert.Equal(6, FitsReader.HInt(info.Header, "NAXIS1", 0));
+        Assert.Equal(4, FitsReader.HInt(info.Header, "NAXIS2", 0));
+        Assert.Equal(full.Bitpix, info.Bitpix);
+        Assert.Equal(full.Planes, info.Planes);
+        Assert.Equal(full.Header.OrderBy(c => c.Key), info.Header.OrderBy(c => c.Key));
+    }
+
+    /// <summary>
+    /// R-008: one card, one value, whichever read. The full load cut every value at the first
+    /// '/', so a quoted text with a slash lost its end (the old known issue 1); the metadata
+    /// read took the value from one column further, so a number written right after the '='
+    /// lost its first digit. A quoted text now ends at its closing quote, a doubled quote
+    /// inside it is one quote, and anything else ends at the comment's slash.
+    /// </summary>
+    [Theory]
+    [InlineData("INSTRUME= 'A/B cam'           / the camera", "INSTRUME", "A/B cam")]
+    [InlineData("INSTRUME= 'O''Neil scope'     / a quote inside", "INSTRUME", "O'Neil scope")]
+    [InlineData("OBJECT  = 'M 31    '", "OBJECT", "M 31")]
+    [InlineData("OBSERVER= ''                  / an empty text", "OBSERVER", "")]
+    [InlineData("FOCALLEN=                135.5 / [mm] focal length", "FOCALLEN", "135.5")]
+    [InlineData("FOCALLEN=135.5", "FOCALLEN", "135.5")]
+    [InlineData("DATE-OBS= '2026-08-12T21:04:05' / UT", "DATE-OBS", "2026-08-12T21:04:05")]
+    public void R008_BothReadsGiveACardTheSameValue(string card, string key, string expected)
+    {
+        using var ws = new TempWorkspace();
+        byte[] file = FitsTestData.BuildFits(4, 4, (x, y) => 100, extraCards: new[] { card.PadRight(FitsTestData.CardSize) });
+
+        var (full, info) = BothReads(ws, file);
+
+        Assert.Equal(expected, full.Header[key]);
+        Assert.Equal(expected, info.Header[key]);
+    }
+
+    /// <summary>
+    /// R-008: what the full load refuses because of a header, the metadata read refuses with
+    /// the same exception and message, since both walk the HDUs the same way: a compressed
+    /// image (R-136), an impossible axis and a BITPIX the reader does not read (R-139), a file
+    /// with no image, a table cut short on the way to the image (R-009). The metadata read
+    /// used to answer all five from the primary HDU.
+    /// </summary>
+    [Theory]
+    [InlineData("a compressed image")]
+    [InlineData("a negative axis")]
+    [InlineData("a 64-bit image")]
+    [InlineData("no image")]
+    [InlineData("a table cut short")]
+    public void R008_TheMetadataReadRefusesTheHeadersTheFullLoadRefuses(string what)
+    {
+        byte[] sixtyFour = FitsTestData.BuildFits(4, 4, (x, y) => 100);
+        PatchCard(sixtyFour, "BITPIX", "64");
+        byte[] file = what switch
+        {
+            "a compressed image" => EmptyPrimary().Concat(Table(rows: 1024, heap: 400000, compressedImage: true)).ToArray(),
+            "a negative axis" => EmptyPrimary().Concat(Hdu(new[]
+            {
+                "XTENSION= 'IMAGE   '", FitsTestData.Card("BITPIX", "16"), FitsTestData.Card("NAXIS", "2"),
+                FitsTestData.Card("NAXIS1", "4"), FitsTestData.Card("NAXIS2", "-1"),
+            }, 0)).ToArray(),
+            "a 64-bit image" => sixtyFour.Concat(new byte[FitsTestData.BlockSize]).ToArray(),
+            "no image" => EmptyPrimary().Concat(Table(rows: 100, heap: 5000, compressedImage: false)).ToArray(),
+            _ => EmptyPrimary().Concat(Table(rows: 100, heap: 5000, compressedImage: false).Take(FitsTestData.BlockSize + 100)).ToArray(),
+        };
+        using var ws = new TempWorkspace();
+        string path = ws.WriteFile("refused.fit", file);
+
+        Exception full = Assert.ThrowsAny<Exception>(() => ImageLoader.Load(path));
+        Exception info = Assert.ThrowsAny<Exception>(() => ImageLoader.LoadInfo(path));
+
+        Assert.Equal(full.GetType(), info.GetType());
+        Assert.Equal(full.Message, info.Message);
+    }
+
+    /// <summary>
+    /// R-009: the one refusal the two reads do not share. The metadata read never touches the
+    /// pixels, so a file whose image is cut short still gives its header, the image's own, in
+    /// the primary HDU or in an extension; the full load refuses it.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R009_TheMetadataReadAnswersAnImageWhosePixelsAreCut(bool inAnExtension)
+    {
+        byte[] whole = inAnExtension ? ShotInAnExtension(64, 64)
+            : FitsTestData.BuildFits(64, 64, (x, y) => 100, extraCards: FitsTestData.OpticsCards(135, 3.9));
+        byte[] cut = whole.Take(whole.Length - 2 * FitsTestData.BlockSize).ToArray();
+        using var ws = new TempWorkspace();
+        string path = ws.WriteFile("cut.fit", cut);
+
+        LoadedFrame info = ImageLoader.LoadInfo(path);
+
+        Assert.Throws<InvalidDataException>(() => ImageLoader.Load(path));
+        Assert.Equal(135, info.FocalMm);
+        Assert.Equal(64, FitsReader.HInt(info.Header, "NAXIS1", 0));
+    }
+
+    /// <summary>
+    /// R-008, the review's CR-048: the metadata read has no cap on the header's length. It gave
+    /// up after 1000 blocks and answered with the cards read so far, as if the header ended
+    /// there; a card after them was missing from its answer and present in the full load's.
+    /// </summary>
+    [Fact]
+    public void R008_AHeaderLongerThanAThousandBlocksIsReadWholeByBothReads()
+    {
+        var cards = Enumerable.Repeat("HISTORY a line of processing history".PadRight(FitsTestData.CardSize), 36 * 1000)
+            .Append(FitsTestData.Card("FOCALLEN", "135"));
+        byte[] file = FitsTestData.BuildFits(4, 4, (x, y) => 100, extraCards: cards);
+        using var ws = new TempWorkspace();
+
+        var (full, info) = BothReads(ws, file);
+
+        Assert.True(file.Length > 1001 * FitsTestData.BlockSize);
+        Assert.Equal(135, full.FocalMm);
+        Assert.Equal(135, info.FocalMm);
+    }
+
     static byte[] Sixteen(int count, short value)
     {
         var b = new byte[count * 2];
