@@ -265,6 +265,17 @@ public class RecommendationsTests
                     "  marimea o alege peretele; da o distanta de privire si latimi pana la 100 cm ca programul sa poata alege una"),
             ReportWriter.SizeTableFooter(over.Size).Last());
 
+        // The legend asks for both whenever every width is over the limit, the stars points or
+        // not: the scene on its own 512 px is soft at every size, and a distance alone would
+        // get no size chosen from this list there either.
+        AnalysisResult soft = Run(Scenes.CleanSky(), new Parameters { CandidateWidthsCm = new double[] { 120, 150 } });
+        Assert.False(soft.Size.ReferenceRow.PointAtViewingDistance);
+        Assert.True(soft.Size.ReferenceRow.Oversize);
+        Assert.Equal(
+            Tr.Pick("  the wall chooses the size; give a viewing distance and widths up to 100 cm so that the program can choose one",
+                    "  marimea o alege peretele; da o distanta de privire si latimi pana la 100 cm ca programul sa poata alege una"),
+            ReportWriter.SizeTableFooter(soft.Size).Last());
+
         // With a width under the limit the sentence names the largest of them, as before, and
         // the legend asks for the distance alone.
         AnalysisResult usual = Sharp(new Parameters());

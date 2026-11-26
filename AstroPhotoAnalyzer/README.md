@@ -92,7 +92,8 @@ Darkroom launcher, it speaks the launcher's language.
 Give the viewing distance when you know it. Left empty, it is 1.5 x the diagonal of each size,
 and no size is recommended: a star's size on paper and that distance both grow with the print, so
 the test answers the same at every size, and the report only says up to which width the image is
-equally sharp from its natural distance (no width when every one of the list is over 100 cm). A starless image has no stars to measure: its sizes are
+equally sharp from its natural distance (no width when every one of the list is over 100 cm).
+A starless image has no stars to measure: its sizes are
 judged by the dpi alone (180 dpi without a distance). An image counts as starless with fewer than
 20 stars, or fewer than 10 per megapixel: a strong denoise can leave a few dozen soft blobs on a
 starless frame, too few to judge the detail by. A star must stand 12 times the local noise

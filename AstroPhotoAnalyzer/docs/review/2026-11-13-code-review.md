@@ -161,6 +161,7 @@ entry gives. Paths are relative to the project folder.
 | CR-083 | 3 | rare | confirmed | Three more counts are written as a plural for one: the bits of a 1-bit file, the levels used | open |
 | CR-084 | 3 | some setups | owner | Two size texts give the end of the list of widths as a limit | open |
 | CR-085 | 3 | some setups | owner | The note under the histogram is false on canvas, as the row beside it was | fixed 2bc2f490 |
+| CR-086 | 3 | some setups | owner | The README says a sky under L* 15 prints apart from black, on every paper | open |
 
 9 entries of severity 1, 4 of severity 2, 39 of severity 3, 15 of severity 4; 45 confirmed, 14
 to measure, 8 for the owner. (As counted on 2026-11-13; CR-068 and CR-069 were added on 2026-11-14, CR-070 to
@@ -170,7 +171,8 @@ review of the fixes of CR-075 and CR-076, CR-079 on 2026-11-17 by the fix of CR-
 on 2026-11-17 by the reviews of the paper fit's target (ADR 0109), CR-081 on 2026-11-20 by the
 fix of CR-012, CR-082 on 2026-11-21 with the whole image in the two paper tabs (ADR 0118), CR-083 on
 2026-11-21 by the review of the fixes of CR-016 to CR-020, CR-084 and CR-085 on 2026-11-22 by the
-review of the fixes of CR-021 to CR-026, and the
+review of the fixes of CR-021 to CR-026, CR-086 on 2026-11-26 by the review of the fixes of
+CR-084 and CR-085, and the
 Status column says what has been closed since.) After the entries: what the owner may want to
 look at though no rule is broken, then the cleanup list (dead code, duplicates, work done twice).
 
@@ -1192,7 +1194,10 @@ two sentences that fix left as they were (ADR 0126 says so); both are older than
   passes), for which the owner was shown two wordings and chose neither yet; and the rest of
   the second, which the owner knowingly left: with widths on both sides of the limit
   (`--sizes 60,120`) it says `up to 60 cm` though the 120 cm row passes the same test, and
-  with `--sizes 40,60` it says `up to 60 cm`, where the list stops.
+  with `--sizes 40,60` it says `up to 60 cm`, where the list stops. Of the same kind, seen by
+  the last review: the help of the window's distance field (`ParameterFields.DistanceHelp`)
+  says `If you give a distance ..., the sizes separate and the table recommends one`, which
+  does not happen for a list wholly over the limit.
 
 ### CR-085 The note under the histogram is false on canvas, as the row beside it was
 
@@ -1224,6 +1229,25 @@ text next to it, which that entry and R-113 held to be sound.
   of that commit found the claim a third time, in the guide's paragraph on the verdict, `the
   paper tells tones apart even lower`, reworded in the commit of that review, the owner's
   choice too)
+
+### CR-086 The README says a sky under L* 15 prints apart from black, on every paper
+
+Added on 2026-11-26, by the review of the fixes of CR-084 and CR-085. The claim of CR-024 and
+CR-085 once more, in the user documentation; older than those fixes.
+
+- Where: `README.md`, the section "How the background is judged", the paragraph that begins
+  "Besides paper black there is a second question, the viewer's".
+- What happens: the sentence is fixed: `a sky under L* 15 (a grey of level 0.148) prints apart
+  from black, but in ordinary room light it looks almost black, however deep the paper's
+  black.`
+- Case: `canvas` (Dmax 1.5), or any Dmax under 1.72: paper black is L\* 20.7, so a sky under
+  L\* 15 is under paper black and does not print apart from it.
+- Should: the sentence of the guide's paragraph on the verdict, or its like (ADR 0124): what
+  the eye sees, `even on a paper that prints darker tones apart`; the wording shown to the
+  owner first.
+- Test: none; nothing reads the README's prose.
+- Evidence: owner.
+- Status: open
 
 ## Severity 4: robustness and cleanliness
 

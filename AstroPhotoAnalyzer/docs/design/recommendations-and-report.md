@@ -51,7 +51,7 @@ Background, Colour, Size, Denoise, Warnings.
 | Size | explicit distance, the reference row passes and is oversize (every width of the list is) | Ok | no size is recommended; add widths up to 100 cm (ADR 0126) |
 | Size | explicit distance, recommended row passes | Ok | recommended size, outer size; FWHM, effective detail, star mm, point distance, the given distance |
 | Size | explicit distance, no row passes | Attention | "discs at any listed size from that distance; the smallest minimises it; try smaller widths or a larger distance" |
-| Size | natural distance, rows pass, the reference row oversize (every width of the list is) | Ok | "no size is recommended without a distance, and every width of the list is over 100 cm; equally sharp at any size; choose by the wall; give a distance" (ADR 0126) |
+| Size | natural distance, rows pass, the reference row oversize (every width of the list is) | Ok | "no size is recommended without a distance, and every width of the list is over 100 cm; equally sharp at any size; choose by the wall; give a distance and widths up to 100 cm" (ADR 0126) |
 | Size | natural distance, rows pass | Ok | "no size is recommended without a distance: up to <largest> cm the image is equally sharp at its natural distance, choose by the wall; give a distance if viewed from close" |
 | Size | natural distance, rows fail | Attention | "slightly discs at any size; the smallest minimises it; give a distance" |
 | Size | `SoftCorners` | Attention | do not enlarge the whole frame; consider a crop |
@@ -101,6 +101,7 @@ Anexa B. Simularea     table: target (as-is among the grid, "(dat)", "*"), gamma
                        ends, "<= 0.05" (even the lowest step already reaches paper black) and "> 0.60" (none does)
 Anexa C. Export        TIFF size; JPEG table; rounding; stress; plateau
 Anexa D. Rezolutie     stars, regions, size table with "*" on the recommended row, or a note on why there is none
+                       (without a distance its second line asks for a distance, and for widths up to 100 cm too when every width of the list is over the limit, ADR 0126)
 Anexa E. Culoarea fundalului  background colour (R/G/B), the two level figures, L*, a*, b* and the chroma (the cast's verdict, ADR 0057), and which pixels gave it (`BackgroundResult.SourceText`); the eight regions with deltas, "!" when flagged
 Anexa F. Parametri     every parameter as used
 ```

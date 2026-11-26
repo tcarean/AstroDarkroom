@@ -322,7 +322,8 @@ public class ViewModelTests
     /// CR-085: the note under the histogram said "Left of the dashed yellow line (under L* 15)
     /// the paper still tells the tones apart". On canvas paper black is L* 20.7, right of that
     /// line: everything left of it prints as the same black. The sentence says what the eye
-    /// does there, in the words of the row beside it (ADR 0124).
+    /// does there, in the words of the row beside it, and the guide's sentence on the verdict,
+    /// which made the same claim, is asked for here too (ADR 0124).
     /// </summary>
     [Theory]
     [InlineData(false)]

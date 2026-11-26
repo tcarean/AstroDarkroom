@@ -66,8 +66,9 @@ question open, and the sentence says what to type.
    marime.`). The evidence is unchanged. The sentence first ended `give the distance: then the
    program can choose a size`, as the usual one does; the review of that commit pointed out
    that from such a list a distance alone gets no size chosen (point 3), and the owner chose
-   the ending that asks for widths too. The second line of the table's legend says the same
-   there: `the wall chooses the size; give a viewing distance and widths up to 100 cm so that
+   the ending that asks for widths too. The second line of the table's legend, shown to the
+   owner with it, says the same whenever no distance is given and every width of the list is
+   over the limit, the stars points or discs at their usual distance: `the wall chooses the size; give a viewing distance and widths up to 100 cm so that
    the program can choose one` (`marimea o alege peretele; da o distanta de privire si latimi
    pana la 100 cm ca programul sa poata alege una`).
 

@@ -299,8 +299,8 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 - On the Tones tab, the note under the histogram is true on every paper too: it said that
   left of the yellow line the paper still tells the tones apart, false on canvas, where all
   of that is under paper black; it says what the eye does there, in the words of the row
-  `Under L* 15`, and so does the guide's paragraph on the verdict, which said `the paper tells
-  tones apart even lower` (CR-085 of the code review of 2026-11-13, R-113, ADR 0124).
+  `Under L* 15`; the guide's paragraph on the verdict no longer says `the paper tells tones
+  apart even lower` either (CR-085 of the code review of 2026-11-13, R-113, ADR 0124).
 - Widths over 100 cm no longer get texts that contradict the size table: a row over the limit
   is never recommended (with `--sizes 120,150 --distance 5` the report said `Recommended: a
   120 x 80 cm image` on a row marked `(over the limit)`; it now says no size is recommended and to add

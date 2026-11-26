@@ -97,9 +97,9 @@ namespace AstroPhotoAnalyzer
         internal bool PrintSafe => DustOnPaperBlack && SkyVisible;
 
         /// <summary>
-        /// The sky at or above the visibility threshold (Thresholds.LowSeparationLstar): the paper
-        /// separates lower down too, but in room light a sky under the threshold looks almost
-        /// black (ADR 0029).
+        /// The sky at or above the visibility threshold (Thresholds.LowSeparationLstar): in room
+        /// light a sky under the threshold looks almost black, even on a paper that separates
+        /// tones lower down (ADR 0029).
         /// It is compared as the table prints it, to one decimal: a row that shows "15.0" passes,
         /// otherwise the table would put "cer sub L* 15" beside a sky written 15.0. The threshold
         /// is a rule of thumb; the second decimal says nothing.
