@@ -105,7 +105,10 @@ raw.** `SirilSession.ReferenceRawPath` (the first raw, through `LensIdentificati
 the shared rule of ADR 0030 - the Sintetic tab's prefill reads the same file) makes the run
 exactly `flatcheck master --raw <that raw>` with the window's `ProfileCatalog`, so the saved
 report stays the console's and the verdict appears once, already combined - not PERFECT on
-five tests and REFA two seconds later. The catalog is awaited before the run (a second or two
+five tests and REFA two seconds later. One case differs since 2026-11-26 (R-002, ADR 0120): a
+raw that cannot be read. The window found that raw itself, so its run goes on and the report
+carries the gap (`StructureQuery.RawRequired` stays false); the console, where the user named
+the file, stops with an error and writes no report. The catalog is awaited before the run (a second or two
 on the first open, under the busy overlay, which says so). Without a raw the run is the plain
 one, the report identical to `flatcheck master`, and the card under TESTE shows
 `StructureReport.GapText` computed by `StructureRun.Compare` on the master's header alone.
@@ -153,10 +156,10 @@ settings, not the box, which the next folder's file sets. The recompare is delib
 the heavy-run gate (ADR 0061): it loads no pixels - the master's header, the raw's metadata and
 the catalog only - so it may run beside the chain's light series. After the await, both `RunAsync`
 and `RecompareAsync` return when `_session` is no longer the run's: a folder closed meanwhile
-(`Reset` nulls it) gets nothing on screen and no file rewritten. One assumption to know: the
-recompare identifies the lens on `LoadInfo`'s header, the primary HDU's, where `Execute` read
-the image HDU's cards; the pre-existing gap path did the same, and Siril's masters are
-single-HDU, so the two agree on every real master. In the XAML the master's depth sits in its own panel, shown
+(`Reset` nulls it) gets nothing on screen and no file rewritten. The
+recompare identifies the lens on `LoadInfo`'s header, which is the image HDU's, the one
+`Execute` read (R-008, ADR 0121); until 2026-11-26 it was the primary HDU's, the same only
+on a single-HDU file such as Siril's masters. In the XAML the master's depth sits in its own panel, shown
 on `ProfileMaster`, and the note is the card's last element, shown on `FilteredNote`.
 
 **The lens picker under the box, on a list found by range alone** (R-121, ADR 0081). A manual

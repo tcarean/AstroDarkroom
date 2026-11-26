@@ -237,6 +237,28 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- `--light` prints as `tiles used` the tiles the figures were fitted on (R-030, ADR 0122, the
+  review's CR-030). It counted the mask made after the last fit, which no fit used: a few tiles
+  fewer (1032 instead of 1038 of 1080 on a real light). No other figure and no verdict changes.
+- The window reads a FITS header as the console reads the file (R-008, ADR 0121, the review's
+  CR-029 and CR-048). On a file whose image is in an extension behind an empty primary HDU, the
+  Sintetic tab's prefill had no focal length, no camera and a master of 0 x 0, and the Split
+  tab counted 0 pixels; they now take the header of the HDU that holds the image. A text in
+  quotes is read whole by both (`INSTRUME= 'A/B cam'` gave `A` to the console and `A/B cam` to
+  the window). A compressed image or an impossible header is refused by the prefill with the
+  sentence the console prints, and a header longer than 1000 blocks is no longer cut.
+- A `--raw` file that does not exist or cannot be read is an error, exit 1, before the master is
+  read (R-002, ADR 0120, the review's CR-028). A typo after `--raw` used to print the whole
+  report, with `cannot compare: the raw beside the master could not be read`, and exit on the
+  master's own verdict, 0 on a good master. The window, which finds the raw itself, is unchanged.
+- `--against` and the Sintetic tab's comparison write a depth that rounds to zero as `0.00 stops`,
+  never `-0.00 stops` (R-129, ADR 0119, the review's CR-027): two flats 0.003 stops apart read
+  `PERFECT: -0.00 stops` two lines above `Two correct flats of the same lens give PERFECT and
+  0.00 stops.`
+- A folder given with `--light` and the flag of another mode (`flatcheck lights/ --light --histeq`)
+  is refused by name, exit 1: the mode that runs is the other one, and it expects a file (R-003,
+  the review's CR-026). It used to pass the folder check and end in `ERROR: Access to the path
+  '...\lights' is denied.`
 - `--synthetic` and the Sintetic tab no longer write a flat with values at or below zero (R-071,
   ADR 0118, the review's CR-061). A profile asked beyond the sensor it was measured on falls
   below zero toward the corners; measured with a profile made on APS-C and `--crop 1.0`, the

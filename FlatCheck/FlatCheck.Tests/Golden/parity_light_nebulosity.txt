@@ -6,7 +6,7 @@ Copyright (C) 2026 Tudor Carean
     camp acoperit           : necunoscut (headerul nu da nici focala, nici scara)
     (nu pot verifica daca testul se aplica; vezi --fov si README)
 
-    tile-uri folosite       : 1508 / 1764 (restul = nebulozitate/stele, respinse)
+    tile-uri folosite       : 1518 / 1764 (restul = nebulozitate/stele, respinse)
     gradient de cer (plan)  :  1.30 %  <- poluare luminoasa, IGNORA
     componenta radiala      : +41.15 %   [PROBLEMA]  <- ASTA e flat-ul
 

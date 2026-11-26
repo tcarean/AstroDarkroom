@@ -109,14 +109,22 @@ namespace FlatCheck
             }
 
             // A folder means "run on the series", and that makes sense only with --light. The
-            // other modes work on a master or on a given frame.
-            if (Directory.Exists(o.Image) && !o.Light)
+            // other modes work on a master or on a given frame. The question is which mode
+            // runs, not whether --light was typed: beside a flag that wins (R-003) the folder
+            // used to pass, reach a mode that opens it as a file and come back as "Access to
+            // the path ... is denied". Whoever typed --light is told which mode took its place.
+            if (Directory.Exists(o.Image) && o.Mode != Mode.Light)
             {
-                string message = T(
-                    "a folder can be given only with --light, for the run on a series. "
-                    + "The other modes expect a file.",
-                    "un folder se poate da doar cu --light, pentru rularea pe serie. "
-                    + "Celelalte moduri asteapta un fisier.");
+                string flag = "--" + ModeName(o.Mode);
+                string message = o.Light
+                    ? T($"--light was given together with {flag}, and {flag} is the mode that runs: it expects a file, "
+                        + "not a folder. For the run on a series give --light alone.",
+                        $"--light a fost dat impreuna cu {flag}, iar modul care ruleaza e {flag}: el asteapta un fisier, "
+                        + "nu un folder. Pentru rularea pe serie da doar --light.")
+                    : T("a folder can be given only with --light, for the run on a series. "
+                        + "The other modes expect a file.",
+                        "un folder se poate da doar cu --light, pentru rularea pe serie. "
+                        + "Celelalte moduri asteapta un fisier.");
                 // The message as the user saw it, like the two other refusals (R-110).
                 Log.Warn("refused: " + o.Image + " is a folder; " + message);
                 stderr.WriteLine(ErrorPrefix + message);
@@ -168,7 +176,9 @@ namespace FlatCheck
         /// their stack, the files written (R-110).</summary>
         static readonly Logger Log = LogManager.GetLogger("Cli");
 
-        /// <summary>A mode's name in the log: its enum name in lower case.</summary>
+        /// <summary>A mode's name in the log: its enum name in lower case. For a mode that has
+        /// a flag (every one but structure), "--" in front of it is that flag, which the folder
+        /// refusal prints, so a mode's enum name and its flag stay the same word.</summary>
         /// <param name="mode">The mode.</param>
         /// <returns><c>structure</c>, <c>light</c>, ...</returns>
         static string ModeName(Mode mode) => mode.ToString().ToLowerInvariant();
@@ -217,7 +227,7 @@ namespace FlatCheck
         static string RunStructure(Options o, TextWriter w)
         {
             StructureQuery query = o.Lens != null || o.Raw != null
-                ? new StructureQuery { Sources = Sources(o), RawPath = o.Raw, LensText = o.Lens, Source = o.Source, Focal = o.Focal, FStop = o.FStop, Crop = o.Crop }
+                ? new StructureQuery { Sources = Sources(o), RawPath = o.Raw, RawRequired = o.Raw != null, LensText = o.Lens, Source = o.Source, Focal = o.Focal, FStop = o.FStop, Crop = o.Crop }
                 : null;
             var run = StructureRun.Execute(o.Image, w, query);
             SaveMap(o.OutPng, run.Png, w);

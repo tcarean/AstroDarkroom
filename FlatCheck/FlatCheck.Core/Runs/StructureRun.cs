@@ -42,6 +42,14 @@ namespace FlatCheck
         /// <summary>A raw from beside the master, for the aperture and the lens ID; null when
         /// there is none.</summary>
         internal string RawPath;
+        /// <summary>
+        /// True when the user named the raw (the console's <c>--raw</c>): it is then an input
+        /// of the run like the master, and a raw that is missing or cannot be read stops the
+        /// run with an error before the master is loaded (R-002, ADR 0120). False (the window,
+        /// which finds the raw itself): the failure becomes
+        /// <see cref="StructureOutcome.RawError"/> and the run goes on.
+        /// </summary>
+        internal bool RawRequired;
         /// <summary>The metadata reader; in the tests, a made-up frame in place of a
         /// raw.</summary>
         internal Func<string, LoadedFrame> LoadInfo = ImageLoader.LoadInfo;
@@ -109,7 +117,8 @@ namespace FlatCheck
     {
         /// <summary>
         /// Analyses the master (<see cref="Analyze"/>), writes the report and encodes the
-        /// residual map. Throws what <see cref="ImageLoader.Load(string)"/> throws.
+        /// residual map. Throws what <see cref="ImageLoader.Load(string)"/> throws, and what
+        /// <see cref="Analyze"/> throws for a required raw that cannot be read.
         /// </summary>
         /// <param name="path">The master flat to analyze: a FITS or a camera raw.</param>
         /// <param name="report">
@@ -157,6 +166,27 @@ namespace FlatCheck
             return o;
         }
 
+        /// <summary>
+        /// The metadata of a raw the user named (<see cref="StructureQuery.RawRequired"/>): a
+        /// failure to read it is the run's error, not a gap of the comparison (R-002, ADR 0120).
+        /// </summary>
+        /// <param name="query">The query; its <see cref="StructureQuery.RawPath"/> is not
+        /// null.</param>
+        /// <returns>The raw's metadata, its image null.</returns>
+        /// <exception cref="IOException">The file is missing or could not be read; the message,
+        /// in the run's language, names the file and carries the reader's own message, and the
+        /// reader's exception is the inner one.</exception>
+        static LoadedFrame RequiredRaw(StructureQuery query)
+        {
+            try { return query.LoadInfo(query.RawPath); }
+            catch (Exception e)
+            {
+                throw new IOException(
+                    T($"the raw given with --raw could not be read: {Path.GetFileName(query.RawPath)}: {e.Message}",
+                      $"raw-ul dat cu --raw nu s-a putut citi: {Path.GetFileName(query.RawPath)}: {e.Message}"), e);
+            }
+        }
+
         /// <summary>The diagnostic log: the run's lines and figures (R-110).</summary>
         static readonly Logger Log = LogManager.GetLogger(nameof(StructureRun));
 
@@ -172,7 +202,10 @@ namespace FlatCheck
         /// <summary>
         /// The first half of Execute, without the report and without the map: loads, analyses
         /// and, with a query, compares. SplitRun calls it once per master, so that a part's
-        /// figures are exactly those the structure run would give on its file.
+        /// figures are exactly those the structure run would give on its file. A raw the query
+        /// marks as required (<see cref="StructureQuery.RawRequired"/>) is read first, before
+        /// the master, and one that cannot be read throws an <see cref="IOException"/> naming
+        /// it (R-002).
         /// </summary>
         /// <param name="path">The master flat: a FITS or a camera raw.</param>
         /// <param name="query">Null = the structure only; otherwise the comparison
@@ -183,13 +216,16 @@ namespace FlatCheck
         /// a query.</returns>
         internal static StructureOutcome Analyze(string path, StructureQuery query = null, RunClock clock = null)
         {
+            // A raw the user named is read first: its metadata cost milliseconds, the master
+            // seconds, and a typo after --raw should not be found after them (R-002).
+            LoadedFrame raw = query != null && query.RawRequired && query.RawPath != null ? RequiredRaw(query) : null;
             LoadedFrame f = ImageLoader.Load(path);
             clock?.Lap("load");
             var r = StructureAnalyzer.Analyze(f.Image);
             clock?.Lap("analyze");
             if (Log.IsDebugEnabled) Log.Debug("structure of " + path + ": " + LogText.Structure(r));
             if (query == null) return new StructureOutcome(r, null, null, null);
-            StructureOutcome o = Compare(r, f, query);
+            StructureOutcome o = Compare(r, f, query, raw);
             clock?.Lap("compare");
             return o;
         }
@@ -198,19 +234,24 @@ namespace FlatCheck
         /// The comparison on a structure result already computed: identifies, picks the
         /// lenses, compares. Separate from Execute so the window can compare without reloading
         /// the master. A raw that cannot be read does not throw: its message goes into
-        /// <see cref="StructureOutcome.RawError"/> and the identification goes on without it.
+        /// <see cref="StructureOutcome.RawError"/> and the identification goes on without it,
+        /// unless the query says the raw is required (<see cref="StructureQuery.RawRequired"/>,
+        /// the console's --raw): then it throws, as <see cref="RequiredRaw"/> describes.
         /// </summary>
         /// <param name="r">The five tests on the master, already computed.</param>
         /// <param name="reference">The master's frame, for its header (focal length, crop);
         /// its pixels are not read again.</param>
         /// <param name="query">What to compare with; not null.</param>
+        /// <param name="rawRead">The metadata of the query's raw when the caller has read it
+        /// already (a required raw, read before the master); null = read here.</param>
         /// <returns>The outcome with the comparison, which says in its gap why when it could
         /// not compare.</returns>
-        internal static StructureOutcome Compare(StructureResult r, LoadedFrame reference, StructureQuery query)
+        internal static StructureOutcome Compare(StructureResult r, LoadedFrame reference, StructureQuery query, LoadedFrame rawRead = null)
         {
-            LoadedFrame raw = null;
+            LoadedFrame raw = rawRead;
             string rawError = null;
-            if (query.RawPath != null)
+            if (raw == null && query.RawPath != null && query.RawRequired) raw = RequiredRaw(query);
+            else if (raw == null && query.RawPath != null)
             {
                 try { raw = query.LoadInfo(query.RawPath); }
                 catch (Exception e)

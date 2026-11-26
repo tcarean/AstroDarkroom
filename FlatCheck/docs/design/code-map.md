@@ -33,30 +33,37 @@ a library extraction and not a copy is ADR 0011.
   - `FitsReader.cs` - the hand-rolled FITS reader (ADR 0008). `HInt`/`HDbl`/`HStr` read single
     cards out of a header dictionary with a default, so a missing card is never an error - which
     is what lets `--light` degrade instead of throwing on a raw, which has no
-    FITS header at all. `LoadHeader(path)` reads the header blocks alone, for the window's
-    Sintetic tab, which wants `FOCALLEN` and `INSTRUME` out of a 96 MB master at open. Both
-    reads refuse the same files with the same `InvalidDataException`, through two shared
+    FITS header at all. `LoadHeader(path)` reads the header of the image's HDU without its pixels, for the window's
+    Sintetic tab, which wants `FOCALLEN` and `INSTRUME` out of a 96 MB master at open. The two
+    reads find that HDU by one walk and read a card by one function (R-008, ADR 0121):
+    `AddCards` is the card loop of a header block, `ValueOf` the value of a card (a text in
+    quotes ends at its closing quote, a doubled quote inside being one; anything else ends at
+    the comment's `/`), and `Classify` says from a header whether the HDU is the image and how
+    long its data area is, and makes every refusal a header can earn; `LoadFull` reads the
+    image it finds, `LoadHeader` seeks over the data areas before it. Both
+    reads refuse the same files with the same exception, through two more shared
     helpers: `RequireSimple` checks the file's magic, the keyword of the first card, before
     anything is parsed (an empty file, one shorter than a keyword, or a block whose first card
     is something else is "nu incepe cu SIMPLE"), and `KeyOf` is the one definition of a card's
-    keyword that both card loops use; a header that begins with `SIMPLE` but ends before `END`
+    keyword, used by the magic check and by the one card loop; a header that begins with `SIMPLE` but ends before `END`
     is "header incomplet" in both. `LoadHeader` never answers with an empty dictionary that
     every caller would have to recognise by its count (R-008, ADR 0057). After a header, before
-    a sample is read, `LoadFull` checks that the file holds the data area the header declares
+    a sample is read, `Classify` checks that the file holds the data area the header declares
     (`NAXISn` product times `|BITPIX| / 8`) and refuses a shorter one with the two byte counts
     ("data cut short"); the check runs for every HDU, the skipped ones too, and counts the data
     alone, so a last HDU without its padding to 2880 bytes is read (R-009). Before that size is
-    computed, `LoadFull` refuses a header it cannot be computed from (R-139): `NAXIS` outside 0
+    computed, `Classify` refuses a header it cannot be computed from (R-139): `NAXIS` outside 0
     to 999 (in a table too, before its axes are walked), a `NAXISn` below 0, and, in an HDU with data, a `BITPIX` that is missing or none of
     the standard's six; the product of the axes is taken in checked arithmetic, one that does
     not fit 64 bits being the cut-data refusal, and `NextHdu` is the one step to the next
     header, which cannot go backwards (a negative axis used to send the walk back onto the
     header it had just read, for ever). An HDU is the image only with two axes or more and none
     of them empty; a `BITPIX` of 64 is refused there, before the pixels are allocated, and
-    only stepped over elsewhere. `LoadHeader` does
-    not check the data area, so this is one of the refusals the two reads do not share: the header
-    of such a file is intact and the Sintetic tab can still use it. Another is the compressed
-    image of R-136: `LoadFull` refuses the table, `LoadHeader` answers on the empty primary HDU. `LoadFull` fills the raster
+    only stepped over elsewhere. `LoadHeader` asks
+    `Classify` not to check the data area of the image itself, whose pixels it never reads, so
+    that is the one refusal the two reads do not share: the header of such a file is whole and
+    the Sintetic tab can still use it. A data area it must step over, a table before the
+    image, it checks like the full load. `LoadFull` fills the raster
     with the file's first row LAST, whatever `ROWORDER` says: row 0 of every raster is the top of
     the frame as Siril shows it, the same as libraw's row 0 of a raw (R-130, ADR 0094), so no
     report, map or picture converts a row.
@@ -66,7 +73,7 @@ a library extraction and not a copy is ADR 0011.
     reason the report is a `TextWriter` - 96 MB of float need not sit in memory twice; `Encode`
     over a `MemoryStream` is for tests. It copies the **raw 80-character cards**
     (`LoadedFrame.Cards`, kept by `FitsReader.LoadFull` alongside the dictionary), not the
-    parsed dictionary, which loses comments and truncates strings at `/` (known issue 1).
+    parsed dictionary, which loses comments.
     `LoadedFrame` also carries `Planes` (`NAXIS3`), so `SyntheticRun` can refuse a cube, and
     `Bitpix`, for the load line of the log (`--smooth` wrote the input's type back until its
     removal, ADR 0080). The rows go out from the raster's last to its first, the reader's order
@@ -283,7 +290,9 @@ a library extraction and not a copy is ADR 0011.
     the profile rows, the comparison summary, `DepthDetail`, the Split cells, `MapLegend`,
     `SplitReport.PngTitle` (with the invariant culture, for the bitmap font) and the two
     screen-gap texts of `ExposureReport` call it. `LightReport.Signed` is the one format that
-    keeps `-0.00`: the parity goldens hold it. `Numbers.ShowTheSame(a, b, decimals)` says
+    keeps `-0.00`: the parity goldens hold it. `AgainstReport.Stops`, whose cells carry no
+    plus, writes `0.00` for a depth `Numbers.RoundsToZero` calls zero and leaves the rest
+    as `F2` (ADR 0119). `Numbers.ShowTheSame(a, b, decimals)` says
     whether a figure prints with the digits of the threshold or edge beside it; the series
     marks (`LightSeriesReport.SemMark`, `CorrelationMark`), the "sem" reason and
     `SyntheticReport.ExtrapolationTail` choose their word on it, and
@@ -604,6 +613,7 @@ alone, byte-identical output to before the sixth existed.
 | --- | --- | --- |
 | `Sources` | `ProfileSources` | the Adobe and lensfun catalog the comparison reads |
 | `RawPath` | path or null | a raw beside the master, for the aperture and the lens ID |
+| `RawRequired` | bool, default false | true when the user named the raw (the console's `--raw`): `Analyze` reads its metadata before the master and a failure throws an `IOException` naming the file (R-002, ADR 0120); false (the window, `SplitRun`): the failure becomes `RawError` and the run goes on |
 | `LoadInfo` | `Func<string, LoadedFrame>`, default `ImageLoader.LoadInfo` | the metadata reader; tests hand in a fabricated frame instead of a raw |
 | `LensText` | string or null | the `--lens` text; null = the lenses the raw points at |
 | `Source` | `ProfileSource?` | keep only Adobe or only lensfun candidates; null = both |
@@ -614,7 +624,7 @@ alone, byte-identical output to before the sixth existed.
 | `Structure` | `StructureResult` | the five tests, exactly as without a query | `masterStops` reads `Structure.VignetteStops`; `shapeVerdict` reads `Structure.Verdict` |
 | `Profiles` | `VignettingComparison` or null | null without a query; with one, **always present**, even when nothing could be compared (`Gap` says why) | `diffStops` reads `Profiles.Deciding.DiffStops`; `decides` is `Deciding.Profile.Lens.Name` followed by `Lens.Where` in square brackets; `depthVerdict` reads `Profiles.Verdict` |
 | `Shot` | `ShotIdentity` | what was identified from the master, the raw and the overrides (focal, f-stop, crop, camera, candidate lenses) | |
-| `RawError` | string or null | the raw beside the master could not be read: the message | |
+| `RawError` | string or null | the raw beside the master could not be read: the message; never set for a raw that is `RawRequired`, whose failure throws | |
 | `Verdict` | residual-scale word | the worse (by `Stats.Severity`) of `Structure.Verdict` and `Profiles.Verdict`, the latter only when `Compared`; otherwise `Structure.Verdict` | `verdict` |
 | `Compared` | bool | `Profiles != null && Profiles.Compared` | |
 | `DepthCarriesTheVerdict` | bool | `Compared` and the depth verdict is strictly worse than the shape's: the advice is then the depth's, not the shape's | |
@@ -694,7 +704,7 @@ way.
 | `A`, `B`, `C`, `D`, `E` | levels of the analysis raster | coefficients of the plane + radial fit of the tile background | informative |
 | `RadPct` | percent, **signed**: `-(D + E) / A * 100` | the radial part of the background; **plus** = the background falls toward the edges = under-correction (the flat misses vignetting); **minus** = it rises = over-correction (offset left in the flat) | votes on its magnitude: `OK` / `SUSPECT` / `PROBLEMA` on `Th.LightRadOk` / `Th.LightRadBad` |
 | `PlanePct` | percent | the sky gradient across the frame, to ignore | informative |
-| `KeptTiles`, `TotalTiles` | count | tiles kept by the sigma clip, and all tiles | informative |
+| `KeptTiles`, `TotalTiles` | count | the tiles the last fit was made on (the mask `FitBackground` returns, R-030), and all tiles | informative |
 | `TileRows`, `TileCols` | count | the tile grid | informative |
 | `RadialMap` | `Img`, `1 + (D * R2 + E * R2^2) / A` | the map's source | the map |
 | `Verdict` | light-scale word | | the vote |
@@ -818,7 +828,7 @@ maps, `--smooth`, had an outcome type of its own and left too (ADR 0080).
 
 | Run and signature | Returns | `Png` |
 | --- | --- | --- |
-| `StructureRun.Execute(path, report, query = null)`; `StructureRun.Compare(result, reference, query)` for the second half alone | `RunOutcome<StructureOutcome>`; `StructureOutcome` | `Structure.Residual` map |
+| `StructureRun.Execute(path, report, query = null)`; `StructureRun.Compare(result, reference, query, rawRead = null)` for the second half alone (`rawRead`: the raw's metadata when `Analyze` read a required raw before the master) | `RunOutcome<StructureOutcome>`; `StructureOutcome` | `Structure.Residual` map |
 | `ExposureRun.Execute(path, sat?, black?, sky, report, withPreview = false)` | `RunOutcome<ExposureResult>` | null |
 | `HistEqRun.Execute(path, report)`; `EncodeChannel(result, i)` and `EncodeMosaic(result)` on demand | `RunOutcome<HistEqResult>` | `CompositeRgb` as PNG |
 | `AgainstRun.Execute(pathA, pathB, report)` | `RunOutcome<AgainstResult>` | `Structure.Residual` map (the ratio's residual) |

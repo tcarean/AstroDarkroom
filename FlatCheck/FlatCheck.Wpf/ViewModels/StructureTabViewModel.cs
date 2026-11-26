@@ -42,6 +42,9 @@
 // flats/ (SirilSession.ReferenceRawPath): the run is then exactly "flatcheck master --raw <that
 // raw>", with the window's shared catalog, so the saved report stays the console's and the
 // verdict appears once, already combined - not PERFECT on five tests and REFA two seconds later.
+// One case differs: a raw that cannot be read. The window found it itself, so the run goes on and
+// the report carries the gap; the console, where the user named the file, stops with an error
+// (R-002, ADR 0120).
 // Without a raw the run is the plain one, identical to "flatcheck master", and the card says why
 // it could not compare (the core's text, not the tab's).
 

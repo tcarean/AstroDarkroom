@@ -98,8 +98,8 @@ namespace FlatCheck
         }
 
         /// <summary>
-        /// A card's keyword: the first 8 bytes, without blanks. One definition for Load and
-        /// LoadHeader, so that the two cannot read a card differently.
+        /// A card's keyword: the first 8 bytes, without blanks. One definition for both reads,
+        /// which share the whole card loop (<see cref="AddCards"/>).
         /// </summary>
         /// <param name="card">The card's text, normally 80 characters.</param>
         /// <returns>The keyword; empty for a card shorter than 8 characters.</returns>
@@ -121,55 +121,51 @@ namespace FlatCheck
         }
 
         /// <summary>
-        /// Only the header of the primary HDU, without pixels: the 2880 blocks up to END. For
-        /// whoever wants FOCALLEN or INSTRUME from a 96 MB master without reading it (the
-        /// Synthetic tab, when the session opens). It refuses, with InvalidDataException,
-        /// two things the full load refuses too: a file that does not begin with the SIMPLE
-        /// card (empty, shorter than a keyword, or with something else in the first card) and a
-        /// header cut before END. What the full load refuses beyond them, this read does not
-        /// look at (the data area, the extensions: a compressed image, R-136). An empty header would be an answer, not an error, and every
-        /// caller would have to recognise it by the number of cards (ADR 0057). It does not
-        /// check the data area: a file whose pixels are cut short (R-009) has an intact, usable
-        /// header, so this read answers it and only the full load refuses it.
+        /// The header of the HDU that holds the image, without its pixels: the HDU the full
+        /// load reads, found by the same walk (<see cref="Classify"/>), with the data areas on
+        /// the way stepped over by a seek. For whoever wants FOCALLEN, INSTRUME or the size from
+        /// a 96 MB master without reading it (the Synthetic tab when the session opens, the
+        /// Split tab, the Structure tab's recompare). It refuses what the full load refuses
+        /// because of a header, with the same exception and message (R-008): a file that does
+        /// not begin with SIMPLE, a header cut before END, a tile-compressed image (R-136), a
+        /// header that cannot be right (R-139), a file with no image, a table cut short before
+        /// the image. The one refusal it does not share is the image's own pixels cut short
+        /// (R-009): it never reads them, the header of such a file is whole, and this read
+        /// answers it. It never answers with an empty header (ADR 0057).
         /// </summary>
         /// <param name="path">The FITS file to read.</param>
-        /// <returns>The keywords and their values, string quotes and comments removed.</returns>
+        /// <returns>The keywords and values of the image's HDU, as <see cref="ValueOf"/> reads
+        /// them.</returns>
         internal static IReadOnlyDictionary<string, string> LoadHeader(string path)
         {
-            var hdr = new Dictionary<string, string>(StringComparer.Ordinal);
             using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             var block = new byte[2880];
-            for (int b = 0; b < 1000; b++)
+            bool first = true;
+            do
             {
-                int got = 0;
-                while (got < block.Length)
+                var hdr = new Dictionary<string, string>();
+                bool end = false;
+                while (!end)
                 {
-                    int n = fs.Read(block, got, block.Length - got);
-                    if (n <= 0) break;
-                    got += n;
-                }
-                if (b == 0) RequireSimple(block, got);
-                if (got < block.Length) throw new InvalidDataException(HeaderIncomplete);
-                for (int c = 0; c < 36; c++)
-                {
-                    string card = Encoding.ASCII.GetString(block, c * 80, 80);
-                    string key = KeyOf(card);
-                    if (key == "END") return hdr;
-                    if (key.Length == 0 || card.Length < 10 || card[8] != '=') continue;
-                    string value = card.Substring(10);
-                    int slash = value.IndexOf('/');
-                    if (slash >= 0 && !value.TrimStart().StartsWith("'")) value = value.Substring(0, slash);
-                    else if (slash >= 0)
+                    int got = 0;
+                    while (got < block.Length)
                     {
-                        int close = value.IndexOf('\'', value.IndexOf('\'') + 1);
-                        if (close >= 0) value = value.Substring(0, close + 1);
+                        int n = fs.Read(block, got, block.Length - got);
+                        if (n <= 0) break;
+                        got += n;
                     }
-                    value = value.Trim();
-                    if (value.Length >= 2 && value[0] == '\'' && value[value.Length - 1] == '\'') value = value.Substring(1, value.Length - 2).Trim();
-                    hdr[key] = value;
+                    if (first) RequireSimple(block, got);
+                    first = false;
+                    if (got < block.Length) throw new InvalidDataException(HeaderIncomplete);
+                    end = AddCards(block, 0, hdr, null);
                 }
+
+                Hdu hdu = Classify(hdr, fs.Length - fs.Position, dataRequired: false);
+                if (hdu.IsImage) return hdr;
+                fs.Position = NextHdu(fs.Position, hdu.DataBytes, fs.Length);
             }
-            return hdr;
+            while (fs.Position < fs.Length);
+            throw new Exception(NoImage);
         }
 
         /// <summary>
@@ -224,10 +220,10 @@ namespace FlatCheck
         static readonly Logger Log = LogManager.GetLogger(nameof(FitsReader));
 
         /// <summary>
-        /// Only what the header says: focal length, camera, planes, BITPIX, CFA order. No pixels
-        /// and no raw cards (LoadHeader does not keep them; whoever writes a file back loads
-        /// everything anyway). What LoadHeader refuses (no SIMPLE, a cut header) throws
-        /// InvalidDataException with the same message as Load on the same file (ADR 0057).
+        /// Only what the header of the image's HDU says: focal length, camera, planes, BITPIX,
+        /// CFA order. No pixels and no raw cards (LoadHeader does not keep them; whoever writes
+        /// a file back loads everything anyway). What <see cref="LoadHeader"/> refuses throws
+        /// here with the same exception and message as Load on the same file (R-008).
         /// </summary>
         /// <param name="path">The FITS file to read.</param>
         /// <returns>The frame's metadata, its image null.</returns>
@@ -282,12 +278,8 @@ namespace FlatCheck
         /// Like <see cref="Load(byte[])"/>, but also returns the cards of the HDU the image came
         /// from. The header used to be parsed and thrown away; <c>--light</c> needs it to find
         /// the focal length and the scale, so that it can refuse a frame with too wide a field
-        /// for the test (see LightSuitability).
-        ///
-        /// The known parsing limitation is kept - the value is cut at the first '/', which
-        /// would break a string value that contains a slash. The keys read from here are numeric,
-        /// or strings that hold no slash (BAYERPAT, ROWORDER, INSTRUME, DATE-OBS), so it does not
-        /// touch them.
+        /// for the test (see LightSuitability). A value is read by <see cref="ValueOf"/>, as
+        /// the metadata read reads it.
         /// </summary>
         /// <param name="raw">The whole file's bytes.</param>
         /// <returns>The image and the keywords of its HDU.</returns>
@@ -301,7 +293,7 @@ namespace FlatCheck
         /// Like <see cref="LoadWithHeader"/>, plus the raw cards of the HDU the image came from
         /// (without END), its number of planes and its BITPIX. The raw cards are what FitsWriter
         /// copies into a file written back; the dictionary cannot be the source, because it
-        /// loses the comments and cuts the strings at the first '/'. Throws
+        /// loses the comments. Throws
         /// InvalidDataException on a file that is not a FITS, whose header is cut, whose data
         /// area is shorter than the header declares (R-009, checked for every HDU before a
         /// sample is read), whose image is stored as a tile-compressed table (R-136) or whose
@@ -328,119 +320,23 @@ namespace FlatCheck
                 while (!end)
                 {
                     if (pos + 2880 > raw.Length) throw new InvalidDataException(HeaderIncomplete);
-                    for (int c = 0; c < 36; c++)
-                    {
-                        string card = System.Text.Encoding.ASCII.GetString(raw, pos + c * 80, 80);
-                        string key = KeyOf(card);
-                        if (key == "END") { end = true; break; }   // nothing after END matters
-                        cards.Add(card);
-                        if (card.Length > 10 && card[8] == '=')
-                        {
-                            string val = card.Substring(9);
-                            int slash = val.IndexOf('/');
-                            if (slash >= 0) val = val.Substring(0, slash);
-                            hdr[key] = val.Trim().Trim('\'').Trim();
-                        }
-                    }
+                    end = AddCards(raw, pos, hdr, cards);
                     pos += 2880;
                 }
 
-                int bitpix = HInt(hdr, "BITPIX", 0);
-                int naxis = HInt(hdr, "NAXIS", 0);
-
-                // The count of axes first, for a table too (R-139): everything below walks
-                // the axes one by one, and a count of two thousand million was as many header
-                // lookups before anything was refused.
-                if (naxis < 0 || naxis > MaxAxes) throw new InvalidDataException(BadAxisCount(naxis));
-
-                // An extension is an image only when it says so. A table's NAXIS1 x NAXIS2 are
-                // its row length and row count, with BITPIX 8, so it would pass for a 2D image
-                // of bytes: a tile-compressed image (one 8-byte descriptor per tile) came out as
-                // a frame 8 pixels wide and was measured (R-136).
-                if (hdr.TryGetValue("XTENSION", out string xtension) && !xtension.StartsWith("IMAGE", StringComparison.OrdinalIgnoreCase))
+                // What the HDU is, and every refusal a header can earn, are decided in one
+                // place for this read and for the metadata read (R-008).
+                Hdu hdu = Classify(hdr, raw.Length - pos, dataRequired: true);
+                if (hdu.IsImage)
                 {
-                    if (hdr.TryGetValue("ZIMAGE", out string zimage) && zimage == "T")
-                        throw new InvalidDataException(CompressedImage);
-                    // Any other table: step over its rows and its heap (PCOUNT bytes after the
-                    // rows, which NAXISn do not count) and look at the next HDU. The walk only
-                    // ever moves forward here, whatever the header says: a count below zero is
-                    // a broken header and is taken as zero, and a product that does not fit 64
-                    // bits is more bytes than any file holds, so it ends in the cut-data refusal
-                    // instead of wrapping to a negative step back onto this very header.
-                    long tableBytes;
-                    try
-                    {
-                        checked
-                        {
-                            long rowBytes = naxis > 0 ? 1 : 0;
-                            for (int ax = 1; ax <= naxis; ax++) rowBytes *= Math.Max(0, HInt(hdr, "NAXIS" + ax, 1));
-                            tableBytes = Math.Abs(bitpix) / 8 * (long)Math.Max(0, HInt(hdr, "GCOUNT", 1)) * (Math.Max(0, HInt(hdr, "PCOUNT", 0)) + rowBytes);
-                        }
-                    }
-                    catch (OverflowException) { tableBytes = long.MaxValue; }
-                    if (tableBytes > raw.Length - pos)
-                        throw new InvalidDataException(DataCut(tableBytes, raw.Length - pos));
-                    pos = NextHdu(pos, tableBytes, raw.Length);
-                    continue;
-                }
-
-                // A header that cannot be right is refused before a size is computed from it,
-                // a pixel allocated or a step taken (R-139): each of these used to go on, to a
-                // walk that stepped back onto this very header, to an allocation the file's
-                // length did not bound, or to an exception out of the row copy.
-                // an HDU without data (e.g. an empty primary): nothing to step over, go on
-                if (naxis == 0) continue;
-
-                // Without a sample size there is no data size: the cut-data bound below saw 0
-                // bytes for any NAXIS1 x NAXIS2. The standard's six give a size; 64 is refused
-                // further down, only in the HDU that would be read.
-                if (HInt(hdr, "BITPIX", int.MinValue) == int.MinValue) throw new InvalidDataException(NoBitpix);
-                if (!(bitpix is 8 or 16 or 32 or 64 or -32 or -64)) throw new Exception(UnsupportedBitpix(bitpix));
-
-                int n1 = HInt(hdr, "NAXIS1", 0);
-                int n2 = HInt(hdr, "NAXIS2", 0);
-                int n3 = naxis >= 3 ? HInt(hdr, "NAXIS3", 1) : 1;
-                double bzero = HDbl(hdr, "BZERO", 0.0);
-                double bscale = HDbl(hdr, "BSCALE", 1.0);
-
-                // The product of ALL the axes. It used to be n1*n2*max(1,n3), which for a 1-D
-                // HDU gave 0 -> pos did not advance, and the data area was parsed as a header,
-                // failing with "header incomplet" instead of "niciun HDU cu imagine 2D". An
-                // axis of length 0 makes it 0, whatever the others say; a product that does
-                // not fit 64 bits is more bytes than any file holds, so it ends in the
-                // cut-data refusal below, as for a table.
-                int bytesPer = Math.Abs(bitpix) / 8;
-                long npix = 1;
-                bool empty = false, tooLarge = false;
-                for (int ax = 1; ax <= naxis; ax++)
-                {
-                    int length = HInt(hdr, "NAXIS" + ax, 1);
-                    if (length < 0) throw new InvalidDataException(BadAxis(ax, length));
-                    if (length == 0) empty = true;
-                    else if (!tooLarge)
-                    {
-                        try { npix = checked(npix * length); }
-                        catch (OverflowException) { tooLarge = true; }
-                    }
-                }
-                if (empty) npix = 0;
-                long dataBytes;
-                try { dataBytes = empty ? 0 : tooLarge ? long.MaxValue : checked(npix * bytesPer); }
-                catch (OverflowException) { dataBytes = long.MaxValue; }
-
-                // A file cut mid-transfer: the header promises more pixels than the file holds.
-                // Checked for every HDU, before a sample is read, so ReadSample never indexes
-                // past the end (it used to throw IndexOutOfRangeException). The data alone
-                // counts, not the padding to 2880 bytes, which a last HDU may lack.
-                if (dataBytes > raw.Length - pos)
-                    throw new InvalidDataException(DataCut(dataBytes, raw.Length - pos));
-
-                // An image has two axes or more, none of them empty: a header that declares one
-                // axis and still carries a NAXIS2 card, or a cube of no planes, has no pixels
-                // for the rows below.
-                if (naxis >= 2 && n1 > 0 && n2 > 0 && npix > 0)
-                {
-                    if (bitpix == 64) throw new Exception(UnsupportedBitpix(bitpix));
+                    int bitpix = HInt(hdr, "BITPIX", 0);
+                    int n1 = HInt(hdr, "NAXIS1", 0);
+                    int n2 = HInt(hdr, "NAXIS2", 0);
+                    int n3 = HInt(hdr, "NAXIS", 0) >= 3 ? HInt(hdr, "NAXIS3", 1) : 1;
+                    double bzero = HDbl(hdr, "BZERO", 0.0);
+                    double bscale = HDbl(hdr, "BSCALE", 1.0);
+                    int bytesPer = Math.Abs(bitpix) / 8;
+                    long npix = hdu.Samples;
                     var vals = new double[npix];
                     int p = pos;
                     for (long i = 0; i < npix; i++)
@@ -472,9 +368,192 @@ namespace FlatCheck
                     return (img, hdr, cards, n3, bitpix);
                 }
                 // an HDU without a usable 2D image: skip its data blocks and go on
-                pos = NextHdu(pos, dataBytes, raw.Length);
+                pos = (int)NextHdu(pos, hdu.DataBytes, raw.Length);
             }
-            throw new Exception(T("FITS: no HDU with a 2D image found.", "FITS: niciun HDU cu imagine 2D gasit."));
+            throw new Exception(NoImage);
+        }
+
+        /// <summary>The refusal of a file none of whose HDUs holds a 2D image.</summary>
+        static string NoImage => T("FITS: no HDU with a 2D image found.", "FITS: niciun HDU cu imagine 2D gasit.");
+
+        /// <summary>
+        /// The value of a card, the one reading both reads share (R-008, ADR 0121). The value
+        /// starts after the '=' of column 9. One that begins with a quote is a text: it ends at
+        /// its closing quote, a doubled quote inside it being one quote, so a slash in a text
+        /// stays in it ('A/B cam'). Any other value ends at the '/' of the comment. A text
+        /// whose quote never closes is not one by the standard and is read as before: cut at
+        /// the first '/', the quotes trimmed.
+        /// </summary>
+        /// <param name="card">The card's 80 characters, with '=' in column 9.</param>
+        /// <returns>The value, without the quotes of a text, the comment and the blanks around
+        /// it; empty for a card with nothing after the '='.</returns>
+        internal static string ValueOf(string card)
+        {
+            string rest = card.Substring(9);
+            string text = rest.TrimStart();
+            if (text.StartsWith("'"))
+            {
+                var value = new StringBuilder();
+                for (int i = 1; i < text.Length; i++)
+                {
+                    if (text[i] != '\'') { value.Append(text[i]); continue; }
+                    if (i + 1 < text.Length && text[i + 1] == '\'') { value.Append('\''); i++; continue; }
+                    return value.ToString().Trim();
+                }
+            }
+            int slash = rest.IndexOf('/');
+            if (slash >= 0) rest = rest.Substring(0, slash);
+            return rest.Trim().Trim('\'').Trim();
+        }
+
+        /// <summary>
+        /// Reads one 2880-byte header block: every card up to END goes into the dictionary by
+        /// its keyword (the last card of a keyword wins) when it has a keyword and '=' in
+        /// column 9, its value read by <see cref="ValueOf"/>. The one card loop of both reads.
+        /// </summary>
+        /// <param name="buffer">The bytes that hold the block.</param>
+        /// <param name="offset">Where the block starts in <paramref name="buffer"/>; 2880 bytes
+        /// follow it.</param>
+        /// <param name="hdr">The keywords and values read so far; added to.</param>
+        /// <param name="cards">The cards as they stand, END left out, for a file written back;
+        /// added to. Null when the caller does not keep them.</param>
+        /// <returns>True when the block holds END, the header's last card; nothing after it is
+        /// read.</returns>
+        static bool AddCards(byte[] buffer, int offset, Dictionary<string, string> hdr, List<string> cards)
+        {
+            for (int c = 0; c < 36; c++)
+            {
+                string card = Encoding.ASCII.GetString(buffer, offset + c * 80, 80);
+                string key = KeyOf(card);
+                if (key == "END") return true;   // nothing after END matters
+                cards?.Add(card);
+                if (key.Length > 0 && card[8] == '=') hdr[key] = ValueOf(card);
+            }
+            return false;
+        }
+
+        /// <summary>What an HDU is, as <see cref="Classify"/> reads it from the header.</summary>
+        /// <param name="IsImage">True for the HDU that holds the image: two axes or more, none
+        /// of them empty, and not a table.</param>
+        /// <param name="DataBytes">The length of its data area in bytes, without the padding to
+        /// 2880; for a table, its rows and its heap.</param>
+        /// <param name="Samples">The product of its axes, the samples of an image; 0 for a
+        /// table and for an HDU without data.</param>
+        readonly record struct Hdu(bool IsImage, long DataBytes, long Samples);
+
+        /// <summary>
+        /// Decides from an HDU's header what the HDU is, and makes every refusal a header can
+        /// earn, for both reads (R-008): an axis count outside the standard, a tile-compressed
+        /// image (R-136), a BITPIX that is missing or not one of the standard's six in an HDU
+        /// with data, an axis below 0 (R-139), a data area the file does not hold (R-009), and
+        /// a BITPIX of 64 in the HDU of the image, which this reader does not read.
+        /// </summary>
+        /// <param name="hdr">The HDU's keywords.</param>
+        /// <param name="bytesLeft">The bytes the file holds after this header.</param>
+        /// <param name="dataRequired">True when the caller will read the image's pixels (the
+        /// full load): the image's own data area must then be whole. False (the metadata read):
+        /// only the data areas that must be stepped over are checked, and that of an image
+        /// refused for its BITPIX, so that the two reads refuse such a file for the same
+        /// reason.</param>
+        /// <returns>Whether the HDU is the image, and the length of its data area.</returns>
+        /// <exception cref="InvalidDataException">The header cannot be right, the image is
+        /// stored compressed, or the data area is cut short.</exception>
+        /// <exception cref="Exception">BITPIX is a value this reader does not read.</exception>
+        static Hdu Classify(IReadOnlyDictionary<string, string> hdr, long bytesLeft, bool dataRequired)
+        {
+            int bitpix = HInt(hdr, "BITPIX", 0);
+            int naxis = HInt(hdr, "NAXIS", 0);
+
+            // The count of axes first, for a table too (R-139): everything below walks
+            // the axes one by one, and a count of two thousand million was as many header
+            // lookups before anything was refused.
+            if (naxis < 0 || naxis > MaxAxes) throw new InvalidDataException(BadAxisCount(naxis));
+
+            // An extension is an image only when it says so. A table's NAXIS1 x NAXIS2 are
+            // its row length and row count, with BITPIX 8, so it would pass for a 2D image
+            // of bytes: a tile-compressed image (one 8-byte descriptor per tile) came out as
+            // a frame 8 pixels wide and was measured (R-136).
+            if (hdr.TryGetValue("XTENSION", out string xtension) && !xtension.StartsWith("IMAGE", StringComparison.OrdinalIgnoreCase))
+            {
+                if (hdr.TryGetValue("ZIMAGE", out string zimage) && zimage == "T")
+                    throw new InvalidDataException(CompressedImage);
+                // Any other table: its rows and its heap (PCOUNT bytes after the rows, which
+                // NAXISn do not count) are stepped over. The walk only ever moves forward,
+                // whatever the header says: a count below zero is a broken header and is taken
+                // as zero, and a product that does not fit 64 bits is more bytes than any file
+                // holds, so it ends in the cut-data refusal instead of wrapping to a negative
+                // step back onto this very header.
+                long tableBytes;
+                try
+                {
+                    checked
+                    {
+                        long rowBytes = naxis > 0 ? 1 : 0;
+                        for (int ax = 1; ax <= naxis; ax++) rowBytes *= Math.Max(0, HInt(hdr, "NAXIS" + ax, 1));
+                        tableBytes = Math.Abs(bitpix) / 8 * (long)Math.Max(0, HInt(hdr, "GCOUNT", 1)) * (Math.Max(0, HInt(hdr, "PCOUNT", 0)) + rowBytes);
+                    }
+                }
+                catch (OverflowException) { tableBytes = long.MaxValue; }
+                if (tableBytes > bytesLeft)
+                    throw new InvalidDataException(DataCut(tableBytes, bytesLeft));
+                return new Hdu(false, tableBytes, 0);
+            }
+
+            // A header that cannot be right is refused before a size is computed from it,
+            // a pixel allocated or a step taken (R-139): each of these used to go on, to a
+            // walk that stepped back onto this very header, to an allocation the file's
+            // length did not bound, or to an exception out of the row copy.
+            // an HDU without data (e.g. an empty primary): nothing to step over
+            if (naxis == 0) return new Hdu(false, 0, 0);
+
+            // Without a sample size there is no data size: the cut-data bound below saw 0
+            // bytes for any NAXIS1 x NAXIS2. The standard's six give a size; 64 is refused
+            // further down, only in the HDU that would be read.
+            if (HInt(hdr, "BITPIX", int.MinValue) == int.MinValue) throw new InvalidDataException(NoBitpix);
+            if (!(bitpix is 8 or 16 or 32 or 64 or -32 or -64)) throw new Exception(UnsupportedBitpix(bitpix));
+
+            // The product of ALL the axes. It used to be n1*n2*max(1,n3), which for a 1-D
+            // HDU gave 0 -> pos did not advance, and the data area was parsed as a header,
+            // failing with "header incomplet" instead of "niciun HDU cu imagine 2D". An
+            // axis of length 0 makes it 0, whatever the others say; a product that does
+            // not fit 64 bits is more bytes than any file holds, so it ends in the
+            // cut-data refusal below, as for a table.
+            int bytesPer = Math.Abs(bitpix) / 8;
+            long npix = 1;
+            bool empty = false, tooLarge = false;
+            for (int ax = 1; ax <= naxis; ax++)
+            {
+                int length = HInt(hdr, "NAXIS" + ax, 1);
+                if (length < 0) throw new InvalidDataException(BadAxis(ax, length));
+                if (length == 0) empty = true;
+                else if (!tooLarge)
+                {
+                    try { npix = checked(npix * length); }
+                    catch (OverflowException) { tooLarge = true; }
+                }
+            }
+            if (empty) npix = 0;
+            long dataBytes;
+            try { dataBytes = empty ? 0 : tooLarge ? long.MaxValue : checked(npix * bytesPer); }
+            catch (OverflowException) { dataBytes = long.MaxValue; }
+
+            // An image has two axes or more, none of them empty: a header that declares one
+            // axis and still carries a NAXIS2 card, or a cube of no planes, has no pixels.
+            bool isImage = naxis >= 2 && HInt(hdr, "NAXIS1", 0) > 0 && HInt(hdr, "NAXIS2", 0) > 0 && npix > 0;
+
+            // A file cut mid-transfer: the header promises more bytes than the file holds.
+            // Checked for every HDU whose data will be read or stepped over, before a sample
+            // is read, so ReadSample never indexes past the end (it used to throw
+            // IndexOutOfRangeException). The data alone counts, not the padding to 2880
+            // bytes, which a last HDU may lack. The metadata read does not ask it of the
+            // image itself, whose pixels it never reads (R-009), unless the image is one this
+            // reader refuses anyway (BITPIX 64): then both reads give the full load's reason,
+            // the cut first.
+            if (dataBytes > bytesLeft && (dataRequired || !isImage || bitpix == 64))
+                throw new InvalidDataException(DataCut(dataBytes, bytesLeft));
+
+            if (isImage && bitpix == 64) throw new Exception(UnsupportedBitpix(bitpix));
+            return new Hdu(isImage, dataBytes, npix);
         }
 
         /// <summary>The most axes the standard allows an HDU (<c>NAXIS</c> is 0 to 999).</summary>
@@ -491,8 +570,8 @@ namespace FlatCheck
         /// the file holds after <paramref name="pos"/>.</param>
         /// <param name="fileLength">The file's length in bytes.</param>
         /// <returns>The next header's offset, at most <paramref name="fileLength"/>.</returns>
-        static int NextHdu(int pos, long dataBytes, int fileLength)
-            => (int)Math.Min(fileLength, pos + (dataBytes + 2879) / 2880 * 2880);
+        static long NextHdu(long pos, long dataBytes, long fileLength)
+            => Math.Min(fileLength, pos + (dataBytes + 2879) / 2880 * 2880);
 
         /// <summary>The refusal of an axis count the standard does not allow (R-139).</summary>
         /// <param name="naxis">The header's <c>NAXIS</c>.</param>

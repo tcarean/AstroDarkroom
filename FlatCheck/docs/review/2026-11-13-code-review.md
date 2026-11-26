@@ -90,11 +90,11 @@ first" and "Test before fix"), and a formula change re-validates on the masters.
 | CR-023 | 3 | common | confirmed | `--lenses <text>` lists every lens, and a refusal recommends that form | fixed 31f9d19c |
 | CR-024 | 3 | rare | to measure | A depth difference that is not a number prints "NaN" and "LESS than the profile" | fixed 46e257a1 |
 | CR-025 | 3 | rare | confirmed | A figure rounded at a boundary contradicts the word beside it | fixed bba5c674 |
-| CR-026 | 3 | slip | confirmed | A folder with `--light` plus another mode flag is attempted, not refused | open |
-| CR-027 | 3 | common | owner | `--against` prints `-0.00 stops` for a difference that rounds to zero | open |
-| CR-028 | 3 | slip | owner | A `--raw` file that does not exist leaves the exit code at the verdict | open |
-| CR-029 | 3 | some setups | confirmed | The header-only read and the full read parse the same FITS differently | open |
-| CR-030 | 3 | common | confirmed | "tiles used" counts a mask the last fit never used | open |
+| CR-026 | 3 | slip | confirmed | A folder with `--light` plus another mode flag is attempted, not refused | fixed 082515dd |
+| CR-027 | 3 | common | owner | `--against` prints `-0.00 stops` for a difference that rounds to zero | fixed 037ec9bb |
+| CR-028 | 3 | slip | owner | A `--raw` file that does not exist leaves the exit code at the verdict | fixed 6fda5254 |
+| CR-029 | 3 | some setups | confirmed | The header-only read and the full read parse the same FITS differently | fixed 01a403df |
+| CR-030 | 3 | common | confirmed | "tiles used" counts a mask the last fit never used | fixed 94cb088b |
 | CR-031 | 3 | rare | confirmed | A light with one NaN background tile is refused as "too few usable tiles" | open |
 | CR-032 | 3 | some setups | to measure | The raw's colour order is shifted by libraw's margins | open |
 | CR-033 | 3 | some setups | confirmed | An X-Trans or monochrome raw is refused as "debayered, saved from Siril" | open |
@@ -112,7 +112,7 @@ first" and "Test before fix"), and a formula change re-validates on the masters.
 | CR-045 | 3 | common | to measure | The picture's pan and double click also act on its scroll bars | open |
 | CR-046 | 3 | some setups | to measure | "100 %" is not one screen pixel per sensor pixel on a scaled display | open |
 | CR-047 | 4 | - | confirmed | Thresholds and lists typed as literals in texts | open |
-| CR-048 | 4 | crafted | confirmed | The header-only read gives up after 1000 blocks and returns a partial header | open |
+| CR-048 | 4 | crafted | confirmed | The header-only read gives up after 1000 blocks and returns a partial header | fixed 01a403df |
 | CR-049 | 4 | some setups | confirmed | The FITS writer adds `ROWORDER` beside a copied `BAYERPAT`, and copies checksums | open |
 | CR-050 | 4 | some setups | to measure | The preview rule has no lower bound: a 160 x 120 thumbnail wins | open |
 | CR-051 | 4 | crafted | confirmed | `CfaPattern.Parse` accepts orders that are not Bayer | open |
@@ -127,6 +127,7 @@ first" and "Test before fix"), and a formula change re-validates on the masters.
 | CR-060 | 4 | - | confirmed | Design notes and comments that describe code that is gone | open |
 | CR-061 | 1 | some setups | confirmed | `--synthetic` writes a flat from a profile that is at or below zero at the corner, and prints `NaN` | fixed b9ea6bb4 |
 | CR-062 | 1 | some setups | to measure | The lens model sizes a frame by its long side, so a 4:3 sensor's corner falls 4 % beyond its own profile's | open |
+| CR-063 | 3 | slip | confirmed | A folder given after `--against` or `--raw` is answered with "Access to the path ... is denied" | open |
 
 The cleanup list after the entries holds what is not a defect: dead code, duplicates, work done
 twice.
@@ -690,6 +691,15 @@ twice.
 - Case: `flatcheck lights/ --light --histeq`: the mode is histeq, the check passes, and the user
   reads "ERROR: Access to the path '...\lights' is denied."
 - Evidence: confirmed.
+- Status: fixed 082515dd (R-003). Measured first with the console built from `main`: the line
+  above, exit 1. The check asks the mode that runs (`o.Mode != Mode.Light`), and when `--light`
+  was typed beside the flag that wins, the refusal names that flag: `--light was given together
+  with --histeq, and --histeq is the mode that runs: it expects a file, not a folder. For the
+  run on a series give --light alone.`, the same with `--synthetic`, `--against` or `--expo`.
+  A folder without `--light` keeps its sentence. `R003_AFolderWithLightAndAModeThatWins_IsRefusedByName`
+  in `GoldenOutputTests`. No golden changed. Left open, found by the branch's review: a folder
+  given as the second file, `flatcheck a.fit --against lights/`, still ends in `Access to the
+  path '...' is denied.`; only the input file is checked. It is CR-063.
 
 ### CR-027 `--against` prints `-0.00 stops` for a difference that rounds to zero
 
@@ -698,6 +708,16 @@ twice.
   two lines above "Two correct flats of the same lens give PERFECT and 0.00 stops."
 - Evidence: owner. ADR 0092 makes "no minus on a zero" the rule of every report but `--light`'s,
   and R-129's list does not name `--against`.
+- Status: fixed 037ec9bb (R-129, ADR 0119). Measured first on two generated flats 0.003 stops
+  apart: `-0.00 stops [PERFECT]` in the table and `depth : PERFECT: -0.00 stops` in the verdict.
+  The owner chose `0.00` without a minus, the other figures of `--against` keeping their form
+  (`0.30`, `-0.30`), over a sign on every difference. `AgainstReport.Stops` asks
+  `Numbers.RoundsToZero`; the window's table takes the same rows.
+  `R129_AnAgainstDepthJustBelowZeroReadsZeroWithoutAMinus` in `SignedZeroTests`. No golden
+  changed. Left as they are: the other depths written with a plain `F2`, which would print
+  `-0.00 stops` for a frame whose corner is a hair brighter than its centre: the master's own
+  depth in the structure report (the vignetting line and `StructureReport.Depth`, the profile
+  rows), in the window's Structure rows and in the Split tab's depth row (`SplitReport.Stops`).
 
 ### CR-028 A `--raw` file that does not exist leaves the exit code at the verdict
 
@@ -707,6 +727,17 @@ twice.
   not be read, and the exit code is 0 on a good master.
 - Evidence: owner. Going on is right for the window, which finds the raw itself; R-002 says a
   missing file given on the command line is exit 1.
+- Status: fixed 6fda5254 (R-002, R-016, ADR 0120). Measured first on a real master with
+  `--raw .../DSC_0136.NFE`: the whole report, `VERDICT: ACCEPTABLE`, exit 2, the master's own
+  verdict. The owner chose an error for every `--raw` file that cannot be read, missing or
+  damaged, over an error for a missing file only: `ERROR: the raw given with --raw could not
+  be read: DSC_0136.NFE: Could not find file '...'.`, exit 1, no report and no map, and the
+  raw is read before the master (3.4 s on that master instead of the whole run).
+  `StructureQuery.RawRequired`, which the console sets and the window does not, so the window
+  and the Split run go on as before. `R002_...` in `StructureReportTests` and
+  `GoldenOutputTests`. Left as it is: `--raw` beside a mode that does not read it (every mode
+  but structure: `--synthetic`, `--against`, `--lenses`, `--expo`, `--histeq`, `--light`) is
+  ignored without a word.
 
 ### CR-029 The header-only read and the full read parse the same FITS differently
 
@@ -719,6 +750,22 @@ twice.
   one, "A/B cam" from the other.
 - Fix direction: one HDU walk and one card-to-value function for both.
 - Evidence: confirmed.
+- Status: fixed 01a403df (R-008, R-009, R-139, ADR 0121). The owner chose the one walk over
+  sharing the card reading only. `FitsReader.ValueOf` is the one value of a card (a text in
+  quotes ends at its closing quote, a doubled quote inside being one; anything else ends at
+  the comment's `/`), `AddCards` the one card loop, `Classify` the one decision of what an HDU
+  is, with every refusal a header can earn; `LoadHeader` walks with it, seeking over the data
+  areas, and returns the header of the HDU that holds the image. The failing tests showed
+  eleven cases, among them one the entry does not name: a number written right after the `=`
+  lost its first digit in the header-only read (`FOCALLEN=135.5` read `35.5`). What the
+  metadata read newly refuses, with the full load's message: a compressed image, an
+  impossible header, a 64-bit image, a file with no image, a table cut short before the
+  image; the image's own pixels cut short it still answers (R-009). Known issue 1 is marked
+  fixed in `known-issues.md`, where its number stays.
+  Checked on a real master with its raw and on a real light: the report and the map are the
+  same bytes before and after. `R008_...` and `R009_TheMetadataRead...` in `FitsReaderTests`.
+  CR-048 (the cap of 1000 header blocks) went with the shared loop and is closed here too.
+  Left open: LightsCheck copies `FitsReader.cs` (its ADR 0003) and still has the old one.
 
 ### CR-030 "tiles used" counts a mask the last fit never used
 
@@ -727,6 +774,17 @@ twice.
   residuals; `KeptTiles` counts the mask made after the last fit, not the one behind the printed
   figures.
 - Evidence: confirmed.
+- Status: fixed 94cb088b (R-030, ADR 0122). Measured first on two real calibrated lights: 1032
+  -> 1038 and 1045 -> 1049 of 1080 tiles, the radial figure the same (+10.34 %, +11.73 %). The
+  Python prototype counted the same way, so the count was in the parity goldens; the owner
+  chose to correct it and to recapture their changed lines. The clip loop is
+  `LightAnalyzer.FitBackground`, which returns the last fit's coefficients with the mask that
+  fit was made on, and `KeptTiles` counts it. Goldens, the count alone: `parity_light_nebulosity`
+  (1508 -> 1518), `parity_light_overcorrected` (1680 -> 1696), the rows of
+  `parity_light_series_sweeping` (1628, 1628, 1624, 1628, 1626, 1636 -> 1662, 1662, 1662, 1662,
+  1662, 1672), and of `light_series_undetermined` in both languages; the
+  divergence is in `python-parity.md`. `R030_TheTilesCountedAreTheTilesTheLastFitWasMadeOn` and
+  `R030_KeptTilesIsTheCountOfThatMask` in `LightAnalyzerTests`.
 
 ### CR-031 A light with one NaN background tile is refused as "too few usable tiles"
 
@@ -925,6 +983,9 @@ constants today; a recalibration would leave them behind, and no test binds them
   blocks: `LoadInfo` succeeds with whatever it gathered, while the full read throws "incomplete
   header" (ADR 0057 says both refuse).
 - Evidence: confirmed.
+- Status: fixed 01a403df (R-008, ADR 0121), with CR-029: the header-only read shares the full
+  load's card loop, which ends at `END` or at the end of the file.
+  `R008_AHeaderLongerThanAThousandBlocksIsReadWholeByBothReads` in `FitsReaderTests`.
 
 ### CR-049 The FITS writer adds `ROWORDER` beside a copied `BAYERPAT`, and copies checksums
 
@@ -1113,6 +1174,22 @@ constants today; a recalibration would leave them behind, and no test binds them
 - Evidence: to measure. The lines were read and the figure follows from them; no 4:3 raw or
   master is in the library and no test stands for a 4:3 sensor. The square test frames show
   the same thing from another side: on the profile's own crop their corner reads 1.18 x.
+- Status: open.
+
+### CR-063 A folder given after `--against` or `--raw` is answered with "Access to the path ... is denied"
+
+- Found: 2026-11-26, by the first review of the branch that closed CR-026.
+- Where: `FlatCheck/FlatCheckCli.cs` (`RunIn`): the folder check looks at the input file,
+  `o.Image`, alone. `o.Against` goes to `AgainstRun.Execute` and `o.Raw` to the raw's read as
+  they are, and each ends in `File.ReadAllBytes` or a `FileStream` on a folder.
+- Case, run on 2026-11-26 with the console built from the branch: `flatcheck a.fit --against
+  lights/` prints `ERROR: Access to the path '...\lights' is denied.`, exit 1; `flatcheck a.fit
+  --raw lights/` prints `ERROR: the raw given with --raw could not be read: lights: Access to
+  the path '...\lights' is denied.`, exit 1. The exit code is right; the sentence names a
+  permission, where the slip was a folder in the place of a file.
+- Should: a folder in the place of a file is said to be a folder, for every argument that
+  names a file to read, as the input file's refusal already says it.
+- Evidence: confirmed (both lines above are the console's).
 - Status: open.
 
 ## Cleanup

@@ -18,10 +18,9 @@
 Verified by running the current build unless marked otherwise. The CLI-contract and
 correctness bugs that used to live here were fixed in phase 8.
 
-1. **Card parsing is naive.** It splits the value at the first `/`, which corrupts any
-   string value containing a slash (e.g. a path or date in a `COMMENT`-adjacent card).
-   Fine for the keys actually used: numbers, and strings without a slash (`BAYERPAT`,
-   `ROWORDER`, `INSTRUME`, `DATE-OBS`).
+1. **Card parsing: fixed on 2026-11-26** (R-008, ADR 0121); the number stays, since other
+   notes cite the items by number. The full load used to split every value at the first
+   `/`, which cut a text containing a slash; both reads now take a text in quotes whole.
 2. **File extension is only half-validated.** The seven raw extensions dispatch to
    `RawReader`; *everything else* goes to `FitsReader.Load`, so a `.jpg` surfaces as a
    FITS error, `FITS: fisierul nu incepe cu SIMPLE.` since the magic check of ADR 0057,

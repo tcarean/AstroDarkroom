@@ -38,7 +38,10 @@ the sky gradient and reports it as false vignetting.
 
 Four iterations of one-sided sigma-clipping (`res < 2.5σ`, σ from the MAD ×
 1.4826) reject tiles containing nebulosity. One-sided is deliberate: contaminants
-are positive.
+are positive. Each round fits on the tiles the round before kept, then makes the next
+mask from its own residuals; `LightAnalyzer.FitBackground` returns the coefficients of
+the fourth fit with the mask that fit was made on, and `tiles used` counts that mask, not
+the fifth one the loop leaves behind (R-030, ADR 0122).
 
 The reported figure is `radPct = -(d + e)/a × 100` (R² = 1 at the corner). **The
 sign is the diagnosis:**

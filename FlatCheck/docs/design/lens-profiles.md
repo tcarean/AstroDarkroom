@@ -376,8 +376,8 @@ the range (`RangeOf`: the MakerNote's `MinFocal` / `MaxFocal` else the top field
 `MaxAperture4MinFocal` from the MakerNote else the top field, else the MakerNote's
 `MaxAperture` on a prime or a shot at the short end only; zero means null). The
 measured values behind each rule are in section 10.
-`FitsReader.LoadHeader(path)` reads only the 2880-byte header blocks, for the window's
-prefill on a 96 MB master.
+`FitsReader.LoadHeader(path)` reads only header blocks, up to the header of the HDU that
+holds the image, and no pixel, for the window's prefill on a 96 MB master (R-008).
 
 Output: `FitsWriter.Write(stream, flat, -32, referenceCards, history)` - float, the
 reference frame's cards minus the structural ones (`BAYERPAT` included, so Siril treats
