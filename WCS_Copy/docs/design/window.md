@@ -9,14 +9,14 @@ off the window's thread ADR 0025, for the card emptied on a change and during a 
 for the files looked at again ADR 0027, for the window's size and its fit into the screen ADR
 0029, for a new file's path that is blank once cleaned ADR 0036, for the DPI awareness ADR 0038,
 for a check box's label that wraps ADR 0039, for the dialogs shown through a seam and the start
-no test runs ADR 0041, for the case the minimum's four cards are measured for ADR 0042, and
-for the modifier keys read through a seam ADR 0049. The pieces copied from the siblings
-(`Presentation/DarkTitleBar.cs`, `Presentation/TExtension.cs`, `Presentation/Mvvm.cs`,
-`Presentation/AppIcon.cs`, `Theme/Dark.xaml`, `Views/AboutWindow.*`, the band at the top of
-`MainWindow.xaml`, the test fixture `StaFixture`) are marked as such in their headers and are the
-siblings' to improve first; `App`, `MainViewModel`, the rest of `MainWindow`, `AboutViewModel`,
-`Presentation/Manual.cs` and `Presentation/ExternalLink.cs` (after ImageVisualCompare's) are this
-project's own.
+no test runs ADR 0041, for the case the minimum's four cards are measured for ADR 0042, for the
+modifier keys read through a seam ADR 0049, and for the test that simulates a key held on the PC
+ADR 0050. The pieces copied from the siblings (`Presentation/DarkTitleBar.cs`,
+`Presentation/TExtension.cs`, `Presentation/Mvvm.cs`, `Presentation/AppIcon.cs`, `Theme/Dark.xaml`,
+`Views/AboutWindow.*`, the band at the top of `MainWindow.xaml`, the test fixture `StaFixture`) are
+marked as such in their headers and are the siblings' to improve first; `App`, `MainViewModel`, the
+rest of `MainWindow`, `AboutViewModel`, `Presentation/Manual.cs` and `Presentation/ExternalLink.cs`
+(after ImageVisualCompare's) are this project's own.
 
 ## The shape
 
@@ -308,6 +308,11 @@ not the Help key, About's click opens About once while F1 does not open it, and
 held in turn (`R039_F1WithAModifierHeldIsNotTheHelpKey`). Every press of F1 in the tests goes
 through `HelpTests.PressF1`, which sets the window's `ReadModifiers` to the keys the test holds,
 none unless it names some; the default, the PC's keyboard, runs in no test (ADR 0049).
+`R039_AModifierHeldOnThePcLeavesF1AsWithNoKeyHeld` marks Shift down, and every other modifier
+up, in the test thread's own key state with `SetKeyboardState`, no key sent, reads it back from
+`Keyboard.Modifiers`, and presses F1, which opens the manual as with no key held; the saved
+state is put back after the press. That read is the test's own, not the window's default, and
+the one read of `Keyboard.Modifiers` in the window's tests (ADR 0050).
 The window's handlers are run by a `Click` raised on the button, which runs a handler whether
 the button is enabled or not: Preview and Copy, their enabled state read apart (off without the
 files, on with them, off during the run), the core's request recorded through `RunCore`, the test
