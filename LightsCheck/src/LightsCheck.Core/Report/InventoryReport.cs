@@ -87,7 +87,8 @@ internal static class InventoryReport
     }
 
     /// <summary>
-    /// Writes one row per light: the metadata and the pause before it; a light that could not
+    /// Writes one row per light: the metadata and the pause before it, a field the file does
+    /// not carry as `-` without its unit; a light that could not
     /// be read gets its error instead, after its number and name. File names are cut to 20
     /// characters. The header and the rows share their column widths, in both languages
     /// (R-095).
@@ -114,7 +115,9 @@ internal static class InventoryReport
             }
 
             double? pause = inv.Cadence.PauseSeconds[i];
-            table.Add(index, name, Time(f.Timestamp), Opt(f.ExposureSeconds, 1), Opt(f.Iso, 0), Opt(f.FNumber, 1), Opt(f.FocalMm, 0) + " mm", pause is double p ? RunReport.F(p, 0) + " s" : "-");
+            // A unit is written only beside its figure: a light without a focal length has `-` alone (R-003).
+            string focal = f.FocalMm is double mm ? RunReport.F(mm, 0) + " mm" : "-";
+            table.Add(index, name, Time(f.Timestamp), Opt(f.ExposureSeconds, 1), Opt(f.Iso, 0), Opt(f.FNumber, 1), focal, pause is double p ? RunReport.F(p, 0) + " s" : "-");
         }
 
         table.Write(w, "    ");

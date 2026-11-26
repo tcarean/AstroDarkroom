@@ -90,7 +90,7 @@ end, span, integration, timed frame count and duty; after it, when the cadence h
 `Backwards` pair, a `WARNING` line names the two files, the one taken first and the one listed
 before it, and says what follows the names (R-089), with no change of the exit code, unlike
 the `WARNING` of the frames that could not be read, which comes after it. The table prints one row per light with
-`-` for a missing field and `error: <message>` in place of the fields for a frame that
+`-` for a missing field, without the unit (`mm`, `s`) a figure there would carry, and `error: <message>` in place of the fields for a frame that
 could not be read. File names are cut at 20 characters.
 
 ## The console's tables (`TextTable`)

@@ -418,6 +418,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   column of the window's Frames tab, 8 px wider so that such a level fits, a longer one cut
   with `…` and shown whole in its tooltip (R-101, ADR 0071; CR-030 of the review of
   2026-11-13).
+- A light without a focal length (a telescope, a lens without a chip) read `- mm` in the
+  `focal` column of the frames' table; it reads `-`, as every field a file does not carry
+  (R-003; CR-033 of the review of 2026-11-13).
 
 ### Internal
 
