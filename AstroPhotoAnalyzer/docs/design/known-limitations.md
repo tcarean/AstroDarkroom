@@ -27,6 +27,12 @@
 - The visibility threshold, L\* 15, is a rule of thumb with no measurement behind it, and one
   number for every room: a print under gallery light shows tones well under it, one in a dim
   hallway loses tones above it. The tool does not know the viewing light (ADR 0029).
+- The console writes UTF-8 (R-191, ADR 0133), and Windows PowerShell 5.1 decodes a program's
+  output itself, in the code page its console had when it started: there a report sent through
+  `>` or a pipe shows a letter outside ASCII as two or three wrong characters (`poză_é_ș.fit`
+  came out as `poz─â_├®_╚Ö.fit` at code page 850, measured). On the screen, in `cmd` and in the
+  `-o` file the letters are right; the tool's own texts are ASCII, so only a path, a profile's
+  name or a quoted note can hold such a letter.
 - The diagnostic log is written beside the executable, wherever that is: a program kept inside
   an image folder writes its `log` folder there (ADR 0069).
 - The profile window lists the installed profiles on the UI thread, with no busy sign: tens of

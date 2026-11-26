@@ -296,6 +296,13 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The console writes its report and its errors in UTF-8, the encoding of the `-o` file: in a
+  console at code page 850 a redirected report named the file `poză_é_ș.fit` as `poza_é_?.fit`,
+  and on the screen a letter the page lacks was a `?`. The console window's code page is
+  switched for the run and put back after it. In Windows PowerShell 5.1, which decodes a
+  program's output itself, a report sent through `>` or a pipe now shows such a letter as two
+  or three wrong characters: use `-o` there (CR-036 of the code review of 2026-11-13, R-191,
+  ADR 0133).
 - The window is now per-monitor DPI aware: on a second screen with another scaling than the
   main one Windows stretched it as a picture, with soft text. The csproj asked for it with a
   line only Windows Forms reads; the executable now carries a manifest that says it, and the

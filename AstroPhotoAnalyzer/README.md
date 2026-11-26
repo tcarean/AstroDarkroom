@@ -364,6 +364,11 @@ profile or a WCS file it cannot use, a linear image, a FITS whose values are not
 1, a report `-o` cannot write or aims at a file the analysis reads. An error prints
 `ERROR: ` and its reason; the codes are the same in both languages.
 
+The console writes UTF-8, as the `-o` file does, so a report redirected in `cmd`
+(`> report.txt`) keeps every letter of a path or of a profile's name. Windows PowerShell 5.1
+reads a program's output in its own code page: there a report sent through `>` or `|` shows an
+accented letter as two or three wrong characters, so use `-o` for the file.
+
 The report starts with the file and its facts (format, bit depth, pixels, compression, file
 size, ICC profile), the medium with its paper black, the viewing distance and the overall
 verdict. Six sections follow, in the order the decisions are made: 1. the format to send, 2. the

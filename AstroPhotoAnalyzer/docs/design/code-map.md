@@ -97,6 +97,7 @@ AstroPhotoAnalyzer.Wpf/
 
 AstroPhotoAnalyzer.Tests/              see testing.md; Golden/*.txt and *.en.txt; testdata/ (manifest, README; the large files outside git, ADR 0088);
                                        RunsInRomanian, LanguageTests, RomanianWords (language.md)
+                                       ProgramTests (the console's outputs in UTF-8, R-191)
 AstroPhotoAnalyzer.Wpf.Tests/          StaFixture, WindowSmokeTests, CultureTests, ParameterFieldsTests, ViewModelTests, OverlayWindowTests, IccPickerTests,
                                        MapWindowLayoutTests (the map's names and its left column, R-130),
                                        AppManifestTests (the manifest in the built files, the views on a DPI change, R-190),

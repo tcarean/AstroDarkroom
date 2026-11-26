@@ -116,8 +116,14 @@ cannot write `-o`, `-o` naming the image, the `--wcs` file or the `--icc` profil
 `    -> report saved: <file>` (`    -> raport salvat: <file>` with `--lang ro`). `--lang` and its
 value are read first and stripped before the options are parsed (`language.md`).
 
-`Program.Main` starts the diagnostic log, calls `AnalyzerCli.Run` once and closes the log, each
-log call guarded; `AnalyzerCli.Run` configures nothing, so the tests and the golden tests call
+`Program.Main` starts the diagnostic log, makes the two outputs UTF-8, calls `AnalyzerCli.Run`
+once and closes the log, each log call guarded. The outputs (R-191, ADR 0133): `SwitchToUtf8`
+sets the console window's output code page to UTF-8 and returns the one to put back in the
+`finally` (null when there is no console to switch, when its setter throws); `Utf8` wraps
+`Console.OpenStandardOutput()` and `OpenStandardError()` in writers of UTF-8 without a byte
+order mark, flushed at every write, and those two go to `AnalyzerCli.Run`, never `Console.Out`
+or `Console.Error`: with no console at all .NET would encode those in the system's ANSI page.
+Nothing else in the console or in the core writes to `Console`; `AnalyzerCli.Run` configures nothing, so the tests and the golden tests call
 it in-process with the capture of the test assembly. Its lines go to the log only, never to
 stdout or stderr: the mode, each refusal as stderr shows it (through `Refuse`, the linear image
 and the FITS off the 0 to 1 scale included), a failure with its exception, the report written (`logging.md`).
