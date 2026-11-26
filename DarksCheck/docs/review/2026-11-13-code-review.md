@@ -175,6 +175,7 @@ each pair has the same defect unless the entry says otherwise.
 | CR-085 | 4 | some setups | confirmed | A scroll bar takes Windows' own width, 17 px, where the theme draws 11: on a system set to wider scroll bars the frames table's last column is cut into | open |
 | CR-086 | 3 | some setups | to measure | The lights table still cuts a light's error and its own note with `…` in its last column | open |
 | CR-087 | 1 | rare | owner | A stack made of a single light is given two noises, with the mean and with the median, and a master made of a single dark more noise than that dark | open |
+| CR-088 | 1 | common | owner | The noise of a light that check 9 judges by reads 2 to 9 % above the noise from one frame to the next, so check 9 asks for a few darks too few | open |
 
 The files copied from LightsCheck have their own entries, CP-1 to CP-12, in their own section;
 five of them are of severity 1.
@@ -1871,6 +1872,30 @@ Entries added after the review, by the task that met them (ADR 0052, point 7).
   master, a stack or a fall. Figures and texts: the owner's call.
 - Severity 1 by the scale above: a number shown that is not the frame's.
 - Evidence: owner (the code was read; no run, so the case gives no figure).
+- Status: open
+
+### CR-088 The noise of a light that check 9 judges by reads 2 to 9 % above the noise from one frame to the next, so check 9 asks for a few darks too few
+
+- Where: `Analysis/LightsAnalyzer.cs`, `NoiseOnPlane` (the median of `LightFigures.LocalSigma`,
+  the noise against the neighbours); read by `DarkVerdictAnalyzer.EnoughOf` (check 9) and, since
+  CR-029, by `StackNoise.Of` (the ADU scale section and the rows beside a light found).
+- What happens: a pixel is held against the median of its neighbours, which has noise of its
+  own, so the figure comes out above the pixel's noise; R-067 says about 9 %. Check 9 divides
+  the master's noise by it, so a figure too high makes the darks look better than they are.
+- Measured 2026-11-26, at the owner's question on the figures of CR-029 (the table is in ADR
+  0075): two consecutive lights subtracted, six pairs a night. The report's noise is above the
+  frame-to-frame noise by a median of 8.6 % on Smida, 6.8 % on the Veil lights of 2026-10-06 and
+  1.7 % on those of 2026-11-08, where the stars move between frames and raise the difference.
+- Case, worked out with check 9's formula from those figures: Smida reads `the stack ... 5.8 %
+  noisier` and `12 would do` where the measured noise gives 6.8 % and 14; the 15.8 °C library
+  with the Veil lights of 2026-10-06 reads 15.8 % and 49 needed where it gives 17.8 % and 56; the
+  -2 °C darks move by a tenth of a percent, 11 needed either way. No verdict of the three changes; one near the limit
+  could.
+- Should: the owner's call. The figure could be divided by what the method adds, measured on
+  frames of known noise, or left with the 9 % said; either way check 9 and the scale section
+  keep one figure (ADR 0075). A changed figure moves check 9's percentages and the darks
+  needed: `/validate`, and the three pairs before and after.
+- Evidence: owner (the excess is measured; whether to correct it is a choice).
 - Status: open
 
 ## How the list is used

@@ -71,8 +71,23 @@ against its neighbours everywhere.**
   the neighbours it is taken against have noise too: 6.7 ADU on the synthetic lights of the
   goldens, which are made with a noise of 6 (`SyntheticLight.Noise`), where the sky sigma read
   6.3; R-067 puts it at about 9 % in general. ADR 0016 named that as its reason for the sky
-  sigma; on real lights the sky sigma is off by far more, 1.5 to 2.8 times, and the other way.
-  The figure is the one check 9 has judged by since ADR 0051.
+  sigma. The figure is the one check 9 has judged by since ADR 0051.
+- Measured on the real lights on 2026-11-26, at the owner's question whether the new figures
+  can be trusted: two lights taken one after the other, one subtracted from the other on the
+  green pixels G1, the clipped spread of the difference over the square root of 2. What is
+  the same in both frames, vignetting, nebulosity and the stars that did not move, goes out;
+  stars that moved between the two stay in, so the figure is, if anything, above the noise.
+  Six pairs spread over each night, raw ADU:
+
+  | Lights | Pairs | Frame to frame | The report's noise for the same lights | The report's over it | The whole plane's spread over it |
+  |---|---:|---|---|---|---|
+  | Smida | 6 | 5.94 to 6.71 | 6.72 to 6.91 | 0.3 to 14.2 %, median 8.6 % | 2.7 to 3.4 times |
+  | Veil 2026-10-06 | 6 | 18.02 to 19.78 | 19.03 to 21.59 | 4.0 to 9.8 %, median 6.8 % | 1.65 to 2.01 times |
+  | Veil 2026-11-08 | 6 | 23.34 to 27.46 | 23.41 to 28.38 | 0.6 to 2.7 %, median 1.7 % | 1.4 to 1.7 times |
+
+  So the figure the report now gives is 2 to 9 % above the noise from one frame to the next,
+  which is what R-067 says of the method, and the figure the scale section had was 1.4 to 3.4
+  times above it. The 9 % makes check 9 a little kind to the darks: CR-088 in the review list.
 - The lights counted are those with a noise above 0 on the reference plane, as in check 9;
   before, those with a sky level. The two sets are the same for any real light.
 - No verdict reads the stack's noise of the scale section, and no figure of
