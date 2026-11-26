@@ -788,7 +788,8 @@ The severity is monotonic, so "anything but 0" means "not clean, look". The mode
 
 `--against` exits like the structure mode, on the verdict of the *difference*. Structure with
 `--raw` or `--lens` exits on the combined verdict: the worse of the five tests and the depth against
-the profile.
+the profile. A `--raw` file that does not exist or cannot be read is an error, exit 1, before the
+master is read.
 
 ## Options
 

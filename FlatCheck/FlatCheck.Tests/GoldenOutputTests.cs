@@ -455,6 +455,38 @@ public class GoldenOutputTests
                         + "not a folder. For the run on a series give --light alone.", en);
     }
 
+    /// <summary>
+    /// A --raw that names no file (a typo) or a file that cannot be read is an error, exit 1,
+    /// like a missing master: no report, no map, and never the master's own exit code (the
+    /// review's CR-028; the report used to say the raw could not be read and exit 0 on a good
+    /// master).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R002_Structure_ARawThatCannotBeRead_IsAnErrorNotTheMastersVerdict(bool english)
+    {
+        using var ws = new TempWorkspace();
+        string f = Flat(ws, "master.fit", FitsTestData.Radial(Size, Size));
+        string profiles = Directory.CreateDirectory(ws.PathTo("profiles")).FullName;
+        string junk = ws.WriteFile("junk.fit", Encoding.ASCII.GetBytes(new string('x', 100)));
+        string png = ws.PathTo("out.png");
+        string[] Args(string raw) => new[] { f, "--raw", raw, "--profiles", profiles, "-o", png }
+            .Concat(english ? new[] { "--lang", "en" } : Array.Empty<string>()).ToArray();
+
+        var (missing, exitMissing) = RunCli(ws, Args(ws.PathTo("DSC_0001.NFE")));
+        var (unreadable, exitUnreadable) = RunCli(ws, Args(junk));
+
+        string start = english ? "ERROR: the raw given with --raw could not be read: " : "EROARE: raw-ul dat cu --raw nu s-a putut citi: ";
+        Assert.Equal(1, exitMissing);
+        Assert.Equal(1, exitUnreadable);
+        Assert.Contains("[stderr]\n" + start + "DSC_0001.NFE: ", missing);
+        Assert.Contains("[stderr]\n" + start + "junk.fit: FITS: ", unreadable);
+        Assert.DoesNotContain("VERDICT", missing);
+        Assert.DoesNotContain("VERDICT", unreadable);
+        Assert.False(File.Exists(png), "a map was written for a run that was refused");
+    }
+
     /// <summary>--histeq wins over --expo: dispatch is first-match, and it comes first.</summary>
     [Fact]
     public void R003_Histeq_TakesPrecedenceOverExpo()

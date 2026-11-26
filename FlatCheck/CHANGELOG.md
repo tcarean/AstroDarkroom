@@ -237,6 +237,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- A `--raw` file that does not exist or cannot be read is an error, exit 1, before the master is
+  read (R-002, ADR 0120, the review's CR-028). A typo after `--raw` used to print the whole
+  report, with `cannot compare: the raw beside the master could not be read`, and exit on the
+  master's own verdict, 0 on a good master. The window, which finds the raw itself, is unchanged.
 - `--against` and the Sintetic tab's comparison write a depth that rounds to zero as `0.00 stops`,
   never `-0.00 stops` (R-129, ADR 0119, the review's CR-027): two flats 0.003 stops apart read
   `PERFECT: -0.00 stops` two lines above `Two correct flats of the same lens give PERFECT and

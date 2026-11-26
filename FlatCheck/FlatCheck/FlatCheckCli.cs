@@ -225,7 +225,7 @@ namespace FlatCheck
         static string RunStructure(Options o, TextWriter w)
         {
             StructureQuery query = o.Lens != null || o.Raw != null
-                ? new StructureQuery { Sources = Sources(o), RawPath = o.Raw, LensText = o.Lens, Source = o.Source, Focal = o.Focal, FStop = o.FStop, Crop = o.Crop }
+                ? new StructureQuery { Sources = Sources(o), RawPath = o.Raw, RawRequired = o.Raw != null, LensText = o.Lens, Source = o.Source, Focal = o.Focal, FStop = o.FStop, Crop = o.Crop }
                 : null;
             var run = StructureRun.Execute(o.Image, w, query);
             SaveMap(o.OutPng, run.Png, w);

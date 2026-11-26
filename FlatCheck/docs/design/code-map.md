@@ -606,6 +606,7 @@ alone, byte-identical output to before the sixth existed.
 | --- | --- | --- |
 | `Sources` | `ProfileSources` | the Adobe and lensfun catalog the comparison reads |
 | `RawPath` | path or null | a raw beside the master, for the aperture and the lens ID |
+| `RawRequired` | bool, default false | true when the user named the raw (the console's `--raw`): `Analyze` reads its metadata before the master and a failure throws an `IOException` naming the file (R-002, ADR 0120); false (the window, `SplitRun`): the failure becomes `RawError` and the run goes on |
 | `LoadInfo` | `Func<string, LoadedFrame>`, default `ImageLoader.LoadInfo` | the metadata reader; tests hand in a fabricated frame instead of a raw |
 | `LensText` | string or null | the `--lens` text; null = the lenses the raw points at |
 | `Source` | `ProfileSource?` | keep only Adobe or only lensfun candidates; null = both |
@@ -616,7 +617,7 @@ alone, byte-identical output to before the sixth existed.
 | `Structure` | `StructureResult` | the five tests, exactly as without a query | `masterStops` reads `Structure.VignetteStops`; `shapeVerdict` reads `Structure.Verdict` |
 | `Profiles` | `VignettingComparison` or null | null without a query; with one, **always present**, even when nothing could be compared (`Gap` says why) | `diffStops` reads `Profiles.Deciding.DiffStops`; `decides` is `Deciding.Profile.Lens.Name` followed by `Lens.Where` in square brackets; `depthVerdict` reads `Profiles.Verdict` |
 | `Shot` | `ShotIdentity` | what was identified from the master, the raw and the overrides (focal, f-stop, crop, camera, candidate lenses) | |
-| `RawError` | string or null | the raw beside the master could not be read: the message | |
+| `RawError` | string or null | the raw beside the master could not be read: the message; never set for a raw that is `RawRequired`, whose failure throws | |
 | `Verdict` | residual-scale word | the worse (by `Stats.Severity`) of `Structure.Verdict` and `Profiles.Verdict`, the latter only when `Compared`; otherwise `Structure.Verdict` | `verdict` |
 | `Compared` | bool | `Profiles != null && Profiles.Compared` | |
 | `DepthCarriesTheVerdict` | bool | `Compared` and the depth verdict is strictly worse than the shape's: the advice is then the depth's, not the shape's | |
@@ -820,7 +821,7 @@ maps, `--smooth`, had an outcome type of its own and left too (ADR 0080).
 
 | Run and signature | Returns | `Png` |
 | --- | --- | --- |
-| `StructureRun.Execute(path, report, query = null)`; `StructureRun.Compare(result, reference, query)` for the second half alone | `RunOutcome<StructureOutcome>`; `StructureOutcome` | `Structure.Residual` map |
+| `StructureRun.Execute(path, report, query = null)`; `StructureRun.Compare(result, reference, query, rawRead = null)` for the second half alone (`rawRead`: the raw's metadata when `Analyze` read a required raw before the master) | `RunOutcome<StructureOutcome>`; `StructureOutcome` | `Structure.Residual` map |
 | `ExposureRun.Execute(path, sat?, black?, sky, report, withPreview = false)` | `RunOutcome<ExposureResult>` | null |
 | `HistEqRun.Execute(path, report)`; `EncodeChannel(result, i)` and `EncodeMosaic(result)` on demand | `RunOutcome<HistEqResult>` | `CompositeRgb` as PNG |
 | `AgainstRun.Execute(pathA, pathB, report)` | `RunOutcome<AgainstResult>` | `Structure.Residual` map (the ratio's residual) |

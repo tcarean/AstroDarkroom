@@ -545,6 +545,56 @@ public class StructureReportTests
     }
 
     /// <summary>
+    /// The console's --raw is an input the user named: when it cannot be read the run stops
+    /// with an error instead of printing the report and exiting on the master's verdict (the
+    /// review's CR-028: a typo after --raw left exit 0 on a good master). The master's path
+    /// names no file here, so the error being the raw's shows the raw is read first, before
+    /// the seconds a 24 MP master takes.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R002_ARequiredRawThatCannotBeReadStopsTheRunBeforeTheMaster(bool english)
+    {
+        using var ws = new TempWorkspace();
+        using var language = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        var query = new StructureQuery
+        {
+            Sources = LensProfileTestData.Sources(ws),
+            RawPath = Path.Combine("flats", "bad.NEF"),
+            RawRequired = true,
+            LoadInfo = _ => throw new FileNotFoundException("stricat"),
+        };
+        var report = new StringWriter();
+
+        var e = Assert.Throws<IOException>(() => StructureRun.Execute(ws.PathTo("no-master.fit"), report, query));
+
+        Assert.Equal(english ? "the raw given with --raw could not be read: bad.NEF: stricat"
+                             : "raw-ul dat cu --raw nu s-a putut citi: bad.NEF: stricat", e.Message);
+        Assert.IsType<FileNotFoundException>(e.InnerException);
+        Assert.Equal("", report.ToString());
+    }
+
+    /// <summary>The comparison alone, on a structure already computed, refuses the same way;
+    /// a required raw that reads is compared as any other.</summary>
+    [Fact]
+    public void R002_ARequiredRawIsAnErrorInTheComparisonAloneToo()
+    {
+        using var ws = new TempWorkspace();
+        var sources = LensProfileTestData.Sources(ws);
+        var r = Result(FitsTestData.Radial(512, 512));
+        var bad = new StructureQuery { Sources = sources, RawPath = "bad.NEF", RawRequired = true, LoadInfo = _ => throw new IOException("stricat") };
+        var good = new StructureQuery { Sources = sources, RawPath = "DSC_0001.NEF", RawRequired = true, LoadInfo = _ => RawFrame() };
+
+        var e = Assert.Throws<IOException>(() => StructureRun.Compare(r, MasterFrame(), bad));
+        StructureOutcome o = StructureRun.Compare(r, MasterFrame(), good);
+
+        Assert.Contains("bad.NEF: stricat", e.Message);
+        Assert.Null(o.RawError);
+        Assert.NotNull(o.Profiles.Shot?.Raw);
+    }
+
+    /// <summary>
     /// The Canon EOS 40D session of 2026-10-26: the raw is there and is read, but carries no lens
     /// (focal length 0, aperture 0, lens ID 0). The gap names the file and what is missing, and
     /// asks for the lens by name plus the aperture, which the master does not carry either; the
