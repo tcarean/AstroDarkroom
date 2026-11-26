@@ -362,7 +362,8 @@ a library extraction and not a copy is ADR 0011.
     shown when the input is not usable and the residual map's shape guide), plus the four
     files behind the "run the script from here"
     button of ADR 0035: `SirilInstall` (where `siril-cli.exe` and the `.ssf` scripts are;
-    the config parsing is pure, `Locate()` is the only thing that touches the machine),
+    the config parsing is pure, `Locate()` and `ScriptsOf`, which lists the script folders, at
+    their top level as Siril's menu does, ADR 0125, are the only things that touch the machine),
     `SirilScript` (commands and input folders read out of a `.ssf`), `SirilLogLine` (one
     stdout line, sorted into log / progress / other) and `SirilScriptRun` (the `Process`
     wrapper, the only place a process is started besides `Presentation/ExternalLink`, which

@@ -237,6 +237,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The window's list of Siril scripts (on the card of a folder without a master and on the Split
+  tab) is the list of Siril's own scripts menu: the scripts ticked in Siril and those at the top
+  level of each script folder (R-088, ADR 0125). It also took every script in the subfolders of
+  those folders, so with Siril's scripts repository among them it showed all the repository's
+  scripts, not only the ticked ones.
 - `--expo` on a raw from a sensor that is not a 2 x 2 Bayer mosaic (Fujifilm's X-Trans, a
   monochrome camera) says so and measures nothing: `--expo: DSCF0001.RAF comes from an X-Trans
   sensor, whose colour mosaic is 6 x 6. The exposure check reads the four positions of a 2 x 2
