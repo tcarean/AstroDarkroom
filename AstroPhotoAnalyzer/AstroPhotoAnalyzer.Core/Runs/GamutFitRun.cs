@@ -221,8 +221,8 @@ namespace AstroPhotoAnalyzer
 
         /// <summary>
         /// Writes to <paramref name="targetPath"/> the whole image fitted as <paramref name="v"/>:
-        /// a TIFF when the target's extension is .tif or .tiff, with the input's ICC profile (the
-        /// standard sRGB when it has none); a FITS otherwise, as R-145. Under the guards of
+        /// a TIFF when the target's extension is .tif or .tiff, with the profile of
+        /// <see cref="ProfileFor"/>; a FITS otherwise, as R-145. Under the guards of
         /// <see cref="CurveExport.Guarded"/>: the input is never opened for writing.
         /// </summary>
         /// <param name="a">The analysis whose raster is fitted and saved.</param>
@@ -236,9 +236,9 @@ namespace AstroPhotoAnalyzer
                 Raster fitted = GamutFit.Apply(a.Raster, set.Table, v.Knee, keepFacts: false).Image;
                 if (GamutFitTexts.IsTiff(target))
                 {
-                    byte[] icc = a.Raster.Source?.Icc ?? IccProfiles.Srgb;
+                    byte[] icc = ProfileFor(a.Raster);
                     TiffWriter.Save(fitted, icc, GamutFitTexts.Description(v, set.ProfileDescription), target);
-                    Log.Info("wrote " + target + " (" + LogText.FileMiB(target) + ") tiff 16-bit variant=" + v.Name + " icc=" + (a.Raster.Source?.Icc != null ? "input" : "sRGB"));
+                    Log.Info("wrote " + target + " (" + LogText.FileMiB(target) + ") tiff 16-bit variant=" + v.Name + " icc=" + (icc == null ? "none" : ReferenceEquals(icc, a.Raster.Source?.Icc) ? "input" : "sRGB"));
                 }
                 else
                 {
@@ -247,6 +247,22 @@ namespace AstroPhotoAnalyzer
                     Log.Info("wrote " + target + " (" + LogText.FileMiB(target) + ") fits variant=" + v.Name + " header from=" + (sourceFits == null ? "none" : LogText.Str(sourceFits)));
                 }
             });
+        }
+
+        /// <summary>
+        /// The ICC profile a TIFF of the fitted image carries (R-177, ADR 0134). A colour image:
+        /// the input's own, or the standard sRGB profile when it has none, which is what the
+        /// analysis assumed. A black-and-white image, written with one sample per pixel: the
+        /// input's own when it is a grey profile, and none otherwise, since an RGB profile
+        /// beside one sample per pixel is one no reader can use.
+        /// </summary>
+        /// <param name="r">The analysed raster, with its source's profile, if any.</param>
+        /// <returns>The profile's bytes; null for no profile.</returns>
+        internal static byte[] ProfileFor(Raster r)
+        {
+            byte[] own = r.Source?.Icc;
+            if (r.IsColor) return own ?? IccProfiles.Srgb;
+            return IccProfileInfo.IsGrey(own) ? own : null;
         }
     }
 }

@@ -296,6 +296,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- A black-and-white image saved as a TIFF from the Colours for paper tab no longer carries an
+  RGB profile: with no profile in the input it got the standard sRGB one beside its single
+  channel, which a program that manages colour refuses or ignores. It now carries the input's
+  profile when that is a grey one and none otherwise; a colour image is written as before
+  (CR-037 of the code review of 2026-11-13, R-177, ADR 0134).
 - The console writes its report and its errors in UTF-8, the encoding of the `-o` file: in a
   console at code page 850 a redirected report named the file `poză_é_ș.fit` as `poza_é_?.fit`,
   and on the screen a letter the page lacks was a `?`. The console window's code page is

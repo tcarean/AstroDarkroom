@@ -242,7 +242,8 @@ the analysis without a press, once the soft proof is ready.
   16-bit TIFF, chosen in the dialog with the input's kind proposed. The FITS is written as the
   curves' is (a FITS input's header and encoding kept, `HISTORY` lines added, a 32-bit float
   FITS from any other input). The TIFF is 16-bit, uncompressed (about 135 MB for a 23 MP image),
-  with the input's ICC profile embedded, or the standard sRGB profile when the input had none,
+  with the input's ICC profile embedded, or the standard sRGB profile when the input had none
+  (a black-and-white image carries a profile only when the input's own is a grey one),
   and the variant named in its description. The save takes 10 to 30 s for a 23 MP image, under a
   wait cursor: every colour that lands on the paper's limit is checked through the profile. The
   input image is never modified, and saving over it is refused.

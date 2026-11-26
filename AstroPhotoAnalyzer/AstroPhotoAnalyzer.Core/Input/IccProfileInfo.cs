@@ -67,6 +67,16 @@ namespace AstroPhotoAnalyzer
             catch (DecoderFallbackException) { return null; }
         }
 
+        /// <summary>
+        /// Whether a profile describes one-channel data: the colour space of its data, bytes 16
+        /// to 19 of the header, is <c>GRAY</c>. It is what a file with one sample per pixel can
+        /// carry (R-177); an RGB profile beside such a file is one no reader can use.
+        /// </summary>
+        /// <param name="icc">The profile's bytes; null is allowed.</param>
+        /// <returns>True for a grey profile; false for any other, for null and for one too short to have a header.</returns>
+        internal static bool IsGrey(byte[] icc)
+            => icc != null && icc.Length >= 20 && icc[16] == (byte)'G' && icc[17] == (byte)'R' && icc[18] == (byte)'A' && icc[19] == (byte)'Y';
+
         /// <summary>The text of a 'desc' (v2) or 'mluc' (v4) tag; null for another type.</summary>
         /// <param name="icc">The profile's bytes.</param>
         /// <param name="off">The tag's offset in the profile, in bytes.</param>
