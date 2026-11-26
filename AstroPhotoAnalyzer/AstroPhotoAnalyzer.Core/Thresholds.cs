@@ -89,8 +89,9 @@ namespace AstroPhotoAnalyzer
         internal const int DarkLevelB = 64;
 
         /// <summary>
-        /// The visibility threshold: under this L* the paper separates the tones, but the eye in
-        /// room light barely tells them apart - the dim light and the reflections off the paper
+        /// The visibility threshold: under this L* the eye in room light barely tells the tones
+        /// apart, even where the paper still separates them (a paper whose black is above it,
+        /// canvas, separates none of them) - the dim light and the reflections off the paper
         /// and the glass lay a veil over the black. It belongs to the viewing, not to the paper,
         /// so it does not move with the Dmax. A rule of thumb from the conversation that gave
         /// birth to the tool, with no measurement behind it; a grey of L* 15 is the level 0.148,

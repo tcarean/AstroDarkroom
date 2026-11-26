@@ -343,6 +343,15 @@ public class ViewModelTests
                 + "chiar si acolo unde hartia inca le tipareste diferit. Histograma arata procente din pixeli, numarati pe o copie redusa a imaginii."),
             canvas.HistogramNote);
         Assert.DoesNotContain(Tr.Pick("the paper still tells the tones apart", "hartia inca deosebeste tonurile"), canvas.HistogramNote);
+
+        // The guide's paragraph on the verdict said the same of every paper, "the paper tells
+        // tones apart even lower"; it says what the eye sees (the review of CR-085's fix).
+        string verdict = canvas.Guide.Single(g => g.Lead == Tr.Pick("The verdict.", "Verdictul.")).Text;
+        Assert.Contains(
+            Tr.Pick("Then the viewing matters: a sky under L* 15 looks almost black in room light, even on a paper that prints darker tones apart, so it too is a caution, however deep the paper black. ",
+                    "Apoi conteaza privitul: un cer sub L* 15 se vede aproape negru in lumina de camera, chiar si pe o hartie care tipareste diferit tonuri si mai inchise, deci si el e atentie, oricat de adanc ar fi negrul hartiei. "),
+            verdict);
+        Assert.DoesNotContain(Tr.Pick("the paper tells tones apart", "hartia deosebeste tonuri"), verdict);
     }
 
     /// <summary>

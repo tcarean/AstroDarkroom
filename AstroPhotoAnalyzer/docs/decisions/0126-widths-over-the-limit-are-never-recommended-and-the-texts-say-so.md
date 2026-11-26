@@ -58,11 +58,18 @@ question open, and the sentence says what to type.
    `Without a viewing distance no size is recommended, and every width of the list is over 100
    cm. The image looks equally sharp at any size, because a larger print is viewed from farther
    away; choose the size by the wall. If it will be seen from close up (a hallway, an office),
-   give the distance: then the program can choose a size.`
+   give the distance and add widths up to 100 cm: then the program can choose a size.`
    (`Fara distanta de privire nu se recomanda o marime, iar toate latimile din lista trec de
    100 cm. Imaginea arata la fel de clara la orice marime, fiindca un print mai mare se
    priveste de mai departe; alege marimea dupa perete. Daca va fi privita de aproape (hol,
-   birou), da distanta: atunci programul poate alege o marime.`). The evidence is unchanged.
+   birou), da distanta si adauga latimi pana la 100 cm: atunci programul poate alege o
+   marime.`). The evidence is unchanged. The sentence first ended `give the distance: then the
+   program can choose a size`, as the usual one does; the review of that commit pointed out
+   that from such a list a distance alone gets no size chosen (point 3), and the owner chose
+   the ending that asks for widths too. The second line of the table's legend says the same
+   there: `the wall chooses the size; give a viewing distance and widths up to 100 cm so that
+   the program can choose one` (`marimea o alege peretele; da o distanta de privire si latimi
+   pana la 100 cm ca programul sa poata alege una`).
 
 ## Alternatives rejected
 
@@ -73,8 +80,9 @@ question open, and the sentence says what to type.
 - **Recommend the smallest oversize row with a warning**: the table says of that very row that
   it is over the limit.
 - **Drop "up to X cm" from the sentence without a distance in every case** (for point 4): one
-  text, but the usual case loses the size with the passepartout and the frame, and a golden
-  moves for a sentence that was true.
+  text, always true, but the usual case loses the size with the passepartout and the frame.
+  (First rejected also because "a golden moves": none holds that sentence. Told so, and that
+  point 4 leaves a rest, the owner kept point 4.)
 
 ## Consequences
 
@@ -86,6 +94,10 @@ question open, and the sentence says what to type.
 - Not changed: the first text of CR-084. Without stars, when the widest width of the list
   passes, section 4 still calls that width "a limit of the file"; the owner chose no wording
   for it on 2026-11-22, and the entry stays open for it.
+- The rest point 4 leaves, also under CR-084: with a list that has widths on both sides of the
+  limit (`--sizes 60,120`) the sentence without a distance still says `up to 60 cm`, the
+  largest width under the limit, though the 120 cm row passes the same test; with `--sizes
+  40,60` it says `up to 60 cm`, where the list stops.
 - Guards: `R073_ARowOverTheLimitIsNeverRecommended`,
   `R073_WhenEveryWidthIsOverTheLimitNoSizeIsRecommended`,
   `R074_WithoutStarsTheReachIsTheWidestWidthThatPassesAndTheNoteSpeaksOfPixels`,

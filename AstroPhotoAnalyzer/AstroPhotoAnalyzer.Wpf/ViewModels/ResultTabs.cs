@@ -547,15 +547,15 @@ namespace AstroPhotoAnalyzer.Wpf
                     Lead = Tr.Pick("The verdict.", "Verdictul."),
                     Text = Tr.Pick("When the dust falls under paper black and the sky stays above: caution, the clouds would print pure black. "
                         + "When the sky falls under black too: a problem, the sky and the dust come out as the same black. The pixels are not counted: "
-                        + "what is looked at is the darkest extended area against paper black. Then the viewing matters: the paper tells tones apart "
-                        + $"even lower, but a sky under L* {Fmt.F0(Thresholds.LowSeparationLstar)} looks almost black in room light, so it too is a caution, however deep the paper black. "
+                        + "what is looked at is the darkest extended area against paper black. Then the viewing matters: "
+                        + $"a sky under L* {Fmt.F0(Thresholds.LowSeparationLstar)} looks almost black in room light, even on a paper that prints darker tones apart, so it too is a caution, however deep the paper black. "
                         + $"Print-safe means both: the dust at or over paper black and the sky at L* {Fmt.F0(Thresholds.LowSeparationLstar)} or over; a row with the dust on black "
                         + $"and the sky under the threshold is marked \"sky under L* {Fmt.F0(Thresholds.LowSeparationLstar)}\". "
                         + "The recommendation is the MINIMUM print-safe level: higher on an image that is too dark, lower on one that is too bright.",
                         "Daca praful cade sub negrul hartiei si cerul ramane deasupra: atentie, norii s-ar tipari negru pur. "
                         + "Daca si cerul cade sub negru: problema, cerul si praful ies cu acelasi negru. Nu se numara pixelii: "
-                        + "se uita la cea mai intunecata zona intinsa fata de negrul hartiei. Apoi conteaza privitul: hartia deosebeste tonuri "
-                        + $"si mai jos, dar un cer sub L* {Fmt.F0(Thresholds.LowSeparationLstar)} se vede aproape negru in lumina de camera, deci si el e atentie, oricat de adanc ar fi negrul hartiei. "
+                        + "se uita la cea mai intunecata zona intinsa fata de negrul hartiei. Apoi conteaza privitul: "
+                        + $"un cer sub L* {Fmt.F0(Thresholds.LowSeparationLstar)} se vede aproape negru in lumina de camera, chiar si pe o hartie care tipareste diferit tonuri si mai inchise, deci si el e atentie, oricat de adanc ar fi negrul hartiei. "
                         + $"Print-safe inseamna amandoua: praful la sau peste negrul hartiei si cerul la L* {Fmt.F0(Thresholds.LowSeparationLstar)} sau peste; un rand cu praful pe negru "
                         + $"si cerul sub prag e marcat \"cer sub L* {Fmt.F0(Thresholds.LowSeparationLstar)}\". "
                         + "Recomandarea e nivelul MINIM print-safe: mai sus pe o imagine prea intunecata, mai jos pe una prea luminoasa."),

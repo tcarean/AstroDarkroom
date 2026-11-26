@@ -600,8 +600,14 @@ namespace AstroPhotoAnalyzer
             }
             yield return Tr.Pick($"no recommended row: without a given distance a larger print is viewed from farther away, so every size looks the same (the ratio {Fmt.F2(ps.NaturalRatio)} is the same on every row)",
                                  $"fara rand recomandat: fara distanta data, un print mai mare se priveste de mai departe, asa ca toate marimile arata la fel (raportul {Fmt.F2(ps.NaturalRatio)} e acelasi pe fiecare rand)");
-            yield return Tr.Pick("  the wall chooses the size; give a viewing distance so that the program can choose one",
-                                 "  marimea o alege peretele; da o distanta de privire ca programul sa poata alege una");
+            // With every width of the list over the limit (the reference row is then one of
+            // them) a distance alone gets no size chosen: none of those is ever recommended
+            // (ADR 0126).
+            yield return ps.ReferenceRow != null && ps.ReferenceRow.Oversize
+                ? Tr.Pick($"  the wall chooses the size; give a viewing distance and widths up to {Fmt.F0(Thresholds.OversizeCm)} cm so that the program can choose one",
+                          $"  marimea o alege peretele; da o distanta de privire si latimi pana la {Fmt.F0(Thresholds.OversizeCm)} cm ca programul sa poata alege una")
+                : Tr.Pick("  the wall chooses the size; give a viewing distance so that the program can choose one",
+                          "  marimea o alege peretele; da o distanta de privire ca programul sa poata alege una");
         }
 
         /// <summary>

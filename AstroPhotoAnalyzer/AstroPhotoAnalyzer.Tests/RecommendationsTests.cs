@@ -234,7 +234,7 @@ public class RecommendationsTests
     {
         using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
         // The scene's stars (3 px wide) on a frame of 6000 x 4000 px: points from the usual
-        // distance, at every size (the ratio of the two distances is 0.98).
+        // distance, at every size (the ratio of the two distances is 0.97).
         static AnalysisResult Sharp(Parameters p)
         {
             AnalysisResult a = Run(Scenes.CleanSky(), p);
@@ -243,22 +243,35 @@ public class RecommendationsTests
         }
 
         AnalysisResult over = Sharp(new Parameters { CandidateWidthsCm = new double[] { 120, 150 } });
+        Assert.InRange(over.Size.NaturalRatio, 0.965, 0.975);
         Assert.True(over.Size.ReferenceRow.Oversize);
         Assert.True(over.Size.ReferenceRow.PointAtViewingDistance);
         Assert.All(over.Size.Rows, row => Assert.True(row.PointAtViewingDistance));
         var size = Recommendations.Build(over).Where(x => x.Topic == Topic.Size).ToList();
         Assert.Equal(Verdict.Ok, size[0].Verdict);
         Assert.Equal(english
-            ? "Without a viewing distance no size is recommended, and every width of the list is over 100 cm. The image looks equally sharp at any size, because a larger print is viewed from farther away; choose the size by the wall. If it will be seen from close up (a hallway, an office), give the distance: then the program can choose a size."
-            : "Fara distanta de privire nu se recomanda o marime, iar toate latimile din lista trec de 100 cm. Imaginea arata la fel de clara la orice marime, fiindca un print mai mare se priveste de mai departe; alege marimea dupa perete. Daca va fi privita de aproape (hol, birou), da distanta: atunci programul poate alege o marime.",
+            ? "Without a viewing distance no size is recommended, and every width of the list is over 100 cm. The image looks equally sharp at any size, because a larger print is viewed from farther away; choose the size by the wall. If it will be seen from close up (a hallway, an office), give the distance and add widths up to 100 cm: then the program can choose a size."
+            : "Fara distanta de privire nu se recomanda o marime, iar toate latimile din lista trec de 100 cm. Imaginea arata la fel de clara la orice marime, fiindca un print mai mare se priveste de mai departe; alege marimea dupa perete. Daca va fi privita de aproape (hol, birou), da distanta si adauga latimi pana la 100 cm: atunci programul poate alege o marime.",
             size[0].Text);
         // The evidence still gives the stars at the list's first width, and the note on the
         // sizes over the limit follows.
         Assert.Contains(Tr.Pick("at 120 cm a star is", "la 120 cm o stea are"), size[0].Because);
         Assert.Contains(size, x => x.Because == Tr.Pick("the sizes over 100 cm have enough detail, but are not recommended", "marimile peste 100 cm au destul detaliu, dar nu se recomanda"));
 
-        // With a width under the limit the sentence names the largest of them, as before.
+        // A distance alone would not get a size chosen from such a list (no width over the limit
+        // is ever recommended), so the legend under the table asks for widths too.
+        Assert.Equal(
+            Tr.Pick("  the wall chooses the size; give a viewing distance and widths up to 100 cm so that the program can choose one",
+                    "  marimea o alege peretele; da o distanta de privire si latimi pana la 100 cm ca programul sa poata alege una"),
+            ReportWriter.SizeTableFooter(over.Size).Last());
+
+        // With a width under the limit the sentence names the largest of them, as before, and
+        // the legend asks for the distance alone.
         AnalysisResult usual = Sharp(new Parameters());
+        Assert.Equal(
+            Tr.Pick("  the wall chooses the size; give a viewing distance so that the program can choose one",
+                    "  marimea o alege peretele; da o distanta de privire ca programul sa poata alege una"),
+            ReportWriter.SizeTableFooter(usual.Size).Last());
         Assert.StartsWith(
             Tr.Pick("Without a viewing distance no size is recommended: up to 100 cm (a 100 x 67 cm image, ~120 x 87 cm with the passepartout and the frame) it looks equally sharp,",
                     "Fara distanta de privire nu se recomanda o marime: pana la 100 cm (imaginea de 100 x 67 cm, ~120 x 87 cm cu passepartout si rama) arata la fel de clara,"),

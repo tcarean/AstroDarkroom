@@ -159,7 +159,7 @@ entry gives. Paths are relative to the project folder.
 | CR-081 | 4 | rare | to measure | A table's heap is not counted when its HDU is skipped | open |
 | CR-082 | 4 | common | to measure | The paper fit works out every pixel's colour and paper limit again for each of its three variants, on the whole image | open |
 | CR-083 | 3 | rare | confirmed | Three more counts are written as a plural for one: the bits of a 1-bit file, the levels used | open |
-| CR-084 | 3 | some setups | owner | Two size texts give the end of the list of widths as a limit | open: the first text; the second fixed 4f260378 |
+| CR-084 | 3 | some setups | owner | Two size texts give the end of the list of widths as a limit | open |
 | CR-085 | 3 | some setups | owner | The note under the histogram is false on canvas, as the row beside it was | fixed 2bc2f490 |
 
 9 entries of severity 1, 4 of severity 2, 39 of severity 3, 15 of severity 4; 45 confirmed, 14
@@ -1183,12 +1183,16 @@ two sentences that fix left as they were (ADR 0126 says so); both are older than
 - Test: none; `R074_WithoutStarsTheReachIsTheWidestWidthThatPassesAndTheNoteSpeaksOfPixels`
   has a wider width that fails, where the sentence is true.
 - Evidence: owner.
-- Status: open for the first text (without stars, "a limit of the file" when the widest width
-  of the list passes): the owner was shown two wordings on 2026-11-22 and chose neither yet.
-  The second text fixed 4f260378 (ADR 0126, point 4, the owner's choice of that day: with
-  every width of the list over the limit the sentence names no width, `... and every width of
-  the list is over 100 cm. The image looks equally sharp at any size ...`; guard
-  `R073_WithoutADistanceAndEveryWidthOverTheLimitNoWidthIsNamed`).
+- Status: open. Done, 4f260378 and the commit of its review (ADR 0126, point 4, the owner's
+  choices of 2026-11-22): the case above of the second text; with every width of the list over
+  the limit the sentence names no width, `... and every width of the list is over 100 cm. The
+  image looks equally sharp at any size ...`, and asks for the distance and for widths up to
+  100 cm (guard `R073_WithoutADistanceAndEveryWidthOverTheLimitNoWidthIsNamed`). Still open:
+  the first text (without stars, "a limit of the file" when the widest width of the list
+  passes), for which the owner was shown two wordings and chose neither yet; and the rest of
+  the second, which the owner knowingly left: with widths on both sides of the limit
+  (`--sizes 60,120`) it says `up to 60 cm` though the 120 cm row passes the same test, and
+  with `--sizes 40,60` it says `up to 60 cm`, where the list stops.
 
 ### CR-085 The note under the histogram is false on canvas, as the row beside it was
 
@@ -1216,7 +1220,10 @@ text next to it, which that entry and R-113 held to be sound.
 - Status: fixed 2bc2f490 (ADR 0124, R-113; the owner's choice of 2026-11-22: the words of the
   row beside it, `... the eye, in ordinary room light, almost cannot tell the tones apart, even
   where the paper still prints them differently.`; the test named above holds the new sentence,
-  and `R113_TheHistogramNoteHoldsOnCanvas` asks for it on canvas in both languages)
+  and `R113_TheHistogramNoteHoldsOnCanvas` asks for it on canvas in both languages; the review
+  of that commit found the claim a third time, in the guide's paragraph on the verdict, `the
+  paper tells tones apart even lower`, reworded in the commit of that review, the owner's
+  choice too)
 
 ## Severity 4: robustness and cleanliness
 

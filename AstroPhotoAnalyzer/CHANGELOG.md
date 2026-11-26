@@ -299,7 +299,8 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 - On the Tones tab, the note under the histogram is true on every paper too: it said that
   left of the yellow line the paper still tells the tones apart, false on canvas, where all
   of that is under paper black; it says what the eye does there, in the words of the row
-  `Under L* 15` (CR-085 of the code review of 2026-11-13, R-113, ADR 0124).
+  `Under L* 15`, and so does the guide's paragraph on the verdict, which said `the paper tells
+  tones apart even lower` (CR-085 of the code review of 2026-11-13, R-113, ADR 0124).
 - Widths over 100 cm no longer get texts that contradict the size table: a row over the limit
   is never recommended (with `--sizes 120,150 --distance 5` the report said `Recommended: a
   120 x 80 cm image` on a row marked `(over the limit)`; it now says no size is recommended and to add
@@ -309,7 +310,8 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   R-074, R-094, ADR 0126).
 - Without a viewing distance and with every width of the list over 100 cm, section 4 no
   longer says `up to 120 cm ... it looks equally sharp` of the smallest width: it says that
-  every width of the list is over 100 cm and that the image looks equally sharp at any size
+  every width of the list is over 100 cm and that the image looks equally sharp at any size,
+  and asks for the distance and for widths up to 100 cm, as the line under the table then does
   (the second text of CR-084 of the code review of 2026-11-13, R-073, ADR 0126).
 - A viewing distance, a width, a passepartout or a frame given with decimals is printed as
   given: `--distance 1.25` read `1.3 m` beside a threshold computed at 1.25, `--sizes

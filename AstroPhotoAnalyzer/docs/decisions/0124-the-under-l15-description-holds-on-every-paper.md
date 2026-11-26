@@ -2,6 +2,7 @@
 
 Date: 2026-11-22
 Status: accepted 2026-11-22
+Supersedes: 0046 in part (the threshold's sentence of the note speaking only of the tones the paper still separates)
 
 ## Context
 
@@ -14,8 +15,11 @@ only a part of the pixels under paper black. The histogram's note beside it was 
 on canvas (R-113); the row's description was not (CR-024 of the code review of 2026-11-13).
 The review of this branch found that the note does not hold there either: its second sentence
 said of everything left of the L\* 15 line that "the paper still tells the tones apart", and on
-canvas all of that is under paper black (CR-085). R-113 and the member's own comment held that
-the sentence "speaks only of the tones the paper still separates"; the words did not say so.
+canvas all of that is under paper black (CR-085). ADR 0046 (its point 4), R-113 and the member's
+own comment held that the sentence "speaks only of the tones the paper still separates"; the
+words did not say so. The guide of the same tab made the claim a third time, in its paragraph
+on the verdict: "the paper tells tones apart even lower, but a sky under L\* 15 looks almost
+black in room light" (found by the review of the note's fix).
 
 ## Decision
 
@@ -45,7 +49,16 @@ The note under the histogram takes the same words for the same fact (the owner's
 > tonurile, chiar si acolo unde hartia inca le tipareste diferit. Histograma arata procente din
 > pixeli, numarati pe o copie redusa a imaginii.
 
-The number stays `Thresholds.LowSeparationLstar` in both (the rule "Explanation is not
+The guide's sentence, the owner's choice of the same day:
+
+> Then the viewing matters: a sky under L\* 15 looks almost black in room light, even on a
+> paper that prints darker tones apart, so it too is a caution, however deep the paper black.
+
+> Apoi conteaza privitul: un cer sub L\* 15 se vede aproape negru in lumina de camera, chiar
+> si pe o hartie care tipareste diferit tonuri si mai inchise, deci si el e atentie, oricat de
+> adanc ar fi negrul hartiei.
+
+The number stays `Thresholds.LowSeparationLstar` in all three (the rule "Explanation is not
 diagnosis").
 
 ## Alternatives rejected
@@ -63,4 +76,4 @@ diagnosis").
 - `R113_TheHistogramMarksPaperBlackAndTheVisibilityThresholdInEitherOrder` held the note's old
   sentence and asked for the same one on canvas; it holds the new one.
 - Guards: `R113_TheUnderLowSeparationDescriptionHoldsOnCanvas`,
-  `R113_TheHistogramNoteHoldsOnCanvas`.
+  `R113_TheHistogramNoteHoldsOnCanvas` (the note and the guide's sentence).
