@@ -428,6 +428,33 @@ public class GoldenOutputTests
         Assert.Contains("un folder se poate da doar cu --light", output);
     }
 
+    /// <summary>
+    /// The folder check asks the mode that runs, not the --light flag. With --light beside a
+    /// flag that wins (R-003) the folder used to pass the check, reach a mode that expects a
+    /// file and come back as "Access to the path '...' is denied." The refusal names the mode
+    /// that runs, since "only with --light" would be told to someone who typed --light.
+    /// </summary>
+    [Theory]
+    [InlineData("--histeq", null)]
+    [InlineData("--expo", null)]
+    [InlineData("--against", "b.fit")]
+    [InlineData("--synthetic", "s.fit")]
+    public void R003_AFolderWithLightAndAModeThatWins_IsRefusedByName(string flag, string value)
+    {
+        using var ws = new TempWorkspace();
+        string[] mode = value == null ? new[] { flag } : new[] { flag, ws.PathTo(value) };
+
+        var (ro, exitRo) = RunCli(ws, new[] { ws.Dir, "--light" }.Concat(mode).ToArray());
+        var (en, exitEn) = RunCli(ws, mode.Concat(new[] { "--light", ws.Dir, "--lang", "en" }).ToArray());
+
+        Assert.Equal(1, exitRo);
+        Assert.Equal(1, exitEn);
+        Assert.Contains($"EROARE: --light a fost dat impreuna cu {flag}, iar modul care ruleaza e {flag}: el asteapta un fisier, "
+                        + "nu un folder. Pentru rularea pe serie da doar --light.", ro);
+        Assert.Contains($"ERROR: --light was given together with {flag}, and {flag} is the mode that runs: it expects a file, "
+                        + "not a folder. For the run on a series give --light alone.", en);
+    }
+
     /// <summary>--histeq wins over --expo: dispatch is first-match, and it comes first.</summary>
     [Fact]
     public void R003_Histeq_TakesPrecedenceOverExpo()

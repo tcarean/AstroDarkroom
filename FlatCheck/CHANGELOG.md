@@ -237,6 +237,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- A folder given with `--light` and the flag of another mode (`flatcheck lights/ --light --histeq`)
+  is refused by name, exit 1: the mode that runs is the other one, and it expects a file (R-003,
+  the review's CR-026). It used to pass the folder check and end in `ERROR: Access to the path
+  '...\lights' is denied.`
 - `--synthetic` and the Sintetic tab no longer write a flat with values at or below zero (R-071,
   ADR 0118, the review's CR-061). A profile asked beyond the sensor it was measured on falls
   below zero toward the corners; measured with a profile made on APS-C and `--crop 1.0`, the

@@ -109,14 +109,22 @@ namespace FlatCheck
             }
 
             // A folder means "run on the series", and that makes sense only with --light. The
-            // other modes work on a master or on a given frame.
-            if (Directory.Exists(o.Image) && !o.Light)
+            // other modes work on a master or on a given frame. The question is which mode
+            // runs, not whether --light was typed: beside a flag that wins (R-003) the folder
+            // used to pass, reach a mode that opens it as a file and come back as "Access to
+            // the path ... is denied". Whoever typed --light is told which mode took its place.
+            if (Directory.Exists(o.Image) && o.Mode != Mode.Light)
             {
-                string message = T(
-                    "a folder can be given only with --light, for the run on a series. "
-                    + "The other modes expect a file.",
-                    "un folder se poate da doar cu --light, pentru rularea pe serie. "
-                    + "Celelalte moduri asteapta un fisier.");
+                string flag = "--" + ModeName(o.Mode);
+                string message = o.Light
+                    ? T($"--light was given together with {flag}, and {flag} is the mode that runs: it expects a file, "
+                        + "not a folder. For the run on a series give --light alone.",
+                        $"--light a fost dat impreuna cu {flag}, iar modul care ruleaza e {flag}: el asteapta un fisier, "
+                        + "nu un folder. Pentru rularea pe serie da doar --light.")
+                    : T("a folder can be given only with --light, for the run on a series. "
+                        + "The other modes expect a file.",
+                        "un folder se poate da doar cu --light, pentru rularea pe serie. "
+                        + "Celelalte moduri asteapta un fisier.");
                 // The message as the user saw it, like the two other refusals (R-110).
                 Log.Warn("refused: " + o.Image + " is a folder; " + message);
                 stderr.WriteLine(ErrorPrefix + message);

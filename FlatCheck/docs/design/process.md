@@ -147,7 +147,9 @@ every test calls, with two `StringWriter`s. In order:
    `ERROR:` and returns 1; the rest runs in that language (`language.md`).
 3. `Options.Parse`. `Help` prints `WriteUsage` and returns 0. `Error` prints
    `ERROR: <Error>` (Romanian `EROARE:`) to stderr and returns 1.
-4. A folder as input is refused with exit 1 unless `--light` (series mode).
+4. A folder as input is refused with exit 1 unless the mode that runs, `o.Mode`, is `--light`
+   (series mode); the check asks the mode, not the flag, and when `--light` was typed beside
+   a flag that wins the refusal names that flag (R-003).
 5. The mode, `o.Mode`, chosen by `Options.ModeOf` as the first match in a fixed order:
    `--lenses`, `--synthetic`, `--against`, `--histeq`, `--expo`, `--light`,
    structure (the default, no flag). That order is the mutual exclusion R-003 promises and
