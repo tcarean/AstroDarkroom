@@ -936,7 +936,8 @@ public class FitsReaderTests
     /// '/', so a quoted text with a slash lost its end (the old known issue 1); the metadata
     /// read took the value from one column further, so a number written right after the '='
     /// lost its first digit. A quoted text now ends at its closing quote, a doubled quote
-    /// inside it is one quote, and anything else ends at the comment's slash.
+    /// inside it is one quote, and anything else ends at the comment's slash; a text whose
+    /// quote never closes is read as the full load always read it, cut at the first slash.
     /// </summary>
     [Theory]
     [InlineData("INSTRUME= 'A/B cam'           / the camera", "INSTRUME", "A/B cam")]
@@ -945,6 +946,7 @@ public class FitsReaderTests
     [InlineData("OBSERVER= ''                  / an empty text", "OBSERVER", "")]
     [InlineData("FOCALLEN=                135.5 / [mm] focal length", "FOCALLEN", "135.5")]
     [InlineData("FOCALLEN=135.5", "FOCALLEN", "135.5")]
+    [InlineData("INSTRUME= 'no closing quote / a comment", "INSTRUME", "no closing quote")]
     [InlineData("DATE-OBS= '2026-08-12T21:04:05' / UT", "DATE-OBS", "2026-08-12T21:04:05")]
     public void R008_BothReadsGiveACardTheSameValue(string card, string key, string expected)
     {
@@ -962,12 +964,13 @@ public class FitsReaderTests
     /// the same exception and message, since both walk the HDUs the same way: a compressed
     /// image (R-136), an impossible axis and a BITPIX the reader does not read (R-139), a file
     /// with no image, a table cut short on the way to the image (R-009). The metadata read
-    /// used to answer all five from the primary HDU.
+    /// used to answer all of them from the primary HDU.
     /// </summary>
     [Theory]
     [InlineData("a compressed image")]
     [InlineData("a negative axis")]
     [InlineData("a 64-bit image")]
+    [InlineData("a 64-bit image cut short")]
     [InlineData("no image")]
     [InlineData("a table cut short")]
     public void R008_TheMetadataReadRefusesTheHeadersTheFullLoadRefuses(string what)
@@ -983,6 +986,9 @@ public class FitsReaderTests
                 FitsTestData.Card("NAXIS1", "4"), FitsTestData.Card("NAXIS2", "-1"),
             }, 0)).ToArray(),
             "a 64-bit image" => sixtyFour.Concat(new byte[FitsTestData.BlockSize]).ToArray(),
+            // refused twice over: the full load names the cut first, and so must the metadata
+            // read, which otherwise leaves an image's own pixels unchecked
+            "a 64-bit image cut short" => sixtyFour.Take(FitsTestData.BlockSize + 8).ToArray(),
             "no image" => EmptyPrimary().Concat(Table(rows: 100, heap: 5000, compressedImage: false)).ToArray(),
             _ => EmptyPrimary().Concat(Table(rows: 100, heap: 5000, compressedImage: false).Take(FitsTestData.BlockSize + 100)).ToArray(),
         };

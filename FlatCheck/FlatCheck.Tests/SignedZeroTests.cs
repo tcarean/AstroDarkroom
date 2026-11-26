@@ -158,11 +158,13 @@ public class SignedZeroTests
         using var ws = new TempWorkspace();
         string Flat(string name, double k) => ws.WriteFile(name, FitsTestData.BuildFits(Size, Size, FitsTestData.Radial(Size, Size, k: k)));
         string a = Flat("a.fit", 0.3000), hair = Flat("hair.fit", 0.3015), deeper = Flat("deeper.fit", 0.45);
+        string justShows = Flat("just-shows.fit", 0.3035);
         using var _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
         string stops = english ? "stops" : "stopuri";
 
         AgainstResult tiny = AgainstRun.Execute(a, hair, TextWriter.Null).Result;
         AgainstResult shows = AgainstRun.Execute(a, deeper, TextWriter.Null).Result;
+        AgainstResult smallest = AgainstRun.Execute(a, justShows, TextWriter.Null).Result;
 
         Assert.True(tiny.DepthDiffStops < 0 && tiny.DepthDiffStops > -0.005, $"the case needs a tiny negative difference, got {tiny.DepthDiffStops:F4}");
         Assert.Equal("0.00 " + stops, AgainstReport.Rows(tiny)[0].Diff);
@@ -171,6 +173,9 @@ public class SignedZeroTests
         AgainstReport.Write(tiny, a, hair, report);
         Assert.DoesNotContain("-0.00", report.ToString());
         Assert.StartsWith("-0.", AgainstReport.Rows(shows)[0].Diff);
+        // the zero is decided at the two decimals shown, not sooner: the next figure up is -0.01
+        Assert.True(smallest.DepthDiffStops < -0.005 && smallest.DepthDiffStops > -0.015, $"the case needs a difference that prints as -0.01, got {smallest.DepthDiffStops:F4}");
+        Assert.Equal("-0.01 " + stops, AgainstReport.Rows(smallest)[0].Diff);
         Assert.Contains(": -0.", AgainstReport.DepthDetail(shows));
     }
 }

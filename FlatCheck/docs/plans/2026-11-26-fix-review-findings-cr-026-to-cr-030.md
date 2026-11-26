@@ -212,6 +212,20 @@ requirement, ADR, what was chosen and what stays open, as for CR-001 to CR-025.
   figures in ADR 0122 put in the table's order and a cause nothing measured taken out; "known
   issue 1 is gone" corrected to "marked fixed, its number stays"; the note on R-136 above; the
   doc comment of `ModeName`.
+- **A third review**, of the whole branch, asked for by the owner on 2026-11-26 (a subagent,
+  read-only), found no wrong figure, verdict or exit code, and one case in which the two FITS
+  reads still refused a file for different reasons: a 64-bit image whose pixels are cut (the
+  full load named the cut, the metadata read the BITPIX). Applied in the commit after b6054ca5:
+  `Classify` checks the data area of such an image for the metadata read too, with a row for it
+  in the refusals' test; a test row for a text whose quote never closes and one for the first
+  depth of `--against` that shows (`-0.01`); the note and the comment that called the window's
+  run "exactly" the console's `--raw` run now name the one case that differs, a raw that cannot
+  be read; `code-map.md` and `lens-profiles.md` on the one card loop and on what the metadata
+  read reads (`modes-synthetic.md`, which the plan also listed, is still true as worded and was
+  left); ADR 0120 says that a machine where LibRaw does not load now gets the error for a
+  `--raw` run. Not applied: a window test that a raw in `flats/` which cannot be read still
+  gives the report; the window does not set `RawRequired`, and the older core test of that
+  path stands.
 - **`/validate`** on the real masters, on the binaries of 94cb088b and again on those of
   e847a939, with the same figures on all 36 cases both times: 36 of 36 large files
   present, 44 of 44 passed (the 36 cases and the 8 raw samples), 6.8 min. 33 cases measure

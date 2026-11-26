@@ -43,5 +43,9 @@ before.
 
 - A raw that is read but says nothing about the lens stays a gap (R-106), and so does a raw the
   window found: only the read itself is the error, and only for a named raw.
+- "Cannot be read" includes a machine on which LibRaw does not load (R-124): there
+  `flatcheck master.fit --raw flats/DSC_0001.NEF` used to print the five tests with the gap and
+  now stops with the error, whose text still carries LibRaw's sentence "the FITS modes work
+  without it". The plain run on the master, without `--raw`, works there as before.
 - `--raw` beside a mode that does not read it (`--synthetic`, `--against`, `--lenses`, `--expo`,
   `--histeq`, `--light`: only the structure mode reads it) is ignored as before.

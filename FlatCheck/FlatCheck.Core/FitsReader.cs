@@ -452,7 +452,9 @@ namespace FlatCheck
         /// <param name="bytesLeft">The bytes the file holds after this header.</param>
         /// <param name="dataRequired">True when the caller will read the image's pixels (the
         /// full load): the image's own data area must then be whole. False (the metadata read):
-        /// only the data areas that must be stepped over are checked.</param>
+        /// only the data areas that must be stepped over are checked, and that of an image
+        /// refused for its BITPIX, so that the two reads refuse such a file for the same
+        /// reason.</param>
         /// <returns>Whether the HDU is the image, and the length of its data area.</returns>
         /// <exception cref="InvalidDataException">The header cannot be right, the image is
         /// stored compressed, or the data area is cut short.</exception>
@@ -544,8 +546,10 @@ namespace FlatCheck
             // is read, so ReadSample never indexes past the end (it used to throw
             // IndexOutOfRangeException). The data alone counts, not the padding to 2880
             // bytes, which a last HDU may lack. The metadata read does not ask it of the
-            // image itself, whose pixels it never reads (R-009).
-            if (dataBytes > bytesLeft && (dataRequired || !isImage))
+            // image itself, whose pixels it never reads (R-009), unless the image is one this
+            // reader refuses anyway (BITPIX 64): then both reads give the full load's reason,
+            // the cut first.
+            if (dataBytes > bytesLeft && (dataRequired || !isImage || bitpix == 64))
                 throw new InvalidDataException(DataCut(dataBytes, bytesLeft));
 
             if (isImage && bitpix == 64) throw new Exception(UnsupportedBitpix(bitpix));

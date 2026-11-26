@@ -105,7 +105,10 @@ raw.** `SirilSession.ReferenceRawPath` (the first raw, through `LensIdentificati
 the shared rule of ADR 0030 - the Sintetic tab's prefill reads the same file) makes the run
 exactly `flatcheck master --raw <that raw>` with the window's `ProfileCatalog`, so the saved
 report stays the console's and the verdict appears once, already combined - not PERFECT on
-five tests and REFA two seconds later. The catalog is awaited before the run (a second or two
+five tests and REFA two seconds later. One case differs since 2026-11-26 (R-002, ADR 0120): a
+raw that cannot be read. The window found that raw itself, so its run goes on and the report
+carries the gap (`StructureQuery.RawRequired` stays false); the console, where the user named
+the file, stops with an error and writes no report. The catalog is awaited before the run (a second or two
 on the first open, under the busy overlay, which says so). Without a raw the run is the plain
 one, the report identical to `flatcheck master`, and the card under TESTE shows
 `StructureReport.GapText` computed by `StructureRun.Compare` on the master's header alone.

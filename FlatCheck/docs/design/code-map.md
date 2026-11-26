@@ -45,7 +45,7 @@ a library extraction and not a copy is ADR 0011.
     helpers: `RequireSimple` checks the file's magic, the keyword of the first card, before
     anything is parsed (an empty file, one shorter than a keyword, or a block whose first card
     is something else is "nu incepe cu SIMPLE"), and `KeyOf` is the one definition of a card's
-    keyword that both card loops use; a header that begins with `SIMPLE` but ends before `END`
+    keyword, used by the magic check and by the one card loop; a header that begins with `SIMPLE` but ends before `END`
     is "header incomplet" in both. `LoadHeader` never answers with an empty dictionary that
     every caller would have to recognise by its count (R-008, ADR 0057). After a header, before
     a sample is read, `Classify` checks that the file holds the data area the header declares

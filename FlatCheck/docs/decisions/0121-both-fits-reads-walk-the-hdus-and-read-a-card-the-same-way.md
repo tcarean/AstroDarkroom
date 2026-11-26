@@ -45,7 +45,9 @@ reading only, the metadata read staying on the primary HDU":
    read never reads them, the header of such a file is whole, and the Sintetic prefill still
    answers on it (R-009, unchanged). Everything else the full load refuses, the metadata read
    now refuses with the same exception and message: a compressed image, an impossible header,
-   a file with no image, a table cut short before the image.
+   a file with no image, a table cut short before the image. An image this reader refuses
+   anyway (`BITPIX` 64) whose pixels are also cut is refused by both for the cut, the reason
+   the full load meets first.
 4. The cap of 1000 blocks is gone: a header ends at `END` or at the end of the file.
 
 ## Alternatives rejected
