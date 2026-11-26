@@ -62,7 +62,8 @@ reading only, the metadata read staying on the primary HDU":
 
 ## Consequences
 
-- Known issue 1 (a value cut at the first `/`) is gone from `known-issues.md`. On the keys the
+- Known issue 1 (a value cut at the first `/`) is marked fixed in `known-issues.md`, where its
+  number stays, since other notes cite the items by number. On the keys the
   tool reads from Siril's files (numbers, `BAYERPAT`, `ROWORDER`, `INSTRUME`, `DATE-OBS`) both
   readings give the same value, so no figure on the real masters moves: the validation of
   2026-11-26 passed on all 36 cases, 33 of them on the recorded figures to the last digit, and on

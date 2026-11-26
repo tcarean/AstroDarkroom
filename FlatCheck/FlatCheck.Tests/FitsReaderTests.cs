@@ -908,21 +908,26 @@ public class FitsReaderTests
     /// <summary>
     /// R-008: the metadata read steps over a data area that is there, a table with its heap,
     /// by a seek, and answers on the image extension behind it, as the full load does (R-136).
+    /// The table's data begins with the bytes of a FOCALLEN card: a read that went through
+    /// the data instead of over it would take them for a card of the header it is reading,
+    /// run on to the extension's END and answer with a focal length the image never had.
     /// </summary>
     [Fact]
     public void R008_TheMetadataReadStepsOverATableToTheImageBehindIt()
     {
-        byte[] file = EmptyPrimary()
-            .Concat(Table(rows: 100, heap: 5000, compressedImage: false))
-            .Concat(ImageExtension(6, 4, (x, y) => 100 + 10 * y + x)).ToArray();
+        byte[] primary = EmptyPrimary();
+        byte[] table = Table(rows: 100, heap: 5000, compressedImage: false);
+        byte[] card = System.Text.Encoding.ASCII.GetBytes(FitsTestData.Card("FOCALLEN", "999"));
+        Array.Copy(card, 0, table, FitsTestData.BlockSize, card.Length);   // the table's header is one block
+        byte[] file = primary.Concat(table).Concat(ImageExtension(6, 4, (x, y) => 100 + 10 * y + x)).ToArray();
         using var ws = new TempWorkspace();
 
         var (full, info) = BothReads(ws, file);
 
+        Assert.Null(info.FocalMm);
+        Assert.False(info.Header.ContainsKey("FOCALLEN"));
         Assert.Equal(6, FitsReader.HInt(info.Header, "NAXIS1", 0));
         Assert.Equal(4, FitsReader.HInt(info.Header, "NAXIS2", 0));
-        Assert.Equal("IMAGE", info.Header["XTENSION"]);
-        Assert.False(info.Header.ContainsKey("TFIELDS"));
         Assert.Equal(full.Header.OrderBy(c => c.Key), info.Header.OrderBy(c => c.Key));
     }
 

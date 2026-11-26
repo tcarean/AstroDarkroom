@@ -176,9 +176,9 @@ namespace FlatCheck
         /// their stack, the files written (R-110).</summary>
         static readonly Logger Log = LogManager.GetLogger("Cli");
 
-        /// <summary>A mode's name in the log: its enum name in lower case. With "--" in front
-        /// it is also the mode's flag, which the folder refusal prints, so a mode's enum name
-        /// and its flag stay the same word.</summary>
+        /// <summary>A mode's name in the log: its enum name in lower case. For a mode that has
+        /// a flag (every one but structure), "--" in front of it is that flag, which the folder
+        /// refusal prints, so a mode's enum name and its flag stay the same word.</summary>
         /// <param name="mode">The mode.</param>
         /// <returns><c>structure</c>, <c>light</c>, ...</returns>
         static string ModeName(Mode mode) => mode.ToString().ToLowerInvariant();

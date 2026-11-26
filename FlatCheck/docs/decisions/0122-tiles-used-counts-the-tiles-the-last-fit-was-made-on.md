@@ -45,8 +45,7 @@ the choice; `python-parity.md` records the divergence.
 ## Consequences
 
 - The count rises wherever the clip was still moving in the fourth round, and stays where it
-  had settled: by 4 and 6 tiles of 1080 on the two real lights, by 10 and 16 of 1764 on the two
-  single-frame fixtures, and by 34 to 38 of 1764 on the frames of the sweeping series, whose
-  strong sky gradient keeps the clip moving longest.
+  had settled: by 6 and 4 tiles of 1080 on the two real lights, by 10 and 16 of 1764 on the two
+  single-frame fixtures, and by 34 to 38 of 1764 on the frames of the sweeping series.
 - Three parity goldens and one ordinary golden pair (`light_series_undetermined`, in both
   languages) changed in that count alone.

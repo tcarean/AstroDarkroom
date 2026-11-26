@@ -186,7 +186,8 @@ requirement, ADR, what was chosen and what stays open, as for CR-001 to CR-025.
   right after the `=` lost its first digit (`FOCALLEN=135.5` read `35.5`). `ValueOf` also reads
   a doubled quote inside a text as one quote, as the standard writes it; that was not in the
   plan. No existing test changed: none pinned "answers on the empty primary of a compressed
-  file".
+  file". R-136, which the plan lists among the requirements to reword, was left as it is: it
+  has no sentence about the metadata read; R-008, R-009 and R-139 carry the change.
 - **CR-028, the order.** The raw is read after the lens profiles are located (the query is built
   first), so a typo is answered in about 3 s on this machine, not at once; still before the
   master is read.
@@ -203,7 +204,16 @@ requirement, ADR, what was chosen and what stays open, as for CR-001 to CR-025.
   `R030_TheTilesCountedAreTheTilesTheLastFitWasMadeOn` that the clip is still moving in the
   fourth round on its fixture; the test was seen failing on the old count, and the recaptured
   goldens pin the count end to end.
-- **`/validate`** on the real masters, on the binaries of 94cb088b: 36 of 36 large files
+- **The second review** (a subagent, read-only, 2026-11-26, of the closing commit alone) found
+  that the test added after the first review passed even without the seek it was written for:
+  the table's bytes never formed a card, so a read through them reached the extension's header
+  all the same. Applied in the commit after e847a939: the table's data now begins with a
+  `FOCALLEN` card, which a read through the data would take for the image's. Also applied: two
+  figures in ADR 0122 put in the table's order and a cause nothing measured taken out; "known
+  issue 1 is gone" corrected to "marked fixed, its number stays"; the note on R-136 above; the
+  doc comment of `ModeName`.
+- **`/validate`** on the real masters, on the binaries of 94cb088b and again on those of
+  e847a939, with the same figures on all 36 cases both times: 36 of 36 large files
   present, 44 of 44 passed (the 36 cases and the 8 raw samples), 6.8 min. 33 cases measure
   their records to the last digit. Three differ inside their tolerance: V-005 (azimuthal 7.114
   -> 7.098, residual 6.611 -> 6.646, tilt 7.817 -> 7.814, worst tile 4.151 -> 4.168, local spot

@@ -759,7 +759,8 @@ twice.
   lost its first digit in the header-only read (`FOCALLEN=135.5` read `35.5`). What the
   metadata read newly refuses, with the full load's message: a compressed image, an
   impossible header, a 64-bit image, a file with no image, a table cut short before the
-  image; the image's own pixels cut short it still answers (R-009). Known issue 1 is gone.
+  image; the image's own pixels cut short it still answers (R-009). Known issue 1 is marked
+  fixed in `known-issues.md`, where its number stays.
   Checked on a real master with its raw and on a real light: the report and the map are the
   same bytes before and after. `R008_...` and `R009_TheMetadataRead...` in `FitsReaderTests`.
   CR-048 (the cap of 1000 header blocks) went with the shared loop and is closed here too.
