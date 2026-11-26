@@ -700,7 +700,7 @@ public class GoldenOutputTests
     /// <summary>
     /// CR-061: the lensfun profile made on APS-C, with --crop 1.0. Its polynomial is below zero
     /// toward a full-frame corner, so no flat is written: the refusal, exit 1, no file. It used
-    /// to write the file, print "NaN % din ax" for the corner and exit 0 (ADR 0118).
+    /// to write the file, print "NaN % din axa" for the corner and exit 0 (ADR 0118).
     /// </summary>
     [Fact]
     public void R071_Synthetic_AProfileBelowZeroOnTheFrameIsRefusedAndNothingIsWritten()

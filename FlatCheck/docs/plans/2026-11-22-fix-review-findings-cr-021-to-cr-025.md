@@ -221,6 +221,23 @@ quotes). This plan saved as `docs/plans/2026-11-22-fix-review-findings-cr-021-to
   the grey `NOT APPLICABLE` chip on a row that was not compared, and the Split tab's reference
   line, which gives `(no raw beside the master, or no profiles)` as the reason whatever the
   reason was.
+- **CR-061 fixed on this branch too**, at the owner's word of 2026-11-22 ("fixeaza si CR-061"),
+  after the plan: commit b9ea6bb4, ADR 0118. The choice (refuse to write) and the refusal's two
+  texts were put to the owner in chat and approved as proposed; the form `less than 0.1 %`
+  for a share that would print as `0.0 %` was added without being shown. An older assertion
+  that held the old behaviour for the very case changed with it, named under CR-061 in the
+  list. The second review covers this commit whole, beside the first review's fixes.
+  `/validate` after it and again after the second review's fixes: 44 of 44 both times.
+- **The second review** (a subagent, read-only, 2026-11-26, of 2f651fe5 and b9ea6bb4) found no
+  wrong figure, verdict, file or exit code, and one fact given to the owner that was worded
+  wrongly: the 134 lensfun entries that reach zero inside their own sensor are not all circular
+  fisheyes (35 are; 99 are fifteen ordinary lenses and compacts, in their last corner pixels).
+  It went back to the owner, who kept the refusal for them too. Applied in the commit after
+  b9ea6bb4: the refusal names its cause by where the zero first appears, as it had been
+  described to the owner, not by where the frame's corner falls; a test comment back above its
+  test; the documents corrected; CR-062 added to the list (the model sizes a 4:3 frame by its
+  long side), open. No third review was asked for; that commit's code is one field, one line
+  of the builder's loop and one condition of the refusal's wording.
 - `/validate` on the real masters at the end: 36 of 36 large files present, 44 of 44 passed
   (the 36 cases within their tolerances and the 8 raw samples), 4.8 min, on the binaries of
   bba5c674.

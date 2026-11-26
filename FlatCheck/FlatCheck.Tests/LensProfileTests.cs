@@ -1472,12 +1472,6 @@ public class SyntheticRunTests
         Assert.False(File.Exists(ws.PathTo("synth.fit")));
     }
 
-    /// <summary>
-    /// R-071: a lens whose Adobe file carries no vignetting model (1275 of the 3531 files on the
-    /// author's machine on 2026-10-27, the extender combinations among them) is listed, since
-    /// listing reads names only, but refused with the reason and exit 1 when asked for: not a
-    /// NullReferenceException from a null nearest profile (the review of 2026-10-27, A3).
-    /// </summary>
     /// <summary>The share of a profile's flat, on the 240 x 160 reference, that is at or below
     /// zero, counted here pixel by pixel, in percent.</summary>
     static double ShareAtOrBelowZero(ProfileSources sources, LensChoice lens, double crop)
@@ -1530,13 +1524,13 @@ public class SyntheticRunTests
     }
 
     /// <summary>A lensfun file with one lens of the Tokina's range, measured on the D3300's own
-    /// format (crop 1.523), whose only profile is 1 + k1 r^2.</summary>
-    static ProfileSources OneTermProfile(TempWorkspace ws, double k1)
+    /// format (crop 1.523) unless another crop is given, whose only profile is 1 + k1 r^2.</summary>
+    static ProfileSources OneTermProfile(TempWorkspace ws, double k1, string crop = "1.523")
     {
         string dir = LensProfileTestData.ProfilesDir(ws);
         File.WriteAllText(Path.Combine(dir, "lensfun", "probe.xml"),
             "<!DOCTYPE lensdatabase SYSTEM \"lensfun-database.dtd\">\n<lensdatabase version=\"2\">\n<lens>\n<maker>Probe</maker>\n"
-            + "<model>Probe Circular 20mm f/2.8</model>\n<mount>Nikon F AF</mount>\n<cropfactor>1.523</cropfactor>\n<calibration>\n"
+            + "<model>Probe Circular 20mm f/2.8</model>\n<mount>Nikon F AF</mount>\n<cropfactor>" + crop + "</cropfactor>\n<calibration>\n"
             + "<vignetting model=\"pa\" focal=\"20\" aperture=\"2.8\" distance=\"1000\" k1=\"" + k1.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture)
             + "\" k2=\"0\" k3=\"0\"/>\n</calibration>\n</lens>\n</lensdatabase>\n");
         return ProfileLocator.Locate(new[] { dir }, Path.Combine(dir, "lensfun"));
@@ -1544,9 +1538,10 @@ public class SyntheticRunTests
 
     /// <summary>
     /// CR-061, the other way in: a profile that reaches zero inside the sensor it was measured
-    /// on, a circular fisheye's (134 of the 29,594 shipped lensfun entries). Nothing is beyond
-    /// what was measured there, so the refusal says what the profile says: the lens does not
-    /// light that part of the frame.
+    /// on (134 of the 29,594 shipped lensfun entries: 35 of two circular fisheyes, from 0.63 of
+    /// the radius, and 99 of fifteen ordinary lenses and compacts, in the last 2 %). Nothing is
+    /// beyond what was measured there, so the refusal says what the profile says: the lens does
+    /// not light that part of the frame.
     /// </summary>
     [Theory]
     [InlineData(true)]
@@ -1573,6 +1568,37 @@ public class SyntheticRunTests
               + "spre colturi, iar un flat nu poate tine asa ceva. Profilul spune ca obiectivul nu lumineaza acea parte din cadru; "
               + "din el nu se poate scrie un flat.",
             run.Refusal);
+    }
+
+    /// <summary>
+    /// CR-061: which of the two causes is said goes by where the zero first appears, not by where
+    /// the frame's corner falls. A profile that touches zero at 0.995 of its own corner (as the
+    /// shipped Sony E 16-55mm f/2.8 G does, measured on crop 1.534), on a sensor one percent
+    /// larger (1.523): the corner prints as 1.01 x the profile's own, and the refusal used to say
+    /// "beyond what was measured" and to ask for another profile or a checked --crop, though the
+    /// profile is at zero inside what was measured (the branch's second review, 2026-11-26).
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R071_AZeroInsideTheProfilesOwnCornerIsNotBlamedOnTheCornerLyingBeyondIt(bool english)
+    {
+        using var _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        using var ws = new TempWorkspace();
+        var sources = OneTermProfile(ws, -1.0101, crop: "1.534");     // zero at 0.995 of the profile's own corner
+        string reference = ws.WriteFile("ref.fit", Reference());
+        var req = new SyntheticRequest { LensText = "Probe Circular", Source = ProfileSource.Lensfun };
+
+        var run = SyntheticRun.Execute(reference, req, sources, null, 2.8, null, new StringWriter());
+
+        Assert.True(run.Refused);
+        LensProfile p = LensCatalog.Nearest(sources.Catalog.ProfilesOf(req.Lens), 20, 2.8)!;
+        Assert.Equal("1.01", p.Model.Extrapolation(240, 160, 1.523).ToString("F2"));   // the corner does print beyond
+        Assert.EndsWith(english
+            ? "The profile says the lens does not light that part of the frame; no flat can be written from it."
+            : "Profilul spune ca obiectivul nu lumineaza acea parte din cadru; din el nu se poate scrie un flat.", run.Refusal);
+        Assert.DoesNotContain(english ? "beyond what was measured" : "dincolo de ce s-a masurat", run.Refusal);
+        Assert.DoesNotContain("--crop", run.Refusal);
     }
 
     /// <summary>
@@ -1610,6 +1636,12 @@ public class SyntheticRunTests
         Assert.All(ok.Result.Flat.D, v => Assert.True(v > 0));
     }
 
+    /// <summary>
+    /// R-071: a lens whose Adobe file carries no vignetting model (1275 of the 3531 files on the
+    /// author's machine on 2026-10-27, the extender combinations among them) is listed, since
+    /// listing reads names only, but refused with the reason and exit 1 when asked for: not a
+    /// NullReferenceException from a null nearest profile (the review of 2026-10-27, A3).
+    /// </summary>
     [Fact]
     public void R071_ALensWhoseFileHasNoVignettingModelIsRefusedWithTheReason()
     {

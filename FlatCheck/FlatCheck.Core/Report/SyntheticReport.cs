@@ -459,11 +459,15 @@ namespace FlatCheck
 
         /// <summary>
         /// The refusal of a flat that would hold values at or below zero (ADR 0118): on what
-        /// share of the frame, then the cause. A corner that prints beyond the corner the
-        /// profile was measured on is an extrapolation, with the remedy of another profile or a
-        /// checked crop; otherwise the profile itself says the lens does not light that part (a
-        /// circular fisheye). A share that would print as "0.0 %" is said as less than 0.1 %,
-        /// the smallest figure one decimal shows (ADR 0117).
+        /// share of the frame, then the cause, by where the zero first appears
+        /// (<see cref="SyntheticFlatResult.FirstNonPositive"/>). Beyond the corner the profile
+        /// was measured on it is the extrapolation's, with the remedy of another profile or a
+        /// checked crop, and the frame's corner is printed, which then lies beyond too (a corner
+        /// that would print as "1.00 x" is not said to: ADR 0117). At or inside that corner the
+        /// profile itself says the lens does not light that part (a circular fisheye, a few
+        /// lenses in their last corner pixels), wherever the frame's corner falls. A share that
+        /// would print as "0.0 %" is said as less than 0.1 %, the smallest figure one decimal
+        /// shows (ADR 0117).
         /// </summary>
         /// <param name="lens">The lens chosen.</param>
         /// <param name="r">The flat built, with <see cref="SyntheticFlatResult.NonPositiveShare"/>
@@ -474,7 +478,9 @@ namespace FlatCheck
             double pct = 100 * r.NonPositiveShare;
             string share = Numbers.RoundsToZero(pct, 1) ? T("less than 0.1 %", "mai putin de 0.1 %") : Fmt(pct, "0.0") + " %";
             double e = r.Extrapolation;
-            bool beyond = e > 1.0 && !Numbers.ShowTheSame(e, 1.0, 2);
+            // The cause is where the zero is, not where the corner is: a profile at zero inside
+            // its own corner, on a sensor a little larger, is not "beyond what was measured".
+            bool beyond = r.FirstNonPositive > 1.0 && !Numbers.ShowTheSame(e, 1.0, 2);
             return T($"SYNTHETIC FLAT: not written - the profile of \"{lens.Title}\" is at or below zero on {share} of your frame, toward the corners, and a flat cannot hold that. ",
                      $"FLAT SINTETIC: nescris - profilul \"{lens.Title}\" e zero sau sub zero pe {share} din cadrul tau, spre colturi, iar un flat nu poate tine asa ceva. ")
                  + (beyond

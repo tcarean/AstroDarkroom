@@ -323,10 +323,14 @@ Common input: `(xN, yN)` = the pixel's offset from the **image centre** in units
 `SyntheticFlatBuilder.Build(profile, W, H, cameraCrop)`: `V` at every pixel, 1.0 on the
 axis (the principal point; not renormalised), the same value in all four CFA positions.
 The values are written as the model gives them, and `Build` counts those at or below zero
-(`SyntheticFlatResult.NonPositiveShare`): the polynomial falls there beyond the sensor it was
-measured on, and inside it for a circular fisheye. `SyntheticRun.Execute` refuses to go on
-with such a flat (`SyntheticReport.BelowZero`, ADR 0118); the comparison of a master with the
-profile builds the same raster and asks only whether its corner has a depth (ADR 0116).
+(`SyntheticFlatResult.NonPositiveShare`) and keeps the smallest radius of one, against the
+profile's own corner (`FirstNonPositive`): the polynomial falls there beyond the sensor it was
+measured on, and for 17 shipped lensfun lenses inside it (two circular fisheyes from 0.63 of
+the radius, fifteen ordinary lenses and compacts in the last 2 %). `SyntheticRun.Execute`
+refuses to go on with such a flat, and `SyntheticReport.BelowZero` words the cause by
+`FirstNonPositive`: above 1 the extrapolation, with the frame's corner; at or below 1 the
+profile itself (ADR 0118). The comparison of a master with the profile builds the same raster
+and asks only whether its corner has a depth (ADR 0116).
 Beside it, from the model rather than the raster, the depth in stops
 (`log2(V(0,0) / V(point))`) at four points expressed as fractions of the half-sides:
 corner `(0.95, 0.95)` (the centre of `CornerStats`' 5 % box), long edge `(0.95, 0)`,
@@ -357,7 +361,8 @@ database) is the one list of cameras; `SensorFormats` (six nominal crops: full f
 APS-C 1.5, APS-C Canon 1.6, APS-H 1.3, Micro 4/3 2.0, 1" 2.7, with the sensor sizes as
 notes) is the fallback the refusal text lists and the window offers as chips - a list of
 our own would age at the first new body, six numbers do not. Refusals: a colour cube, no
-lens chosen (exit 2), no focal / f-stop / crop (exit 1).
+lens chosen (exit 2), no focal / f-stop / crop, a lens without a vignetting profile for raw
+files (ADR 0071), a profile at or below zero somewhere on the frame (ADR 0118; all exit 1).
 `LoadedFrame` carries `FocalMm`, `FNumber`, `Camera`, `LensId`, `LensMount`, `LensName`,
 `LensMinFocalMm`, `LensMaxFocalMm`, `LensMaxAperture`: `FitsReader` from `FOCALLEN` /
 `INSTRUME`, `RawReader.FillShootingInfo` from libraw's `ImageOtherParams` (`FocalLength`,
@@ -690,8 +695,8 @@ of shape and depth, and the note of 2026-09-23 that reads the same corner error 
   `AdobeDecides` true when an Adobe row is among lenses not found by range alone and none was
   chosen; `StructureRun.Compare` passes `lensesNamedByRaw` true only for the candidates the
   raw's lens ID or name found (a `--lens` text is a search, so false there), and an Adobe row
-  that cannot be read (`ProfileDepth.Readable` false: a difference that is NaN or infinite) is
-  no Adobe row.
+  that cannot be read (`ProfileDepth.Readable` false: a model depth at the corner that is NaN
+  or infinite) is no Adobe row.
   Then the Adobe rows whose `OwnLensId` is the raw's `LensId` are taken first and the nearest
   of them decides (all the Adobe rows when none has it, as on a name match without the ID);
   otherwise the nearest row of all that can be read. A row that cannot be read gives no

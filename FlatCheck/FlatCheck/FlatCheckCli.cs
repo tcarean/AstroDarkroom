@@ -310,9 +310,10 @@ namespace FlatCheck
 
         /// <summary>
         /// --synthetic: like --histeq, without a verdict. 0 = it wrote the flat; 1 = the
-        /// reference refused or something not to be found (focal length, aperture, crop); 2 =
-        /// the lens could not be chosen (none or too many) - "read the list before you
-        /// decide", what 2 means everywhere.
+        /// reference refused, something not to be found (focal length, aperture, crop), a lens
+        /// without a vignetting profile for raw files, or a profile at or below zero somewhere
+        /// on the frame (ADR 0118); 2 = the lens could not be chosen (none or too many) - "read
+        /// the list before you decide", what 2 means everywhere.
         /// </summary>
         /// <param name="o">The parsed options; <c>Synthetic</c> is the FITS path to
         /// write.</param>

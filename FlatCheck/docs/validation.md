@@ -179,6 +179,14 @@ Every case also prints its measured figures as a JSON line, and appends it to th
 
 ## History
 
+- 2026-11-26: re-measured twice after the review's CR-061, on
+  `claude/Fix-FlatCheck-CR-021-to-CR-025`: on the binaries of b9ea6bb4, which makes
+  `SyntheticFlatBuilder.Build` count the pixels at or below zero and `--synthetic` refuse a flat
+  that has one (ADR 0118), and on the commit after it, which also keeps the smallest radius of
+  such a pixel. No formula moved. Both times the 36 large files present with their hashes, 44
+  passed (the 36 cases and the 8 raw samples), 4.2 and 2.7 min. So none of the recorded
+  synthetic flats (V-036 to V-040) is refused. The measured lines were not compared with
+  `validation.json` case by case.
 - 2026-11-22: re-measured at the wrap-up of the review's CR-021 to CR-025, on
   `claude/Fix-FlatCheck-CR-021-to-CR-025` from main 0467f8a4 (at bba5c674), which changed
   texts of the series summary, the exposure reading and the format sentence, what `--lenses`

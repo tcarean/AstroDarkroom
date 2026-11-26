@@ -58,13 +58,21 @@ namespace FlatCheck
         internal readonly double CornerRadius;
         /// <summary>
         /// The share of the flat's pixels, 0 to 1, that are at or below zero or not a finite
-        /// number: where the profile's polynomial, extrapolated beyond the sensor it was
-        /// measured on (or a circular fisheye's, inside it), gives no brightness. A flat cannot
-        /// hold such a value, so <see cref="SyntheticRun"/> writes none when this is above 0
-        /// (ADR 0118). The comparison of a master with the profile does not read it: it asks
-        /// whether the corner has a depth (<see cref="ProfileDepth.Readable"/>).
+        /// number: where the profile's polynomial gives no brightness. It does so beyond the
+        /// sensor it was measured on, extrapolated, and for some profiles inside it (a circular
+        /// fisheye's from two thirds of the radius, a few ordinary lenses' in the last 2 %). A
+        /// flat cannot hold such a value, so <see cref="SyntheticRun"/> writes none when this is
+        /// above 0 (ADR 0118). The comparison of a master with the profile does not read it: it
+        /// asks whether the corner has a depth (<see cref="ProfileDepth.Readable"/>).
         /// </summary>
         internal double NonPositiveShare;
+        /// <summary>
+        /// The smallest radius at which a pixel of the flat is at or below zero, against the
+        /// corner of the sensor the profile was measured on (the unit of
+        /// <see cref="Extrapolation"/>); NaN when no pixel is. At or below 1 the profile itself
+        /// says there is no light there; above 1 the zero is the extrapolation's.
+        /// </summary>
+        internal double FirstNonPositive = double.NaN;
         /// <summary>
         /// Your corner against the calibration sensor's corner: above 1 = extrapolation, above 1.1
         /// = a large one.
@@ -113,8 +121,9 @@ namespace FlatCheck
 
         /// <summary>
         /// Evaluates the profile's model at every pixel centre of a w x h frame, counts the
-        /// pixels where it gives zero or less, and measures its depth at the reference points. Throws an ArgumentException for a frame under 2 x 2,
-        /// and the model's own for a lensfun profile without a crop.
+        /// pixels where it gives zero or less and keeps the smallest radius of one, and measures
+        /// its depth at the reference points. Throws an ArgumentException for a frame under
+        /// 2 x 2, and the model's own for a lensfun profile without a crop.
         /// </summary>
         /// <param name="profile">The lens profile to draw.</param>
         /// <param name="w">The frame's width, pixels; at least 2.</param>
@@ -128,6 +137,7 @@ namespace FlatCheck
             double dmax = Math.Max(w, h);
             var flat = new Img(h, w);
             long unusable = 0;
+            double firstUnusable = double.PositiveInfinity;
             for (int y = 0; y < h; y++)
             {
                 double yN = (y + 0.5 - h / 2.0) / dmax;
@@ -136,7 +146,11 @@ namespace FlatCheck
                     double xN = (x + 0.5 - w / 2.0) / dmax;
                     double v = m.Factor(xN, yN, cameraCrop);
                     // written as it comes: the count is what tells a flat that cannot be one
-                    if (!(v > 0 && double.IsFinite(v))) unusable++;
+                    if (!(v > 0 && double.IsFinite(v)))
+                    {
+                        unusable++;
+                        firstUnusable = Math.Min(firstUnusable, m.Radius(xN, yN, cameraCrop));
+                    }
                     flat.Set(y, x, v);
                 }
             }
@@ -150,7 +164,10 @@ namespace FlatCheck
                 Stops(0, f * halfH),
                 Stops(0.5 * halfW, 0.5 * halfH),
                 m.Radius(halfW, halfH, cameraCrop))
-            { NonPositiveShare = (double)unusable / ((long)w * h) };
+            {
+                NonPositiveShare = (double)unusable / ((long)w * h),
+                FirstNonPositive = unusable > 0 ? firstUnusable / m.CalibrationCornerRadius() : double.NaN,
+            };
         }
     }
 }

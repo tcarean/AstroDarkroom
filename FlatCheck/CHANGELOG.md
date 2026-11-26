@@ -242,8 +242,8 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   below zero toward the corners; measured with a profile made on APS-C and `--crop 1.0`, the
   written flat had 5.96 % of its pixels at or below zero, under `NaN % of the axis` and exit 0.
   It is refused, exit 1, with the share of the frame and how far the corner lies beyond the
-  profile's own; so is a circular fisheye's profile, which says the lens does not light the
-  corners.
+  profile's own; so is a profile that reaches zero inside its own sensor (a circular fisheye's,
+  and a few lenses' in their last corner pixels), which says the lens does not light that part.
 - A figure that rounds onto a boundary no longer contradicts the word beside it (R-032, R-043,
   R-072, ADR 0117, the review's CR-025): an error of the mean of 2.003 reads `2.00 points <- at
   the threshold of 2.00` instead of `above`, a centre at 49.96 % reads `at 50.0 %, just below the

@@ -644,7 +644,7 @@ is run on it, so the two sides share the half-pixel artefact and the 5 % box.
 | `Shot` | `ShotIdentity` | as in the outcome |
 | `Profiles` | list of `ProfileDepth`, catalog order; empty when no row was made (kept under `NoReadableProfile`, where nothing was compared) | one row per candidate lens |
 | `Deciding` | `ProfileDepth` or null | the row that gives the verdict: with `AdobeDecides`, the nearest of the Adobe rows whose `LensProfile.OwnLensId` is the raw's `LensId` (all the Adobe rows when none is); otherwise the row with the smallest magnitude of `DiffStops`; only among the rows that can be read (`ProfileDepth.Readable`, ADR 0116); null when not compared |
-| `AdobeDecides` | bool | an Adobe row that can be read (a finite `DiffStops`) is among the rows, the lenses are the candidates the raw's lens ID or name found (not by range alone, not a `--lens` text: `lensesNamedByRaw`) and none was chosen (R-128, ADR 0090); false: **the nearest profile decides, not the worst**, because the two profile bases differ by about 0.2 stops between themselves |
+| `AdobeDecides` | bool | an Adobe row that can be read (`ProfileDepth.Readable`, a finite `CornerStops`) is among the rows, the lenses are the candidates the raw's lens ID or name found (not by range alone, not a `--lens` text: `lensesNamedByRaw`) and none was chosen (R-128, ADR 0090); false: **the nearest profile decides, not the worst**, because the two profile bases differ by about 0.2 stops between themselves |
 | `Verdict` | residual-scale word or null | `Deciding.Verdict`; null when not compared |
 | `SpreadStops` | stops, `max - min` of `CornerStops` across the rows that can be read | how far the candidates disagree in the corner; 0 with one such row, `NaN` with none |
 | `ReadableCount` | count | how many rows can be read; the summary's "the n profiles differ" counts these |
@@ -767,6 +767,7 @@ raster and never stored in the result (ADR 0063).
 | `CornerStops`, `LongEdgeStops`, `ShortEdgeStops`, `HalfDiagonalStops` | stops, plus = darker than the axis | the model's depth at the four reference points |
 | `CornerRadius` | model units (over 1 on lensfun = extrapolation) | the corner's radius in the model's own coordinate |
 | `NonPositiveShare` | share of the pixels, 0 to 1 | how much of the flat is at or below zero or not finite; above 0 `SyntheticRun.Execute` refuses to write it (ADR 0118) |
+| `FirstNonPositive` | ratio, the unit of `Extrapolation`; `NaN` when no pixel is at or below zero | the smallest radius of such a pixel against the profile's own corner; at or below 1 the refusal says the profile itself gives no light there, above 1 that the corner lies beyond what was measured |
 | `Extrapolation` | ratio, `CornerRadius / calibration corner radius`; over 1 = extrapolating, over `SmallExtrapolation` (1.1) = a large one | |
 
 **`AgainstResult`** (`Runs/AgainstRun.cs`, `--against`: two flats, prepared and each

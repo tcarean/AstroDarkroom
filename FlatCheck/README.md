@@ -779,7 +779,8 @@ The severity is monotonic, so "anything but 0" means "not clean, look". The mode
 - `--histeq`: 0 when the picture was written, 1 when it could not be.
 - `--synthetic`: 0 when it wrote the flat, 1 when it refused the reference, could not learn the
   focal length, the aperture or the crop, the profile gives zero or less somewhere on your frame
-  (one measured on a smaller sensor than yours), or the lens chosen has no vignetting profile for raw
+  (one measured on a smaller sensor than yours, or one that says the lens does not light the
+  corners), or the lens chosen has no vignetting profile for raw
   files (Adobe ships files for some lenses with only their distortion or colour measured, and
   files made for JPEGs, which are never used; such lenses are in the list, and are refused when
   chosen), 2 when the lens could not be chosen (none, or too many: the list is printed).

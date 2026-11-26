@@ -25,10 +25,17 @@ are black. Counted in the shipped lensfun database the same day, the valid ways 
   lenses by a strict filter on the name (Sigma 24mm F1.4 DG HSM Art on 1.534, Canon EF 50mm
   f/1.8 on 1.613, Tamron SP 70-300mm Di USD on 1.534), and 13,040 of the 29,594 vignetting
   entries (44 %) reach zero by 1.61 times their own corner;
-- a profile measured on Canon's APS-C (1.61) on a Nikon or Sony APS-C sensor (1.52), a corner at
-  1.06: 427 entries (1.4 %) reach zero by there;
-- a circular fisheye, whose profile reaches zero inside the sensor it was measured on: 134
-  entries (0.5 %).
+- a corner a little beyond the profile's own, as a profile measured on Canon's APS-C (1.61) has
+  on a Nikon or Sony APS-C sensor (1.52), a corner at 1.06: 427 entries of every crop (1.4 %)
+  reach zero by 1.06 times their own corner, 16 of them measured on Canon's APS-C;
+- a profile that reaches zero inside the sensor it was measured on: 134 entries (0.5 %) of 17
+  lenses. The owner chose on the description "circular fisheyes"; the branch's second review
+  counted them on 2026-11-26, and 35 entries are two circular fisheyes' (Sigma 8mm f/3.5 EX DG
+  Circular, Canon EF 8-15mm f/4L Fisheye, zero from 0.63 of the radius) while 99 are fifteen
+  ordinary lenses' and compacts' whose polynomial touches zero in the last 2 % of the radius
+  (Canon RF 24-240mm, RF 24-50mm, RF 24mm F1.4, Sony E 16-55mm f/2.8 G, E 18-135mm, the
+  PowerShot G1X, G7 X and SX families; one, the G1X Mark II, from 0.90). The corrected count
+  went back to the owner, who kept the refusal for them too (2026-11-26).
 
 ## Decision
 
@@ -40,11 +47,13 @@ refusing only beyond the profile's own corner:
    (`SyntheticFlatResult.NonPositiveShare`) and `SyntheticRun.Execute` refuses on any.
 2. It is an input refusal like the others of R-071: exit 1 in the console, the refusal card on
    the Sintetic tab, no report of the flat.
-3. The refusal says on what share of the frame, then the cause. With a corner that prints
-   beyond the corner the profile was measured on: how far beyond, and the remedy (a profile
-   measured on that format, or a checked `--crop`). Otherwise: that the profile says the lens
-   does not light that part of the frame. A share that would print as `0.0 %` is `less than 0.1
-   %` (ADR 0117).
+3. The refusal says on what share of the frame, then the cause, by where the zero first
+   appears (`SyntheticFlatResult.FirstNonPositive`). Beyond the corner the profile was measured
+   on: how far the frame's corner lies beyond it, and the remedy (a profile measured on that
+   format, or a checked `--crop`). At or inside it: that the profile says the lens does not
+   light that part of the frame, wherever the frame's corner falls. A share that would print as
+   `0.0 %` is `less than 0.1 %`, and a corner that would print as `1.00 x` is not said to lie
+   beyond (ADR 0117).
 
 ## Alternatives rejected
 
@@ -68,7 +77,15 @@ refusing only beyond the profile's own corner:
   `LensProfileTests.cs`, the golden `synthetic_below_zero` with its English twin, and
   `R071_AProfileBelowZeroOnTheFrameIsRefusedOnTheTab_AndNothingIsWritten` in `SyntheticTabTests`
   pin it.
-- A circular fisheye gets no synthetic flat at all on the format it was measured on.
+- A circular fisheye gets no synthetic flat at all on the format it was measured on. Neither
+  do the fifteen ordinary lenses above at the settings whose profile touches zero, for a
+  handful of corner pixels: a Canon RF 24-240mm at 24 mm on its own full-frame body is refused
+  with `less than 0.1 % of your frame`. The owner's choice of 2026-11-26: one pixel at or below
+  zero spoils the calibrated light there, and a value put in its place would be one the
+  profile never held.
+- The sentence about the corner lying beyond says what the model's geometry says, and that
+  geometry takes the frame's long side as `36 / crop` whatever its shape, which puts a 4:3
+  sensor's corner at 1.04 times its own profile's (the review's CR-062, open).
 - The structure comparison builds the same raster and is not refused by this: it asks only
   whether the corner has a depth (ADR 0116), and a profile below zero somewhere else on the frame
   still gives a row.

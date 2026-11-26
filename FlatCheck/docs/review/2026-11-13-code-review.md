@@ -125,7 +125,8 @@ first" and "Test before fix"), and a formula change re-validates on the masters.
 | CR-058 | 4 | common | to measure | Three theme defects: tab header colours, scroll thumb, a clipped Split cell | open |
 | CR-059 | 4 | - | confirmed | The text fields and pickers have no automation name | open |
 | CR-060 | 4 | - | confirmed | Design notes and comments that describe code that is gone | open |
-| CR-061 | 1 | some setups | confirmed | `--synthetic` writes a flat from a profile that is at or below zero at the corner, and prints `NaN` | open |
+| CR-061 | 1 | some setups | confirmed | `--synthetic` writes a flat from a profile that is at or below zero at the corner, and prints `NaN` | fixed b9ea6bb4 |
+| CR-062 | 1 | some setups | to measure | The lens model sizes a frame by its long side, so a 4:3 sensor's corner falls 4 % beyond its own profile's | open |
 
 The cleanup list after the entries holds what is not a defect: dead code, duplicates, work done
 twice.
@@ -653,7 +654,10 @@ twice.
   From the branch's review, in the commit after a584d339: "cannot be read" is asked of the
   profile's own depth, not of the difference, so a master whose own depth is not a number
   keeps its `REFA` instead of the gap that blames the profile; and the gap's sentence says
-  "beyond what was measured" only for a corner that prints as more than `1.00 x`. Left open
+  "beyond what was measured" only for a corner that prints as more than `1.00 x`. A master
+  whose own depth is not a number (corners at or below zero, not a flat any more) therefore
+  still prints `NaN stops` and the "LESS than the profile" advice under its `REFA`, the words
+  of this entry's title; they were not taken up. Left open
   from that review: the Split tab's reference line says `(no raw beside the master, or no
   profiles)` for every reason the whole was not compared, this one included.
 
@@ -1056,6 +1060,59 @@ constants today; a recalibration would leave them behind, and no test binds them
   statement of what it holds; `NaN` printed nowhere.
 - Evidence: confirmed for the report (the run above). The pixel values follow from `Build`
   and were not read back from the file.
+- Status: fixed b9ea6bb4 (R-071, ADR 0118). Read back first: the written flat held 1,439,728 pixels at
+  or below zero of 24,160,256 (5.96 %), from 0.85 of the way from the centre to the corner
+  outwards, the lowest -1.01. The owner asked whether a DX lens at crop 1.0 is a valid case; it
+  is not, but counted in the shipped lensfun database the same happens to a full-frame lens
+  whose only profile was made on APS-C (35 lenses by name; 44 % of the entries reach zero by
+  1.61 times their corner), to a corner a little beyond the profile's own, as a Canon APS-C
+  profile has on a 1.52 sensor (1.4 % of the entries reach zero by 1.06 times), and to profiles
+  that reach zero inside their own sensor (0.5 %, 134 entries of 17 lenses). The owner chose
+  the refusal on the description "circular fisheyes" for the last; the branch's second review
+  counted them: two circular fisheyes (35 entries) and fifteen ordinary lenses and compacts
+  whose polynomial touches zero in the last 2 % of the radius (99 entries: Canon RF 24-240mm,
+  RF 24-50mm, Sony E 16-55mm f/2.8 G, the PowerShot G1X and G7 X families). Told so on
+  2026-11-26, the owner kept the refusal for them too, a handful of corner pixels included:
+  `SyntheticFlatBuilder.Build` counts the pixels at or below zero and `SyntheticRun.Execute`
+  writes nothing when there is one, exit 1, with the share of the frame and either how far the
+  corner lies beyond the profile's own or, inside it, that the profile says the lens does not
+  light that part. The same command now ends `SYNTHETIC FLAT: not written - ... at or below
+  zero on 6.0 % of your frame ...`, exit 1, no file; the Sintetic tab shows the same refusal.
+  `R071_AProfileAtOrBelowZero...`, `R071_AFewPixelsAtZero...` in `LensProfileTests.cs`, the
+  golden `synthetic_below_zero`, `R071_AProfileBelowZeroOnTheFrameIsRefusedOnTheTab...`. One
+  older assertion changed with it: `LensfunNeedsTheCameraCrop_AndTakesItFromTheDatabaseByTheHeaderCamera`
+  held `Assert.False(ff.Refused)` for the DX file at crop 1.0, the very case; it now expects
+  the refusal, and its check of the `FAR beyond` warning moved to crop 1.3, where the flat is
+  still written. From the second review, in the commit after b9ea6bb4: which cause the
+  refusal names goes by where the zero first appears (`SyntheticFlatResult.FirstNonPositive`),
+  not by where the frame's corner falls, so a profile at zero inside its own corner, on a
+  sensor one percent larger, is no longer told "beyond what was measured"
+  (`R071_AZeroInsideTheProfilesOwnCornerIsNotBlamedOnTheCornerLyingBeyondIt`). Left as it is:
+  a profile that stays above zero far beyond its own corner is written under that warning, as
+  before; and on the Sintetic tab a refusal leaves the comparison of a flat written earlier
+  on screen, as the older refusals do (that file is still on the disk).
+
+### CR-062 The lens model sizes a frame by its long side, so a 4:3 sensor's corner falls 4 % beyond its own profile's
+
+- Found: 2026-11-26, by the second review of the branch that closed CR-061.
+- Where: `FlatCheck.Core/LensProfiles/VignettingModel.cs` (`Radius`: for lensfun, `longSideMm =
+  36.0 / cameraCrop`, and the Adobe branch likewise), against the half-diagonal of 36 x 24 over
+  the profile's crop.
+- What happens: the crop factor is a ratio of diagonals, and the code turns it into a long side
+  as if every sensor were 3:2. A 4:3 sensor at crop 2.0 is 17.3 x 13.0 mm; the code takes 18.0 x
+  13.5 mm, whose corner lies at hypot(9, 6.75) / 10.82 = 1.04 of the profile's own corner.
+- Case (by arithmetic, not run): a Micro 4/3 body on a lensfun profile measured on Micro 4/3.
+  The format sentence reads `the same format; your corner is at 1.04 x the corner the profile
+  was measured on: a little beyond what was measured`, the model is evaluated 4 % further out
+  than the sensor reaches, so the profile's depth at the corner, the sixth test's difference
+  and the synthetic flat's corners are all a little too deep; and since CR-061 a profile whose
+  zero first appears between 1.00 and 1.04 of its own corner is refused as lying beyond what
+  was measured, on its own format (98 entries of 9 shipped lenses with `<aspect-ratio>` 4:3
+  reach zero by 1.04: the Tamron 14-150mm Di III, several PowerShot and Lumix compacts).
+- Should: the frame's physical size from the diagonal and the frame's own proportions.
+- Evidence: to measure. The lines were read and the figure follows from them; no 4:3 raw or
+  master is in the library and no test stands for a 4:3 sensor. The square test frames show
+  the same thing from another side: on the profile's own crop their corner reads 1.18 x.
 - Status: open.
 
 ## Cleanup
