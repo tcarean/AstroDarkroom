@@ -778,9 +778,17 @@ public sealed class MainViewModel : ObservableObject
     }
 
     /// <summary>
+    /// The folder the export dialog starts in (R-074, ADR 0077): the nearest folder above the
+    /// open one that the export accepts, as the core finds it; null before a result and when
+    /// there is none, and the dialog then opens where Windows puts it.
+    /// </summary>
+    public string? ExportStart => _result is null ? null : DarkOutputs.ProposedFolder(_result);
+
+    /// <summary>
     /// Writes the report, the CSV files and the maps into <paramref name="dir"/> (R-074): the same
-    /// files as `--out`, refused inside the session, the partner or the chosen lights' folder (R-055). The written paths or the error
-    /// go to the status line; nothing happens before a result.
+    /// files as `--out`, refused inside the session, the partner or the chosen lights' folder
+    /// (R-055), in the window's words. The written paths or the error go to the status line;
+    /// nothing happens before a result.
     /// </summary>
     /// <param name="dir">The folder to write into.</param>
     public void Export(string dir)
@@ -799,7 +807,8 @@ public sealed class MainViewModel : ObservableObject
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
         {
             Log.Warn(e, "the export into " + dir + " failed; the status line shows the message");
-            Status = T("ERROR: ", "EROARE: ") + e.Message;
+            // a refusal in the core's words for the window: the console's name --out, which nobody typed here
+            Status = T("ERROR: ", "EROARE: ") + (e is OutputFolderRefusedException refused ? refused.WindowMessage : e.Message);
         }
     }
 

@@ -707,8 +707,55 @@ public class MainViewModelTests
 
         // inside the session: refused, as --out is, and nothing written there
         vm.Export(Path.Combine(f.Root, "rapoarte"));
-        Assert.StartsWith("EROARE: --out nu poate fi folderul sesiunii", vm.Status, StringComparison.Ordinal);
+        Assert.StartsWith("EROARE: fisierele nu se pot scrie in folderul sesiunii sau intr-unul din el (", vm.Status, StringComparison.Ordinal);
         Assert.False(Directory.Exists(Path.Combine(f.Root, "rapoarte")));
+    }
+
+    /// <summary>
+    /// CR-031: the dialog of `Write the files...` started in the open folder, which the export refuses, and the
+    /// refusal was the console's, naming `--out`. The window proposes the folder above and refuses in its own words.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task R074_TheWindowProposesAFolderTheExportAcceptsAndRefusesInItsOwnWords(bool english)
+    {
+        using IDisposable lang = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        using SessionFixture f = WindowFixture.Session();
+        using SessionFixture other = WindowFixture.Session(lights: 2);
+        using SessionFixture p = WindowFixture.Partner();
+        MainViewModel vm = new();
+
+        // nothing to propose before a result
+        Assert.Null(vm.ExportStart);
+
+        await vm.OpenAsync(f.Root);
+        await vm.ChooseLightsFromAsync(other.LightsDir);
+        await vm.ChoosePartnerAsync(p.Root);
+
+        // the folder that holds the session, which the export takes; the session's own folder it refuses
+        Assert.Equal(Path.GetDirectoryName(f.Root), vm.ExportStart, StringComparer.OrdinalIgnoreCase);
+        (string Dir, string En, string Ro)[] refused =
+        [
+            (f.Root, "the session's folder", "folderul sesiunii"),
+            (Path.Combine(p.Root, "rapoarte"), "the partner's folder", "folderul partenerului"),
+            (other.LightsDir, "the chosen lights' folder", "folderul lights-urilor alese"),
+        ];
+        foreach ((string dir, string en, string ro) in refused)
+        {
+            vm.Export(dir);
+            Assert.StartsWith(
+                english ? $"ERROR: the files cannot be written into {en} or one inside it (" : $"EROARE: fisierele nu se pot scrie in {ro} sau intr-unul din el (",
+                vm.Status,
+                StringComparison.Ordinal);
+            Assert.EndsWith(
+                english ? "): nothing is written there. Choose a folder outside it." : "): acolo nu se scrie nimic. Alege un folder din afara lui.",
+                vm.Status,
+                StringComparison.Ordinal);
+            Assert.DoesNotContain("--out", vm.Status, StringComparison.Ordinal);
+        }
+
+        Assert.DoesNotContain(Directory.GetFiles(f.Root), x => Path.GetFileName(x).StartsWith("darkscheck", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -730,7 +777,7 @@ public class MainViewModelTests
         foreach (string dir in new[] { p.Root, Path.Combine(p.Root, "rapoarte") })
         {
             vm.Export(dir);
-            Assert.StartsWith("EROARE: --out nu poate fi folderul partenerului sau unul din el", vm.Status, StringComparison.Ordinal);
+            Assert.StartsWith("EROARE: fisierele nu se pot scrie in folderul partenerului sau intr-unul din el", vm.Status, StringComparison.Ordinal);
         }
 
         Assert.False(Directory.Exists(Path.Combine(p.Root, "rapoarte")));
@@ -849,7 +896,7 @@ public class MainViewModelTests
 
         // the export never writes into the partner whose darks the run took (R-074)
         vm.Export(Path.Combine(p.Root, "rapoarte"));
-        Assert.StartsWith("EROARE: --out nu poate fi folderul partenerului", vm.Status, StringComparison.Ordinal);
+        Assert.StartsWith("EROARE: fisierele nu se pot scrie in folderul partenerului sau intr-unul din el (", vm.Status, StringComparison.Ordinal);
         Assert.False(Directory.Exists(Path.Combine(p.Root, "rapoarte")));
 
         // a partner that does not open says so on the card
@@ -888,7 +935,7 @@ public class MainViewModelTests
 
         // the export never writes into the folder the lights were chosen from (R-055, the rule "Read-only input")
         vm.Export(Path.Combine(s.LightsDir, "rapoarte"));
-        Assert.StartsWith("EROARE: --out nu poate fi folderul lights-urilor alese sau unul din el", vm.Status, StringComparison.Ordinal);
+        Assert.StartsWith("EROARE: fisierele nu se pot scrie in folderul lights-urilor alese sau intr-unul din el (", vm.Status, StringComparison.Ordinal);
         Assert.False(Directory.Exists(Path.Combine(s.LightsDir, "rapoarte")));
 
         // choosing or clearing after a run runs the folder again at once, no button to press (ADR 0048): the

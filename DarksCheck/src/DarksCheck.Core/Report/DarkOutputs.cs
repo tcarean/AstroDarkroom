@@ -57,15 +57,13 @@ internal static class DarkOutputs
     /// </param>
     /// <returns>The paths written, in order; the CSVs of biases and lights and the maps only when
     /// there is something to write.</returns>
-    /// <exception cref="InvalidOperationException">The folder is the session's, the partner's or
+    /// <exception cref="OutputFolderRefusedException">The folder is the session's, the partner's or
     /// the chosen lights', or lies inside one.</exception>
     internal static IReadOnlyList<string> WriteAll(DarkSeriesResult r, string dir, Action<string>? wrote = null)
     {
         ArgumentNullException.ThrowIfNull(r);
 
-        // the partner as the run was given it, also when it failed and the result holds none
-        // (R-074); the one matched, or whose darks were read (R-054), for a result made without it
-        CheckOut(r.Inventory.Session, r.PartnerFolder ?? r.Partner?.Folder ?? r.DarksFromPartner, dir);
+        CheckOut(r.Inventory.Session, PartnerOf(r), dir);
         Directory.CreateDirectory(dir);
         List<string> written = [];
 
@@ -119,7 +117,7 @@ internal static class DarkOutputs
     /// <param name="session">The session or library opened, with its chosen lights; not null.</param>
     /// <param name="partner">The partner's folder as it was given; null without one.</param>
     /// <param name="dir">The output folder asked for; not null or blank.</param>
-    /// <exception cref="InvalidOperationException">The output folder is one of those folders or
+    /// <exception cref="OutputFolderRefusedException">The output folder is one of those folders or
     /// lies inside one; the message names whose and which.</exception>
     internal static void CheckOut(SessionFolder session, string? partner, string dir)
     {
@@ -207,7 +205,7 @@ internal static class DarkOutputs
     /// <param name="dir">The output folder asked for; not null or blank.</param>
     /// <param name="which">Whose folder it is, which names it in the refusal; the session's by
     /// default.</param>
-    /// <exception cref="InvalidOperationException">The output folder is that folder or lies inside
+    /// <exception cref="OutputFolderRefusedException">The output folder is that folder or lies inside
     /// it.</exception>
     internal static void CheckOutDir(string sessionRoot, string dir, OutFolder which = OutFolder.Session)
     {
@@ -216,14 +214,86 @@ internal static class DarkOutputs
         string root = FolderIdentity.Full(sessionRoot);
         if (FolderIdentity.IsOrInside(dir, root))
         {
-            throw new InvalidOperationException(which switch
-            {
-                OutFolder.Partner => T($"--out cannot be the partner's folder or one inside it ({root}): nothing is written there", $"--out nu poate fi folderul partenerului sau unul din el ({root}): acolo nu se scrie nimic"),
-                OutFolder.ChosenLights => T($"--out cannot be the chosen lights' folder or one inside it ({root}): nothing is written there", $"--out nu poate fi folderul lights-urilor alese sau unul din el ({root}): acolo nu se scrie nimic"),
-                _ => T($"--out cannot be the session's folder or one inside it ({root}): nothing is written there", $"--out nu poate fi folderul sesiunii sau unul din el ({root}): acolo nu se scrie nimic"),
-            });
+            throw new OutputFolderRefusedException(which, root);
         }
     }
+
+    /// <summary>
+    /// The words of a refusal (R-026, R-074): for the console, which names the option its user
+    /// typed, and for the window, whose user picked the folder in a dialog and is told to pick
+    /// another (CR-031 of the code review).
+    /// </summary>
+    /// <param name="which">Whose folder the output folder is, or lies inside.</param>
+    /// <param name="root">That folder's full path.</param>
+    /// <param name="window">True for the window's words, false for the console's.</param>
+    /// <returns>The sentence, in the run's language, without the leading <c>ERROR:</c>.</returns>
+    internal static string RefusalWords(OutFolder which, string root, bool window)
+    {
+        string whose = which switch
+        {
+            OutFolder.Partner => T("the partner's folder", "folderul partenerului"),
+            OutFolder.ChosenLights => T("the chosen lights' folder", "folderul lights-urilor alese"),
+            _ => T("the session's folder", "folderul sesiunii"),
+        };
+        return window
+            ? T($"the files cannot be written into {whose} or one inside it ({root}): nothing is written there. Choose a folder outside it.", $"fisierele nu se pot scrie in {whose} sau intr-unul din el ({root}): acolo nu se scrie nimic. Alege un folder din afara lui.")
+            : T($"--out cannot be {whose} or one inside it ({root}): nothing is written there", $"--out nu poate fi {whose} sau unul din el ({root}): acolo nu se scrie nimic");
+    }
+
+    /// <summary>
+    /// The folder the window's export dialog starts in (R-074, ADR 0077): the nearest folder
+    /// above the one opened that <see cref="CheckOut"/> accepts. Usually the folder that holds
+    /// the session; for a library opened as <c>name\darks</c> the folder that holds
+    /// <c>name</c>; further up when the partner's or the chosen lights' folder is the one above.
+    /// </summary>
+    /// <param name="session">The session or library opened, with its chosen lights; not null.</param>
+    /// <param name="partner">The partner's folder as it was given; null without one.</param>
+    /// <returns>The folder's full path; null when no folder above can be written into (the folder
+    /// opened is a drive's root, or the partner's folder holds everything above it), or when the
+    /// folders cannot be asked.</returns>
+    internal static string? ProposedFolder(SessionFolder session, string? partner)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        try
+        {
+            IReadOnlyList<(string Folder, OutFolder Which)> closed = ReadOnlyFolders(session, partner);
+            for (string? dir = Path.GetDirectoryName(FolderIdentity.Full(session.Root)); dir is not null; dir = Path.GetDirectoryName(dir))
+            {
+                string candidate = dir;
+                if (!closed.Any(f => FolderIdentity.IsOrInside(candidate, FolderIdentity.Full(f.Folder))))
+                {
+                    return dir;
+                }
+            }
+        }
+        catch (Exception e) when (e is ArgumentException or NotSupportedException or IOException or UnauthorizedAccessException)
+        {
+            // a folder that cannot be asked proposes nothing: the dialog opens where Windows puts it
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// <see cref="ProposedFolder(SessionFolder, string?)"/> for a finished run: its session and
+    /// the partner <see cref="WriteAll"/> keeps clear.
+    /// </summary>
+    /// <param name="r">The run's result; not null.</param>
+    /// <returns>The folder's full path, or null when there is none to propose.</returns>
+    internal static string? ProposedFolder(DarkSeriesResult r)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        return ProposedFolder(r.Inventory.Session, PartnerOf(r));
+    }
+
+    /// <summary>
+    /// The partner's folder a result's output is kept out of: as the run was given it, also when
+    /// it failed and the result holds none (R-074); the one matched, or whose darks were read
+    /// (R-054), for a result made without it.
+    /// </summary>
+    /// <param name="r">The run's result; not null.</param>
+    /// <returns>The folder, or null without a partner.</returns>
+    private static string? PartnerOf(DarkSeriesResult r) => r.PartnerFolder ?? r.Partner?.Folder ?? r.DarksFromPartner;
 
     /// <summary>
     /// The folder a folder named as a session's subfolder stands for (R-026, ADR 0069): the folder
@@ -546,4 +616,33 @@ internal static class DarkOutputs
     /// <param name="s">The text.</param>
     /// <returns>The quoted cell.</returns>
     private static string Q(string s) => "\"" + s.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+}
+
+/// <summary>
+/// The output folder was refused (the rule "Read-only input", R-026): it is the session's, the
+/// partner's or the chosen lights' folder, or lies inside one. An
+/// <see cref="InvalidOperationException"/> whose message is the console's, naming <c>--out</c>;
+/// the window shows <see cref="WindowMessage"/>, which names no option (R-074, ADR 0077).
+/// </summary>
+internal sealed class OutputFolderRefusedException : InvalidOperationException
+{
+    /// <summary>A refusal of an output folder for one closed folder, worded in the language current now.</summary>
+    /// <param name="which">Whose folder the output folder is, or lies inside.</param>
+    /// <param name="folder">That folder's full path.</param>
+    internal OutputFolderRefusedException(DarkOutputs.OutFolder which, string folder)
+        : base(DarkOutputs.RefusalWords(which, folder, window: false))
+    {
+        Which = which;
+        Folder = folder;
+        WindowMessage = DarkOutputs.RefusalWords(which, folder, window: true);
+    }
+
+    /// <summary>Whose folder the output folder is, or lies inside.</summary>
+    internal DarkOutputs.OutFolder Which { get; }
+
+    /// <summary>That folder's full path.</summary>
+    internal string Folder { get; }
+
+    /// <summary>The refusal in the window's words, without the leading <c>ERROR:</c>.</summary>
+    internal string WindowMessage { get; }
 }

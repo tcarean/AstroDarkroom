@@ -164,7 +164,7 @@ public class WindowLoggingTests
         Assert.All(wrote, m => Assert.Matches(@"^wrote .+ \(\d+\.\d KiB\)$", m));
         LogCapture.Captured failed = Assert.Single(capture.Events, e => e.Level >= LogLevel.Warn);
         Assert.Equal("the export into " + f.Root + " failed; the status line shows the message", failed.Message);
-        Assert.IsType<InvalidOperationException>(failed.Exception);
+        Assert.IsType<OutputFolderRefusedException>(failed.Exception);
     }
 
     [Fact]

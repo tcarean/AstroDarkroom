@@ -641,8 +641,8 @@ default, and the field says it is invalid. The console always runs with a gain o
 per doubling.
 
 **Write the files...** writes the files of `--out` into a folder you choose; the dialog opens in
-the session folder, which is refused, as are the partner's and the chosen lights' folder, so
-choose a folder outside them.
+the folder above the one you opened. The folder you opened is refused, as are the partner's and
+the chosen lights' folder, so choose a folder outside them.
 **Help**, or the F1 key, opens the window's manual in the suite's wiki, in your browser, at the
 section of the tab on screen; before a folder is opened, and while it is read, at the section on
 opening a folder, and on the card of a folder that cannot be analysed, at "When something goes

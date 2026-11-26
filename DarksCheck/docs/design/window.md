@@ -218,7 +218,9 @@ which runs the folder again; a cancelled dialog does nothing. So a session with 
 to its run without choosing the folder again. `Export(dir)` calls `DarkOutputs.WriteAll`, which refuses a folder inside the session, the
 partner or the chosen lights' folder as `--out` does (the same list, `DarkOutputs.CheckOut`; the
 partner's from `DarkSeriesResult.PartnerFolder`, so also after a partner that failed), and shows
-the paths or the error in `Status`. `LabelCopied` sets the
+the paths or the error in `Status`; a refusal is an `OutputFolderRefusedException`, and
+`Status` takes its `WindowMessage`, the core's sentence without `--out`, where every other
+error shows its own message (ADR 0077). `LabelCopied` sets the
 status line after the window put the label in the clipboard.
 
 The Potrivire cu lights tab's first card, `LIGHTS-URI DIN ALT FOLDER` (R-122, ADR 0039), is
@@ -246,8 +248,10 @@ the height they need, and the tab scrolls as a page. The table's rows are a plai
 without a height limit, so it would never scroll, and one of a fixed height would take the
 wheel from the page.
 
-The three dialogs that propose a folder (the export's the open folder, the partner's the
-current partner, the lights' the current choice) set `InitialDirectory` only from
+The three dialogs that propose a folder (the export's the nearest folder above the open one
+that the export accepts, `MainViewModel.ExportStart`, which asks the core's
+`DarkOutputs.ProposedFolder` at the click, R-074, ADR 0077; the partner's the current partner,
+the lights' the current choice) set `InitialDirectory` only from
 `DialogFolder.StartIn` (R-127, ADR 0071): WPF's dialog throws, out of the click handler, for a
 start folder it cannot open as written, and `App` only logs such an exception. `StartIn` makes
 the folder a full path and gives it back when it exists and has no `\\?\` or `\\.\` prefix;

@@ -221,16 +221,17 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The export folder is asked for, the opened folder proposed when the dialog can open there
-    /// (R-127; ADR 0002: beside the frames, never among them); the view-model writes the files and
-    /// reports where.
+    /// The export folder is asked for, starting in the nearest folder above the open one that the
+    /// export accepts, when there is one and the dialog can open there (R-074, R-127; ADR 0002:
+    /// beside the frames, never among them; ADR 0077); the view-model writes the files and reports
+    /// where.
     /// </summary>
     /// <param name="sender">The button.</param>
     /// <param name="e">The click.</param>
     private void ExportFiles(object sender, RoutedEventArgs e)
     {
         Microsoft.Win32.OpenFolderDialog dlg = new() { Title = WindowTexts.ExportTitle, Multiselect = false };
-        if (DialogFolder.StartIn(_vm.Folder) is string start)
+        if (DialogFolder.StartIn(_vm.ExportStart) is string start)
         {
             dlg.InitialDirectory = start;
         }

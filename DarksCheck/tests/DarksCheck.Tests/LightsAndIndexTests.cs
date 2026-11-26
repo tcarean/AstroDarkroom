@@ -1632,7 +1632,7 @@ public class LightsAndIndexTests
         Assert.Equal(small.Root, r.PartnerFolder);
         foreach (string dir in new[] { small.Root, Path.Combine(small.Root, "rapoarte") })
         {
-            InvalidOperationException e = Assert.Throws<InvalidOperationException>(() => DarkOutputs.WriteAll(r, dir));
+            InvalidOperationException e = Assert.Throws<OutputFolderRefusedException>(() => DarkOutputs.WriteAll(r, dir));
             Assert.StartsWith("--out nu poate fi folderul partenerului sau unul din el (", e.Message, StringComparison.Ordinal);
         }
 
@@ -1643,7 +1643,7 @@ public class LightsAndIndexTests
         using SessionFixture kept = new SessionFixture().WithDarks(3);
         DarkSeriesResult k = Run(s, kept.DarksDir);
         Assert.NotNull(k.PartnerError);
-        Assert.Throws<InvalidOperationException>(() => DarkOutputs.WriteAll(k, Path.Combine(kept.Root, "rapoarte")));
+        Assert.Throws<OutputFolderRefusedException>(() => DarkOutputs.WriteAll(k, Path.Combine(kept.Root, "rapoarte")));
         Assert.False(Directory.Exists(Path.Combine(kept.Root, "rapoarte")));
 
         // a folder outside is written, the partner's error in its report; a run without a partner names none
