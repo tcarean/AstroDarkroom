@@ -127,6 +127,7 @@ first" and "Test before fix"), and a formula change re-validates on the masters.
 | CR-060 | 4 | - | confirmed | Design notes and comments that describe code that is gone | open |
 | CR-061 | 1 | some setups | confirmed | `--synthetic` writes a flat from a profile that is at or below zero at the corner, and prints `NaN` | fixed b9ea6bb4 |
 | CR-062 | 1 | some setups | to measure | The lens model sizes a frame by its long side, so a 4:3 sensor's corner falls 4 % beyond its own profile's | open |
+| CR-063 | 3 | slip | confirmed | A folder given after `--against` or `--raw` is answered with "Access to the path ... is denied" | open |
 
 The cleanup list after the entries holds what is not a defect: dead code, duplicates, work done
 twice.
@@ -698,7 +699,7 @@ twice.
   A folder without `--light` keeps its sentence. `R003_AFolderWithLightAndAModeThatWins_IsRefusedByName`
   in `GoldenOutputTests`. No golden changed. Left open, found by the branch's review: a folder
   given as the second file, `flatcheck a.fit --against lights/`, still ends in `Access to the
-  path '...' is denied.`; only the input file is checked.
+  path '...' is denied.`; only the input file is checked. It is CR-063.
 
 ### CR-027 `--against` prints `-0.00 stops` for a difference that rounds to zero
 
@@ -1173,6 +1174,22 @@ constants today; a recalibration would leave them behind, and no test binds them
 - Evidence: to measure. The lines were read and the figure follows from them; no 4:3 raw or
   master is in the library and no test stands for a 4:3 sensor. The square test frames show
   the same thing from another side: on the profile's own crop their corner reads 1.18 x.
+- Status: open.
+
+### CR-063 A folder given after `--against` or `--raw` is answered with "Access to the path ... is denied"
+
+- Found: 2026-11-26, by the first review of the branch that closed CR-026.
+- Where: `FlatCheck/FlatCheckCli.cs` (`RunIn`): the folder check looks at the input file,
+  `o.Image`, alone. `o.Against` goes to `AgainstRun.Execute` and `o.Raw` to the raw's read as
+  they are, and each ends in `File.ReadAllBytes` or a `FileStream` on a folder.
+- Case, run on 2026-11-26 with the console built from the branch: `flatcheck a.fit --against
+  lights/` prints `ERROR: Access to the path '...\lights' is denied.`, exit 1; `flatcheck a.fit
+  --raw lights/` prints `ERROR: the raw given with --raw could not be read: lights: Access to
+  the path '...\lights' is denied.`, exit 1. The exit code is right; the sentence names a
+  permission, where the slip was a folder in the place of a file.
+- Should: a folder in the place of a file is said to be a folder, for every argument that
+  names a file to read, as the input file's refusal already says it.
+- Evidence: confirmed (both lines above are the console's).
 - Status: open.
 
 ## Cleanup

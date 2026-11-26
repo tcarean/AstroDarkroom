@@ -235,3 +235,11 @@ requirement, ADR, what was chosen and what stays open, as for CR-001 to CR-025.
   console built from `main` prints the same figures on those three (and writes the same map and
   the same synthetic flats, byte for byte), so the difference is older than this branch; the
   records are left as they are, for the owner to decide.
+- **The owner's answers at the merge proposal** (2026-11-26, to the four points put with a
+  recommendation each, "merg pe recomandarile tale"): the six recaptured rows of
+  `parity_light_series_sweeping` are accepted as shown (1628, 1628, 1624, 1628, 1626, 1636 ->
+  1662, 1662, 1662, 1662, 1662, 1672), which is the reading of the diff R-098 asks for; the
+  three validation figures that differ from their records inside the tolerance are recorded
+  again in a task of their own after the merge, which first finds the older change they come
+  from; the folder after `--against` is not fixed here and becomes the entry CR-063 of the
+  list; the assistant runs the merge.
