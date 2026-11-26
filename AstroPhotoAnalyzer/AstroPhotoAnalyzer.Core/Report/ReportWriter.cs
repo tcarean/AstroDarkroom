@@ -104,7 +104,7 @@ namespace AstroPhotoAnalyzer
                 : Tr.Pick("no colour profile (ICC)", "fara profil de culoare (ICC)");
             w.WriteLine($"  {f.Format} {bits} {(f.IsColor ? "RGB" : "mono")}, {Fmt.Dim(f.W, f.H)} ({Fmt.F1(f.Megapixels)} MP), {f.Compression ?? "-"}, {Fmt.Mb(f.FileMegabytes)}, {icc}");
             Parameters p = r.Parameters;
-            string dist = p.ViewingDistanceM.HasValue ? Fmt.F1(p.ViewingDistanceM.Value) + " m" : Tr.Pick($"{Fmt.F1(Thresholds.ViewingDistanceFactor)} x the print's diagonal", $"{Fmt.F1(Thresholds.ViewingDistanceFactor)} x diagonala printului");
+            string dist = p.ViewingDistanceM.HasValue ? Fmt.Given1(p.ViewingDistanceM.Value) + " m" : Tr.Pick($"{Fmt.F1(Thresholds.ViewingDistanceFactor)} x the print's diagonal", $"{Fmt.F1(Thresholds.ViewingDistanceFactor)} x diagonala printului");
             w.WriteLine(Tr.Pick($"  Medium: {Parameters.NameOf(p.Medium)} (Dmax {Fmt.Dmax(p.Dmax)}, paper black L* {Fmt.F1(r.Tonal.PaperBlackLstar)}). Viewing distance: {dist}.",
                                 $"  Mediu: {Parameters.NameOf(p.Medium)} (Dmax {Fmt.Dmax(p.Dmax)}, negrul hartiei L* {Fmt.F1(r.Tonal.PaperBlackLstar)}). Distanta de privire: {dist}."));
             w.WriteLine();
@@ -566,17 +566,18 @@ namespace AstroPhotoAnalyzer
         /// </summary>
         /// <param name="row">The row.</param>
         /// <returns>
-        /// The width (" *" on the recommended row), the height, the dpi, the star in mm, the
+        /// The width as given (" *" on the recommended row), the height, the dpi, the star in mm, the
         /// distance from which it is a point, the distance used and the outer size, with
         /// "(over the limit)" ("(peste limita)") over <see cref="Thresholds.OversizeCm"/>.
         /// </returns>
         internal static string SizeTableRow(SizeRow row) =>
-            $"{Fmt.F0(row.WidthCm),6}{(row.Recommended ? " *" : "  ")}    {Fmt.F1(row.HeightCm),8}   {Fmt.F0(row.Dpi),3}   {Fmt.F2(row.StarMm),7}   {Fmt.F2(row.MinDistanceM) + " m",11}   {Fmt.F2(row.ViewingDistanceM) + " m",14}   {Fmt.F0(row.OuterWidthCm)} x {Fmt.F0(row.OuterHeightCm)}{(row.Oversize ? Tr.Pick("  (over the limit)", "  (peste limita)") : "")}";
+            $"{Fmt.Given(row.WidthCm),6}{(row.Recommended ? " *" : "  ")}    {Fmt.F1(row.HeightCm),8}   {Fmt.F0(row.Dpi),3}   {Fmt.F2(row.StarMm),7}   {Fmt.F2(row.MinDistanceM) + " m",11}   {Fmt.F2(row.ViewingDistanceM) + " m",14}   {Fmt.F0(row.OuterWidthCm)} x {Fmt.F0(row.OuterHeightCm)}{(row.Oversize ? Tr.Pick("  (over the limit)", "  (peste limita)") : "")}";
 
         /// <summary>
         /// The table's legend: the asterisk when there is a recommended row; otherwise why there
-        /// is none - without stars only the pixel grid is judged, at the natural distance the
-        /// point / distance ratio is the same on every row.
+        /// is none - every width of the list is over the limit, without stars only the pixel
+        /// grid is judged, at the natural distance the point / distance ratio is the same on
+        /// every row.
         /// </summary>
         /// <param name="ps">The size table's result.</param>
         /// <returns>One line, or two for the natural distance, without the indent.</returns>
@@ -584,7 +585,11 @@ namespace AstroPhotoAnalyzer
         {
             if (ps.CanRecommend)
             {
-                yield return Tr.Pick("* = recommended", "* = recomandat");
+                // A row could be chosen on a measurement, and none is marked only when every
+                // width of the list is over the limit (ADR 0126).
+                yield return ps.RecommendedRow != null
+                    ? Tr.Pick("* = recommended", "* = recomandat")
+                    : Tr.Pick($"no recommended row: every width of the list is over {Fmt.F0(Thresholds.OversizeCm)} cm", $"fara rand recomandat: toate latimile din lista trec de {Fmt.F0(Thresholds.OversizeCm)} cm");
                 yield break;
             }
             if (!ps.FwhmKnown)
@@ -595,8 +600,14 @@ namespace AstroPhotoAnalyzer
             }
             yield return Tr.Pick($"no recommended row: without a given distance a larger print is viewed from farther away, so every size looks the same (the ratio {Fmt.F2(ps.NaturalRatio)} is the same on every row)",
                                  $"fara rand recomandat: fara distanta data, un print mai mare se priveste de mai departe, asa ca toate marimile arata la fel (raportul {Fmt.F2(ps.NaturalRatio)} e acelasi pe fiecare rand)");
-            yield return Tr.Pick("  the wall chooses the size; give a viewing distance so that the program can choose one",
-                                 "  marimea o alege peretele; da o distanta de privire ca programul sa poata alege una");
+            // With every width of the list over the limit (the reference row is then one of
+            // them) a distance alone gets no size chosen: none of those is ever recommended
+            // (ADR 0126).
+            yield return ps.ReferenceRow != null && ps.ReferenceRow.Oversize
+                ? Tr.Pick($"  the wall chooses the size; give a viewing distance and widths up to {Fmt.F0(Thresholds.OversizeCm)} cm so that the program can choose one",
+                          $"  marimea o alege peretele; da o distanta de privire si latimi pana la {Fmt.F0(Thresholds.OversizeCm)} cm ca programul sa poata alege una")
+                : Tr.Pick("  the wall chooses the size; give a viewing distance so that the program can choose one",
+                          "  marimea o alege peretele; da o distanta de privire ca programul sa poata alege una");
         }
 
         /// <summary>
@@ -634,12 +645,12 @@ namespace AstroPhotoAnalyzer
             Parameters p = r.Parameters;
             w.WriteLine();
             w.WriteLine(Tr.Pick("Appendix F. Parameters", "Anexa F. Parametri"));
-            string widths = string.Join(", ", p.CandidateWidthsCm.Select(Fmt.F0));
-            w.WriteLine(Tr.Pick($"  printed on {Parameters.NameOf(p.Medium)}, Dmax {Fmt.Dmax(p.Dmax)}{DmaxOrigin(p)}; widths tried {widths} cm; passepartout {Fmt.F0(p.PassepartoutCm)} cm, frame {Fmt.F0(p.FrameCm)} cm",
-                                $"  printat pe {Parameters.NameOf(p.Medium)}, Dmax {Fmt.Dmax(p.Dmax)}{DmaxOrigin(p)}; latimile incercate {widths} cm; passepartout {Fmt.F0(p.PassepartoutCm)} cm, rama {Fmt.F0(p.FrameCm)} cm"));
+            string widths = string.Join(", ", p.CandidateWidthsCm.Select(Fmt.Given));
+            w.WriteLine(Tr.Pick($"  printed on {Parameters.NameOf(p.Medium)}, Dmax {Fmt.Dmax(p.Dmax)}{DmaxOrigin(p)}; widths tried {widths} cm; passepartout {Fmt.Given(p.PassepartoutCm)} cm, frame {Fmt.Given(p.FrameCm)} cm",
+                                $"  printat pe {Parameters.NameOf(p.Medium)}, Dmax {Fmt.Dmax(p.Dmax)}{DmaxOrigin(p)}; latimile incercate {widths} cm; passepartout {Fmt.Given(p.PassepartoutCm)} cm, rama {Fmt.Given(p.FrameCm)} cm"));
             if (p.DmaxProfile != null && p.DmaxOverride.HasValue && p.DmaxProfileNote != null)
                 w.WriteLine(Tr.Pick("  the profile's note: ", "  nota profilului: ") + p.DmaxProfileNote);
-            string distance = p.ViewingDistanceM.HasValue ? Fmt.F1(p.ViewingDistanceM.Value) + " m"
+            string distance = p.ViewingDistanceM.HasValue ? Fmt.Given1(p.ViewingDistanceM.Value) + " m"
                 : Tr.Pick($"{Fmt.F1(Thresholds.ViewingDistanceFactor)} x the diagonal of each size", $"{Fmt.F1(Thresholds.ViewingDistanceFactor)} x diagonala fiecarei marimi");
             string aspect = p.TargetAspect.HasValue ? Fmt.F3(p.TargetAspect.Value) : Tr.Pick("the image's own", "cea a imaginii");
             string target = p.TargetBackground.HasValue ? Fmt.Level(p.TargetBackground.Value) : Tr.Pick("none", "niciunul");

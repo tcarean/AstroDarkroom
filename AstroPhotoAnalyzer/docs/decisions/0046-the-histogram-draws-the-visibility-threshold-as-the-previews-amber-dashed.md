@@ -1,7 +1,7 @@
 # 0046. The Tonuri histogram draws the visibility threshold as a second line, amber and dashed, in the preview's colours
 
 Date: 2026-10-24
-Status: accepted 2026-10-24
+Status: accepted 2026-10-24; the threshold's sentence of the note speaking only of the tones the paper still separates superseded by 0124
 
 ## Context
 

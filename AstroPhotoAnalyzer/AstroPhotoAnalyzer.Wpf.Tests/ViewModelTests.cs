@@ -283,6 +283,79 @@ public class ViewModelTests
     }
 
     /// <summary>
+    /// CR-024: the description of "Under L* 15" said "The paper still tells these tones apart"
+    /// and "The share includes the pixels under paper black". On canvas paper black is L* 20.7,
+    /// above 15: the paper tells none of them apart, and the share holds only a part of the
+    /// pixels under paper black. One text, true on every paper (ADR 0124).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R113_TheUnderLowSeparationDescriptionHoldsOnCanvas(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        var canvas = new TonesTabViewModel();
+        canvas.Populate(AnalysisRun.Execute(Scenes.DarkSky(), "memorie", new Parameters { Medium = PrintMedium.Canvas }));
+        var baryta = new TonesTabViewModel();
+        baryta.Populate(AnalysisRun.Execute(Scenes.DarkSky(), "memorie", new Parameters()));
+        // The premise: on canvas paper black is above the threshold, on baryta under it.
+        Assert.Contains(canvas.Rows, r => r.Label.StartsWith(Tr.Pick("Under paper black (L* 20.7,", "Sub negrul hartiei (L* 20.7,")));
+        Assert.Contains(baryta.Rows, r => r.Label.StartsWith(Tr.Pick("Under paper black (L* 3.6,", "Sub negrul hartiei (L* 3.6,")));
+
+        string label = Tr.Pick("Under L* 15 (the eye barely tells apart)", "Sub L* 15 (ochiul abia deosebeste)");
+        string onCanvas = canvas.Rows.Single(r => r.Label == label).Description;
+        Assert.Equal(
+            Tr.Pick("How many of the pixels, in percent, are under L* 15. Tones this dark the eye, in ordinary room light, almost cannot tell apart, "
+                + "even where the paper still prints them differently. This row and the one above can count the same pixel. "
+                + "A large share means a sky that will look like a uniform patch.",
+                "Cat la suta din pixeli sunt sub L* 15. Tonuri atat de inchise ochiul, in lumina obisnuita de camera, aproape ca nu le deosebeste, "
+                + "chiar si acolo unde hartia inca le tipareste diferit. Randul acesta si cel de deasupra pot numara acelasi pixel. "
+                + "Un procent mare inseamna un cer care va parea o pata uniforma."),
+            onCanvas);
+        Assert.Equal(onCanvas, baryta.Rows.Single(r => r.Label == label).Description);
+        // The row above the one described is the paper-black row, as the text says.
+        var labels = canvas.Rows.Select(r => r.Label).ToList();
+        Assert.StartsWith(Tr.Pick("Under paper black", "Sub negrul hartiei"), labels[labels.IndexOf(label) - 1]);
+    }
+
+    /// <summary>
+    /// CR-085: the note under the histogram said "Left of the dashed yellow line (under L* 15)
+    /// the paper still tells the tones apart". On canvas paper black is L* 20.7, right of that
+    /// line: everything left of it prints as the same black. The sentence says what the eye
+    /// does there, in the words of the row beside it, and the guide's sentence on the verdict,
+    /// which made the same claim, is asked for here too (ADR 0124).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R113_TheHistogramNoteHoldsOnCanvas(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        var canvas = new TonesTabViewModel();
+        canvas.Populate(AnalysisRun.Execute(Scenes.DarkSky(), "memorie", new Parameters { Medium = PrintMedium.Canvas }));
+        Assert.True(canvas.PaperBlack > canvas.LowSeparation, $"canvas {canvas.PaperBlack}");
+
+        Assert.Equal(
+            Tr.Pick("Left of the red line everything comes out on paper as the same black. "
+                + "Left of the dashed yellow line (under L* 15) the eye, in ordinary room light, almost cannot tell the tones apart, "
+                + "even where the paper still prints them differently. The histogram shows percentages of the pixels, counted on a reduced copy of the image.",
+                "La stanga liniei rosii totul iese pe hartie cu acelasi negru. "
+                + "La stanga liniei galbene intrerupte (sub L* 15) ochiul, in lumina obisnuita de camera, aproape ca nu mai deosebeste tonurile, "
+                + "chiar si acolo unde hartia inca le tipareste diferit. Histograma arata procente din pixeli, numarati pe o copie redusa a imaginii."),
+            canvas.HistogramNote);
+        Assert.DoesNotContain(Tr.Pick("the paper still tells the tones apart", "hartia inca deosebeste tonurile"), canvas.HistogramNote);
+
+        // The guide's paragraph on the verdict said the same of every paper, "the paper tells
+        // tones apart even lower"; it says what the eye sees (the review of CR-085's fix).
+        string verdict = canvas.Guide.Single(g => g.Lead == Tr.Pick("The verdict.", "Verdictul.")).Text;
+        Assert.Contains(
+            Tr.Pick("Then the viewing matters: a sky under L* 15 looks almost black in room light, even on a paper that prints darker tones apart, so it too is a caution, however deep the paper black. ",
+                    "Apoi conteaza privitul: un cer sub L* 15 se vede aproape negru in lumina de camera, chiar si pe o hartie care tipareste diferit tonuri si mai inchise, deci si el e atentie, oricat de adanc ar fi negrul hartiei. "),
+            verdict);
+        Assert.DoesNotContain(Tr.Pick("the paper tells tones apart", "hartia deosebeste tonuri"), verdict);
+    }
+
+    /// <summary>
     /// R-146: the curves follow the analysis without a press, so the gallery is there when the
     /// tab is opened; the run itself does not wait for them, and a run that fails starts none.
     /// </summary>

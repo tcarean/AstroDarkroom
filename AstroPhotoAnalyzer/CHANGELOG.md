@@ -296,6 +296,43 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- On the Tones tab, the note under the histogram is true on every paper too: it said that
+  left of the yellow line the paper still tells the tones apart, false on canvas, where all
+  of that is under paper black; it says what the eye does there, in the words of the row
+  `Under L* 15`; the guide's paragraph on the verdict no longer says `the paper tells tones
+  apart even lower` either (CR-085 of the code review of 2026-11-13, R-113, ADR 0124).
+- Widths over 100 cm no longer get texts that contradict the size table: a row over the limit
+  is never recommended (with `--sizes 120,150 --distance 5` the report said `Recommended: a
+  120 x 80 cm image` on a row marked `(over the limit)`; it now says no size is recommended and to add
+  widths up to 100 cm); without stars, `the file can be printed up to ...` names the widest
+  width of the list whose pixels do not show, and the note on the sizes over 100 cm says they
+  have enough pixels, not enough detail (CR-026 of the code review of 2026-11-13, R-073,
+  R-074, R-094, ADR 0126).
+- Without a viewing distance and with every width of the list over 100 cm, section 4 no
+  longer says `up to 120 cm ... it looks equally sharp` of the smallest width: it says that
+  every width of the list is over 100 cm and that the image looks equally sharp at any size,
+  and asks for the distance and for widths up to 100 cm, as the line under the table then does
+  (the second text of CR-084 of the code review of 2026-11-13, R-073, ADR 0126).
+- A viewing distance, a width, a passepartout or a frame given with decimals is printed as
+  given: `--distance 1.25` read `1.3 m` beside a threshold computed at 1.25, `--sizes
+  60.2,60.4` gave two rows `60`, and `--passepartout 7.5 --frame 2.5` read `8 cm` and `3 cm`
+  among the parameters as used; the refusal of a narrow passepartout names both lengths as
+  given too (CR-025 of the code review of 2026-11-13, R-101, ADR 0125).
+- On the Tones tab, the description of `Under L* 15` is true on every paper: it said the paper
+  still tells those tones apart and that the share includes the pixels under paper black,
+  both false on canvas, whose black is L\* 20.7 (CR-024 of the code review of 2026-11-13,
+  R-113, ADR 0124).
+- A FITS is no longer cautioned for having no colour profile: section 6 gives it a note at OK
+  level, `The FITS has no colour profile (ICC), which is normal for a FITS; ... When you export
+  the file for the lab, include the sRGB profile in it.`, so the missing profile alone no longer
+  makes the verdict of a FITS a CAUTION; a TIFF, a PNG or a JPEG without one keeps the caution.
+  And the profile Siril writes into a FITS (an extension named `ICCProfile`) is now read: it
+  is named in the report, judged as any file's is, and embedded in the TIFF of the Colours
+  for paper tab, which carried the standard sRGB profile instead (CR-023 of the code review of
+  2026-11-13, R-011, R-096, ADR 0123).
+- On the Soft proof tab, the tooltip of `Original` says `In full screen: key O.`, as the box
+  beside it says of G; it said `Key O.`, a key the tab itself does not take (CR-021 of the
+  code review of 2026-11-13, R-163).
 - A section heading of the Report tab reads `1. The format to send` and a component in About
   `Name - role`; they read `1 .  The format to send`, with a space before the full stop and
   two after it, and `Name  -  role` (CR-020 of the code review of 2026-11-13, R-112, R-119).

@@ -184,17 +184,17 @@ namespace AstroPhotoAnalyzer.Wpf
         /// <summary>
         /// The note under the chart. Each sentence says what lies left of one line and never
         /// which line is left of the other: on canvas (Dmax 1.5) paper black is L* 20.7, right of
-        /// the threshold, and the text must hold there too. The second sentence speaks only of
-        /// the tones the paper still separates, since part of what is left of the threshold is
-        /// also under paper black, on every paper.
+        /// the threshold, and the text must hold there too. The second sentence says what the
+        /// eye does left of the threshold and leaves open whether the paper separates those
+        /// tones: on canvas it separates none of them (ADR 0124).
         /// </summary>
         public string HistogramNote => Tr.Pick(
             "Left of the red line everything comes out on paper as the same black. "
-            + $"Left of the dashed yellow line (under L* {Fmt.F0(Thresholds.LowSeparationLstar)}) the paper still tells the tones apart, "
-            + "but the eye, in ordinary room light, almost does not. The histogram shows percentages of the pixels, counted on a reduced copy of the image.",
+            + $"Left of the dashed yellow line (under L* {Fmt.F0(Thresholds.LowSeparationLstar)}) the eye, in ordinary room light, almost cannot tell the tones apart, "
+            + "even where the paper still prints them differently. The histogram shows percentages of the pixels, counted on a reduced copy of the image.",
             "La stanga liniei rosii totul iese pe hartie cu acelasi negru. "
-            + $"La stanga liniei galbene intrerupte (sub L* {Fmt.F0(Thresholds.LowSeparationLstar)}) hartia inca deosebeste tonurile, "
-            + "dar ochiul, in lumina obisnuita de camera, aproape ca nu. Histograma arata procente din pixeli, numarati pe o copie redusa a imaginii.");
+            + $"La stanga liniei galbene intrerupte (sub L* {Fmt.F0(Thresholds.LowSeparationLstar)}) ochiul, in lumina obisnuita de camera, aproape ca nu mai deosebeste tonurile, "
+            + "chiar si acolo unde hartia inca le tipareste diferit. Histograma arata procente din pixeli, numarati pe o copie redusa a imaginii.");
 
         /// <summary>
         /// The simulation table: the header, then a row per target, each with its preview
@@ -357,11 +357,13 @@ namespace AstroPhotoAnalyzer.Wpf
                         + "Toti acestia ies pe hartie cu acelasi negru, deci nuantele dintre ei se pierd. Procentul e doar o masura "
                         + "a imaginii, nu verdictul: verdictul se da pe praf si pe cer, in simularea de mai jos.")),
                 Row(Tr.Pick($"Under L* {Fmt.F0(Thresholds.LowSeparationLstar)} (the eye barely tells apart)", $"Sub L* {Fmt.F0(Thresholds.LowSeparationLstar)} (ochiul abia deosebeste)"), Fmt.Pct(t.PctBelowLowSeparation),
-                    description: Tr.Pick($"How many of the pixels, in percent, are under L* {Fmt.F0(Thresholds.LowSeparationLstar)}. The paper still tells these tones apart, "
-                        + "but the eye, in ordinary room light, almost does not. The share includes the pixels under paper black. "
+                    // Nothing here says which of the two thresholds is lower: on canvas paper
+                    // black is above this one, and the text must hold there too (ADR 0124).
+                    description: Tr.Pick($"How many of the pixels, in percent, are under L* {Fmt.F0(Thresholds.LowSeparationLstar)}. Tones this dark the eye, in ordinary room light, almost cannot tell apart, "
+                        + "even where the paper still prints them differently. This row and the one above can count the same pixel. "
                         + "A large share means a sky that will look like a uniform patch.",
-                        $"Cat la suta din pixeli sunt sub L* {Fmt.F0(Thresholds.LowSeparationLstar)}. Hartia inca deosebeste tonurile astea, "
-                        + "dar ochiul, in lumina obisnuita de camera, aproape ca nu. Procentul ii cuprinde si pe cei de sub negrul hartiei. "
+                        $"Cat la suta din pixeli sunt sub L* {Fmt.F0(Thresholds.LowSeparationLstar)}. Tonuri atat de inchise ochiul, in lumina obisnuita de camera, aproape ca nu le deosebeste, "
+                        + "chiar si acolo unde hartia inca le tipareste diferit. Randul acesta si cel de deasupra pot numara acelasi pixel. "
                         + "Un procent mare inseamna un cer care va parea o pata uniforma.")),
                 Row(Tr.Pick($"Over L* {Fmt.F0(Thresholds.HighlightLstar)}", $"Peste L* {Fmt.F0(Thresholds.HighlightLstar)}"), Fmt.Pct(t.PctAboveHighlight),
                     description: Tr.Pick("How many of the pixels, in percent, are lighter than middle grey: stars, a galaxy's core, bright nebulosity. "
@@ -545,15 +547,15 @@ namespace AstroPhotoAnalyzer.Wpf
                     Lead = Tr.Pick("The verdict.", "Verdictul."),
                     Text = Tr.Pick("When the dust falls under paper black and the sky stays above: caution, the clouds would print pure black. "
                         + "When the sky falls under black too: a problem, the sky and the dust come out as the same black. The pixels are not counted: "
-                        + "what is looked at is the darkest extended area against paper black. Then the viewing matters: the paper tells tones apart "
-                        + $"even lower, but a sky under L* {Fmt.F0(Thresholds.LowSeparationLstar)} looks almost black in room light, so it too is a caution, however deep the paper black. "
+                        + "what is looked at is the darkest extended area against paper black. Then the viewing matters: "
+                        + $"a sky under L* {Fmt.F0(Thresholds.LowSeparationLstar)} looks almost black in room light, even on a paper that prints darker tones apart, so it too is a caution, however deep the paper black. "
                         + $"Print-safe means both: the dust at or over paper black and the sky at L* {Fmt.F0(Thresholds.LowSeparationLstar)} or over; a row with the dust on black "
                         + $"and the sky under the threshold is marked \"sky under L* {Fmt.F0(Thresholds.LowSeparationLstar)}\". "
                         + "The recommendation is the MINIMUM print-safe level: higher on an image that is too dark, lower on one that is too bright.",
                         "Daca praful cade sub negrul hartiei si cerul ramane deasupra: atentie, norii s-ar tipari negru pur. "
                         + "Daca si cerul cade sub negru: problema, cerul si praful ies cu acelasi negru. Nu se numara pixelii: "
-                        + "se uita la cea mai intunecata zona intinsa fata de negrul hartiei. Apoi conteaza privitul: hartia deosebeste tonuri "
-                        + $"si mai jos, dar un cer sub L* {Fmt.F0(Thresholds.LowSeparationLstar)} se vede aproape negru in lumina de camera, deci si el e atentie, oricat de adanc ar fi negrul hartiei. "
+                        + "se uita la cea mai intunecata zona intinsa fata de negrul hartiei. Apoi conteaza privitul: "
+                        + $"un cer sub L* {Fmt.F0(Thresholds.LowSeparationLstar)} se vede aproape negru in lumina de camera, chiar si pe o hartie care tipareste diferit tonuri si mai inchise, deci si el e atentie, oricat de adanc ar fi negrul hartiei. "
                         + $"Print-safe inseamna amandoua: praful la sau peste negrul hartiei si cerul la L* {Fmt.F0(Thresholds.LowSeparationLstar)} sau peste; un rand cu praful pe negru "
                         + $"si cerul sub prag e marcat \"cer sub L* {Fmt.F0(Thresholds.LowSeparationLstar)}\". "
                         + "Recomandarea e nivelul MINIM print-safe: mai sus pe o imagine prea intunecata, mai jos pe una prea luminoasa."),

@@ -54,9 +54,11 @@ public class OverlayWindowTests
         Assert.Equal(baryta.HistogramHeading, canvas.HistogramHeading);
         Assert.Equal(baryta.HistogramNote, canvas.HistogramNote);
         Assert.StartsWith("HISTOGRAMA L* (0..100); linia rosie = negrul hartiei, linia galbena intrerupta = L* 15, sub care ochiul abia mai deosebeste tonurile", baryta.HistogramHeading);
-        Assert.StartsWith("La stanga liniei rosii totul iese pe hartie cu acelasi negru. La stanga liniei galbene intrerupte (sub L* 15) hartia inca deosebeste tonurile, dar ochiul", baryta.HistogramNote);
-        // Under paper black the paper separates nothing, and that region is also left of the threshold.
+        Assert.StartsWith("La stanga liniei rosii totul iese pe hartie cu acelasi negru. La stanga liniei galbene intrerupte (sub L* 15) ochiul, in lumina obisnuita de camera, aproape ca nu mai deosebeste tonurile, chiar si acolo unde hartia inca le tipareste diferit.", baryta.HistogramNote);
+        // Under paper black the paper separates nothing, and on canvas that is everything left of
+        // the threshold: the note does not say the paper tells those tones apart (CR-085).
         Assert.DoesNotContain("hartia inca separa", baryta.HistogramNote);
+        Assert.DoesNotContain("hartia inca deosebeste tonurile", baryta.HistogramNote);
         // Each sentence says what lies left of one line; none says which line is left of the other.
         Assert.DoesNotContain("intre linia", baryta.HistogramNote);
         Assert.DoesNotContain("intre cele", baryta.HistogramNote);

@@ -18,7 +18,7 @@ All empirical, most from the reference image. Change one, change its comment.
 | `UpscaledFraction` | 0.5 | above: 16-bit file is an 8-bit upscale; the fraction of samples of the form level x 257 among those that are neither 0 nor 65535 (ADR 0111) |
 | `EightBitLevels` | 256 | no plane of a 16-bit file with more distinct levels than this: an 8-bit upscale too, whatever the conversion (R-031, ADR 0105); the reference image uses 63862 / 39918 / 42878 |
 | `DarkLevelA` / `DarkLevelB` | 32 / 64 | "dark pixel" levels for context |
-| `LowSeparationLstar` | 15 | the visibility threshold: below, the paper separates, the eye in room light barely; a sky under it is an Attention and the recommended row has the sky at or above it (ADR 0029); a grey of L\* 15 is the level 0.148, the same rule as `PrintBackgroundLo` |
+| `LowSeparationLstar` | 15 | the visibility threshold: below, the eye in room light barely tells the tones apart, even where the paper separates them (on canvas it separates none: its black is above); a sky under it is an Attention and the recommended row has the sky at or above it (ADR 0029); a grey of L\* 15 is the level 0.148, the same rule as `PrintBackgroundLo` |
 | `HighlightLstar` | 50 | above: bright |
 | `DustPatchPx` | 32 | the patch side (image px) the dust and the sky are measured on: 4 mm at 200 dpi; 16/32/64 barely move the verdict |
 | `DustCloudFraction` | 0.10 | a catalogued cloud's L\* for its row: this percentile of its patches |

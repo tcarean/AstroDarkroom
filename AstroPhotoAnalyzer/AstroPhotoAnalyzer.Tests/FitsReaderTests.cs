@@ -474,4 +474,107 @@ public class FitsReaderTests
         Assert.False(f.Handles("a.tif"));
         Assert.False(f.Handles(""));
     }
+
+    /// <summary>
+    /// An IMAGE extension of bytes, as Siril writes a colour profile after the image: BITPIX 8,
+    /// one axis, the data padded to a block. <paramref name="declared"/> writes another NAXIS1
+    /// than the data's length, for a header that lies; <paramref name="twoAxes"/> writes the
+    /// same bytes as a row of a 2D image.
+    /// </summary>
+    static byte[] ByteExtension(string extName, byte[] data, int bitpix = 8, long? declared = null, bool twoAxes = false)
+    {
+        var cards = new List<string>
+        {
+            FitsTestData.StringCard("XTENSION", "IMAGE   ", "IMAGE extension"), FitsTestData.Card("BITPIX", bitpix.ToString()),
+            FitsTestData.Card("NAXIS", twoAxes ? "2" : "1"), FitsTestData.Card("NAXIS1", (declared ?? data.Length).ToString()),
+        };
+        if (twoAxes) cards.Add(FitsTestData.Card("NAXIS2", "1"));
+        cards.AddRange(new[] { FitsTestData.Card("PCOUNT", "0"), FitsTestData.Card("GCOUNT", "1"), FitsTestData.StringCard("EXTNAME", extName) });
+        byte[] header = FitsTestData.HeaderOnly(cards.ToArray());
+        var padded = new byte[(data.Length + FitsTestData.BlockSize - 1) / FitsTestData.BlockSize * FitsTestData.BlockSize];
+        data.CopyTo(padded, 0);
+        return header.Concat(padded).ToArray();
+    }
+
+    /// <summary>
+    /// CR-023: Siril writes the image's colour profile into the FITS, as an IMAGE extension
+    /// named ICCProfile after the image (measured on Andromeda_WithStars_andWCS.fit of the
+    /// reference folder, ADR 0123). The reader gave every FITS no profile.
+    /// </summary>
+    [Fact]
+    public void R011_TheColourProfileWrittenAfterTheImageIsRead()
+    {
+        byte[] icc = IccTestData.V4("sRGB-elle-V4-srgbtrc.icc");
+        byte[] image = FitsTestData.Build(8, 4, 3, (x, y, p) => 0.25, bitpix: -32);
+        using var ws = new TempWorkspace();
+
+        Raster read = new FitsReader().Load(ws.WriteFile("cu-profil.fit", image.Concat(ByteExtension("ICCProfile", icc)).ToArray()));
+        Assert.Equal(icc, read.Source!.Icc);
+        Assert.Equal("sRGB-elle-V4-srgbtrc.icc", read.Source.IccDescription);
+        Assert.True(FileFacts.Of(read).HasIcc);
+        Assert.Equal(0.25f, read.At(1, 2, 3));
+
+        // Another extension between the image and the profile is walked past, and the image
+        // may itself sit after an empty primary HDU.
+        byte[] other = ByteExtension("THUMBNAIL", new byte[5000]);
+        Raster later = new FitsReader().Load(ws.WriteFile("dupa-alta.fit",
+            FitsTestData.WithEmptyPrimary(image).Concat(other).Concat(ByteExtension("ICCProfile", icc)).ToArray()));
+        Assert.Equal(icc, later.Source!.Icc);
+
+        // A FITS without the extension has no profile, as before.
+        Raster plain = new FitsReader().Load(ws.WriteFile("fara-profil.fit", image));
+        Assert.Null(plain.Source!.Icc);
+        Assert.Null(plain.Source.IccDescription);
+        Assert.False(FileFacts.Of(plain).HasIcc);
+    }
+
+    /// <summary>
+    /// CR-023: the profile is looked for after the image was read, so nothing found there may
+    /// fail the load: whatever is not a whole profile in an extension named for it means "no
+    /// profile", and the image is the same.
+    /// </summary>
+    [Fact]
+    public void R011_WhatFollowsTheImageNeverFailsTheLoad()
+    {
+        byte[] icc = IccTestData.V2("sRGB test");
+        byte[] image = FitsTestData.Build(8, 4, 1, (x, y, p) => 0.25, bitpix: -32);
+        byte[] noSignature = (byte[])icc.Clone();
+        noSignature[36] = (byte)'x';
+        var tooLong = new byte[FitsReader.MaxIccBytes + 1];
+        icc.CopyTo(tooLong, 0);
+        byte[] whole = ByteExtension("ICCProfile", icc);
+
+        var tails = new (string Name, byte[] Tail)[]
+        {
+            ("another name", ByteExtension("THUMBNAIL", icc)),
+            ("not bytes", ByteExtension("ICCProfile", icc.Concat(new byte[icc.Length % 2]).ToArray(), bitpix: 16, declared: (icc.Length + 1) / 2)),
+            ("two axes", ByteExtension("ICCProfile", icc, twoAxes: true)),
+            ("no ICC signature", ByteExtension("ICCProfile", noSignature)),
+            ("shorter than an ICC header", ByteExtension("ICCProfile", icc.Take(100).ToArray())),
+            ("longer than the limit", ByteExtension("ICCProfile", tooLong)),
+            ("data the file does not hold", ByteExtension("ICCProfile", icc, declared: 500000)),
+            ("a header cut short", whole.Take(1000).ToArray()),
+            ("a header of two blocks cut after the first", Enumerable.Repeat((byte)' ', FitsTestData.BlockSize).ToArray()),
+            ("the data cut short", whole.Take(FitsTestData.BlockSize + 50).ToArray()),
+            ("an impossible size before it", FitsTestData.HeaderOnly(
+                FitsTestData.StringCard("XTENSION", "IMAGE   "), FitsTestData.Card("BITPIX", "8"), FitsTestData.Card("NAXIS", "1"),
+                FitsTestData.Card("NAXIS1", "-2")).Concat(whole).ToArray()),
+        };
+        using var ws = new TempWorkspace();
+        int n = 0;
+        foreach (var (name, tail) in tails)
+        {
+            Raster read = new FitsReader().Load(ws.WriteFile($"coada-{n++}.fit", image.Concat(tail).ToArray()));
+            Assert.True(read.Source!.Icc == null, name);
+            Assert.True(read.Source.IccDescription == null, name);
+            Assert.Equal(8, read.W);
+            Assert.Equal(0.25f, read.At(0, 3, 7));
+        }
+
+        // An image whose last block is not padded has nothing after it to walk.
+        byte[] unpadded = image.Take(image.Length - 100).ToArray();
+        Raster cut = new FitsReader().Load(ws.WriteFile("fara-umplutura.fit", unpadded));
+        Assert.Null(cut.Source!.Icc);
+        Assert.Equal(0.25f, cut.At(0, 3, 7));
+    }
 }

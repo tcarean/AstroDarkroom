@@ -260,8 +260,9 @@ to 0..255; every other caller writes 16. An image over 4 GB is refused (a classi
 offsets are 32-bit). Written through `AtomicFile.Write`. Why not ImageSharp's encoder: it writes
 8 bits whatever is asked (`dependencies.md`). Why uncompressed: ADR 0083.
 
-`IccProfiles.Srgb` is the profile embedded when the input has none (a FITS, a PNG without
-`iCCP`): a v2 display profile built at first use from the sRGB primaries adapted to D50 (the
+`IccProfiles.Srgb` is the profile embedded when the input has none (a FITS without the
+`ICCProfile` extension Siril writes, ADR 0123; a PNG without `iCCP`): a v2 display profile
+built at first use from the sRGB primaries adapted to D50 (the
 columns of `ColorMath`'s matrix), the D50 white, and the sRGB curve as 1024 points of a
 `curv` tag, with `desc` "sRGB" (which `IccProfileInfo.Describe` reads back) and a `cprt` of our
 own: nothing copied from anyone's file.

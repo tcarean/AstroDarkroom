@@ -287,14 +287,17 @@ namespace AstroPhotoAnalyzer
                 ?? FiniteError(Tr.Pick("the passepartout", "passepartout-ul"), PassepartoutCm)
                 ?? FiniteError(Tr.Pick("the frame", "rama"), FrameCm);
             if (notANumber != null) return notANumber;
+            // The values as given (ADR 0125): rounded to one decimal, 5.95 cm read "6.0 cm is
+            // under twice 3.0 cm", and the advised minimum could be a width refused again. The
+            // minimum is the frame doubled, which adds no digits of its own.
             double minPassepartout = Thresholds.PassepartoutMinFrameRatio * FrameCm;
             if (PassepartoutCm > 0 && PassepartoutCm < minPassepartout)
-                return Tr.Pick($"the passepartout ({Fmt.F1(PassepartoutCm)} cm) is under twice the width of the frame ({Fmt.F1(FrameCm)} cm): "
+                return Tr.Pick($"the passepartout ({Fmt.Given1(PassepartoutCm)} cm) is under twice the width of the frame ({Fmt.Given1(FrameCm)} cm): "
                                + $"under {Fmt.F0(Thresholds.PassepartoutMinFrameRatio)} x the frame, the frame crowds the image. "
-                               + $"Widen the passepartout to at least {Fmt.F1(minPassepartout)} cm, take a narrower frame, or set 0 for no passepartout.",
-                               $"passepartout-ul ({Fmt.F1(PassepartoutCm)} cm) e sub dublul latimii ramei ({Fmt.F1(FrameCm)} cm): "
+                               + $"Widen the passepartout to at least {Fmt.Given1(minPassepartout)} cm, take a narrower frame, or set 0 for no passepartout.",
+                               $"passepartout-ul ({Fmt.Given1(PassepartoutCm)} cm) e sub dublul latimii ramei ({Fmt.Given1(FrameCm)} cm): "
                                + $"sub {Fmt.F0(Thresholds.PassepartoutMinFrameRatio)} x rama, rama strange imaginea. "
-                               + $"Mareste passepartout-ul la cel putin {Fmt.F1(minPassepartout)} cm, ia o rama mai ingusta, sau pune 0 pentru fara passepartout.");
+                               + $"Mareste passepartout-ul la cel putin {Fmt.Given1(minPassepartout)} cm, ia o rama mai ingusta, sau pune 0 pentru fara passepartout.");
             return null;
         }
 

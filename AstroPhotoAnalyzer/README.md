@@ -28,7 +28,9 @@ the figures do not.
   FITS whose values are not between 0 and 1 (a 32-bit file on a 0 to 65535 scale, as some
   stacking programs write) is refused the same way when more than half of its values are over
   1: save it from Siril as 32-bit on a 0 to 1 scale, or as 16-bit, and analyse that file. The
-  pixels are measured as sRGB; an embedded ICC profile is named in the report, not applied.
+  pixels are measured as sRGB; an embedded ICC profile is named in the report, not applied. A
+  file without one gets a caution, since the lab will assume sRGB; a FITS, which Siril mostly
+  writes without a profile, gets only a note to include sRGB in the file you export for the lab.
 - **The paper's Dmax**, the depth of its black, which decides how dark a tone can be and still
   print apart from black. It comes from the print medium, baryta (Dmax 2.4), canvas (1.5) or a
   C-print under acrylic (`acrilic`, 2.2); or from your paper's own Dmax; or, best, from the ICC
@@ -90,7 +92,8 @@ Darkroom launcher, it speaks the launcher's language.
 Give the viewing distance when you know it. Left empty, it is 1.5 x the diagonal of each size,
 and no size is recommended: a star's size on paper and that distance both grow with the print, so
 the test answers the same at every size, and the report only says up to which width the image is
-equally sharp from its natural distance. A starless image has no stars to measure: its sizes are
+equally sharp from its natural distance (no width when every one of the list is over 100 cm).
+A starless image has no stars to measure: its sizes are
 judged by the dpi alone (180 dpi without a distance). An image counts as starless with fewer than
 20 stars, or fewer than 10 per megapixel: a strong denoise can leave a few dozen soft blobs on a
 starless frame, too few to judge the detail by. A star must stand 12 times the local noise

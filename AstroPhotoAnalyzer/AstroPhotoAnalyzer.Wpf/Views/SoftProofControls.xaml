@@ -42,7 +42,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
               ToolTip="{local:T En='Paints in red the pixels whose colour the paper cannot reproduce, by the same rule as in the Curves Editing tab. In full screen: key G.', Ro='Coloreaza cu rosu pixelii a caror culoare hartia nu o poate reda, dupa aceeasi regula ca in tabul Editare Curbe. Pe ecran intreg: tasta G.'}" />
     <CheckBox IsChecked="{Binding ShowOriginal}" Foreground="{StaticResource TextBr}" VerticalAlignment="Center" Margin="0,0,20,4"
               Content="{local:T En='Original', Ro='Originalul'}"
-              ToolTip="{local:T En='The image as it is, without the simulation, inside the same margin, so that you can compare; nothing is painted red over it. Key O.', Ro='Imaginea asa cum e, fara simulare, in aceeasi margine, ca s-o poti compara; peste ea nu se coloreaza nimic cu rosu. Tasta O.'}" />
+              ToolTip="{local:T En='The image as it is, without the simulation, inside the same margin, so that you can compare; nothing is painted red over it. In full screen: key O.', Ro='Imaginea asa cum e, fara simulare, in aceeasi margine, ca s-o poti compara; peste ea nu se coloreaza nimic cu rosu. Pe ecran intreg: tasta O.'}" />
     <StackPanel Orientation="Horizontal" Margin="0,0,20,4" VerticalAlignment="Center">
       <TextBlock Text="{local:T En='Margin:', Ro='Margine:'}" VerticalAlignment="Center" Margin="0,0,8,0" />
       <!-- Named: the full-screen window keeps its panel shown while this list is open (R-164). -->

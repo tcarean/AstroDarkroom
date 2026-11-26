@@ -89,8 +89,8 @@ namespace AstroPhotoAnalyzer
 
     /// <summary>
     /// What the file knows about itself. The fields that are missing are not errors, they are
-    /// the right answer for that format: a FITS has no compression and no ICC profile, a PNG has
-    /// no BITPIX.
+    /// the right answer for that format: a FITS has no compression and most have no ICC profile,
+    /// a PNG has no BITPIX.
     /// </summary>
     internal sealed record SourceInfo
     {

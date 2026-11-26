@@ -131,6 +131,44 @@ public class PrintSizeAnalyzerTests
         Assert.Equal(70, r.ReferenceRow.WidthCm);
     }
 
+    /// <summary>
+    /// CR-026: with every width of the list over the limit the reference row fell back to the
+    /// smallest and was recommended, "120 *" beside "(over the limit)". A row over the limit
+    /// is never recommended, and the legend says why no row is (ADR 0126).
+    /// </summary>
+    [Fact]
+    public void R073_ARowOverTheLimitIsNeverRecommended()
+    {
+        var r = PrintSizeAnalyzer.Analyze(W, H, Fwhm, new Parameters { CandidateWidthsCm = new double[] { 120, 150 }, ViewingDistanceM = 5 });
+
+        Assert.True(r.CanRecommend);
+        Assert.Equal(120, r.ReferenceRow.WidthCm);
+        Assert.True(r.ReferenceRow.Oversize);
+        Assert.True(r.ReferenceRow.PointAtViewingDistance);
+        Assert.All(r.Rows, row => Assert.False(row.Recommended));
+        Assert.Null(r.RecommendedRow);
+        Assert.DoesNotContain("*", ReportWriter.SizeTableRow(r.ReferenceRow));
+        Assert.EndsWith("(peste limita)", ReportWriter.SizeTableRow(r.ReferenceRow));
+        Assert.Equal(new[] { "fara rand recomandat: toate latimile din lista trec de 100 cm" }, ReportWriter.SizeTableFooter(r));
+        using (Tr.Use(UiLanguage.English))
+            Assert.Equal(new[] { "no recommended row: every width of the list is over 100 cm" }, ReportWriter.SizeTableFooter(r));
+
+        // The same when the stars are discs at every one of them: the smallest is the
+        // reference, and it is not marked.
+        var discs = PrintSizeAnalyzer.Analyze(W, H, 30.0, new Parameters { CandidateWidthsCm = new double[] { 120, 150 }, ViewingDistanceM = 1 });
+        Assert.False(discs.ReferenceRow.PointAtViewingDistance);
+        Assert.All(discs.Rows, row => Assert.False(row.Recommended));
+        Assert.Null(discs.RecommendedRow);
+
+        // One width under the limit is recommended as before, the wider one that passes is not.
+        var mixed = PrintSizeAnalyzer.Analyze(W, H, Fwhm, new Parameters { CandidateWidthsCm = new double[] { 70, 120 }, ViewingDistanceM = 5 });
+        Assert.True(Row(mixed, 120).PointAtViewingDistance);
+        Assert.Equal(70, mixed.RecommendedRow.WidthCm);
+        Assert.True(Row(mixed, 70).Recommended);
+        Assert.False(Row(mixed, 120).Recommended);
+        Assert.Equal(new[] { "* = recomandat" }, ReportWriter.SizeTableFooter(mixed));
+    }
+
     [Fact]
     public void WithoutStarsTheFallbackIsADpiFloor()
     {
