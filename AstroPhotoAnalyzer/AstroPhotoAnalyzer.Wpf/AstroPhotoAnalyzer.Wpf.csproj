@@ -21,7 +21,11 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>AstroPhotoAnalyzer.Wpf</AssemblyName>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+
+    <!-- Per-monitor DPI awareness, which Windows reads from the executable's manifest when the
+         process starts (R-190, ADR 0132). ApplicationHighDpiMode, which stood here, is read by
+         the Windows Forms start-up code only and did nothing for a WPF application. -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
 
     <!-- The exe's icon. The same as the console's, from Icon/ at the root. The window gets
          it separately, through the <Resource> below and Icon= in MainWindow.xaml. -->

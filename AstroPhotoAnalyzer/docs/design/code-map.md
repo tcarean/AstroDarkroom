@@ -69,6 +69,7 @@ AstroPhotoAnalyzer/                    Program.cs, Options.cs, AnalyzerCli.cs
 
 AstroPhotoAnalyzer.Wpf/
   App.xaml(.cs), MainWindow.xaml(.cs), Theme/Dark.xaml
+  app.manifest                         per-monitor DPI awareness, embedded in the executable (R-190)
   Loggers.cs                           the names of the window's loggers in the diagnostic log
   Interop/DarkTitleBar.cs, Interop/ScreenArea.cs, Mvvm/ObservableObject.cs, Mvvm/RelayCommand.cs
   Presentation/AppIcon.cs, BarsCanvas.cs, CurveCanvas.cs, Converters.cs, RasterBitmaps.cs, VerdictPalette.cs,
@@ -97,6 +98,8 @@ AstroPhotoAnalyzer.Wpf/
 AstroPhotoAnalyzer.Tests/              see testing.md; Golden/*.txt and *.en.txt; testdata/ (manifest, README; the large files outside git, ADR 0088);
                                        RunsInRomanian, LanguageTests, RomanianWords (language.md)
 AstroPhotoAnalyzer.Wpf.Tests/          StaFixture, WindowSmokeTests, CultureTests, ParameterFieldsTests, ViewModelTests, OverlayWindowTests, IccPickerTests,
+                                       MapWindowLayoutTests (the map's names and its left column, R-130),
+                                       AppManifestTests (the manifest in the built files, the views on a DPI change, R-190),
                                        ProfileBarTests (the bar's profile and the settings, R-155, R-156),
                                        RunsInRomanian, AppLanguageTests, WindowEnglishTests,
                                        EmphasisTests (the bold marks, R-112), ExportTabTests (the Export tab's facts, R-114)

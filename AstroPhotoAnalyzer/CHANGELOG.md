@@ -296,6 +296,12 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The window is now per-monitor DPI aware: on a second screen with another scaling than the
+  main one Windows stretched it as a picture, with soft text. The csproj asked for it with a
+  line only Windows Forms reads; the executable now carries a manifest that says it, and the
+  curves gallery and the crop image ask for their pictures again when the window comes onto a
+  screen with another scaling. With every screen at the same scaling nothing changes (CR-035
+  of the code review of 2026-11-13, R-190, ADR 0132).
 - The dust / sky map's left column no longer hides the list of clouds on a low screen: the
   legends took their 640 to 690 px or so first and the list got what was left, 68 px on a Full HD
   screen at 125 % scaling and nothing at 150 % or on a 768-line laptop. Now, when the list

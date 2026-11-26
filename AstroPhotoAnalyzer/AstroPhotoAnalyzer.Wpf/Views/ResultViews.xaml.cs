@@ -150,12 +150,28 @@ namespace AstroPhotoAnalyzer.Wpf
         /// (R-146's rule): this handler puts it in the view-model at every layout pass.
         /// </summary>
         /// <param name="sender">The image area; not read.</param>
-        /// <param name="e">The new size, in device-independent units, scaled here by the DPI.</param>
-        void AreaSizeChanged(object sender, SizeChangedEventArgs e)
+        /// <param name="e">The size change; the area's size is read from the area itself.</param>
+        void AreaSizeChanged(object sender, SizeChangedEventArgs e) => SendArea(VisualTreeHelper.GetDpi(this));
+
+        /// <summary>
+        /// The window came onto a screen with another scaling (R-190): the area keeps its size
+        /// in the window's units and holds another number of screen pixels, which no size
+        /// change would tell, so it is sent again.
+        /// </summary>
+        /// <param name="oldDpi">The scaling of the screen left; passed on to WPF.</param>
+        /// <param name="newDpi">The scaling of the screen the view is on now.</param>
+        protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+        {
+            base.OnDpiChanged(oldDpi, newDpi);
+            SendArea(newDpi);
+        }
+
+        /// <summary>Hands the view-model the image area's size in pixels of the screen.</summary>
+        /// <param name="dpi">The scaling of the screen the view is on.</param>
+        void SendArea(DpiScale dpi)
         {
             if (Tab is not CropTabViewModel vm) return;
-            DpiScale dpi = VisualTreeHelper.GetDpi(this);
-            vm.SetArea((int)(e.NewSize.Width * dpi.DpiScaleX), (int)(e.NewSize.Height * dpi.DpiScaleY));
+            vm.SetArea((int)(ImageArea.ActualWidth * dpi.DpiScaleX), (int)(ImageArea.ActualHeight * dpi.DpiScaleY));
         }
     }
 
@@ -173,14 +189,28 @@ namespace AstroPhotoAnalyzer.Wpf
         /// by itself when the size allows a finer preview (ADR 0084).
         /// </summary>
         /// <param name="sender">The gallery area; not read.</param>
-        /// <param name="e">
-        /// The new size, in device-independent units, scaled here by the DPI.
-        /// </param>
-        void GallerySizeChanged(object sender, SizeChangedEventArgs e)
+        /// <param name="e">The size change; the area's size is read from the area itself.</param>
+        void GallerySizeChanged(object sender, SizeChangedEventArgs e) => SendGallerySize(VisualTreeHelper.GetDpi(this));
+
+        /// <summary>
+        /// The window came onto a screen with another scaling (R-190): the gallery area keeps
+        /// its size in the window's units and holds another number of screen pixels, which no
+        /// size change would tell, so it is sent again.
+        /// </summary>
+        /// <param name="oldDpi">The scaling of the screen left; passed on to WPF.</param>
+        /// <param name="newDpi">The scaling of the screen the view is on now.</param>
+        protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+        {
+            base.OnDpiChanged(oldDpi, newDpi);
+            SendGallerySize(newDpi);
+        }
+
+        /// <summary>Hands the view-model the gallery area's size in pixels of the screen.</summary>
+        /// <param name="dpi">The scaling of the screen the view is on.</param>
+        void SendGallerySize(DpiScale dpi)
         {
             if (DataContext is not CurvesTabViewModel vm) return;
-            DpiScale dpi = VisualTreeHelper.GetDpi(this);
-            vm.SetGallerySize((int)(e.NewSize.Width * dpi.DpiScaleX), (int)(e.NewSize.Height * dpi.DpiScaleY));
+            vm.SetGallerySize((int)(GalleryArea.ActualWidth * dpi.DpiScaleX), (int)(GalleryArea.ActualHeight * dpi.DpiScaleY));
         }
     }
 }

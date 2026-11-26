@@ -112,6 +112,18 @@ frame of the .ico for "Despre"); `ScreenArea` (the work area of a window's scree
 `MonitorFromWindow` and `GetMonitorInfoW` divided by the window's DPI scale, and `TopInside`, the
 top that keeps a window inside an area).
 
+**The scaling of the screen** (R-190, ADR 0132). `app.manifest`, which the csproj names in
+`ApplicationManifest`, declares per-monitor DPI awareness, version 2; the build embeds it in the
+assembly and from there in the executable, where Windows reads it when the process starts.
+WPF then lays each window out for the screen it is on and calls `OnDpiChanged` down the visual
+tree when a window comes onto a screen with another scaling. Two views count screen pixels, the
+size of an area times the DPI scale: `CropView` (`SendArea`) and `CurvesView`
+(`SendGallerySize`); each sends from its area's `SizeChanged` and from its own `OnDpiChanged`,
+because a move between two scalings keeps the area's size in the window's units, so the first
+would not fire. `ScreenArea.WorkAreaOf` needs nothing more: it divides by the window's DPI at
+the moment it is asked. No screen pair with two scalings was at hand when this was written; the
+move itself is not run by any test (the test hands the views the DPI change WPF would).
+
 **"Despre" fits its screen** (R-158, ADR 0070):
 - `MainWindow` passes it the work area of its own screen, and the window's `MaxHeight` is that
   area's height. Below the cap it sizes to its content as before.
