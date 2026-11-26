@@ -63,7 +63,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
         <TextBlock Grid.Column="5" Style="{StaticResource Cell}" Text="{Binding Elongation}" />
         <TextBlock Grid.Column="6" Style="{StaticResource Cell}" Text="{Binding Fwhm}" />
         <TextBlock Grid.Column="7" Style="{StaticResource Cell}" Text="{Binding Stars}" />
-        <TextBlock Grid.Column="8" Style="{StaticResource Cell}" Text="{Binding Background}" />
+        <TextBlock Grid.Column="8" Style="{StaticResource Cell}" Text="{Binding Background}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Background}" />
         <TextBlock Grid.Column="9" Style="{StaticResource Cell}" Text="{Binding Pause}" />
         <TextBlock Grid.Column="10" Style="{StaticResource Cell}" Text="{Binding Step}" />
         <TextBlock Grid.Column="11" Style="{StaticResource Cell}" Text="{Binding Dx}" />

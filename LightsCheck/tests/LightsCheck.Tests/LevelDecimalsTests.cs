@@ -54,6 +54,9 @@ public partial class LevelDecimalsTests
     [InlineData(65535.0, 0.0, 0)]          // a 16-bit FITS
     [InlineData(4294967295.0, 0.0, 0)]     // a 32-bit FITS
     [InlineData(1.0, 0.0, 5)]              // a float FITS, 0..1
+    [InlineData(10.0, 0.0, 0)]             // the limit itself: 10 ADU from black to white
+    [InlineData(9.5, 0.0, 5)]              // just under it
+    [InlineData(12.0, 3.0, 5)]             // white less black, 9 ADU, not the white alone
     public void R101_ALevelHasDecimalsOnlyOnAScaleShorterThanTenAdu(double white, double black, int decimals)
         => Assert.Equal(decimals, RunReport.LevelDecimals(new AduScale(white, black, "test")));
 

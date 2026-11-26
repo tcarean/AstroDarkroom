@@ -123,12 +123,27 @@ public partial class RawReaderTests
     public void R003_ARawsExposureAndFNumberComeBackAsTheCameraWroteThem()
     {
         using TempWorkspace ws = new();
-        string path = ws.WriteFile("shot.dng", DngTestData.Build(64, 48, (x, y) => 264, [64], exposure: (1202, 10), fNumber: (28, 10)));
+        string path = ws.WriteFile("shot.dng", DngTestData.Build(64, 48, (x, y) => 264, [64], exposure: (1202, 10), fNumber: (28, 10), focal: (167, 10)));
 
         LoadedFrame f = Reader.Load(path);
 
         Assert.Equal(120.2, f.ExposureSeconds);
         Assert.Equal(2.8, f.FNumber);
+        Assert.Equal(16.7, f.FocalMm);
+    }
+
+    /// <summary>
+    /// An exposure the camera wrote as a fraction that is no short decimal, 1/3 s, comes back
+    /// as the shortest decimal of the single libraw keeps, 0.33333334, not as a third: the
+    /// reading recovers a decimal the camera wrote, it invents none (R-003, ADR 0070).
+    /// </summary>
+    [Fact]
+    public void R003_AnExposureThatIsNoShortDecimalComesBackAsItsSinglesShortestDecimal()
+    {
+        using TempWorkspace ws = new();
+        string path = ws.WriteFile("third.dng", DngTestData.Build(64, 48, (x, y) => 264, [64], exposure: (1, 3)));
+
+        Assert.Equal(0.33333334, Reader.Load(path).ExposureSeconds);
     }
 
     /// <summary>

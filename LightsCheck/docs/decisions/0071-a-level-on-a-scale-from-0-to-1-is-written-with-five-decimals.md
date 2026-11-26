@@ -18,8 +18,8 @@ one (`FrameRun.AssumedScale`).
 
 A level is written with five decimals when its frame's scale, white less black, is shorter
 than 10 ADU, and with none otherwise; a noise with one decimal more than a level, six and one
-(`RunReport.LevelDecimals`, R-101). The owner approved the rule with the plan of 2026-11-26,
-shown beside the other way below.
+(`RunReport.LevelDecimals`, R-101). The owner approved the rule with the plan of 2026-11-26
+(`docs/plans/2026-11-26-fix-cr-027-to-cr-031.md`), shown beside the other way below.
 
 Five, because 0.00001 is about one step of a 16-bit file spread over 0..1 (1/65535 =
 0.000015): the decimals a level of such a frame can carry. The limit of 10 ADU stands far from
@@ -42,6 +42,13 @@ frames of a session share their scale.
 ## Consequences
 
 - Nothing changes for a raw or an integer FITS: the golden texts are as they were.
+- The rule reads the scale, not the pixels. A float FITS whose pixels are not on 0..1 (some
+  programs write 0..65535 in float) is read on 0..1 all the same (R-017, older than this
+  decision), so whatever is judged against the scale is already off for it; its levels,
+  which read `2000`, now read `2000.12345`. Not handled: telling such a file apart is a reading of the data, which
+  `FrameRun.AssumedScale` does not do. In the window the `bg` cell of such a frame, and of a
+  frame whose level is under zero (`-0.00012`), is longer than its column: it is cut with an
+  ellipsis and has its text as a tooltip.
 - The read noise is written with the lights' decimals also when the biases are on another
   scale than the lights (float lights with raw biases): a session whose ratios mean nothing
   anyway, not handled.

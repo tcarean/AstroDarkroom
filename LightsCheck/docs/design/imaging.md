@@ -44,7 +44,7 @@ whose design notes (`docs/design/modes-expo.md`, `pipeline.md`, `png-output.md`,
   dcraw's `FC` of `filters` at the visible origin, the position's own number when the mask has
   no 2 x 2 order; a pattern larger than 2 x 2 is read at that block only, and one whose values
   are not all in the array counts as none. `DngTestData`, in the tests, writes the DNG files
-  the gate decodes.
+  the gate decodes, with the exposure and the f-number as EXIF fractions when a test asks.
 - `FitsReader` parses the header and the first 2D HDU; `LoadInfo` reads the header only.
   Its `FillShootingInfo` also reads `EXPTIME`, `ISOSPEED`, `DATE-OBS` and `XPIXSZ`.
 - `CfaPattern` names the four Bayer positions from `filters`+`cdesc` or `BAYERPAT`, shifted

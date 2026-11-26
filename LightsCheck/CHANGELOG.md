@@ -405,15 +405,19 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 - The CSV of a raw session wrote the exposure and the f-number with the stray digits of the
   single-precision numbers libraw keeps them in: `120.19999694824219` for 120.2 s,
   `2.799999952316284` for f/2.8, and a pause of 22.8 s as `22.8000031`. The four figures read
-  from a raw (exposure, f-number, focal length, ISO) are now the numbers the camera wrote:
-  `120.2`, `2.8`, `22.8` (R-003, ADR 0070; CR-028 of the review of 2026-11-13).
+  from a raw (exposure, f-number, focal length, ISO) are now taken by their shortest decimal,
+  which for a figure the camera wrote as a decimal is that figure: `120.2`, `2.8`, and a pause
+  of `22.8`. The end of an exposure is worked out to the nearest 100 ns, so the pause after an
+  exposure such as 133.2 s has no stray digit either (R-003, R-006, ADR 0070; CR-028 of the
+  review of 2026-11-13).
 - On float FITS lights, the frames Siril writes after calibration, on a scale from 0 to 1, every
   level read `0` and every noise `0.0`: the CFA levels and the background of `--frame`, the `bg`
   column, the sky and the read noise of EXPOSURE AND NOISE, the pattern's strength. A level on
   such a scale is now written with five decimals and a noise with six (`median 0.03052`,
   `noise sigma 0.000423`); nothing changes for a raw or an integer FITS, but for the `bg`
-  column of the window's Frames tab, 8 px wider so that such a level fits (R-101, ADR 0071;
-  CR-030 of the review of 2026-11-13).
+  column of the window's Frames tab, 8 px wider so that such a level fits, a longer one cut
+  with `…` and shown whole in its tooltip (R-101, ADR 0071; CR-030 of the review of
+  2026-11-13).
 
 ### Internal
 

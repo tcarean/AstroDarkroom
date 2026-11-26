@@ -475,7 +475,9 @@ namespace LightsCheck.Core
         /// (<see cref="RangeOf"/>), all for the inventory's lens line, and the 35 mm-equivalent
         /// focal length (LensInfo.FocalLengthIn35mmFormat, 202 for 135 mm on a D3300), which with
         /// the mosaic's size gives the pixel size (R-066). Each stays null when libraw gives zero
-        /// or empty. libraw types in locals only, as everywhere in this file; a failure in the lens
+        /// or empty; the focal length, the f-number, the exposure and the ISO, single-precision
+        /// in libraw, are taken by their shortest decimal (<see cref="Widen"/>, ADR 0070).
+        /// libraw types in locals only, as everywhere in this file; a failure in the lens
         /// block leaves the lens fields null and the rest as read. The lens block is FlatCheck's
         /// hunk of 2026-10-26 (its R-108; here R-065, ADR 0025).
         ///
@@ -538,15 +540,17 @@ namespace LightsCheck.Core
 
         /// <summary>
         /// A figure libraw holds in single precision (the exposure, the f-number, the focal
-        /// length, the ISO) as the number the camera wrote: the shortest decimal that gives the
-        /// same single-precision value, read as a double. A plain widening keeps the single's
-        /// own binary digits, and 120.2 s then reads 120.19999694824219 wherever every digit is
+        /// length, the ISO) by the shortest decimal that gives the same single-precision
+        /// value, read as a double: the number the camera wrote when that was a decimal of up
+        /// to six significant digits (120.2 s, f/2.8). A plain widening keeps the single's own
+        /// binary digits, and 120.2 s then reads 120.19999694824219 wherever every digit is
         /// written, as in the CSV (R-003, ADR 0070).
         /// </summary>
         /// <param name="v">The single-precision figure; any value.</param>
         /// <returns>
         /// The double nearest to the shortest decimal of <paramref name="v"/>: 120.2 for 120.2f,
-        /// 2.8 for 2.8f, a whole number unchanged; it casts back to the same single.
+        /// 2.8 for 2.8f, a whole number unchanged; 0.33333334 for the single nearest a third,
+        /// which no short decimal gives.
         /// </returns>
         internal static double Widen(float v)
             => double.Parse(v.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);

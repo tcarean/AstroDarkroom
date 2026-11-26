@@ -54,12 +54,14 @@ internal static class DngTestData
     /// <paramref name="blackRows"/> x <paramref name="blackColumns"/> of them, row by row, with
     /// the <c>BlackLevelRepeatDim</c> tag written when either is given. The mosaic is RGGB, or
     /// X-Trans with <paramref name="xTrans"/>. <paramref name="exposure"/> and
-    /// <paramref name="fNumber"/>, each a fraction as EXIF writes it (1202 over 10 for 120.2 s),
-    /// add the <c>ExposureTime</c> and <c>FNumber</c> tags to the image directory, where libraw
-    /// reads them too; without them the file carries no shot data, as before.
+    /// <paramref name="fNumber"/> and <paramref name="focal"/>, each a fraction as EXIF writes it
+    /// (1202 over 10 for 120.2 s), add the <c>ExposureTime</c>, <c>FNumber</c> and
+    /// <c>FocalLength</c> tags to the image directory, where libraw reads them too; without
+    /// them the file carries no shot data, as before.
     /// </summary>
     internal static byte[] Build(int width, int height, Func<int, int, int> pixel, int[] black, int blackRows = 0, int blackColumns = 0,
-        int white = 16383, bool xTrans = false, (int Numerator, int Denominator)? exposure = null, (int Numerator, int Denominator)? fNumber = null)
+        int white = 16383, bool xTrans = false, (int Numerator, int Denominator)? exposure = null, (int Numerator, int Denominator)? fNumber = null,
+        (int Numerator, int Denominator)? focal = null)
     {
         byte[] pixels = new byte[width * height * 2];
         for (int y = 0; y < height; y++)
@@ -94,8 +96,13 @@ internal static class DngTestData
             (50707, TypeByte, 4, [1, 1, 0, 0]),           // DNGBackwardVersion
             Ascii(50708, "Test DNG"),                     // UniqueCameraModel
         ];
-        // The two shot tags sit between CFAPattern (33422) and DNGVersion (50706), in tag order.
+        // The shot tags sit between CFAPattern (33422) and DNGVersion (50706), in tag order.
         int afterCfa = tags.FindIndex(t => t.Tag == 50706);
+        if (focal is (int ln, int ld))
+        {
+            tags.Insert(afterCfa, (37386, TypeRational, 1, Longs(ln, ld)));          // FocalLength
+        }
+
         if (fNumber is (int fn, int fd))
         {
             tags.Insert(afterCfa, (33437, TypeRational, 1, Longs(fn, fd)));          // FNumber

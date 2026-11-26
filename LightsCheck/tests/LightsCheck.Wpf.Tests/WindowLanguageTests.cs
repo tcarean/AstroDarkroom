@@ -313,6 +313,14 @@ public class WindowLanguageTests
             TextBlock pauseTitle = Assert.Single(all, tb => tb.Text == "pauza");
             TextBlock pauseCell = all.First(tb => Bound(tb, TextBlock.TextProperty) == nameof(FrameRowVm.Pause));
             Assert.Equal(Left(pauseTitle) + shift, Left(pauseCell), 0.5);
+
+            // A level longer than the cell (a level under zero; a float file whose pixels are
+            // not on 0..1 and so read `2000.12345`) is cut with a mark and whole in its tip.
+            Assert.All(cells, cell =>
+            {
+                Assert.Equal(TextTrimming.CharacterEllipsis, cell.TextTrimming);
+                Assert.Equal(nameof(FrameRowVm.Background), Bound(cell, FrameworkElement.ToolTipProperty));
+            });
         });
     }
 

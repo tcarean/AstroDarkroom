@@ -130,7 +130,7 @@ awaits; the window's log lines and the two logger names of `Loggers` are in `log
   gives each column a fixed width, written twice, in the header's grid and in the row
   template's, since the rows are drawn only while in sight and so cannot size a column; the
   `bg` column is 60 px, for the seven letters of a level on the scale 0..1 (R-101); a cell
-  whose text can outgrow its column, `dithering`, `same spot` (136 px for 18 letters, R-099)
+  whose text can outgrow its column, `bg`, `dithering`, `same spot` (136 px for 18 letters, R-099)
   and `reasons` (560 px, R-079), is cut with an ellipsis and has its text as a tooltip; `Rejected` is
   the frames `SeriesReport.RejectedRows` names, `RejectedHeading` is
   `SeriesReport.RejectedHeading` and `RejectedExplanation` maps
