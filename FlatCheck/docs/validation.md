@@ -33,7 +33,7 @@ the second decimal is the check that the port and the notes describe the same th
 | V-002 | Nikkor 35 DX ISO800 sky | ACCEPTABIL | 10.96 / 5.28 / 7.28 / 7.98 / 5.78 | 0.62 | 10.96 / 5.26 / 7.17 / 7.97 / 5.79, 0.62 stops until 2026-11-09 (ADR 0094); ACCEPTABIL 10.96 / 5.25 / 7.23 / 7.88 / 5.72, 0.62 stops until 2026-11-09 (ADR 0095) |
 | V-003 | Samyang ISO1600 f/2 sky | ACCEPTABIL | 10.53 / 6.45 / 8.43 / 11.29 / 5.42 | 0.60 | 10.53 / 6.39 / 8.38 / 11.14 / 5.44, 0.60 stops until 2026-11-09 (ADR 0094); local spot -0.66 % until 2026-11-09 (ADR 0094, another spot of the same size); ACCEPTABIL 10.53 / 6.44 / 8.40 / 11.26 / 5.46, 0.60 stops until 2026-11-09 (ADR 0095); local spot -0.41 % until 2026-11-09 (ADR 0095, now -0.61) |
 | V-004 | Samyang ISO1600 sursa_neuniforma f/2 lcd | BUN | 3.49 / 2.65 / 3.00 / 4.00 / 2.37 | 0.63 | 3.49 / 2.67 / 2.98 / 4.04 / 2.36, 0.63 stops until 2026-11-09 (ADR 0094); BUN 3.49 / 2.72 / 3.04 / 4.15 / 2.38, 0.63 stops until 2026-11-09 (ADR 0095) |
-| V-005 | Samyang ISO1600 sursa_neuniforma f/2.8 | BUN | 6.09 / 7.11 / 6.61 / 7.82 / 4.15 | 0.18 | |
+| V-005 | Samyang ISO1600 sursa_neuniforma f/2.8 | BUN | 6.09 / 7.10 / 6.65 / 7.81 / 4.17 | 0.18 | BUN 6.09 / 7.11 / 6.61 / 7.82 / 4.15, 0.18 stops until 2026-11-09 (ADR 0094); BUN 6.09 / 7.09 / 6.61 / 7.80 / 4.18, 0.18 stops until 2026-11-09 (ADR 0095); local spot -0.29 % until 2026-11-09 (ADR 0094), -0.28 % until 2026-11-09 (ADR 0095), now -0.33; both moves recorded on 2026-11-26 |
 | V-006 | Samyang ISO400 f/2 sky | BUN | 7.59 / 6.89 / 6.36 / 8.17 / 4.21 | 0.61 | 7.59 / 6.83 / 6.33 / 8.03 / 4.17, 0.61 stops until 2026-11-09 (ADR 0094); BUN 7.59 / 6.93 / 6.41 / 8.15 / 4.17, 0.61 stops until 2026-11-09 (ADR 0095); local spot +0.17 % until 2026-11-09 (ADR 0095, now -0.18) |
 | V-007 | Samyang ISO400 f/2.8 sky | ACCEPTABIL | 12.62 / 7.05 / 10.02 / 12.35 / 6.67 | 0.15 | tilt 12.36 %, 12.62 / 7.05 / 6.05 (the 1.2.0 note in `thresholds.md`; the worst tile did not exist then); ACCEPTABIL 12.62 / 7.05 / 9.99 / 12.36 / 6.51, 0.15 stops until 2026-11-09 (ADR 0095) |
 | V-008 | Tokina monitor, diffuser close | BUN | 6.67 / 8.84 / 7.04 / 6.98 / 6.42 | 0.85 | residual 7.10 until 2026-11-06 (ADR 0091); 6.67 / 8.73 / 7.03 / 6.71 / 6.65, 0.85 stops until 2026-11-09 (ADR 0094); BUN 6.67 / 8.83 / 7.14 / 6.90 / 6.52, 0.85 stops until 2026-11-09 (ADR 0095) |
@@ -80,8 +80,8 @@ corner.
 | ID | Master | diff (stops) | corner error (%) | depth | shape | run | earlier figure (2026-09-18, `modes-synthetic.md`) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | V-036 | Tokina diffuser close | +0.186 | 13.8 | ACCEPTABIL | BUN | ACCEPTABIL | +0.19, 13.8 %, ACCEPTABIL; ratio residual 7.05 % until 2026-11-09 (ADR 0094), now 7.10; ratio residual 7.10 % until 2026-11-09 (ADR 0095) |
-| V-037 | Tokina sky | -0.395 | 31.5 | REFA | ACCEPTABIL | REFA | -0.39, 31.5 %, REFA |
-| V-038 | Tokina on the monitor | +0.115 | 8.3 | BUN | ACCEPTABIL | ACCEPTABIL | +0.12, 8.3 %, BUN; ratio residual 12.25 % until 2026-11-09 (ADR 0094), now 12.23 |
+| V-037 | Tokina sky | -0.395 | 31.5 | REFA | ACCEPTABIL | REFA | -0.39, 31.5 %, REFA; ratio residual 10.03 % until 2026-11-09 (ADR 0094), now 10.02 (10.015 then, 10.016 since ADR 0095); recorded on 2026-11-26 |
+| V-038 | Tokina on the monitor | +0.115 | 8.3 | BUN | ACCEPTABIL | ACCEPTABIL | +0.12, 8.3 %, BUN; ratio residual 12.25 % until 2026-11-09 (ADR 0094), 12.23 % until 2026-11-09 (ADR 0095), now 12.22; the last recorded on 2026-11-26 |
 | V-039 | Tokina tablet, 7 covers | +0.592 | 50.8 | REFA | BUN (ratio residual 1.6 %) | REFA | +0.57 (before the crop correction of 2026-09-18); ratio residual 1.50 % until 2026-11-09 (ADR 0094), now 1.56; shape PERFECT until 2026-11-09 (ADR 0095) |
 | V-040 | Tokina paper, rotated in place | +0.099 | 7.1 | BUN | BUN | BUN | +0.14 vs Adobe in the 2026-09-23 note (its figure was on the bench, "not bad but not perfect"); ratio residual 2.83 % until 2026-11-09 (ADR 0094), now 2.78; ratio residual 2.78 % until 2026-11-09 (ADR 0095) |
 
@@ -179,6 +179,33 @@ Every case also prints its measured figures as a JSON line, and appends it to th
 
 ## History
 
+- 2026-11-26: V-005, V-037 and V-038 re-recorded, on
+  `claude/Record-three-validation-figures-exactly` from main 8b8aa810, at the owner's word of
+  that day. No formula changed in this task: these are the three cases whose figures had
+  moved inside their tolerance on 2026-11-09 and were left on the old records, which the
+  wrap-up of the review's CR-026 to CR-030 found when it compared the measured lines with
+  `validation.json` case by case (33 of 36 equal to the last digit, these three not). Where
+  each figure moved was measured by building six older states of `main` in a temporary
+  worktree and running the three cases on each:
+
+  | State of `main` | V-005: azimuthal / residual / tilt / worst tile / local spot | V-037 ratio residual | V-038 ratio residual |
+  | --- | --- | --- | --- |
+  | 1f070095, before ADR 0091 | 7.114 / 6.611 / 7.817 / 4.151 / -0.289 | 10.067 | 12.252 |
+  | 4941acae, after ADR 0091 (2026-11-06) | 7.114 / 6.610 / 7.817 / 4.151 / -0.289 | 10.028 | 12.252 |
+  | ded22d9d, after ADR 0094 (2026-11-09) | 7.094 / 6.612 / 7.797 / 4.179 / -0.279 | 10.015 | 12.227 |
+  | 2f543173, after ADR 0095 (2026-11-09) | 7.098 / 6.646 / 7.814 / 4.168 / -0.329 | 10.016 | 12.219 |
+  | f9f7178c and 84880afe (2026-11-13), and today | the same | 10.016 | 12.219 |
+
+  So V-005 moved with ADR 0094 and again with ADR 0095 (and by 0.001 on its residual with ADR
+  0091), V-037's ratio residual with ADR 0094 (10.028 -> 10.015) and by 0.001 with ADR 0095,
+  and V-038's with ADR 0095 (12.227 -> 12.219); nothing since has moved them, the review's
+  fixes of 2026-11-13 to 2026-11-26 included. The entries of 2026-11-09 below count V-005 and
+  V-037 among the cases "unchanged within tolerance", and V-038 the second time. Recorded:
+  V-005 azimuthal 7.114 -> 7.098, residual 6.611 -> 6.646, tilt 7.817 -> 7.814, worst tile 4.151
+  -> 4.168, local spot -0.289 -> -0.329; V-037 ratio residual 10.028 -> 10.016; V-038 ratio
+  residual 12.227 -> 12.219. No verdict and no depth changed. Before the recording the
+  validation had run three times that day with the same measured lines every time; after
+  it, all 36 cases measure their records to the last digit.
 - 2026-11-26: re-measured twice after the review's CR-061, on
   `claude/Fix-FlatCheck-CR-021-to-CR-025`: on the binaries of b9ea6bb4, which makes
   `SyntheticFlatBuilder.Build` count the pixels at or below zero and `--synthetic` refuse a flat

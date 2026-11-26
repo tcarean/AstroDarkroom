@@ -525,6 +525,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Internal
 
+- Three validation cases (V-005, V-037, V-038) are recorded again as measured: their figures had
+  moved inside the tolerance with the two geometry changes of 2026-11-09 and the records had
+  been left on the old values, where they could not see a later change smaller than the
+  tolerance (`docs/validation.md`, History). No formula changed.
 - The Exposure tab keeps the run a pick or the Sky switch starts in `Pending`, as the Histogram
   tab does, and the window tests await that run instead of starting a second one beside it: the
   two runs computed at once and the first one's figures could land last, which is how
