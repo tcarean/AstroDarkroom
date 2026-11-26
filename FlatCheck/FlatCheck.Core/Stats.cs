@@ -180,7 +180,8 @@ namespace FlatCheck
         /// <summary>
         /// The error in the corner of a light calibrated with a flat whose vignetting differs
         /// from the true one by <paramref name="stops"/>: 2^|stops| - 1, in percent. 0.1 stops =
-        /// 7 %, 0.42 = 34 %. NaN stays NaN and falls into REFA, as everywhere. It is what turns
+        /// 7 %, 0.42 = 34 %. NaN stays NaN and falls into REFA, as everywhere (a profile whose
+        /// own depth is not a number never reaches the verdict: ADR 0116). It is what turns
         /// a difference of DEPTH into a fractional amplitude like all the others, so onto the
         /// same residual scale, with no new threshold; --against and the comparison with the
         /// lens's profile in the structure mode use it.

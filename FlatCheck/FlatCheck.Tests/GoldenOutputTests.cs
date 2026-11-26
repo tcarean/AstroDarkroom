@@ -674,6 +674,53 @@ public class GoldenOutputTests
     }
 
     /// <summary>
+    /// A full frame (--crop 1.0) on the lensfun profile measured on APS-C: the profile's formula
+    /// is below zero at that corner, so the block says it cannot compare and the verdict and
+    /// exit code are the five tests' own. It used to print "NaN stopuri", REFA and exit 3 (the
+    /// review of 2026-11-13, CR-024; ADR 0116).
+    /// </summary>
+    [Fact]
+    public void R017_Structure_AProfileWithNoValueAtTheCorner_ExplainsAndKeepsTheFiveTestVerdict()
+    {
+        using var ws = new TempWorkspace();
+        string profiles = LensProfileTestData.ProfilesDir(ws);
+        string reference = Reference(ws);
+
+        var (output, exit) = RunCli(ws, reference, "--lens", "Aspherical", "--source", "lensfun", "--fstop", "2.8", "--crop", "1.0",
+                                    "--profiles", profiles, "-o", ws.PathTo("out.png"));
+
+        AssertGolden("structure_profile_unreadable", output);
+        Assert.Equal(0, exit);
+        Assert.Contains("nu se poate compara", output);
+        Assert.Contains("nu da o valoare folosibila in coltul tau", output);
+        Assert.Contains("VERDICT: PERFECT", output);
+        Assert.DoesNotContain("NaN", output);
+    }
+
+    /// <summary>
+    /// CR-061: the lensfun profile made on APS-C, with --crop 1.0. Its polynomial is below zero
+    /// toward a full-frame corner, so no flat is written: the refusal, exit 1, no file. It used
+    /// to write the file, print "NaN % din axa" for the corner and exit 0 (ADR 0118).
+    /// </summary>
+    [Fact]
+    public void R071_Synthetic_AProfileBelowZeroOnTheFrameIsRefusedAndNothingIsWritten()
+    {
+        using var ws = new TempWorkspace();
+        string profiles = LensProfileTestData.ProfilesDir(ws);
+        string reference = Reference(ws);
+        string outPath = ws.PathTo("s.fit");
+
+        var (output, exit) = RunCli(ws, reference, "--synthetic", outPath, "--lens", "Aspherical", "--source", "lensfun",
+                                    "--fstop", "2.8", "--crop", "1.0", "--profiles", profiles);
+
+        AssertGolden("synthetic_below_zero", output);
+        Assert.Equal(1, exit);
+        Assert.False(File.Exists(outPath));
+        Assert.Contains("FLAT SINTETIC: nescris", output);
+        Assert.DoesNotContain("NaN", output);
+    }
+
+    /// <summary>
     /// The whole synthetic report: which profile, requested vs used, the depth table, the
     /// caveat, the saved line. The lens is named exactly, the mount comes from INSTRUME.
     /// </summary>
@@ -779,6 +826,29 @@ public class GoldenOutputTests
 
         AssertGolden("lenses", output);
         Assert.Equal(0, exit);
+    }
+
+    /// <summary>
+    /// The form the tool recommends after "no lens matches", "--lenses &lt;text&gt;", gives the
+    /// list "--lenses --lens &lt;text&gt;" gives; it used to print every lens (the review of
+    /// 2026-11-13, CR-023).
+    /// </summary>
+    [Fact]
+    public void R070_Lenses_TheTextAfterTheFlagFiltersLikeTheLensOption()
+    {
+        using var ws = new TempWorkspace();
+        string profiles = LensProfileTestData.ProfilesDir(ws);
+
+        var (byOption, _) = RunCli(ws, "--lenses", "--lens", "tokina", "--profiles", profiles);
+        var (byWord, exit) = RunCli(ws, "--lenses", "tokina", "--profiles", profiles);
+        var (all, _) = RunCli(ws, "--lenses", "--profiles", profiles);
+        var (twice, twiceExit) = RunCli(ws, "--lenses", "tokina", "--lens", "samyang", "--profiles", profiles);
+
+        Assert.Equal(byOption, byWord);
+        Assert.Equal(0, exit);
+        Assert.NotEqual(all, byWord);
+        Assert.Equal(1, twiceExit);
+        Assert.Contains("--lenses a primit textul de doua ori (\"tokina\" si --lens \"samyang\"); da-l o singura data", twice);
     }
 
     /// <summary>

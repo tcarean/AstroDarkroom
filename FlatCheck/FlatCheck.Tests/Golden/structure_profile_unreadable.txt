@@ -1,0 +1,55 @@
+flatcheck <VERSIUNE>
+Copyright (C) 2026 Tudor Carean
+
+=== STRUCTURA: <TMP>/ref.fit ===
+    dimensiune analiza : 120 x 80 (dupa 2x2 + downsample)
+    median / max ADU   : 26000 / 30000
+
+  INFORMATIV (nu sunt teste)
+    vignetare centru->colt  : 0.76 stopuri (colt = 59% din centru)
+    offset centru iluminare :  0.00 %
+        varf iluminare = (60, 39)  vs  centru senzor = (60, 40)
+        Cifra e doar orientativa: pe un obiectiv aproape fara vignetare creste mult
+        fara ca eroarea sa creasca, iar cand punctul cel mai luminos iese din cadru e
+        nedeterminata. Cat de mare e dezechilibrul spune "inclinare".
+    pete locale (praf etc.) : +0.13 % (mai luminos) la (10, 6)
+        Cea mai pronuntata pata mica, dupa ce se scot formele mari.
+        Semnul spune ce fel: minus = mai intunecata decat imprejurimile (praf,
+        condens, ceva in fata obiectivului), plus = mai luminoasa (scurgere de lumina, reflexie).
+        Peste 2 % urmeaza o atentionare; sub atat cifra e doar informativa.
+
+  TESTE
+    imprastiere 4 colturi   :  0.00 %   [PERFECT]
+        stanga-sus    : 100.00 % din media colturilor
+        dreapta-sus   : 100.00 % din media colturilor
+        stanga-jos    : 100.00 % din media colturilor
+        dreapta-jos   : 100.00 % din media colturilor
+    asimetrie azimutala max :  0.05 %   [PERFECT]
+    reziduu dupa model rad. :  0.11 %   [PERFECT]  <- CEL MAI IMPORTANT
+    inclinare (gradient)    :  0.00 %   [PERFECT]
+    pata maxima (o dala)    :  0.28 %   [PERFECT]
+
+  SCARA celor cinci teste de abatere de mai sus
+    sub 2 %      calitate perfecta
+    2 - 10 %     utilizabil; extragerea de fond scoate ce ramane
+    10 - 20 %    utilizabil, dar confirma cu testul End-to-end (--light) inainte de un stretch puternic
+    peste 20 %   refa flat-urile
+    Cel mai important e "reziduu dupa model rad.": spune direct cat din cadru nu
+    arata ca o vignetare obisnuita, simetrica in jurul centrului. E o LIMITA DE SUS a
+    erorii flat-ului, nu eroarea insasi: cuprinde si ce tine de aparat (optica, care se
+    imparte corect din lights) si ce tine de lume (iluminarea, care nu se repeta); un
+    singur master nu le poate desparti. Imprastierea colturilor, asimetria azimutala si
+    inclinarea sunt bucati ale aceleiasi abateri. "Pata maxima" prinde ce le scapa
+    celorlalte: un defect mic si compact, o scurgere de lumina, o pata de condens, pe
+    care reziduul il lasa deoparte ca pe o extrema.
+
+  VIGNETAREA fata de profilul obiectivului
+    nu se poate compara: "Tokina AT-X 11-20 F2.8 PRO DX Aspherical 11-20mm f/2.8 (calibrat pe APS-C Canon 1.61)" a fost gasit, dar profilul lui nu da o valoare folosibila in coltul tau: coltul tau e la 1.61 x coltul pe care a fost masurat profilul, dincolo de ce s-a masurat. Ia un profil masurat pe formatul tau, sau verifica --crop
+    Comparatia ar fi spus daca vignetarea masterului e cat a obiectivului: un surplus simetric in jurul
+    centrului, de la un panou vazut din unghi sau de la cupola cerului, trece neobservat prin cele cinci teste.
+
+  VERDICT: PERFECT
+    Flat-ul arata ca o vignetare curata; ce abate de la ea e sub zgomot.
+
+    -> harta salvata: <TMP>/out.png
+

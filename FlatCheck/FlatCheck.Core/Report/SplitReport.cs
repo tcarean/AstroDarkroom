@@ -197,7 +197,8 @@ namespace FlatCheck
                 var diff = columns.Select(c =>
                 {
                     ProfileDepth d = SplitRun.Against(c.Outcome, p.Profile);
-                    return d == null ? new SplitCell(Dash, null)
+                    // no row for this lens, or one that cannot be read (ADR 0116): nothing to show
+                    return d == null || !d.Readable ? new SplitCell(Dash, null)
                         : new SplitCell(T($"{Numbers.Signed(d.DiffStops, 2)} stops = {d.ErrorPct:F1} %", $"{Numbers.Signed(d.DiffStops, 2)} stopuri = {d.ErrorPct:F1} %"), d.Verdict);
                 }).ToList();
                 diff.Add(new SplitCell(Stops(p.CornerStops), null));
@@ -273,9 +274,10 @@ namespace FlatCheck
         internal static string Pct(double v) => double.IsNaN(v) ? "n/a" : $"{v:F2} %";
 
         /// <summary>A depth cell.</summary>
-        /// <param name="s">The depth, stops; NaN when not measured.</param>
-        /// <returns>"N.NN stopuri", or "n/a" for NaN.</returns>
-        static string Stops(double s) => double.IsNaN(s) ? "n/a" : T($"{s:F2} stops", $"{s:F2} stopuri");
+        /// <param name="s">The depth, stops; NaN when not measured, NaN or infinite for a profile
+        /// with no value at the corner (ADR 0116).</param>
+        /// <returns>"N.NN stopuri", or "n/a" for a value that is not a finite number.</returns>
+        static string Stops(double s) => !double.IsFinite(s) ? "n/a" : T($"{s:F2} stops", $"{s:F2} stopuri");
 
         /// <summary>How the frames were split into parts.</summary>
         /// <param name="r">The split result.</param>

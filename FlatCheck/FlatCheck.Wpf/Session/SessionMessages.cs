@@ -1198,12 +1198,14 @@ namespace FlatCheck.Wpf
         /// <returns>The line under the series' fourth figure.</returns>
         internal static string LightCorrelationNote() =>
             T("Checks whether the figure in the radial column moves together with the sky (the sky "
-            + $"column). When they move together, above {Th.LightSeriesSkyCorr:F2}, what is measured "
+            + $"column). When they move together (above {Th.LightSeriesSkyCorr:F2}) or opposite to each "
+            + $"other (below {-Th.LightSeriesSkyCorr:F2}), what is measured "
             + "is the sky, not the flat, and the verdict stays undetermined. It is checked only when "
             + $"the sky changed enough during the session (by at least {Th.LightSeriesSkySpanMin:F0} "
             + "points); on a sky that stood still there is nothing to compare.",
               "Verifica daca cifra din coloana radial se misca odata cu cerul (coloana cer). Daca se "
-            + $"misca impreuna, peste {Th.LightSeriesSkyCorr:F2}, ce masuram e cerul, nu flat-ul, si "
+            + $"misca impreuna (peste {Th.LightSeriesSkyCorr:F2}) sau invers una fata de alta (sub "
+            + $"{-Th.LightSeriesSkyCorr:F2}), ce masuram e cerul, nu flat-ul, si "
             + "verdictul ramane nedeterminat. Verificarea se face doar daca cerul s-a schimbat destul "
             + $"in timpul sesiunii (cu cel putin {Th.LightSeriesSkySpanMin:F0} puncte); pe un cer "
             + "care a stat pe loc nu are ce compara.");

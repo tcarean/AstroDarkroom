@@ -64,6 +64,41 @@ public class SplitRunTests
         return (whole, parts, query);
     }
 
+    /// <summary>
+    /// A profile that gives no value at the corner (the fixture's APS-C entries on a full
+    /// frame) keeps its row, and its cells are dashes: they used to read "NaN stops = NaN %"
+    /// with the worst verdict's colour (the review of 2026-11-13, CR-024).
+    /// </summary>
+    [Fact]
+    public void R093_SplitRun_AProfileWithNoValueAtTheCornerGetsDashesNotNaN()
+    {
+        using var ws = new TempWorkspace();
+        var (_, _, query) = Fixture(ws);
+        query!.Crop = 1.0;
+        // 3:2 masters, as a sensor's: on the fixture's square ones the corner lies beyond the
+        // full-frame profile's own corner too, and the whole would not be compared at all
+        string Flat(string name, double k) => ws.WriteFile(name, FitsTestData.BuildFits(240, 160, FitsTestData.Radial(240, 160, k: k)));
+        string whole = Flat("intreg-3x2.fit", 0.45);
+        string[] parts = { Flat("parte-1-3x2.fit", 0.30), Flat("parte-2-3x2.fit", 0.60) };
+        var report = new StringWriter();
+
+        SplitResult r = SplitRun.Execute(whole, parts, query, When, 10, report).Result;
+
+        Assert.True(r.HasReference);
+        Assert.True(r.ReferenceDepth.Readable);
+        Assert.Contains(r.Profiles, p => !p.Readable);
+        var rows = SplitReport.Rows(r).Where(x => x.Key == SplitReport.DiffKey).ToList();
+        Assert.Equal(r.Profiles.Count, rows.Count);
+        for (int i = 0; i < rows.Count; i++)
+        {
+            if (r.Profiles[i].Readable) continue;
+            // one cell per part and the whole, then the profile's own column
+            Assert.All(rows[i].Cells.Take(r.Columns.Count()), c => Assert.Equal(new SplitCell(SplitReport.Dash, null), c));
+        }
+        Assert.All(SplitReport.Rows(r).SelectMany(x => x.Cells), c => Assert.DoesNotContain("NaN", c.Value));
+        Assert.DoesNotContain("NaN", report.ToString());
+    }
+
     [Fact]
     public void R093_SplitRun_HasOneColumnPerPartTheWholeAndTheReferenceProfile()
     {

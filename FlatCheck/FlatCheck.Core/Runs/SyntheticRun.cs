@@ -230,7 +230,8 @@ namespace FlatCheck
         /// <summary>
         /// The chain on a frame already loaded: refuses a cube, identifies the shot once,
         /// chooses the lens when the request has none, completes the request, picks the
-        /// nearest profile and builds the raster; writes the report or the refusal.
+        /// nearest profile and builds the raster, which it refuses when the profile is at or
+        /// below zero anywhere on it; writes the report or the refusal.
         /// </summary>
         /// <param name="f">The reference frame, as loaded.</param>
         /// <param name="referencePath">Its path, for the report.</param>
@@ -306,6 +307,21 @@ namespace FlatCheck
             r.LensProfiles = all;
             clock.Lap("build");
             if (Log.IsDebugEnabled) Log.Debug("synthetic flat for " + referencePath + ": " + LogText.Request(req) + "; " + LogText.Synthetic(r));
+            // A flat cannot hold a value at or below zero: a light divided by it comes out with
+            // corners of the wrong sign, or infinite. A profile asked beyond the sensor it was
+            // measured on gives such values, and the flat used to be written with them, under
+            // "NaN % of the axis" and exit 0 (the review's CR-061; measured on 2026-11-22: 5.96 %
+            // of a real frame, the lowest -1.01). An input that cannot give a flat is refused
+            // like the others, before the report of a flat that will not exist (ADR 0118).
+            if (r.NonPositiveShare > 0)
+            {
+                refusal = SyntheticReport.BelowZero(req.Lens, r);
+                clock.Done("refused: the profile is at or below zero on " + LogText.Num(100 * r.NonPositiveShare) + " % of the frame, extrapolation "
+                           + LogText.Num(r.Extrapolation) + "; " + LogText.Request(req));
+                report.WriteLine();
+                report.WriteLine(refusal);
+                return new SyntheticRunOutcome(null, req, f, refusal);
+            }
             SyntheticReport.Write(r, req, referencePath, report);
             clock.Lap("report");
             clock.Done("built from " + LogText.Profile(profile));

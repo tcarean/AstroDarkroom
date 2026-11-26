@@ -61,6 +61,21 @@ namespace FlatCheck
         internal static bool RoundsToZero(double v, int decimals)
             => double.IsFinite(v) && IsZero(Math.Abs(v).ToString(Pattern(decimals), CultureInfo.InvariantCulture));
 
+        /// <summary>
+        /// Whether two values read the same once written with <paramref name="decimals"/>
+        /// decimals, so that a word comparing them ("above the threshold", "beyond the corner")
+        /// is not printed between two figures that show the same digits (ADR 0117). The verdict
+        /// such a word accompanies is decided on the exact values, not here.
+        /// </summary>
+        /// <param name="a">A value, as it will be shown.</param>
+        /// <param name="b">The value it is set against (a threshold, an edge).</param>
+        /// <param name="decimals">How many decimals both are shown with, 0 or more.</param>
+        /// <returns>True when both are finite and print with the same sign and digits; false
+        /// for NaN and the infinities.</returns>
+        internal static bool ShowTheSame(double a, double b, int decimals)
+            => double.IsFinite(a) && double.IsFinite(b)
+            && a.ToString(Pattern(decimals), CultureInfo.InvariantCulture) == b.ToString(Pattern(decimals), CultureInfo.InvariantCulture);
+
         /// <summary>The custom format with the decimals asked for: "0", "0.0", "0.00", ...</summary>
         /// <param name="decimals">How many decimals, 0 or more.</param>
         /// <returns>The format string.</returns>

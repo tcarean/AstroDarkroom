@@ -530,7 +530,7 @@ the views does the same on Mosaic, on a channel and on mono, and is greyed out o
 ### 5. Synthetic flat: `--synthetic`, `--lenses`, `--against`
 
 ```bash
-flatcheck --lenses --lens "Tokina 11-20"                         # which lenses have a profile
+flatcheck --lenses Tokina 11-20                                  # which lenses have a profile
 flatcheck process/pp_flat_stacked.fit --synthetic process/pp_flat_stacked_synthetic.fit --lens "Tokina AT-X 11-20mm F2.8 PRO DX" --fstop 2.8
 flatcheck process/pp_flat_stacked.fit --against process/pp_flat_stacked_synthetic.fit   # how far the master is from the model
 ```
@@ -564,7 +564,13 @@ it, so neither the sky's curvature nor the panel's fall-off.
 
 A profile calibrated on another format than yours is recomputed through millimetres and holds up
 to the corner of its calibration sensor; beyond it the polynomial extrapolates, and above 10 % the
-report says your corner is FAR beyond what was measured. Then take a profile calibrated on your format: Adobe keeps
+report says your corner is FAR beyond what was measured. Far enough beyond (a profile made on
+APS-C, a full-frame sensor) the polynomial falls to zero and the profile has no value at your
+corner at all: the structure report then does not compare with it and says so; another profile
+that can be read gives the verdict, and with none the verdict stays the five tests'. `--synthetic`
+does not write a flat from such a profile, since a flat cannot hold a value of zero or less, and
+says on how much of the frame the profile gives none. Then take a
+profile calibrated on your format: Adobe keeps
 files per body, such as "NIKON D750 (lens)", which the program prefers when the reference frame
 names that body. The lensfun camera database knows over a thousand bodies; for one that is
 missing, give `--crop` one of the six nominal crops (full frame 1.0, APS-C 1.5, APS-C Canon 1.6,
@@ -772,11 +778,13 @@ The severity is monotonic, so "anything but 0" means "not clean, look". The mode
 
 - `--histeq`: 0 when the picture was written, 1 when it could not be.
 - `--synthetic`: 0 when it wrote the flat, 1 when it refused the reference, could not learn the
-  focal length, the aperture or the crop, or the lens chosen has no vignetting profile for raw
+  focal length, the aperture or the crop, the profile gives zero or less somewhere on your frame
+  (one measured on a smaller sensor than yours, or one that says the lens does not light the
+  corners), or the lens chosen has no vignetting profile for raw
   files (Adobe ships files for some lenses with only their distortion or colour measured, and
   files made for JPEGs, which are never used; such lenses are in the list, and are refused when
   chosen), 2 when the lens could not be chosen (none, or too many: the list is printed).
-- `--lenses`: always 0.
+- `--lenses`: 0 whenever it lists.
 
 `--against` exits like the structure mode, on the verdict of the *difference*. Structure with
 `--raw` or `--lens` exits on the combined verdict: the worse of the five tests and the depth against
@@ -795,7 +803,7 @@ flatcheck <sky_flat.NEF> --expo --sky      # exposure for sky flats
 flatcheck <flat.NEF> --histeq              # Siril's "Histogram" view, per channel
 flatcheck <flat.NEF> --histeq --rainbow    # the same in Siril's false colours (one layer: the mosaic or the channel)
 flatcheck <reference.fit> --synthetic <synthetic.fit> --lens <text>   # a synthetic flat from the lens profile
-flatcheck --lenses [--lens <text>]         # the lenses with a profile (Adobe on the disk, lensfun/ beside the exe);
+flatcheck --lenses [<text>]                # the lenses with a profile (Adobe on the disk, lensfun/ beside the exe);
                                            # their focal lengths, apertures, distances and number of profiles, on a list of at most 40
 flatcheck <A.fit> --against <B.fit>        # how much and how two flats differ
 
@@ -808,8 +816,9 @@ flatcheck <A.fit> --against <B.fit>        # how much and how two flats differ
                            red = highest (--histeq; alone it is an error)
   --pattern <pattern>      which files of a folder it takes (--light; default pp_light_*.fit)
   --fov <degrees>          the field's diagonal, when the header does not give it (--light)
-  --lens <text>            the lens, by words of its name / maker / mount (--synthetic, --lenses;
-                           for structure, compares the master's vignetting with every lens that matches)
+  --lens <text>            the lens, by words of its name / maker / mount (--synthetic; with --lenses the
+                           same as the words after it; for structure, compares the master's vignetting
+                           with every lens that matches)
   --raw <file>             a raw beside the master (structure): the aperture and the lens are read from it
   --source adobe|lensfun   one of the two sources only (--synthetic, --lenses, structure with --lens/--raw)
   --focal <mm>, --fstop <f>, --crop <factor>   what cannot be read from the reference

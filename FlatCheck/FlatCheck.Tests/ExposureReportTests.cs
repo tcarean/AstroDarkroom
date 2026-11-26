@@ -262,6 +262,37 @@ public class ExposureReportTests
         Assert.Contains("8.0 puncte", s);
     }
 
+    /// <summary>
+    /// A centre at 49.96 % is below the target and prints as 50.0 %: "0.0 points below the
+    /// target 50-65 %" beside it said nothing and looked wrong (the review of 2026-11-13,
+    /// CR-025). A distance that prints as zero is "just below" or "just above"; the verdict is
+    /// still the exact value's (ADR 0117).
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R043_ACentreThatPrintsAsTheTargetsEdgeIsJustOutsideIt(bool english)
+    {
+        using var _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        ExposureBands b = ExposureBands.For(false);
+        string band = ExposureReport.BandLabel(b);
+
+        string below = ExposureReport.HistogramReading(AtLevel(b.Lo - 0.04));
+        string further = ExposureReport.HistogramReading(AtLevel(b.Lo - 0.06));
+        string above = ExposureReport.HistogramReading(AtLevel(b.Hi + 0.04));
+        string furtherUp = ExposureReport.HistogramReading(AtLevel(b.Hi + 0.06));
+
+        Assert.Contains(english ? $"is at {b.Lo:F1} %, just below the {band}." : $"e la {b.Lo:F1} %, putin sub {band}.", below);
+        Assert.Contains(english ? $"is at {b.Hi:F1} %, just above the {band}." : $"e la {b.Hi:F1} %, putin peste {band}.", above);
+        Assert.DoesNotContain(english ? "0.0 points" : "0.0 puncte", below + above);
+        // one step further the figure is back
+        Assert.Contains(english ? $"is at {b.Lo - 0.1:F1} %, 0.1 points below the {band}." : $"e la {b.Lo - 0.1:F1} %, cu 0.1 puncte sub {band}.", further);
+        Assert.Contains(english ? $"is at {b.Hi + 0.1:F1} %, 0.1 points above the {band}." : $"e la {b.Hi + 0.1:F1} %, cu 0.1 puncte peste {band}.", furtherUp);
+        // the verdicts did not move with the words
+        Assert.Equal(ExposureVerdict.AcceptableLow, AtLevel(b.Lo - 0.04).Verdict);
+        Assert.Equal(ExposureVerdict.AcceptableHigh, AtLevel(b.Hi + 0.04).Verdict);
+    }
+
     [Fact]
     public void TheReadingSaysHowFarAboveTheTargetItIs()
     {

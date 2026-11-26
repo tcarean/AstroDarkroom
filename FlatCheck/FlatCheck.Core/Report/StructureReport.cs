@@ -38,19 +38,25 @@ namespace FlatCheck
     /// <param name="Lens">The lens's name.</param>
     /// <param name="Where">The mount and the calibration it was profiled on.</param>
     /// <param name="Profile">The profile's settings (focal length, aperture).</param>
-    /// <param name="Depth">The profile's depth at the corner, in stops and percent.</param>
-    /// <param name="Diff">The master's depth minus the profile's, in stops, signed.</param>
-    /// <param name="Error">The corner error that difference leaves, in percent.</param>
-    /// <param name="Verdict">The row's verdict, on the residual scale.</param>
+    /// <param name="Depth">The profile's depth at the corner, in stops and percent; for a row
+    /// that was not compared, the words that say it has no usable value there.</param>
+    /// <param name="Diff">The master's depth minus the profile's, in stops, signed; "not
+    /// compared" for a row that was not.</param>
+    /// <param name="Error">The corner error that difference leaves, in percent; "" for a row
+    /// that was not compared.</param>
+    /// <param name="Verdict">The row's verdict, on the residual scale;
+    /// <see cref="Stats.NotApplicable"/> for a row that was not compared.</param>
     /// <param name="GivesVerdict">True on the row that gives the comparison's verdict (R-128:
     /// an Adobe row when the raw named the lens, the nearest otherwise).</param>
     /// <param name="Note">The calibration format against the sensor, and any mismatch
     /// warning.</param>
     /// <param name="IsWarning">True when the note is a warning: a large extrapolation or a
     /// profile far from the shot's settings.</param>
+    /// <param name="Compared">False for a row whose profile gives no value at the master's
+    /// corner (ADR 0116): it carries words, not figures, and never gives the verdict.</param>
     internal sealed record ProfileRow(string Key, string Source, string Lens, string Where, string Profile,
                                       string Depth, string Diff, string Error, string Verdict,
-                                      bool GivesVerdict, string Note, bool IsWarning);
+                                      bool GivesVerdict, string Note, bool IsWarning, bool Compared = true);
 
     /// <summary>
     /// The words of the structure mode: the console report of a <see cref="StructureResult"/>
@@ -168,8 +174,13 @@ namespace FlatCheck
             foreach (ProfileRow row in ProfileRows(c))
             {
                 w.WriteLine($"    {row.Source,-7} {row.Lens}  [{row.Where}]");
-                w.WriteLine(T($"        profile {row.Profile,-23}: {row.Depth}   difference {row.Diff} = {row.Error} [{VerdictWords.Of(row.Verdict)}]",
-                              $"        profil {row.Profile,-24}: {row.Depth}   diferenta {row.Diff} = {row.Error} [{VerdictWords.Of(row.Verdict)}]")
+                if (!row.Compared)
+                    // no figure, no difference and no verdict word: the row's two texts say why
+                    w.WriteLine(T($"        profile {row.Profile,-23}: {row.Depth} - {row.Diff}",
+                                  $"        profil {row.Profile,-24}: {row.Depth} - {row.Diff}"));
+                else
+                    w.WriteLine(T($"        profile {row.Profile,-23}: {row.Depth}   difference {row.Diff} = {row.Error} [{VerdictWords.Of(row.Verdict)}]",
+                                  $"        profil {row.Profile,-24}: {row.Depth}   diferenta {row.Diff} = {row.Error} [{VerdictWords.Of(row.Verdict)}]")
                           + (!row.GivesVerdict ? ""
                              : o.Shot?.ChosenLens != null ? T("  <- the lens you chose, gives the verdict", "  <- obiectivul ales de tine, da verdictul")
                              : c.AdobeDecides ? T("  <- Adobe, gives the verdict", "  <- Adobe, da verdictul")
@@ -295,7 +306,9 @@ namespace FlatCheck
         /// One row per profile, ready formatted, for the console and for the window.
         /// </summary>
         /// <param name="c">The comparison.</param>
-        /// <returns>The rows, in the comparison's order.</returns>
+        /// <returns>The rows, in the comparison's order; one that could not be read has
+        /// <see cref="ProfileRow.Compared"/> false, words in its depth and difference, an empty
+        /// error and the verdict <see cref="Stats.NotApplicable"/>.</returns>
         internal static IReadOnlyList<ProfileRow> ProfileRows(VignettingComparison c)
         {
             var rows = new List<ProfileRow>();
@@ -309,9 +322,15 @@ namespace FlatCheck
                 string mismatch = c.Shot?.FocalMm != null && c.Shot.FStop != null
                     ? SyntheticReport.ProfileMismatch(p, c.Shot.FocalMm.Value, c.Shot.FStop.Value, d.LensProfiles) : null;
                 if (mismatch != null) { note += T(" WARNING: ", " ATENTIE: ") + mismatch; warning = true; }
-                rows.Add(new ProfileRow(p.Lens.Key, p.Lens.SourceLabel, p.Lens.Name, p.Lens.Where, p.Settings,
-                    Depth(d.CornerStops), T($"{Numbers.Signed(d.DiffStops, 2)} stops", $"{Numbers.Signed(d.DiffStops, 2)} stopuri"), $"{d.ErrorPct:F1} %", d.Verdict,
-                    ReferenceEquals(d, c.Deciding), note, warning));
+                // A row that cannot be read (ADR 0116) carries words where its figures would
+                // be: a depth of "NaN stops" and a difference of "NaN %" say nothing.
+                rows.Add(d.Readable
+                    ? new ProfileRow(p.Lens.Key, p.Lens.SourceLabel, p.Lens.Name, p.Lens.Where, p.Settings,
+                        Depth(d.CornerStops), T($"{Numbers.Signed(d.DiffStops, 2)} stops", $"{Numbers.Signed(d.DiffStops, 2)} stopuri"), $"{d.ErrorPct:F1} %", d.Verdict,
+                        ReferenceEquals(d, c.Deciding), note, warning)
+                    : new ProfileRow(p.Lens.Key, p.Lens.SourceLabel, p.Lens.Name, p.Lens.Where, p.Settings,
+                        T("no usable value at your corner", "nicio valoare folosibila in coltul tau"), T("not compared", "necomparat"), "", d.Verdict,
+                        false, note, warning, Compared: false));
             }
             return rows;
         }
@@ -335,7 +354,7 @@ namespace FlatCheck
         /// databases differ from each other by ~0.2 stops on the same lens, and a master that
         /// matches one of them is not wrong.
         /// </summary>
-        /// <param name="c">The comparison, with at least one row.</param>
+        /// <param name="c">The comparison, with at least one row that can be read.</param>
         /// <returns>Two or three lines joined by '\n'.</returns>
         internal static string ComparisonSummary(VignettingComparison c)
         {
@@ -356,16 +375,19 @@ namespace FlatCheck
                 + $"{Numbers.Signed(c.Deciding.DiffStops, 2)} stopuri fata de profil = {c.Deciding.ErrorPct:F1} % eroare in coltul unui light calibrat cu masterul");
             // The reason names lensfun only when a lensfun row is there to compare (--source
             // adobe, or lensfun rows skipped for want of a crop, leave Adobe rows alone).
-            bool lensfunShown = c.Profiles.Any(p => p.Profile.Lens.Source == ProfileSource.Lensfun);
-            string spread = c.Profiles.Count > 1 && c.AdobeDecides && lensfunShown
-                ? T($"\nthe {c.Profiles.Count} profiles differ from each other by {c.SpreadStops:F2} stops in the corner; the Adobe profile decides, because the lensfun ones are measured by volunteers, each with their own camera and diffuser; they are shown for comparison",
-                    $"\ncele {c.Profiles.Count} profile difera intre ele cu {c.SpreadStops:F2} stopuri in colt; decide profilul Adobe, pentru ca cele lensfun sunt masurate de voluntari, fiecare cu aparatul si difuzorul lui; sunt aratate pentru comparatie")
-                : c.Profiles.Count > 1 && c.AdobeDecides
-                ? T($"\nthe {c.Profiles.Count} profiles differ from each other by {c.SpreadStops:F2} stops in the corner",
-                    $"\ncele {c.Profiles.Count} profile difera intre ele cu {c.SpreadStops:F2} stopuri in colt")
-                : c.Profiles.Count > 1
-                ? T($"\nthe {c.Profiles.Count} profiles differ from each other by {c.SpreadStops:F2} stops in the corner; a master that matches one of them is not wrong",
-                    $"\ncele {c.Profiles.Count} profile difera intre ele cu {c.SpreadStops:F2} stopuri in colt; un master care coincide cu unul din ele nu e gresit")
+            // The profiles that differ are those that can be read (ADR 0116): a row with no value
+            // at the corner is neither counted nor part of the spread.
+            int n = c.ReadableCount;
+            bool lensfunShown = c.Profiles.Any(p => p.Readable && p.Profile.Lens.Source == ProfileSource.Lensfun);
+            string spread = n > 1 && c.AdobeDecides && lensfunShown
+                ? T($"\nthe {n} profiles differ from each other by {c.SpreadStops:F2} stops in the corner; the Adobe profile decides, because the lensfun ones are measured by volunteers, each with their own camera and diffuser; they are shown for comparison",
+                    $"\ncele {n} profile difera intre ele cu {c.SpreadStops:F2} stopuri in colt; decide profilul Adobe, pentru ca cele lensfun sunt masurate de voluntari, fiecare cu aparatul si difuzorul lui; sunt aratate pentru comparatie")
+                : n > 1 && c.AdobeDecides
+                ? T($"\nthe {n} profiles differ from each other by {c.SpreadStops:F2} stops in the corner",
+                    $"\ncele {n} profile difera intre ele cu {c.SpreadStops:F2} stopuri in colt")
+                : n > 1
+                ? T($"\nthe {n} profiles differ from each other by {c.SpreadStops:F2} stops in the corner; a master that matches one of them is not wrong",
+                    $"\ncele {n} profile difera intre ele cu {c.SpreadStops:F2} stopuri in colt; un master care coincide cu unul din ele nu e gresit")
                 : chosen ? ""
                 : T("\na single profile: without a second profile database there is no telling how sure it is (they usually differ by ~0.2 stops)",
                     "\nun singur profil: fara o a doua baza de profile nu se stie cat de sigur e (de obicei difera cu ~0.2 stopuri)");
@@ -509,6 +531,8 @@ namespace FlatCheck
                             $"\"{c.Unprofiled[0].Title}\" a fost gasit, dar nu are profil de vignetare pentru fisiere raw (fisierul lui descrie doar distorsiunea sau culoarea, ori e facut pentru JPEG). Da alt obiectiv cu --lens <text>")
                         : T($"{c.Unprofiled.Count} lenses were found, but none has a vignetting profile for raw files (their files describe distortion or colour only, or were made for JPEGs). Give another lens with --lens <text>",
                             $"s-au gasit {c.Unprofiled.Count} obiective, dar niciunul nu are profil de vignetare pentru fisiere raw (fisierele lor descriu doar distorsiunea sau culoarea, ori sunt facute pentru JPEG). Da alt obiectiv cu --lens <text>");
+                case ComparisonGap.NoReadableProfile:
+                    return NoReadableProfileText(c);
                 case ComparisonGap.NoFocal:
                     return T("the focal length is not known - no FOCALLEN in the master, ", "focala nu se stie - nici FOCALLEN in master, ")
                          + RawPart(o, T("and no raw", "nici raw"))
@@ -531,6 +555,43 @@ namespace FlatCheck
                 default:
                     return "";
             }
+        }
+
+        /// <summary>
+        /// The <see cref="ComparisonGap.NoReadableProfile"/> gap in words: the lens found (or
+        /// how many), that its profile gives no usable value at the corner, and, when every
+        /// such corner lies beyond the one its profile was measured on, by enough to print as
+        /// more than 1.00 x, how far beyond, which is the cause in practice (a profile measured
+        /// on APS-C, a full-frame sensor). The remedy is the same either way (ADR 0116).
+        /// </summary>
+        /// <param name="c">The comparison, with rows of which none can be read; without rows
+        /// the sentence names no lens.</param>
+        /// <returns>One or two sentences, without closing punctuation.</returns>
+        static string NoReadableProfileText(VignettingComparison c)
+        {
+            string remedy = T("Take a profile measured on your format, or check --crop", "Ia un profil masurat pe formatul tau, sau verifica --crop");
+            // The comparison sets this gap only over rows; without any (a comparison built by
+            // hand) there is no lens to name.
+            if (c.Profiles.Count == 0)
+                return T("no profile gives a usable value at your corner. ", "niciun profil nu da o valoare folosibila in coltul tau. ") + remedy;
+            // Beyond as printed: "at 1.00 x ..., beyond what was measured" would contradict
+            // its own digits (ADR 0117).
+            bool beyond = c.Profiles.All(p => p.Extrapolation > 1.0 && !Numbers.ShowTheSame(p.Extrapolation, 1.0, 2));
+            string lo = $"{c.Profiles.Min(p => p.Extrapolation):F2}", hi = $"{c.Profiles.Max(p => p.Extrapolation):F2}";
+            if (c.Profiles.Count == 1)
+            {
+                string title = c.Profiles[0].Profile.Lens.Title;
+                return T($"\"{title}\" was found, but its profile gives no usable value at your corner", $"\"{title}\" a fost gasit, dar profilul lui nu da o valoare folosibila in coltul tau")
+                     + (beyond ? T($": your corner is at {lo} x the corner the profile was measured on, beyond what was measured. ",
+                                   $": coltul tau e la {lo} x coltul pe care a fost masurat profilul, dincolo de ce s-a masurat. ")
+                               : ". ")
+                     + remedy;
+            }
+            string range = lo == hi ? lo : T($"{lo} to {hi}", $"{lo} pana la {hi}");
+            return T($"{c.Profiles.Count} lenses were found, but none of their profiles gives a usable value at your corner", $"s-au gasit {c.Profiles.Count} obiective, dar niciun profil nu da o valoare folosibila in coltul tau")
+                 + (beyond ? T($" (your corner is at {range} x the corners they were measured on). ", $" (coltul tau e la {range} x colturile pe care au fost masurate). ")
+                           : ". ")
+                 + remedy;
         }
 
         /// <summary>
@@ -685,7 +746,8 @@ namespace FlatCheck
         /// the rotation.
         /// </summary>
         /// <param name="diffStops">The master's depth minus the deciding profile's (R-128),
-        /// stops.</param>
+        /// stops; a finite number, since a row that cannot be read never decides (ADR
+        /// 0116).</param>
         /// <param name="verdict">The depth verdict; "REFA" adds the advice to reshoot.</param>
         /// <returns>The cause by the sign and its weight, lines joined by '\n'.</returns>
         internal static string DepthAdvice(double diffStops, string verdict)

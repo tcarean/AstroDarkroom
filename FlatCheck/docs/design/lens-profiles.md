@@ -135,8 +135,9 @@ Common input: `(xN, yN)` = the pixel's offset from the **image centre** in units
   (`SensorFormats.LabelOf` of the profile's crop / SFF), the user's format, "acelasi
   format" when the crops are within `SameFormatTolerance` (3 %) or "alt format, modelul e
   recalculat pentru senzorul tau" otherwise, then the corner: inside the profile (below 0.97,
-  "in interiorul lui"), nothing (0.97-1.0), "putin dincolo de ce s-a masurat" up to 1.1, "MULT
-  dincolo de ce s-a masurat" beyond. `SensorFormats.Nearest` lights the tab's chip within 5 % of a nominal crop
+  "in interiorul lui"), nothing (from 0.97 up to a corner that still prints as `1.00 x`, ADR
+  0117), "putin dincolo de ce s-a masurat" up to 1.1, "MULT dincolo de ce s-a masurat" beyond.
+  `SensorFormats.Nearest` lights the tab's chip within 5 % of a nominal crop
   (1.523 → APS-C, 1.61 → APS-C Canon, 1.15 → none). `FormatMatchIsWarning` is true only for
   the large extrapolation; the tab colours the sentence amber on that alone, so "acelasi
   format" never looks like a warning.
@@ -321,6 +322,15 @@ Common input: `(xN, yN)` = the pixel's offset from the **image centre** in units
 
 `SyntheticFlatBuilder.Build(profile, W, H, cameraCrop)`: `V` at every pixel, 1.0 on the
 axis (the principal point; not renormalised), the same value in all four CFA positions.
+The values are written as the model gives them, and `Build` counts those at or below zero
+(`SyntheticFlatResult.NonPositiveShare`) and keeps the smallest radius of one, against the
+profile's own corner (`FirstNonPositive`): the polynomial falls there beyond the sensor it was
+measured on, and for 17 shipped lensfun lenses inside it (two circular fisheyes from 0.63 of
+the radius, fifteen ordinary lenses and compacts in the last 2 %). `SyntheticRun.Execute`
+refuses to go on with such a flat, and `SyntheticReport.BelowZero` words the cause by
+`FirstNonPositive`: above 1 the extrapolation, with the frame's corner; at or below 1 the
+profile itself (ADR 0118). The comparison of a master with the profile builds the same raster
+and asks only whether its corner has a depth (ADR 0116).
 Beside it, from the model rather than the raster, the depth in stops
 (`log2(V(0,0) / V(point))`) at four points expressed as fractions of the half-sides:
 corner `(0.95, 0.95)` (the centre of `CornerStats`' 5 % box), long edge `(0.95, 0)`,
@@ -351,7 +361,8 @@ database) is the one list of cameras; `SensorFormats` (six nominal crops: full f
 APS-C 1.5, APS-C Canon 1.6, APS-H 1.3, Micro 4/3 2.0, 1" 2.7, with the sensor sizes as
 notes) is the fallback the refusal text lists and the window offers as chips - a list of
 our own would age at the first new body, six numbers do not. Refusals: a colour cube, no
-lens chosen (exit 2), no focal / f-stop / crop (exit 1).
+lens chosen (exit 2), no focal / f-stop / crop, a lens without a vignetting profile for raw
+files (ADR 0071), a profile at or below zero somewhere on the frame (ADR 0118; all exit 1).
 `LoadedFrame` carries `FocalMm`, `FNumber`, `Camera`, `LensId`, `LensMount`, `LensName`,
 `LensMinFocalMm`, `LensMaxFocalMm`, `LensMaxAperture`: `FitsReader` from `FOCALLEN` /
 `INSTRUME`, `RawReader.FillShootingInfo` from libraw's `ImageOtherParams` (`FocalLength`,
@@ -683,12 +694,17 @@ of shape and depth, and the note of 2026-09-23 that reads the same corner error 
 - The row that decides (R-128, ADR 0090): `VignettingComparison.Deciding`, with
   `AdobeDecides` true when an Adobe row is among lenses not found by range alone and none was
   chosen; `StructureRun.Compare` passes `lensesNamedByRaw` true only for the candidates the
-  raw's lens ID or name found (a `--lens` text is a search, so false there), and a degenerate
-  (NaN) Adobe row is no Adobe row.
+  raw's lens ID or name found (a `--lens` text is a search, so false there), and an Adobe row
+  that cannot be read (`ProfileDepth.Readable` false: a model depth at the corner that is NaN
+  or infinite) is no Adobe row.
   Then the Adobe rows whose `OwnLensId` is the raw's `LensId` are taken first and the nearest
   of them decides (all the Adobe rows when none has it, as on a name match without the ID);
-  otherwise the nearest row of all, a NaN difference never winning either
-  way. With Adobe rows alone the summary gives the spread without lensfun as the reason. The report marks the row `<- Adobe, gives the verdict`, the summary says
+  otherwise the nearest row of all that can be read. A row that cannot be read gives no
+  verdict (`Stats.NotApplicable`), never decides and is left out of `SpreadStops`; when no row
+  can be read the comparison is the gap `ComparisonGap.NoReadableProfile`, set by
+  `VignettingComparison` itself, and the run's verdict is the five tests' (ADR 0116). It is what
+  a profile measured on a smaller sensor gives at the corner of a larger one: the polynomial
+  goes below zero there, and `log2` of the corner has no value. With Adobe rows alone the summary gives the spread without lensfun as the reason. The report marks the row `<- Adobe, gives the verdict`, the summary says
   `given by the Adobe profile` and why lensfun does not decide; the window's row note comes
   from `StructureReport.VerdictRowNote`; the Split tab's reference is the same row
   (`SplitResult.ReferenceByAdobe` picks its two texts); the log's comparison line carries

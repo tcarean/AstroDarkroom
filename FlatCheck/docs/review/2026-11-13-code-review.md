@@ -85,11 +85,11 @@ first" and "Test before fix"), and a formula change re-validates on the masters.
 | CR-018 | 3 | some setups | confirmed | The "focal length / aperture not known" texts say "no raw" when a raw was read | fixed 4dd5e09b |
 | CR-019 | 3 | some setups | confirmed | The "crop not known" text says the calibration sensor "is taken" | fixed 8a30755a |
 | CR-020 | 3 | common | confirmed | "Lower the exposure by ~-0.1 stops" when the centre clips below the target | fixed 12827b91 |
-| CR-021 | 3 | rare | confirmed | A series of one frame prints "NaN" and says the frames differ | open |
-| CR-022 | 3 | common | confirmed | A negative sky correlation is flagged "above the threshold of 0.70" | open |
-| CR-023 | 3 | common | confirmed | `--lenses <text>` lists every lens, and a refusal recommends that form | open |
-| CR-024 | 3 | rare | to measure | A depth difference that is not a number prints "NaN" and "LESS than the profile" | open |
-| CR-025 | 3 | rare | confirmed | A figure rounded at a boundary contradicts the word beside it | open |
+| CR-021 | 3 | rare | confirmed | A series of one frame prints "NaN" and says the frames differ | fixed 46ff4f18 |
+| CR-022 | 3 | common | confirmed | A negative sky correlation is flagged "above the threshold of 0.70" | fixed 93adee57 |
+| CR-023 | 3 | common | confirmed | `--lenses <text>` lists every lens, and a refusal recommends that form | fixed 31f9d19c |
+| CR-024 | 3 | rare | to measure | A depth difference that is not a number prints "NaN" and "LESS than the profile" | fixed 46e257a1 |
+| CR-025 | 3 | rare | confirmed | A figure rounded at a boundary contradicts the word beside it | fixed bba5c674 |
 | CR-026 | 3 | slip | confirmed | A folder with `--light` plus another mode flag is attempted, not refused | open |
 | CR-027 | 3 | common | owner | `--against` prints `-0.00 stops` for a difference that rounds to zero | open |
 | CR-028 | 3 | slip | owner | A `--raw` file that does not exist leaves the exit code at the verdict | open |
@@ -125,6 +125,8 @@ first" and "Test before fix"), and a formula change re-validates on the masters.
 | CR-058 | 4 | common | to measure | Three theme defects: tab header colours, scroll thumb, a clipped Split cell | open |
 | CR-059 | 4 | - | confirmed | The text fields and pickers have no automation name | open |
 | CR-060 | 4 | - | confirmed | Design notes and comments that describe code that is gone | open |
+| CR-061 | 1 | some setups | confirmed | `--synthetic` writes a flat from a profile that is at or below zero at the corner, and prints `NaN` | fixed b9ea6bb4 |
+| CR-062 | 1 | some setups | to measure | The lens model sizes a frame by its long side, so a 4:3 sensor's corner falls 4 % beyond its own profile's | open |
 
 The cleanup list after the entries holds what is not a defect: dead code, duplicates, work done
 twice.
@@ -582,6 +584,14 @@ twice.
   deliberate (`LightSeriesAnalyzer.cs:122`); the words are not.
 - Should: say the error cannot be computed from one frame.
 - Evidence: confirmed.
+- Status: fixed 46ff4f18 (R-032). The line reads `error of the mean         : cannot be computed
+  from one frame`, with no figure and no mark, and the reason says the same instead of "the
+  frames differ too much"; the "too few frames" reason stays first. The window's figure takes
+  the same words from the core (`LightSeriesReport.SemValue`), where the view-model used to
+  format the figure itself. `R032_ASeriesOfOneFrameSaysItsErrorCannotBeComputed` in
+  `LightSeriesReportTests`, `R032_OneFrameShowsNoNaNForTheErrorOfTheMean` in `LightTabTests`.
+  An error that is not a number on two or more frames (a frame whose own figure is NaN) gets
+  the same words without "from one frame".
 
 ### CR-022 A negative sky correlation is flagged "above the threshold of 0.70"
 
@@ -591,6 +601,17 @@ twice.
 - Case: a correlation of -0.94: "correlation w. sky grad. : -0.94 <- above the threshold of
   0.70".
 - Evidence: confirmed.
+- Status: fixed 93adee57 (R-032, R-105). A negative correlation is marked `<- below the threshold
+  of -0.70` and its reason says the radial figure `moves opposite to the sky`; the positive
+  side keeps its words, which the goldens print. The window's note names both directions.
+  `R032_ANegativeSkyCorrelationIsSaidAsNegative` and `R032_APositiveSkyCorrelationKeepsItsWords`
+  in `LightSeriesReportTests`, `R105_TheCorrelationNoteNamesBothDirections` in
+  `LightExplanationsTests`. One older assertion changed with it:
+  `BothFailedConditionsAreSpelledOut` read "se misca odata cu cerul" on the real session's
+  figures, whose correlation is negative, so it pinned the defect's words. Left as it is: a
+  correlation of NaN while the sky moved keeps the positive side's words; it needs every frame
+  to have the very same radial figure, or a frame whose own figure is not a number, and
+  neither comes from real frames.
 
 ### CR-023 `--lenses <text>` lists every lens, and a refusal recommends that form
 
@@ -603,6 +624,12 @@ twice.
 - Should: the text filters the list, or the positional is refused; the hint names a form that
   exists.
 - Evidence: confirmed.
+- Status: fixed 31f9d19c (R-070, ADR 0115). Measured first, with the console built from `main`:
+  `--lenses tokina` printed 3807 lines, `--lenses --lens tokina` 68. The owner chose that the
+  text filters: the words after `--lenses` that are not options are its search text, joined by
+  a space; `--lens` still works with it, and a text given both ways is refused. The hint stays,
+  since its form now exists. `R070_...` in `OptionsTests` and `GoldenOutputTests`; the help
+  text's line changed in `help.txt` and `en_help.txt`.
 
 ### CR-024 A depth difference that is not a number prints "NaN" and "LESS than the profile"
 
@@ -610,6 +637,29 @@ twice.
   MORE : LESS`); the rows and the summary print the NaN (313, 354-356, 598-599).
 - Evidence: to measure. It needs a profile whose model goes to zero or below at the master's
   corner; `VignettingModel.cs:194-196` says an extrapolated polynomial can.
+- Status: fixed 46e257a1 (R-016, R-017, ADR 0116). Measured on 2026-11-22 on a real master with the
+  shipped lensfun Tokina 11-20 (measured on APS-C) and `--crop 1.0`: `NaN stops ... [REDO]`,
+  `VERDICT: REDO` on a master the five tests call good, exit 3, and the "LESS than the
+  profile" advice. So it was a wrong verdict, not only wrong words. The owner chose that such a
+  profile gives no verdict: a row whose difference is not a finite number reads `no usable
+  value at your corner - not compared`, never decides and stays out of the spread; when no
+  row can be read the comparison is the gap `NoReadableProfile`, with a sentence that names
+  the lens and how far the corner lies beyond the profile's own, and the verdict and exit
+  code are the five tests'. The same command now ends `VERDICT: GOOD`, exit 0. The Split
+  table shows a dash in the cells of such a row. `R016_...` and `R017_...` in
+  `VignettingComparisonTests` and `StructureReportTests`, `R093_SplitRun_AProfileWithNoValue...`,
+  the golden `structure_profile_unreadable`. Left open: a model still above zero but far
+  beyond its calibration corner gives a finite depth and a verdict, under the warning `FAR
+  beyond what was measured`; and what `--synthetic` writes from the same profile is CR-061.
+  From the branch's review, in the commit after a584d339: "cannot be read" is asked of the
+  profile's own depth, not of the difference, so a master whose own depth is not a number
+  keeps its `REFA` instead of the gap that blames the profile; and the gap's sentence says
+  "beyond what was measured" only for a corner that prints as more than `1.00 x`. A master
+  whose own depth is not a number (corners at or below zero, not a flat any more) therefore
+  still prints `NaN stops` and the "LESS than the profile" advice under its `REFA`, the words
+  of this entry's title; they were not taken up. Left open
+  from that review: the Split tab's reference line says `(no raw beside the master, or no
+  profiles)` for every reason the whole was not compared, this one included.
 
 ### CR-025 A figure rounded at a boundary contradicts the word beside it
 
@@ -622,6 +672,17 @@ twice.
 - Fix direction: decide the branch on the figure as shown, as `Numbers.RoundsToZero` does for
   the local spot.
 - Evidence: confirmed for the first; the other two are the reviewer's reading.
+- Status: fixed bba5c674 (R-032, R-043, R-072, ADR 0117). The owner chose that only the words follow
+  the figure as printed and no verdict changes. An error of the mean, or a correlation, that
+  prints as its threshold is `<- at the threshold of ...`, and the reason says the error `is
+  as large as` the OK threshold; a centre outside the target by a distance that prints as
+  `0.0 points` is `just below` or `just above` the target; a corner that prints as `1.00 x`
+  the calibration corner gets no "a little beyond" sentence. The failing tests showed all
+  three lines, so the two the reviewer only read are confirmed. `Numbers.ShowTheSame`;
+  `R032_AnErrorThatPrints...`, `R032_ACorrelationThatPrints...`, `R043_ACentreThatPrints...`,
+  `R072_ACornerThatPrints...`. Left as they are: a figure that passes while printing as its
+  threshold (1.997 as `2.00 points`, no mark), and the verdict scales printed under a verdict
+  (0.0296 stops prints `+0.03` and `PERFECT` under "under 0.03 stops PERFECT").
 
 ### CR-026 A folder with `--light` plus another mode flag is attempted, not refused
 
@@ -976,6 +1037,83 @@ constants today; a recalibration would leave them behind, and no test binds them
   `SessionSettings.cs:33-35`; `MainViewModel.cs:142`; `ExposureTabViewModel.cs:423-425`;
   `SyntheticTabViewModel.cs:352-354`; `StructureReport.cs:443-449` (two summaries on one
   member, none on `GapText`).
+
+## Added after the review
+
+### CR-061 `--synthetic` writes a flat from a profile that is at or below zero at the corner, and prints `NaN`
+
+- Found: 2026-11-22, by the task that closed CR-024, with the same profile.
+- Where: `FlatCheck.Core/Analysis/SyntheticFlatBuilder.cs` (`Build` writes `VignettingModel.Factor`
+  as it comes); the depth table of `FlatCheck.Core/Report/SyntheticReport.cs`.
+- Case (run on 2026-11-22 on a real 6016 x 4016 master, the console of the CR-024 branch):
+  `--synthetic s.fit --lens "Tokina AT-X 11-20 F2.8 PRO DX Aspherical" --source lensfun --focal 20
+  --fstop 2.8 --crop 1.0`. The profile was measured on APS-C (1.61) and the full-frame corner
+  lies at 1.61 times its own, where the polynomial is below zero. The report prints `corner
+  (the 5 % box)        :   NaN % of the axis  (  NaN stops)` and `long edge (left/right)      :
+  22.1 % of the axis`, writes the 96 MB file and exits 0. The format line does say `FAR beyond
+  what was measured, there the profile cannot be trusted - take a profile measured on your
+  format`.
+- Effect: the written flat holds values at or below zero in the corners; a light divided by it
+  comes out with corners of the wrong sign, or infinite. The Sintetic tab writes through the
+  same run.
+- Should: the owner's call between refusing to write such a flat and writing it with a plain
+  statement of what it holds; `NaN` printed nowhere.
+- Evidence: confirmed for the report (the run above). The pixel values follow from `Build`
+  and were not read back from the file.
+- Status: fixed b9ea6bb4 (R-071, ADR 0118). Read back first: the written flat held 1,439,728 pixels at
+  or below zero of 24,160,256 (5.96 %), from 0.85 of the way from the centre to the corner
+  outwards, the lowest -1.01. The owner asked whether a DX lens at crop 1.0 is a valid case; it
+  is not, but counted in the shipped lensfun database the same happens to a full-frame lens
+  whose only profile was made on APS-C (35 lenses by name; 44 % of the entries reach zero by
+  1.61 times their corner), to a corner a little beyond the profile's own, as a Canon APS-C
+  profile has on a 1.52 sensor (1.4 % of the entries reach zero by 1.06 times), and to profiles
+  that reach zero inside their own sensor (0.5 %, 134 entries of 17 lenses). The owner chose
+  the refusal on the description "circular fisheyes" for the last; the branch's second review
+  counted them: two circular fisheyes (35 entries) and fifteen ordinary lenses and compacts
+  whose polynomial touches zero in the last 2 % of the radius (99 entries: Canon RF 24-240mm,
+  RF 24-50mm, Sony E 16-55mm f/2.8 G, the PowerShot G1X and G7 X families). Told so on
+  2026-11-26, the owner kept the refusal for them too, a handful of corner pixels included:
+  `SyntheticFlatBuilder.Build` counts the pixels at or below zero and `SyntheticRun.Execute`
+  writes nothing when there is one, exit 1, with the share of the frame and either how far the
+  corner lies beyond the profile's own or, inside it, that the profile says the lens does not
+  light that part. The same command now ends `SYNTHETIC FLAT: not written - ... at or below
+  zero on 6.0 % of your frame ...`, exit 1, no file; the Sintetic tab shows the same refusal.
+  `R071_AProfileAtOrBelowZero...`, `R071_AFewPixelsAtZero...` in `LensProfileTests.cs`, the
+  golden `synthetic_below_zero`, `R071_AProfileBelowZeroOnTheFrameIsRefusedOnTheTab...`. One
+  older assertion changed with it: `LensfunNeedsTheCameraCrop_AndTakesItFromTheDatabaseByTheHeaderCamera`
+  held `Assert.False(ff.Refused)` for the DX file at crop 1.0, the very case; it now expects
+  the refusal, and its check of the `FAR beyond` warning moved to crop 1.3, where the flat is
+  still written. From the second review, in the commit after b9ea6bb4: which cause the
+  refusal names goes by where the zero first appears (`SyntheticFlatResult.FirstNonPositive`),
+  not by where the frame's corner falls, so a profile at zero inside its own corner, on a
+  sensor one percent larger, is no longer told "beyond what was measured"
+  (`R071_AZeroInsideTheProfilesOwnCornerIsNotBlamedOnTheCornerLyingBeyondIt`). Left as it is:
+  a profile that stays above zero far beyond its own corner is written under that warning, as
+  before; and on the Sintetic tab a refusal leaves the comparison of a flat written earlier
+  on screen, as the older refusals do (that file is still on the disk).
+
+### CR-062 The lens model sizes a frame by its long side, so a 4:3 sensor's corner falls 4 % beyond its own profile's
+
+- Found: 2026-11-26, by the second review of the branch that closed CR-061.
+- Where: `FlatCheck.Core/LensProfiles/VignettingModel.cs` (`Radius`: for lensfun, `longSideMm =
+  36.0 / cameraCrop`, and the Adobe branch likewise), against the half-diagonal of 36 x 24 over
+  the profile's crop.
+- What happens: the crop factor is a ratio of diagonals, and the code turns it into a long side
+  as if every sensor were 3:2. A 4:3 sensor at crop 2.0 is 17.3 x 13.0 mm; the code takes 18.0 x
+  13.5 mm, whose corner lies at hypot(9, 6.75) / 10.82 = 1.04 of the profile's own corner.
+- Case (by arithmetic, not run): a Micro 4/3 body on a lensfun profile measured on Micro 4/3.
+  The format sentence reads `the same format; your corner is at 1.04 x the corner the profile
+  was measured on: a little beyond what was measured`, the model is evaluated 4 % further out
+  than the sensor reaches, so the profile's depth at the corner, the sixth test's difference
+  and the synthetic flat's corners are all a little too deep; and since CR-061 a profile whose
+  zero first appears between 1.00 and 1.04 of its own corner is refused as lying beyond what
+  was measured, on its own format (98 entries of 9 shipped lenses with `<aspect-ratio>` 4:3
+  reach zero by 1.04: the Tamron 14-150mm Di III, several PowerShot and Lumix compacts).
+- Should: the frame's physical size from the diagonal and the frame's own proportions.
+- Evidence: to measure. The lines were read and the figure follows from them; no 4:3 raw or
+  master is in the library and no test stands for a 4:3 sensor. The square test frames show
+  the same thing from another side: on the profile's own crop their corner reads 1.18 x.
+- Status: open.
 
 ## Cleanup
 

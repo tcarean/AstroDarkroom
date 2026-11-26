@@ -41,8 +41,8 @@ public class EnglishOutputTests : IClassFixture<ParityGoldenTests.Fixtures>
         "structure_clean", "structure_gradient", "structure_reshoot",
         "light_undercorrected", "light_rejected_wide_field", "light_series_conclusive", "light_series_undetermined",
         "histeq_cfa", "histeq_mono", "histeq_rainbow", "expo_cfa", "expo_cfa_bayerpat", "expo_cfa_sky", "expo_rejects_debayered",
-        "expo_manual_scale", "help", "structure_with_profiles", "structure_lens_no_fstop", "synthetic_written",
-        "synthetic_lensfun", "synthetic_far_request", "synthetic_ambiguous", "lenses", "against_radial",
+        "expo_manual_scale", "help", "structure_with_profiles", "structure_lens_no_fstop", "structure_profile_unreadable", "synthetic_written",
+        "synthetic_lensfun", "synthetic_far_request", "synthetic_ambiguous", "synthetic_below_zero", "lenses", "against_radial",
     };
 
     /// <summary>
@@ -91,6 +91,9 @@ public class EnglishOutputTests : IClassFixture<ParityGoldenTests.Fixtures>
                                "--profiles", LensProfileTestData.ProfilesDir(ws), "-o", Out() };
             case "structure_lens_no_fstop":
                 return new[] { Reference(ws), "--lens", "Tokina", "--profiles", LensProfileTestData.ProfilesDir(ws), "-o", Out() };
+            case "structure_profile_unreadable":
+                return new[] { Reference(ws), "--lens", "Aspherical", "--source", "lensfun", "--fstop", "2.8", "--crop", "1.0",
+                               "--profiles", LensProfileTestData.ProfilesDir(ws), "-o", Out() };
             case "synthetic_written":
                 return new[] { Reference(ws), "--synthetic", ws.PathTo("sintetic.fit"), "--lens", "Tokina AT-X 11-20mm F2.8 PRO DX",
                                "--fstop", "2.8", "--profiles", LensProfileTestData.ProfilesDir(ws) };
@@ -103,6 +106,9 @@ public class EnglishOutputTests : IClassFixture<ParityGoldenTests.Fixtures>
             case "synthetic_ambiguous":
                 return new[] { Reference(ws), "--synthetic", ws.PathTo("s.fit"), "--lens", "11-20", "--fstop", "2.8",
                                "--profiles", LensProfileTestData.ProfilesDir(ws) };
+            case "synthetic_below_zero":
+                return new[] { Reference(ws), "--synthetic", ws.PathTo("s.fit"), "--lens", "Aspherical", "--source", "lensfun",
+                               "--fstop", "2.8", "--crop", "1.0", "--profiles", LensProfileTestData.ProfilesDir(ws) };
             case "lenses": return new[] { "--lenses", "--lens", "tokina", "--profiles", LensProfileTestData.ProfilesDir(ws) };
             case "against_radial":
                 return new[] { ws.WriteFile("a.fit", FitsTestData.BuildFits(s, s, FitsTestData.Radial(s, s, k: 0.45))), "--against",

@@ -654,6 +654,152 @@ public class StructureReportTests
             .Replace("stCamera:CameraRawProfile=\"True\"", "stCamera:CameraRawProfile=\"False\"");
 
     /// <summary>
+    /// CR-024: a profile whose model gives no value at the master's corner (a profile made on
+    /// APS-C, a full-frame sensor) is not a REFA of the master: nothing was compared. The gap
+    /// names the lens, or how many, and how far the corner lies beyond the profile's own; the
+    /// whole report holds no NaN and its verdict is the five tests'.
+    /// </summary>
+    [Fact]
+    public void R017_AProfileWithNoValueAtTheCornerIsSaidSo_NotAsRedo()
+    {
+        using var ws = new TempWorkspace();
+        var r = Result(FitsTestData.Radial(512, 512));
+
+        // one lens: the lensfun Tokina measured on APS-C (1.61), on a full frame
+        var sources = LensProfileTestData.Sources(ws);
+        StructureOutcome one = StructureRun.Compare(r, MasterFrame(), new StructureQuery
+        { Sources = sources, LensText = "Aspherical", Source = ProfileSource.Lensfun, FStop = 2.8, Crop = 1.0 });
+        ProfileDepth row = Assert.Single(one.Profiles.Profiles);
+        string at = row.Extrapolation.ToString("F2");
+
+        Assert.False(one.Compared);
+        Assert.Equal(ComparisonGap.NoReadableProfile, one.Profiles.Gap);
+        Assert.Equal(r.Verdict, one.Verdict);
+        Assert.Equal($"\"{row.Profile.Lens.Title}\" a fost gasit, dar profilul lui nu da o valoare folosibila in coltul tau: "
+                     + $"coltul tau e la {at} x coltul pe care a fost masurat profilul, dincolo de ce s-a masurat. "
+                     + "Ia un profil masurat pe formatul tau, sau verifica --crop", StructureReport.GapText(one));
+        using (Ui.Use(UiLanguage.English))
+            Assert.Equal($"\"{row.Profile.Lens.Title}\" was found, but its profile gives no usable value at your corner: "
+                         + $"your corner is at {at} x the corner the profile was measured on, beyond what was measured. "
+                         + "Take a profile measured on your format, or check --crop", StructureReport.GapText(one));
+
+        // the whole report: no NaN, no verdict from the profile, no advice read from a sign
+        var w = new StringWriter();
+        StructureReport.Write(one, "master.fit", w);
+        string text = w.ToString();
+        Assert.Contains("nu se poate compara: \"" + row.Profile.Lens.Title, text);
+        Assert.DoesNotContain("NaN", text);
+        Assert.DoesNotContain("REFA", text);
+        Assert.DoesNotContain("MAI PUTIN", text);
+        Assert.Contains("VERDICT: " + VerdictWords.Of(r.Verdict), text);
+
+        // several lenses: the same Tokina on two formats, on a sensor larger than both
+        using var ws2 = new TempWorkspace();
+        var two = StructureRun.Compare(r, MasterFrame(), new StructureQuery
+        { Sources = LensProfileTestData.Sources(ws2, tokinaOnTwoFormats: true), LensText = "Aspherical", Source = ProfileSource.Lensfun, FStop = 2.8, Crop = 0.5 });
+        Assert.Equal(2, two.Profiles.Profiles.Count);
+        Assert.All(two.Profiles.Profiles, p => Assert.False(p.Readable));
+        string lo = two.Profiles.Profiles.Min(p => p.Extrapolation).ToString("F2"), hi = two.Profiles.Profiles.Max(p => p.Extrapolation).ToString("F2");
+        Assert.NotEqual(lo, hi);
+        Assert.Equal(ComparisonGap.NoReadableProfile, two.Profiles.Gap);
+        Assert.Equal("s-au gasit 2 obiective, dar niciun profil nu da o valoare folosibila in coltul tau "
+                     + $"(coltul tau e la {lo} pana la {hi} x colturile pe care au fost masurate). "
+                     + "Ia un profil masurat pe formatul tau, sau verifica --crop", StructureReport.GapText(two));
+        using (Ui.Use(UiLanguage.English))
+            Assert.Equal("2 lenses were found, but none of their profiles gives a usable value at your corner "
+                         + $"(your corner is at {lo} to {hi} x the corners they were measured on). "
+                         + "Take a profile measured on your format, or check --crop", StructureReport.GapText(two));
+    }
+
+    /// <summary>
+    /// R-016: one profile of two cannot be read (the Tokina measured on APS-C, on a full frame,
+    /// beside the same lens measured on a full frame). Its row says so in place of the figures,
+    /// the other row gives the verdict, and no line counts it among the profiles that differ.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R016_ARowWithNoValueAtTheCornerSaysSoAndTheOtherRowDecides(bool english)
+    {
+        using var _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        using var ws = new TempWorkspace();
+        // 3:2, as a sensor: on a square frame the corner lies beyond the full-frame profile's
+        // own corner too, and no row could be read
+        var r = Result(FitsTestData.Radial(240, 160), 240, 160);
+        StructureOutcome o = StructureRun.Compare(r, MasterFrame(), new StructureQuery
+        { Sources = LensProfileTestData.Sources(ws, tokinaOnTwoFormats: true), LensText = "Aspherical", Source = ProfileSource.Lensfun, FStop = 2.8, Crop = 1.0 });
+
+        Assert.True(o.Compared, $"{o.Profiles.Gap}: " + string.Join("; ", o.Profiles.Profiles.Select(p => $"{p.Profile.Lens.Calibration} corner {p.CornerStops} at {p.Extrapolation}")));
+        Assert.Equal(2, o.Profiles.Profiles.Count);
+        Assert.Equal(1, o.Profiles.ReadableCount);
+        var rows = StructureReport.ProfileRows(o.Profiles);
+        ProfileRow dead = Assert.Single(rows, x => !x.Compared);
+        ProfileRow live = Assert.Single(rows, x => x.Compared);
+        Assert.Equal(english ? "no usable value at your corner" : "nicio valoare folosibila in coltul tau", dead.Depth);
+        Assert.Equal(english ? "not compared" : "necomparat", dead.Diff);
+        Assert.Equal("", dead.Error);
+        Assert.Equal(Stats.NotApplicable, dead.Verdict);
+        Assert.False(dead.GivesVerdict);
+        Assert.True(live.GivesVerdict);
+
+        var w = new StringWriter();
+        StructureReport.Write(o, "master.fit", w);
+        string text = w.ToString();
+        Assert.Contains(english
+            ? $"        profile {dead.Profile,-23}: no usable value at your corner - not compared" + Environment.NewLine
+            : $"        profil {dead.Profile,-24}: nicio valoare folosibila in coltul tau - necomparat" + Environment.NewLine, text);
+        Assert.DoesNotContain("NaN", text);
+        Assert.DoesNotContain(english ? "the 2 profiles" : "cele 2 profile", text);
+        Assert.DoesNotContain("NaN", StructureReport.ComparisonSummary(o.Profiles));
+    }
+
+    /// <summary>
+    /// R-017: the part about the corner is said only when every corner lies beyond its
+    /// profile's own, and beyond it as printed: a corner that prints as "1.00 x" is not
+    /// "beyond what was measured" (ADR 0117). Rows built by hand, since a real profile that
+    /// fails inside its own corner is a circular fisheye's.
+    /// </summary>
+    [Fact]
+    public void R017_TheCornerPartOfTheNoValueGapIsSaidOnlyWhenTheCornerPrintsBeyond()
+    {
+        using var ws = new TempWorkspace();
+        var r = Result(FitsTestData.Radial(240, 160), 240, 160);
+        StructureOutcome read = StructureRun.Compare(r, MasterFrame(), new StructureQuery
+        { Sources = LensProfileTestData.Sources(ws, tokinaOnTwoFormats: true), LensText = "Aspherical", Source = ProfileSource.Lensfun, FStop = 2.8, Crop = 1.0 });
+        Assert.Equal(2, read.Profiles.Profiles.Count);
+        ProfileDepth a = read.Profiles.Profiles[0], b = read.Profiles.Profiles[1];
+        string Gap(params (ProfileDepth Row, double At)[] rows)
+        {
+            var dead = rows.Select(x => new ProfileDepth(x.Row.Profile, double.NaN, r.VignetteStops, x.Row.CameraCrop, x.At)).ToArray();
+            var c = new VignettingComparison(r.VignetteStops, read.Shot, dead, ComparisonGap.None, null);
+            Assert.Equal(ComparisonGap.NoReadableProfile, c.Gap);
+            return StructureReport.GapText(new StructureOutcome(r, c, read.Shot, null));
+        }
+        const string remedy = "Ia un profil masurat pe formatul tau, sau verifica --crop";
+
+        // one lens: inside its own corner, and beyond it by less than the two decimals show
+        string plain = $"\"{a.Profile.Lens.Title}\" a fost gasit, dar profilul lui nu da o valoare folosibila in coltul tau. " + remedy;
+        Assert.Equal(plain, Gap((a, 0.98)));
+        Assert.Equal(plain, Gap((a, 1.0)));
+        Assert.Equal(plain, Gap((a, 1.003)));
+        Assert.Contains("coltul tau e la 1.01 x coltul pe care a fost masurat profilul, dincolo de ce s-a masurat.", Gap((a, 1.006)));
+
+        // several: one corner inside is enough to drop the part; the same figure twice is said once
+        string several = "s-au gasit 2 obiective, dar niciun profil nu da o valoare folosibila in coltul tau";
+        Assert.Equal(several + ". " + remedy, Gap((a, 0.98), (b, 1.61)));
+        Assert.Equal(several + ". " + remedy, Gap((a, 1.003), (b, 1.61)));
+        Assert.Equal(several + " (coltul tau e la 1.25 x colturile pe care au fost masurate). " + remedy, Gap((a, 1.25), (b, 1.251)));
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal($"\"{a.Profile.Lens.Title}\" was found, but its profile gives no usable value at your corner. "
+                         + "Take a profile measured on your format, or check --crop", Gap((a, 0.98)));
+            Assert.Equal("2 lenses were found, but none of their profiles gives a usable value at your corner "
+                         + "(your corner is at 1.25 x the corners they were measured on). Take a profile measured on your format, or check --crop",
+                         Gap((a, 1.25), (b, 1.251)));
+        }
+    }
+
+    /// <summary>
     /// CR-017: a lens that was found but has no vignetting profile for raw files is not "no
     /// lens matches the text given": the text matched. The gap names the lens and the reason,
     /// one lens or several.

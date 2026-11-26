@@ -79,14 +79,17 @@ namespace FlatCheck
                           $"    componenta radiala, medie : {LightReport.Signed(r.MeanRad),7} %"));
             w.WriteLine(T($"    spread (min .. max)       : {LightReport.Signed(r.MinRad),7} .. {LightReport.Signed(r.MaxRad)} %",
                           $"    imprastiere (min .. max)  : {LightReport.Signed(r.MinRad),7} .. {LightReport.Signed(r.MaxRad)} %"));
-            w.WriteLine(T($"    error of the mean         : {r.Sem,7:F2} points", $"    eroarea mediei            : {r.Sem,7:F2} puncte")
-                      + (Failed(r, "sem") ? T($"   <- above the threshold of {Th.LightSeriesSemMax:F2}", $"   <- peste pragul de {Th.LightSeriesSemMax:F2}") : ""));
+            // An error that is not a number (one frame) is words, not a figure: no column to
+            // align and no threshold it could be "above" (the review of 2026-11-13, CR-021).
+            w.WriteLine(T("    error of the mean         : ", "    eroarea mediei            : ")
+                      + (double.IsFinite(r.Sem)
+                          ? T($"{r.Sem,7:F2} points", $"{r.Sem,7:F2} puncte")
+                            + (Failed(r, "sem") ? "   " + SemMark(r) : "")
+                          : SemValue(r)));
 
             if (r.CorrApplies)
                 w.WriteLine(T($"    correlation w. sky grad.  : {r.SkyCorr,7:F2}", $"    corelatie cu grad. de cer : {r.SkyCorr,7:F2}")
-                          + (Failed(r, "corelatie")
-                              ? T($"          <- above the threshold of {Th.LightSeriesSkyCorr:F2}", $"          <- peste pragul de {Th.LightSeriesSkyCorr:F2}")
-                              : ""));
+                          + (Failed(r, "corelatie") ? "          " + CorrelationMark(r) : ""));
             else
                 w.WriteLine(T("    correlation w. sky grad.  : ", "    corelatie cu grad. de cer : ") + CorrelationValue(r));
 
@@ -141,28 +144,41 @@ namespace FlatCheck
         /// <returns>The reason's lines, the first starting in lower case.</returns>
         static string[] ReasonLines(LightSeriesResult r, string reason) => reason switch
         {
+            // The error could not be computed at all: the frames did not "differ too much", there
+            // was nothing to tell their spread from (the review of 2026-11-13, CR-021).
+            "sem" when !double.IsFinite(r.Sem) => Ui.Current == UiLanguage.Romanian
+                ? new[]
+                {
+                    $"eroarea mediei {NoSem(r)}, deci nimic nu spune cat de sigura e cifra.",
+                    "Un verdict aici ar fi o parere, nu o masuratoare.",
+                }
+                : new[]
+                {
+                    $"the error of the mean {NoSem(r)}, so nothing says how sure the figure is.",
+                    "A verdict here would be an opinion, not a measurement.",
+                },
             "sem" => Ui.Current == UiLanguage.Romanian
                 ? new[]
                 {
-                    $"media e prea nesigura: eroarea ei ({r.Sem:F2}) e mai mare chiar decat pragul de OK ({Th.LightRadOk:F2}),",
+                    $"media e prea nesigura: eroarea ei ({r.Sem:F2}) {(Numbers.ShowTheSame(r.Sem, Th.LightRadOk, 2) ? "e cat" : "e mai mare chiar decat")} pragul de OK ({Th.LightRadOk:F2}),",
                     "pentru ca cadrele difera prea mult intre ele. Un verdict aici ar fi",
                     "o parere, nu o masuratoare.",
                 }
                 : new[]
                 {
-                    $"the mean is too uncertain: its error ({r.Sem:F2}) is larger even than the OK threshold ({Th.LightRadOk:F2}),",
+                    $"the mean is too uncertain: its error ({r.Sem:F2}) {(Numbers.ShowTheSame(r.Sem, Th.LightRadOk, 2) ? "is as large as" : "is larger even than")} the OK threshold ({Th.LightRadOk:F2}),",
                     "because the frames differ too much from each other. A verdict here would be",
                     "an opinion, not a measurement.",
                 },
             "corelatie" => Ui.Current == UiLanguage.Romanian
                 ? new[]
                 {
-                    $"cifra radiala se misca odata cu cerul (corelatie {r.SkyCorr:F2}, pe un cer care",
+                    $"cifra radiala se misca {(r.SkyCorr < 0 ? "invers fata de cer" : "odata cu cerul")} (corelatie {r.SkyCorr:F2}, pe un cer care",
                     $"s-a schimbat cu {r.SkySpan:F0} puncte): ce se masoara e cerul, nu flat-ul.",
                 }
                 : new[]
                 {
-                    $"the radial figure moves together with the sky (correlation {r.SkyCorr:F2}, on a sky",
+                    $"the radial figure moves {(r.SkyCorr < 0 ? "opposite to the sky" : "together with the sky")} (correlation {r.SkyCorr:F2}, on a sky",
                     $"that changed by {r.SkySpan:F0} points): what is measured is the sky, not the flat.",
                 },
             _ => new[] { reason + "." },
@@ -177,6 +193,39 @@ namespace FlatCheck
             T("what changes from one frame to the next comes from the sky.",
               "ce se schimba de la un cadru la altul vine din cer."),
         };
+
+        /// <summary>
+        /// The mark beside a correlation that failed its condition. The condition is on the
+        /// absolute value, so the mark names the side the figure fell on: a negative one is
+        /// below minus the threshold, not "above" it (the review of 2026-11-13, CR-022).
+        /// </summary>
+        /// <param name="r">The combined series, with "corelatie" among its reasons.</param>
+        /// <returns>"&lt;- above the threshold of 0.70", or "&lt;- below the threshold of -0.70"
+        /// for a negative correlation; "&lt;- at the threshold of ..." for a figure that prints
+        /// as the threshold itself (ADR 0117).</returns>
+        static string CorrelationMark(LightSeriesResult r)
+        {
+            bool negative = r.SkyCorr < 0;
+            double threshold = negative ? -Th.LightSeriesSkyCorr : Th.LightSeriesSkyCorr;
+            if (Numbers.ShowTheSame(r.SkyCorr, threshold, 2))
+                return T($"<- at the threshold of {threshold:F2}", $"<- la pragul de {threshold:F2}");
+            return negative
+                ? T($"<- below the threshold of {threshold:F2}", $"<- sub pragul de {threshold:F2}")
+                : T($"<- above the threshold of {threshold:F2}", $"<- peste pragul de {threshold:F2}");
+        }
+
+        /// <summary>
+        /// The mark beside an error of the mean that failed its condition. The condition is on
+        /// the exact value; the word is chosen on the figure as printed, so 2.003 beside the
+        /// threshold 2.00 is "at" it, not "above" a number that shows the same (ADR 0117).
+        /// </summary>
+        /// <param name="r">The combined series, with "sem" among its reasons and an error that
+        /// is a number.</param>
+        /// <returns>"&lt;- above the threshold of 2.00", or "&lt;- at the threshold of 2.00".</returns>
+        static string SemMark(LightSeriesResult r)
+            => Numbers.ShowTheSame(r.Sem, Th.LightSeriesSemMax, 2)
+                ? T($"<- at the threshold of {Th.LightSeriesSemMax:F2}", $"<- la pragul de {Th.LightSeriesSemMax:F2}")
+                : T($"<- above the threshold of {Th.LightSeriesSemMax:F2}", $"<- peste pragul de {Th.LightSeriesSemMax:F2}");
 
         /// <summary>Whether a condition failed.</summary>
         /// <param name="r">The combined series.</param>
@@ -209,6 +258,23 @@ namespace FlatCheck
                 ? $"{r.SkyCorr:F2}"
                 : T($"does not apply (the gradient varies by only {r.SkySpan:F1} points)",
                     $"nu se aplica (gradientul variaza doar {r.SkySpan:F1} puncte)");
+
+        /// <summary>The error of the mean for the window's figure, and for the console's line
+        /// when it is not a number.</summary>
+        /// <param name="r">The combined series.</param>
+        /// <returns>The error with two decimals and its unit, or, when it is not a number, the
+        /// words of <see cref="NoSem"/>.</returns>
+        internal static string SemValue(LightSeriesResult r)
+            => double.IsFinite(r.Sem) ? T($"{r.Sem:F2} points", $"{r.Sem:F2} puncte") : NoSem(r);
+
+        /// <summary>Why the series has no error of the mean, in place of the figure.</summary>
+        /// <param name="r">The combined series, with an error that is not a number.</param>
+        /// <returns>"cannot be computed from one frame" for a series of one frame, "cannot be
+        /// computed" otherwise.</returns>
+        static string NoSem(LightSeriesResult r)
+            => r.Count < 2
+                ? T("cannot be computed from one frame", "nu se poate calcula dintr-un singur cadru")
+                : T("cannot be computed", "nu se poate calcula");
 
         /// <summary>
         /// Why the mean cannot be read as the flat error, for the window. The same list of

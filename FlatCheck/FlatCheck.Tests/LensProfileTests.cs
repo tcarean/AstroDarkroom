@@ -1472,6 +1472,170 @@ public class SyntheticRunTests
         Assert.False(File.Exists(ws.PathTo("synth.fit")));
     }
 
+    /// <summary>The share of a profile's flat, on the 240 x 160 reference, that is at or below
+    /// zero, counted here pixel by pixel, in percent.</summary>
+    static double ShareAtOrBelowZero(ProfileSources sources, LensChoice lens, double crop)
+    {
+        LensProfile p = LensCatalog.Nearest(sources.Catalog.ProfilesOf(lens), 20, 2.8)!;
+        Img flat = SyntheticFlatBuilder.Build(p, 240, 160, crop).Flat;
+        return 100.0 * flat.D.Count(v => !(v > 0)) / flat.D.Length;
+    }
+
+    /// <summary>
+    /// CR-061: a profile made on APS-C, asked for a full-frame sensor, is below zero toward the
+    /// corners (the polynomial extrapolated). The flat used to be written with those values,
+    /// under "NaN % of the axis" and exit 0 (measured on 2026-11-22 on a real master: 5.96 % of
+    /// the pixels at or below zero, the lowest -1.01). It is refused, as an input that cannot
+    /// give a flat, and the refusal says how much of the frame and how far beyond (ADR 0118).
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R071_AProfileAtOrBelowZeroOnTheFrameIsRefused_BeyondItsOwnCorner(bool english)
+    {
+        using var _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        using var ws = new TempWorkspace();
+        var sources = LensProfileTestData.Sources(ws);
+        string reference = ws.WriteFile("ref.fit", Reference());
+        var req = new SyntheticRequest { LensText = "Aspherical", Source = ProfileSource.Lensfun };
+        var sw = new StringWriter();
+
+        var run = SyntheticRun.Execute(reference, req, sources, null, 2.8, 1.0, sw);
+
+        Assert.True(run.Refused);
+        Assert.False(run.RefusedChoice);                      // exit 1, an input refusal: not "read the list"
+        Assert.Null(run.Result);
+        double share = ShareAtOrBelowZero(sources, req.Lens, 1.0);
+        Assert.InRange(share, 1.0, 50.0);
+        string at = LensCatalog.Nearest(sources.Catalog.ProfilesOf(req.Lens), 20, 2.8)!.Model.Extrapolation(240, 160, 1.0).ToString("F2");
+        Assert.Equal("1.61", at);
+        Assert.Equal(english
+            ? $"SYNTHETIC FLAT: not written - the profile of \"{req.Lens.Title}\" is at or below zero on {share:F1} % of your frame, "
+              + "toward the corners, and a flat cannot hold that. Your corner is at 1.61 x the corner the profile was measured on, "
+              + "beyond what was measured: take a profile measured on your format, or check --crop."
+            : $"FLAT SINTETIC: nescris - profilul \"{req.Lens.Title}\" e zero sau sub zero pe {share:F1} % din cadrul tau, "
+              + "spre colturi, iar un flat nu poate tine asa ceva. Coltul tau e la 1.61 x coltul pe care a fost masurat profilul, "
+              + "dincolo de ce s-a masurat: ia un profil masurat pe formatul tau, sau verifica --crop.",
+            run.Refusal);
+        Assert.Contains(run.Refusal, sw.ToString());
+        Assert.DoesNotContain("NaN", sw.ToString());
+        // no depth table of a flat that is not written
+        Assert.DoesNotContain(english ? "DEPTH OF THE VIGNETTING" : "ADANCIMEA", sw.ToString());
+    }
+
+    /// <summary>A lensfun file with one lens of the Tokina's range, measured on the D3300's own
+    /// format (crop 1.523) unless another crop is given, whose only profile is 1 + k1 r^2.</summary>
+    static ProfileSources OneTermProfile(TempWorkspace ws, double k1, string crop = "1.523")
+    {
+        string dir = LensProfileTestData.ProfilesDir(ws);
+        File.WriteAllText(Path.Combine(dir, "lensfun", "probe.xml"),
+            "<!DOCTYPE lensdatabase SYSTEM \"lensfun-database.dtd\">\n<lensdatabase version=\"2\">\n<lens>\n<maker>Probe</maker>\n"
+            + "<model>Probe Circular 20mm f/2.8</model>\n<mount>Nikon F AF</mount>\n<cropfactor>" + crop + "</cropfactor>\n<calibration>\n"
+            + "<vignetting model=\"pa\" focal=\"20\" aperture=\"2.8\" distance=\"1000\" k1=\"" + k1.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture)
+            + "\" k2=\"0\" k3=\"0\"/>\n</calibration>\n</lens>\n</lensdatabase>\n");
+        return ProfileLocator.Locate(new[] { dir }, Path.Combine(dir, "lensfun"));
+    }
+
+    /// <summary>
+    /// CR-061, the other way in: a profile that reaches zero inside the sensor it was measured
+    /// on (134 of the 29,594 shipped lensfun entries: 35 of two circular fisheyes, from 0.63 of
+    /// the radius, and 99 of fifteen ordinary lenses and compacts, in the last 2 %). Nothing is
+    /// beyond what was measured there, so the refusal says what the profile says: the lens does
+    /// not light that part of the frame.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R071_AProfileAtOrBelowZeroInsideItsOwnCornerIsRefused_AsALensThatDoesNotLightIt(bool english)
+    {
+        using var _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        using var ws = new TempWorkspace();
+        var sources = OneTermProfile(ws, -3.0);               // zero at 0.58 of the profile's own corner
+        string reference = ws.WriteFile("ref.fit", Reference());
+        var req = new SyntheticRequest { LensText = "Probe Circular", Source = ProfileSource.Lensfun };
+        var sw = new StringWriter();
+
+        var run = SyntheticRun.Execute(reference, req, sources, null, 2.8, null, sw);
+
+        Assert.True(run.Refused);
+        double share = ShareAtOrBelowZero(sources, req.Lens, 1.523);
+        Assert.InRange(share, 30.0, 80.0);
+        Assert.Equal(english
+            ? $"SYNTHETIC FLAT: not written - the profile of \"{req.Lens.Title}\" is at or below zero on {share:F1} % of your frame, "
+              + "toward the corners, and a flat cannot hold that. The profile says the lens does not light that part of the frame; "
+              + "no flat can be written from it."
+            : $"FLAT SINTETIC: nescris - profilul \"{req.Lens.Title}\" e zero sau sub zero pe {share:F1} % din cadrul tau, "
+              + "spre colturi, iar un flat nu poate tine asa ceva. Profilul spune ca obiectivul nu lumineaza acea parte din cadru; "
+              + "din el nu se poate scrie un flat.",
+            run.Refusal);
+    }
+
+    /// <summary>
+    /// CR-061: which of the two causes is said goes by where the zero first appears, not by where
+    /// the frame's corner falls. A profile that touches zero at 0.995 of its own corner (as the
+    /// shipped Sony E 16-55mm f/2.8 G does, measured on crop 1.534), on a sensor one percent
+    /// larger (1.523): the corner prints as 1.01 x the profile's own, and the refusal used to say
+    /// "beyond what was measured" and to ask for another profile or a checked --crop, though the
+    /// profile is at zero inside what was measured (the branch's second review, 2026-11-26).
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R071_AZeroInsideTheProfilesOwnCornerIsNotBlamedOnTheCornerLyingBeyondIt(bool english)
+    {
+        using var _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        using var ws = new TempWorkspace();
+        var sources = OneTermProfile(ws, -1.0101, crop: "1.534");     // zero at 0.995 of the profile's own corner
+        string reference = ws.WriteFile("ref.fit", Reference());
+        var req = new SyntheticRequest { LensText = "Probe Circular", Source = ProfileSource.Lensfun };
+
+        var run = SyntheticRun.Execute(reference, req, sources, null, 2.8, null, new StringWriter());
+
+        Assert.True(run.Refused);
+        LensProfile p = LensCatalog.Nearest(sources.Catalog.ProfilesOf(req.Lens), 20, 2.8)!;
+        Assert.Equal("1.01", p.Model.Extrapolation(240, 160, 1.523).ToString("F2"));   // the corner does print beyond
+        Assert.EndsWith(english
+            ? "The profile says the lens does not light that part of the frame; no flat can be written from it."
+            : "Profilul spune ca obiectivul nu lumineaza acea parte din cadru; din el nu se poate scrie un flat.", run.Refusal);
+        Assert.DoesNotContain(english ? "beyond what was measured" : "dincolo de ce s-a masurat", run.Refusal);
+        Assert.DoesNotContain("--crop", run.Refusal);
+    }
+
+    /// <summary>
+    /// CR-061: four corner pixels of 38,400 at or below zero are enough to refuse, and a share
+    /// that would print as "0.0 %" is said as "less than 0.1 %" (ADR 0117). One step short of
+    /// zero the flat is written as before.
+    /// </summary>
+    [Fact]
+    public void R071_AFewPixelsAtZeroAreEnoughToRefuse_AndAShareThatPrintsAsZeroIsSaidAsLessThan()
+    {
+        using var ws = new TempWorkspace();
+        // on 240 x 160 the corner pixel's centre lies at 0.9952 of the half-diagonal: 1 - 1.0101 r^2 is below zero only there
+        var sources = OneTermProfile(ws, -1.0101);
+        string reference = ws.WriteFile("ref.fit", Reference());
+        var req = new SyntheticRequest { LensText = "Probe Circular", Source = ProfileSource.Lensfun };
+
+        var run = SyntheticRun.Execute(reference, req, sources, null, 2.8, null, new StringWriter());
+
+        Assert.True(run.Refused);
+        Assert.Equal(100.0 * 4 / (240 * 160), ShareAtOrBelowZero(sources, req.Lens, 1.523), 9);
+        Assert.Contains("e zero sau sub zero pe mai putin de 0.1 % din cadrul tau, spre colturi", run.Refusal);
+        Assert.DoesNotContain("0.0 %", run.Refusal);
+        using (Ui.Use(UiLanguage.English))
+        {
+            var en = SyntheticRun.Execute(reference, new SyntheticRequest { LensText = "Probe Circular", Source = ProfileSource.Lensfun },
+                                          sources, null, 2.8, null, new StringWriter());
+            Assert.Contains("is at or below zero on less than 0.1 % of your frame, toward the corners", en.Refusal);
+        }
+
+        using var ws2 = new TempWorkspace();
+        var positive = OneTermProfile(ws2, -1.0);              // 1 - r^2: above zero up to the corner pixel's centre
+        var ok = SyntheticRun.Execute(ws2.WriteFile("ref.fit", Reference()), new SyntheticRequest { LensText = "Probe Circular", Source = ProfileSource.Lensfun },
+                                      positive, null, 2.8, null, new StringWriter());
+        Assert.False(ok.Refused);
+        Assert.All(ok.Result.Flat.D, v => Assert.True(v > 0));
+    }
+
     /// <summary>
     /// R-071: a lens whose Adobe file carries no vignetting model (1275 of the 3531 files on the
     /// author's machine on 2026-10-27, the extender combinations among them) is listed, since
@@ -1533,6 +1697,26 @@ public class SyntheticRunTests
         Assert.Equal(1.0, run.Result.Profile.Model.CropFactor, 9);
         Assert.Contains("[Canon EF / Nikon F AF, calibrat pe full frame 1]  sursa: lensfun", sw.ToString());
         Assert.Contains(SyntheticRun.History(run, reference), h => h.Contains("calibrat pe full frame 1"));
+    }
+
+    /// <summary>
+    /// A corner at 1.0004 times the calibration corner prints as "1.00 x": "a little beyond what
+    /// was measured" beside it contradicted the digits (the review of 2026-11-13, CR-025). It
+    /// gets no sentence, as a corner that coincides; from 1.01 the sentence is back (ADR 0117).
+    /// </summary>
+    [Fact]
+    public void R072_ACornerThatPrintsAsTheCalibrationCornerGetsNoExtrapolationSentence()
+    {
+        Assert.Equal("", SyntheticReport.ExtrapolationTail(1.0));
+        Assert.Equal("", SyntheticReport.ExtrapolationTail(1.0004));
+        Assert.Equal("", SyntheticReport.ExtrapolationTail(1.0049));
+        Assert.Contains("1.01 x", SyntheticReport.ExtrapolationTail(1.006));
+        Assert.Contains("putin dincolo de ce s-a masurat", SyntheticReport.ExtrapolationTail(1.006));
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal("", SyntheticReport.ExtrapolationTail(1.0004));
+            Assert.Contains("a little beyond what was measured", SyntheticReport.ExtrapolationTail(1.006));
+        }
     }
 
     /// <summary>
@@ -1605,17 +1789,27 @@ public class SyntheticRunTests
         Assert.Contains("crop aparat        : 1.523  (baza lensfun, Nikon D3300)", sw2.ToString());
         Assert.DoesNotContain("alt format", sw2.ToString());
         Assert.True(run2.Result.CornerStops < adobe.Result.CornerStops);   // the real 23.6 mm sensor reaches a little less far out than 24 mm
-        // a full-frame body on the DX-calibrated file: the format warning fires
-        var ffReq = new SyntheticRequest { LensText = "Tokina AT-X 11-20mm F2.8 PRO DX", Source = ProfileSource.Adobe };
+        // an APS-H body on the DX-calibrated file: the format warning fires, and the corner sits
+        // 1.15x beyond the calibration sensor's, where the report says the profile cannot be
+        // trusted; the polynomial is still above zero there, so the flat is written
+        var farReq = new SyntheticRequest { LensText = "Tokina AT-X 11-20mm F2.8 PRO DX", Source = ProfileSource.Adobe };
         var sw3 = new StringWriter();
-        var ff = SyntheticRun.Execute(reference, ffReq, sources, null, 2.8, 1.0, sw3);
-        Assert.False(ff.Refused);
-        Assert.Contains("format             : profil calibrat pe APS-C (crop 1.5); senzorul tau full frame (1): alt format", sw3.ToString());
-        // ...and the corner sits 1.5x beyond the calibration sensor's: a sixth-order polynomial
-        // extrapolated that far is meaningless (it goes negative on this fixture), and the report
-        // says so
-        Assert.InRange(ff.Result.Extrapolation, 1.45, 1.55);
+        var far = SyntheticRun.Execute(reference, farReq, sources, null, 2.8, 1.3, sw3);
+        Assert.False(far.Refused, far.Refusal);
+        Assert.Contains("format             : profil calibrat pe APS-C (crop 1.5); senzorul tau APS-H (1.3): alt format", sw3.ToString());
+        Assert.InRange(far.Result.Extrapolation, 1.12, 1.18);
         Assert.Contains("MULT dincolo de ce s-a masurat", sw3.ToString());
+        Assert.Equal(0, far.Result.NonPositiveShare);
+        // a full-frame body on the same file: the corner sits 1.5x beyond, where the sixth-order
+        // polynomial goes negative on this fixture. Until CR-061 (ADR 0118) that flat was written
+        // under the same warning, and these lines pinned it (Assert.False(ff.Refused)); it is
+        // refused, and the refusal carries the figure the warning carried
+        var ffReq = new SyntheticRequest { LensText = "Tokina AT-X 11-20mm F2.8 PRO DX", Source = ProfileSource.Adobe };
+        var ff = SyntheticRun.Execute(reference, ffReq, sources, null, 2.8, 1.0, new StringWriter());
+        Assert.True(ff.Refused);
+        Assert.False(ff.RefusedChoice);
+        Assert.StartsWith("FLAT SINTETIC: nescris - profilul \"Tokina AT-X 11-20mm F2.8 PRO DX", ff.Refusal);
+        Assert.Matches(@"Coltul tau e la 1\.(4[5-9]|5[0-5]) x coltul pe care a fost masurat profilul, dincolo de ce s-a masurat", ff.Refusal);
         Assert.InRange(run2.Result.Extrapolation, 0.97, 1.0);            // the D3300 sits just inside the DX calibration corner
         Assert.Equal("", SyntheticReport.ExtrapolationNote(run2.Result));
         Assert.Contains("format             : profil calibrat pe APS-C (crop 1.5); senzorul tau APS-C (1.523): acelasi format", sw2.ToString());

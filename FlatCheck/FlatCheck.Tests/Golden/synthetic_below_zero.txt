@@ -1,0 +1,7 @@
+flatcheck <VERSIUNE>
+Copyright (C) 2026 Tudor Carean
+
+FLAT SINTETIC: nescris - profilul "Tokina AT-X 11-20 F2.8 PRO DX Aspherical 11-20mm f/2.8 (calibrat pe APS-C Canon 1.61)" e zero sau sub zero pe 5.9 % din cadrul tau, spre colturi, iar un flat nu poate tine asa ceva. Coltul tau e la 1.61 x coltul pe care a fost masurat profilul, dincolo de ce s-a masurat: ia un profil masurat pe formatul tau, sau verifica --crop.
+
+[stderr]
+EROARE: FLAT SINTETIC: nescris - profilul "Tokina AT-X 11-20 F2.8 PRO DX Aspherical 11-20mm f/2.8 (calibrat pe APS-C Canon 1.61)" e zero sau sub zero pe 5.9 % din cadrul tau, spre colturi, iar un flat nu poate tine asa ceva. Coltul tau e la 1.61 x coltul pe care a fost masurat profilul, dincolo de ce s-a masurat: ia un profil masurat pe formatul tau, sau verifica --crop.

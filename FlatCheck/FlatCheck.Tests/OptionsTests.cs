@@ -225,6 +225,61 @@ public class OptionsTests
         Assert.Equal(-5.0, o.Black);
     }
 
+    // ------------------------------------------------------- --lenses and its text
+
+    /// <summary>
+    /// R-070: the words after --lenses are its search text. They used to be taken as an input
+    /// file and dropped, so "--lenses tokina", the form the tool itself recommends, printed
+    /// the whole list (the review of 2026-11-13, CR-023).
+    /// </summary>
+    [Theory]
+    [InlineData("--lenses tokina", "tokina")]
+    [InlineData("tokina --lenses", "tokina")]
+    [InlineData("--lenses tokina 11-20", "tokina 11-20")]
+    [InlineData("--lenses tokina --source lensfun 11-20", "tokina 11-20")]
+    [InlineData("--lenses --lens tokina", "tokina")]
+    public void R070_TheWordsAfterLensesAreItsSearchText(string line, string text)
+    {
+        var o = Options.Parse(line.Split(' '));
+
+        Assert.Null(o.Error);
+        Assert.Equal(Mode.Lenses, o.Mode);
+        Assert.Equal(text, o.Lens);
+        Assert.Null(o.Image);
+    }
+
+    /// <summary>R-070: --lenses alone still lists everything.</summary>
+    [Fact]
+    public void R070_LensesAloneHasNoText()
+    {
+        var o = Options.Parse(new[] { "--lenses" });
+
+        Assert.Null(o.Error);
+        Assert.Null(o.Lens);
+        Assert.Null(o.Image);
+    }
+
+    /// <summary>R-070: a text given both ways is a slip, refused instead of guessed.</summary>
+    [Fact]
+    public void R070_ATextGivenTwiceToLensesIsRefused()
+    {
+        var o = Options.Parse(new[] { "--lenses", "tokina", "--lens", "samyang" });
+        Assert.Equal("--lenses a primit textul de doua ori (\"tokina\" si --lens \"samyang\"); da-l o singura data", o.Error);
+
+        using var _ = Ui.Use(UiLanguage.English);
+        o = Options.Parse(new[] { "--lens", "samyang", "--lenses", "tokina" });
+        Assert.Equal("--lenses got its text twice (\"tokina\" and --lens \"samyang\"); give it once", o.Error);
+    }
+
+    /// <summary>R-070: without --lenses nothing changed: one input file, and a second word is
+    /// refused.</summary>
+    [Fact]
+    public void R070_WithoutLensesAWordIsStillTheInputFile()
+    {
+        Assert.Equal("flat.fit", Options.Parse(new[] { "flat.fit", "--lens", "tokina" }).Image);
+        Assert.StartsWith("astept un singur fisier de intrare", Options.Parse(new[] { "flat.fit", "tokina" }).Error);
+    }
+
     // ------------------------------------------------------- flags are positional-free
 
     /// <summary>

@@ -11,7 +11,7 @@ Usage:
   flatcheck <flat.NEF> --histeq -o <picture.png>   # Siril's "Histogram" view, per channel
   flatcheck <flat.NEF> --histeq --rainbow -o <picture.png>   # the same in Siril's false colours (one layer)
   flatcheck <reference.fit> --synthetic <synthetic.fit> --lens <text>   # synthetic flat from the lens profile
-  flatcheck --lenses [--lens <text>]      # the lenses with a vignetting profile (Adobe on disk, lensfun/ beside the exe)
+  flatcheck --lenses [<text>]             # the lenses with a vignetting profile (Adobe on disk, lensfun/ beside the exe)
   flatcheck <A.fit> --against <B.fit>     # how much and how two flats differ (e.g. real against synthetic)
   optional: -o, --out <output.png> | --sat <white> --black <lvl> (for --expo)
             --pattern <pattern> (for --light on a folder; default pp_light_*.fit)

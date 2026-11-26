@@ -237,6 +237,37 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- `--synthetic` and the Sintetic tab no longer write a flat with values at or below zero (R-071,
+  ADR 0118, the review's CR-061). A profile asked beyond the sensor it was measured on falls
+  below zero toward the corners; measured with a profile made on APS-C and `--crop 1.0`, the
+  written flat had 5.96 % of its pixels at or below zero, under `NaN % of the axis` and exit 0.
+  It is refused, exit 1, with the share of the frame and how far the corner lies beyond the
+  profile's own; so is a profile that reaches zero inside its own sensor (a circular fisheye's,
+  and a few lenses' in their last corner pixels), which says the lens does not light that part.
+- A figure that rounds onto a boundary no longer contradicts the word beside it (R-032, R-043,
+  R-072, ADR 0117, the review's CR-025): an error of the mean of 2.003 reads `2.00 points <- at
+  the threshold of 2.00` instead of `above`, a centre at 49.96 % reads `at 50.0 %, just below the
+  target 50-65 %` instead of `0.0 points below`, and a corner at 1.0004 times the calibration
+  corner no longer gets `at 1.00 x ...: a little beyond what was measured`. No verdict changes.
+- A lens profile that gives no value at the master's corner no longer turns the verdict to `REDO`
+  (R-016, R-017, ADR 0116, the review's CR-024). Measured with a profile made on APS-C and
+  `--crop 1.0`: the report printed `NaN stops ... [REDO]`, `VERDICT: REDO`, exit 3 and the advice
+  for a master that darkens less than the profile, on a master the five tests call good. Such a
+  row now reads `no usable value at your corner - not compared` and never decides; when no profile
+  can be read the block says so, names the lens and how far the corner lies beyond the profile's
+  own, and the verdict and exit code are the five tests'. The Split tab shows a dash in its cells.
+- `flatcheck --lenses tokina` lists the lenses that match `tokina`, as `--lenses --lens tokina`
+  does: the word was taken for an input file and dropped, so the form the "no lens matches"
+  refusal recommends printed every lens. Several words are joined (`--lenses tokina 11-20`), and
+  a text given both ways is refused (R-070, ADR 0115, the review's CR-023).
+- A negative sky correlation that stops the `--light` series verdict is no longer marked `<- above
+  the threshold of 0.70` with the reason `moves together with the sky`: the mark reads `<- below
+  the threshold of -0.70`, the reason `moves opposite to the sky`, and the End to end tab's line
+  under the figure names both directions (R-032, R-105, the review's CR-022).
+- `--light` on a folder with one frame, and the End to end tab, no longer print `NaN points <-
+  above the threshold of 2.00` and the reason `the frames differ too much from each other`: the
+  line and the reason say the error of the mean `cannot be computed from one frame` (R-032, the
+  review's CR-021).
 - `--expo` and the Exposure tab no longer print `Lower the exposure by ~-0.1 stops` (or `~0.0
   stops`) for a flat whose centre is burnt while its level is at the target or below it: the
   sentence is `Lower the exposure.`, and a figure appears only from 0.1 stops up (R-043, ADR

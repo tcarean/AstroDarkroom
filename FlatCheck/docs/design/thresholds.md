@@ -38,6 +38,17 @@ the last inline ones there and the `--expo` midpoints). Full picture:
 | centre level | expo | 50-65% | - | `Th.ExpoLo/Hi` |
 | centre level (sky) | expo `--sky` | 15-50% | - | `Th.ExpoSkyLo/Hi` |
 
+### Words beside a figure at a boundary
+
+A verdict and a condition are decided on the exact value, with the strict `<` of the scale. The
+word printed beside the figure is chosen on the figure as printed (ADR 0117): an error of the
+mean of 2.003 fails its condition and reads `2.00 points <- at the threshold of 2.00`, a centre
+at 49.96 % is below the target and reads `at 50.0 %, just below the target 50-65 %`, a corner at
+1.0004 times the calibration corner gets no "a little beyond" sentence. The two helpers are
+`Numbers.ShowTheSame` and `Numbers.RoundsToZero`. The verdict scales printed under a verdict
+(`under 0.03 stops PERFECT`) are not worded this way: a difference of 0.0296 stops still prints
+`+0.03` beside `PERFECT`.
+
 ### The residual scale
 
 ADR 0015 holds the decision and its reasons: the five deviation tests measure one quantity and
@@ -80,7 +91,8 @@ Since phase 8 the tool is usable from a script:
 Verdict severity is monotonic, so "anything non-zero" means "not clean, go look".
 `--histeq` has no verdict and does not go through `ExitFor`: 0 means the picture was
 written, 1 that it could not be. `--synthetic` has the same shape: 0 written, 1 refused (a colour cube, a focal
-length, f-stop or crop factor nobody could supply, or a lens whose file carries no
-vignetting model, ADR 0071), 2 the lens could not be chosen from
-the text (none, or several - the candidates are printed). `--lenses` is always 0.
+length, f-stop or crop factor nobody could supply, a lens whose file carries no
+vignetting model, ADR 0071, or a profile at or below zero somewhere on the frame, ADR 0118),
+2 the lens could not be chosen from
+the text (none, or several - the candidates are printed). `--lenses` is 0 whenever it lists.
 `--against` goes through `ExitFor` on the verdict of the *difference*.
