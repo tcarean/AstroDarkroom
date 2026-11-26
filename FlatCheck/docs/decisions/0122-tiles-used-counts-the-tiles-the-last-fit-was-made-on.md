@@ -20,6 +20,7 @@ R-098). Measured on 2026-11-26 with the count taken from the fourth mask:
 | the same set, `pp_light_00080.fit` | 1045 / 1080 | 1049 / 1080 |
 | `parity_light_nebulosity` | 1508 / 1764 | 1518 / 1764 |
 | `parity_light_overcorrected` | 1680 / 1764 | 1696 / 1764 |
+| `parity_light_series_sweeping`, its six frames | 1628, 1628, 1624, 1628, 1626, 1636 / 1764 | 1662, 1662, 1662, 1662, 1662, 1672 / 1764 |
 
 The radial figure of the two real lights is the same both ways (+10.34 %, +11.73 %): the
 coefficients do not depend on which mask is counted.
@@ -43,7 +44,9 @@ the choice; `python-parity.md` records the divergence.
 
 ## Consequences
 
-- The count rises by a few tiles wherever the clip was still moving in the fourth round (a
-  soft-edged nebulosity, a dense star field); where the clip had settled it is the same.
+- The count rises wherever the clip was still moving in the fourth round, and stays where it
+  had settled: by 4 and 6 tiles of 1080 on the two real lights, by 10 and 16 of 1764 on the two
+  single-frame fixtures, and by 34 to 38 of 1764 on the frames of the sweeping series, whose
+  strong sky gradient keeps the clip moving longest.
 - Three parity goldens and one ordinary golden pair (`light_series_undetermined`, in both
   languages) changed in that count alone.

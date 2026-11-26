@@ -43,5 +43,5 @@ before.
 
 - A raw that is read but says nothing about the lens stays a gap (R-106), and so does a raw the
   window found: only the read itself is the error, and only for a named raw.
-- `--raw` beside a mode that does not read it (`--expo`, `--histeq`, `--light`) is ignored as
-  before.
+- `--raw` beside a mode that does not read it (`--synthetic`, `--against`, `--lenses`, `--expo`,
+  `--histeq`, `--light`: only the structure mode reads it) is ignored as before.

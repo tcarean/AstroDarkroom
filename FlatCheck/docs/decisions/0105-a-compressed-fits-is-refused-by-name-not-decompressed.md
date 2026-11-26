@@ -1,7 +1,7 @@
 # 0105. A compressed FITS is refused by name, not decompressed
 
 Date: 2026-11-13
-Status: accepted 2026-11-13
+Status: accepted 2026-11-13; the header-only read looking at the primary HDU alone superseded by 0121
 
 ## Context
 

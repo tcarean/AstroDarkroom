@@ -170,3 +170,44 @@ requirement, ADR, what was chosen and what stays open, as for CR-001 to CR-025.
   after `--raw`, the two real lights' counts 1038 and 1049).
 - Then a subagent review of the branch, its findings applied, a second review of those fixes,
   and only then the merge proposed and asked.
+
+## What deviated (written at wrap-up, 2026-11-26)
+
+- **The commits.** 082515dd (CR-026), 037ec9bb (CR-027), 6fda5254 (CR-028), 01a403df (CR-029,
+  with CR-048), 94cb088b (CR-030); the commit after them closes the entries in the list and
+  applies the first review.
+- **Goldens.** As planned, the tiles count alone: 20 lines in five files, each read. The plan
+  quoted the two single-frame fixtures (+10 and +16 of 1764) and only named "rows of
+  `parity_light_series_sweeping`"; those six rows move more, 1628, 1628, 1624, 1628, 1626, 1636
+  -> 1662, 1662, 1662, 1662, 1662, 1672. The owner's yes for the recapture was given on the
+  plan's wording, so the rows are shown with the merge proposal (R-098).
+- **CR-029, more than the entry named.** The failing tests showed a third difference between
+  the two reads: the header-only read took a value from one column further, so a number written
+  right after the `=` lost its first digit (`FOCALLEN=135.5` read `35.5`). `ValueOf` also reads
+  a doubled quote inside a text as one quote, as the standard writes it; that was not in the
+  plan. No existing test changed: none pinned "answers on the empty primary of a compressed
+  file".
+- **CR-028, the order.** The raw is read after the lens profiles are located (the query is built
+  first), so a typo is answered in about 3 s on this machine, not at once; still before the
+  master is read.
+- **The review of the branch** (a subagent, read-only, 2026-11-26) found no defect of behaviour
+  in the five fixes. Applied: a test for the metadata read stepping over a table with data to
+  the image behind it; the comment in `ImageLoader.cs` that still said strings are cut at the
+  first `/`; the supersession marks between ADR 0105 and ADR 0121; the doc comments of
+  `StructureRun.Execute`, `Analyze` and `FlatCheckCli.ModeName`; the figures of the series rows
+  in ADR 0122 and `python-parity.md`; the lists of what is left as it is (CR-027: every depth
+  written with a plain `F2`; CR-028: every mode but structure ignores `--raw`); one more
+  consequence in ADR 0121 (a `FOCALLEN` only the empty primary carries is no longer found by
+  the prefill). Left open and written in CR-026's entry: `flatcheck a.fit --against <folder>`
+  still ends in `Access to the path ... is denied.` Not applied: an assertion in
+  `R030_TheTilesCountedAreTheTilesTheLastFitWasMadeOn` that the clip is still moving in the
+  fourth round on its fixture; the test was seen failing on the old count, and the recaptured
+  goldens pin the count end to end.
+- **`/validate`** on the real masters, on the binaries of 94cb088b: 36 of 36 large files
+  present, 44 of 44 passed (the 36 cases and the 8 raw samples), 6.8 min. 33 cases measure
+  their records to the last digit. Three differ inside their tolerance: V-005 (azimuthal 7.114
+  -> 7.098, residual 6.611 -> 6.646, tilt 7.817 -> 7.814, worst tile 4.151 -> 4.168, local spot
+  -0.289 -> -0.329), V-037 (ratio residual 10.028 -> 10.016) and V-038 (12.227 -> 12.219). The
+  console built from `main` prints the same figures on those three (and writes the same map and
+  the same synthetic flats, byte for byte), so the difference is older than this branch; the
+  records are left as they are, for the owner to decide.

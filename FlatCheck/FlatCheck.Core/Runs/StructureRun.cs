@@ -117,7 +117,8 @@ namespace FlatCheck
     {
         /// <summary>
         /// Analyses the master (<see cref="Analyze"/>), writes the report and encodes the
-        /// residual map. Throws what <see cref="ImageLoader.Load(string)"/> throws.
+        /// residual map. Throws what <see cref="ImageLoader.Load(string)"/> throws, and what
+        /// <see cref="Analyze"/> throws for a required raw that cannot be read.
         /// </summary>
         /// <param name="path">The master flat to analyze: a FITS or a camera raw.</param>
         /// <param name="report">
@@ -201,7 +202,10 @@ namespace FlatCheck
         /// <summary>
         /// The first half of Execute, without the report and without the map: loads, analyses
         /// and, with a query, compares. SplitRun calls it once per master, so that a part's
-        /// figures are exactly those the structure run would give on its file.
+        /// figures are exactly those the structure run would give on its file. A raw the query
+        /// marks as required (<see cref="StructureQuery.RawRequired"/>) is read first, before
+        /// the master, and one that cannot be read throws an <see cref="IOException"/> naming
+        /// it (R-002).
         /// </summary>
         /// <param name="path">The master flat: a FITS or a camera raw.</param>
         /// <param name="query">Null = the structure only; otherwise the comparison

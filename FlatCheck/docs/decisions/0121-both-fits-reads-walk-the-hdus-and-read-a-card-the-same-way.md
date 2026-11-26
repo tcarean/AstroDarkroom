@@ -2,6 +2,7 @@
 
 Date: 2026-11-26
 Status: accepted 2026-11-26
+Supersedes: 0105 in part (the header-only read looking at the primary HDU alone)
 
 ## Context
 
@@ -63,9 +64,15 @@ reading only, the metadata read staying on the primary HDU":
 
 - Known issue 1 (a value cut at the first `/`) is gone from `known-issues.md`. On the keys the
   tool reads from Siril's files (numbers, `BAYERPAT`, `ROWORDER`, `INSTRUME`, `DATE-OBS`) both
-  readings give the same value, so no figure on the real masters moves; `/validate` confirmed
-  it.
+  readings give the same value, so no figure on the real masters moves: the validation of
+  2026-11-26 passed on all 36 cases, 33 of them on the recorded figures to the last digit, and on
+  the three that differ from their records inside the tolerance (V-005, V-037, V-038) the
+  console built from `main` prints the same figures as this one.
 - A header the window used to prefill from and the full load refused (a compressed image) now
   fails the prefill with the full load's sentence, which says what to do with the file.
+- The window loses what only the primary HDU said: on a file whose empty primary carries
+  `FOCALLEN` or `INSTRUME` and whose image extension does not, the prefill used to find them
+  and now does not, as the console never did. The two applications agree, on the image's own
+  header.
 - LightsCheck copies `FitsReader.cs` (its ADR 0003): its copy is the older one until a task
   there takes this one.

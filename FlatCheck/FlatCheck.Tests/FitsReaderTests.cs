@@ -906,6 +906,27 @@ public class FitsReaderTests
     }
 
     /// <summary>
+    /// R-008: the metadata read steps over a data area that is there, a table with its heap,
+    /// by a seek, and answers on the image extension behind it, as the full load does (R-136).
+    /// </summary>
+    [Fact]
+    public void R008_TheMetadataReadStepsOverATableToTheImageBehindIt()
+    {
+        byte[] file = EmptyPrimary()
+            .Concat(Table(rows: 100, heap: 5000, compressedImage: false))
+            .Concat(ImageExtension(6, 4, (x, y) => 100 + 10 * y + x)).ToArray();
+        using var ws = new TempWorkspace();
+
+        var (full, info) = BothReads(ws, file);
+
+        Assert.Equal(6, FitsReader.HInt(info.Header, "NAXIS1", 0));
+        Assert.Equal(4, FitsReader.HInt(info.Header, "NAXIS2", 0));
+        Assert.Equal("IMAGE", info.Header["XTENSION"]);
+        Assert.False(info.Header.ContainsKey("TFIELDS"));
+        Assert.Equal(full.Header.OrderBy(c => c.Key), info.Header.OrderBy(c => c.Key));
+    }
+
+    /// <summary>
     /// R-008: one card, one value, whichever read. The full load cut every value at the first
     /// '/', so a quoted text with a slash lost its end (the old known issue 1); the metadata
     /// read took the value from one column further, so a number written right after the '='
