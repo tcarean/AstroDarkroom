@@ -333,7 +333,12 @@ row says `necunoscut pentru <camera>`, the `saturatie` and `zgomot de citire` ro
 source's figures, and the first paragraph gains its last sentence, built in `Paragraphs` from
 the first dark's `Camera` or the words for no camera (ADR 0023). The words are plain (R-081,
 ADR 0028): `PlaneWords` names the reference position as the green pixels `G1` when its name
-starts with `G` and by its name alone otherwise, and `CameraFacts.SourceWords` is the one
+starts with `G`, by its name alone for another colour, and as `pixelii P2 (unul din patru;
+fisierul nu spune culorile)` for frames that give no colour order: `FrameStack.PlaneName` then
+names the four positions `P1` to `P4` (`PositionName`, told back by `IsPositionName`) in place
+of the copied `Mosaic.Label`'s `CFA[row,col]`, whose comma broke the CSVs' headers, and
+`DarkReport.HeaderLine` says which position is which (R-020, R-082, ADR 0080).
+`CameraFacts.SourceWords` is the one
 provenance phrase, after `Cifre pentru <camera> de pe` in the `electroni` row and in brackets
 when the ISO is outside the table. The console writes the rows as
 `label : value` and the paragraphs through `ScaleReport.Wrap` at 96 columns with a four-space

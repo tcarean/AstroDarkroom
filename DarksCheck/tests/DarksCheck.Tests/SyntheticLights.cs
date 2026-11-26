@@ -36,6 +36,9 @@ internal sealed class SyntheticLight
     internal IReadOnlyList<(int X, int Y, double Peak, double SigmaPx)> Stars { get; init; } = [];
     internal IReadOnlyList<(int X, int Y, double Adu)> Rogue { get; init; } = [];
 
+    /// <summary>The BAYERPAT card; null leaves it out, as a mono camera's FITS or another capture program's.</summary>
+    internal string? Bayer { get; init; } = "RGGB";
+
     /// <summary>Twenty hot pixels of 120 ADU on a lattice, far from the edges and from each other.</summary>
     internal static readonly IReadOnlyList<(int X, int Y, double Adu)> Lattice =
         [.. Enumerable.Range(0, 20).Select(k => (40 + 36 * (k % 5), 40 + 28 * (k / 5), 120.0))];
@@ -82,7 +85,7 @@ internal sealed class SyntheticLight
             }
         }
 
-        string[] cards = [.. SessionFixture.Cards(start, exposure, iso), .. FitsTestData.BayerCards("RGGB")];
+        string[] cards = [.. SessionFixture.Cards(start, exposure, iso), .. Bayer is null ? [] : FitsTestData.BayerCards(Bayer)];
         return FitsTestData.BuildFits(Width, Height, (x, y) => Math.Clamp(Math.Round(Pedestal + Sky + field[y * Width + x]), 0, 65535), bitpix: 16, extraCards: cards);
     }
 }

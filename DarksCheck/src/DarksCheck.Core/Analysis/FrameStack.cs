@@ -121,12 +121,38 @@ internal sealed class FrameStack
     internal IReadOnlyList<StackFrame> Decoded => Frames.Where(f => f.Pixels is not null).ToList();
 
     /// <summary>
-    /// The name of CFA position p (R, G1, G2, B) from the file's colour order, or `CFA[r,c]` when
-    /// unknown.
+    /// The name of CFA position p (R, G1, G2, B) from the file's colour order, or
+    /// <see cref="PositionName"/> when the file gives none.
     /// </summary>
     /// <param name="p">The CFA position, 0..3.</param>
-    /// <returns>The position's name, for the report.</returns>
-    internal string PlaneName(int p) => Mosaic.Label(Cfa, p);
+    /// <returns>The position's name, for the report and the CSVs' column names.</returns>
+    internal string PlaneName(int p) => Cfa is null ? PositionName(p) : Mosaic.Label(Cfa, p);
+
+    /// <summary>What the name of a position without a colour starts with.</summary>
+    private const string PositionPrefix = "P";
+
+    /// <summary>
+    /// The name of a position of the 2 x 2 square when the file does not say which colour it is
+    /// (a mono camera's FITS, another capture program's): <c>P1</c> to <c>P4</c>, top-left,
+    /// top-right, bottom-left, bottom-right (R-020, ADR 0080). The copied reader's own name for
+    /// it, <c>CFA[row,col]</c>, holds a comma, which broke the CSVs' headers, and reached the
+    /// texts.
+    /// </summary>
+    /// <param name="p">The position, 0..3, as <see cref="Mosaic.PositionOf"/> numbers it.</param>
+    /// <returns>The name, the same in both languages.</returns>
+    internal static string PositionName(int p) => PositionPrefix + (p + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Whether a plane's name is a position's (<see cref="PositionName"/>) and not a colour's:
+    /// the frames did not say their colour order.
+    /// </summary>
+    /// <param name="name">The plane's name; not null.</param>
+    /// <returns>True for <c>P1</c> to <c>P4</c>.</returns>
+    internal static bool IsPositionName(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        return name.Length == 2 && name.StartsWith(PositionPrefix, StringComparison.Ordinal) && name[1] is >= '1' and <= '4';
+    }
 
     /// <summary>
     /// The position named G1 when the colour order is known, else position 1 (the second of the

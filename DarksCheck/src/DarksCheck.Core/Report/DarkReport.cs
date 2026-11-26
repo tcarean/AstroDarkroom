@@ -100,7 +100,10 @@ internal static class DarkReport
     /// <returns>The name, at most 20 characters long.</returns>
     private static string Trim20(string name) => name.Length > 20 ? name[..20] : name;
 
-    /// <summary>The `=== DARK-URI ... ===` line: frames decoded, size, scale and CFA.</summary>
+    /// <summary>
+    /// The `=== DARK-URI ... ===` line: frames decoded, size, scale and the colour filters' order,
+    /// or, when the frames give none, the names the report uses for the four positions.
+    /// </summary>
     /// <param name="r">The run's result; not null.</param>
     /// <returns>The line, in the run's language, with the partner's folder named when its darks
     /// stand in for the session's.</returns>
@@ -108,9 +111,11 @@ internal static class DarkReport
     {
         ArgumentNullException.ThrowIfNull(r);
         DarkSeriesAnalysis d = r.Darks;
+        // without a colour order the four positions have names of their own, which the rows use: the line says which is which (R-082)
+        IReadOnlyList<string> positions = d.PlaneNames;
         return T(
-            $"=== DARKS{(r.DarksFromPartner is string pe ? $" (the partner's, {pe})" : "")}: frames read {d.Used} of {d.Frames.Count}, {d.Width} x {d.Height} px, values from {F(d.Black, 0)} (black) to {F(d.White, 0)} ADU (white){ScaleSource(d)}, {(d.CfaLetters is string cfaEn ? "colour filters " + cfaEn : "colour filter order unknown")} ===",
-            $"=== DARK-URI{(r.DarksFromPartner is string pr ? $" (ale partenerului {pr})" : "")}: cadre citite {d.Used} din {d.Frames.Count}, {d.Width} x {d.Height} px, valori de la {F(d.Black, 0)} (negru) la {F(d.White, 0)} ADU (alb){ScaleSource(d)}, {(d.CfaLetters is string cfaRo ? "filtre de culoare " + cfaRo : "ordinea filtrelor de culoare necunoscuta")} ===");
+            $"=== DARKS{(r.DarksFromPartner is string pe ? $" (the partner's, {pe})" : "")}: frames read {d.Used} of {d.Frames.Count}, {d.Width} x {d.Height} px, values from {F(d.Black, 0)} (black) to {F(d.White, 0)} ADU (white){ScaleSource(d)}, {(d.CfaLetters is string cfaEn ? "colour filters " + cfaEn : $"colour filter order unknown (the four pixel positions are called {positions[0]} to {positions[^1]}: top-left, top-right, bottom-left, bottom-right)")} ===",
+            $"=== DARK-URI{(r.DarksFromPartner is string pr ? $" (ale partenerului {pr})" : "")}: cadre citite {d.Used} din {d.Frames.Count}, {d.Width} x {d.Height} px, valori de la {F(d.Black, 0)} (negru) la {F(d.White, 0)} ADU (alb){ScaleSource(d)}, {(d.CfaLetters is string cfaRo ? "filtre de culoare " + cfaRo : $"ordinea filtrelor de culoare necunoscuta (cele patru pozitii de pixeli se numesc {positions[0]} .. {positions[^1]}: stanga-sus, dreapta-sus, stanga-jos, dreapta-jos)")} ===");
     }
 
     /// <summary>

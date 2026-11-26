@@ -160,12 +160,16 @@ internal static class ScaleReport
 
     /// <summary>
     /// The pixels a figure on the reference position was measured on, for the rows: its colour and
-    /// name when it is a green, its name alone otherwise (a colour order the file does not give).
+    /// name when it is a green, its name alone for another colour, and for a position of frames
+    /// that give no colour order (<see cref="FrameStack.IsPositionName"/>) its name with what it
+    /// is, one pixel in four of no known colour (R-082, ADR 0080).
     /// </summary>
-    /// <param name="plane">The reference position's name, such as <c>G1</c> or <c>CFA[0,1]</c>.</param>
+    /// <param name="plane">The reference position's name, such as <c>G1</c> or <c>P2</c>.</param>
     /// <returns>The words, in the run's language.</returns>
     internal static string PlaneWords(string plane) =>
-        plane.StartsWith('G') ? T($"the green pixels {plane}", $"pixelii verzi {plane}") : T($"the pixels {plane}", $"pixelii {plane}");
+        plane.StartsWith('G') ? T($"the green pixels {plane}", $"pixelii verzi {plane}")
+        : FrameStack.IsPositionName(plane) ? T($"the pixels {plane} (one in four; the file does not say the colours)", $"pixelii {plane} (unul din patru; fisierul nu spune culorile)")
+        : T($"the pixels {plane}", $"pixelii {plane}");
 
     /// <summary>The four paragraphs, with the set's numbers in them.</summary>
     /// <param name="r">The run's result; not null.</param>

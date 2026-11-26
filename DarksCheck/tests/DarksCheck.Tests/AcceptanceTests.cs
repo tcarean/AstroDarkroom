@@ -747,6 +747,37 @@ public class AcceptanceTests
         Assert.All(csv.Skip(1), row => Assert.Equal(CsvFields(csv[0]), CsvFields(row)));
     }
 
+    /// <summary>
+    /// CR-034: frames that do not say their colour order had their positions named `CFA[0,1]`, and the comma in the
+    /// name gave each header more fields than its rows: 80 more in the darks' CSV, 32 in the biases', 12 in the lights'.
+    /// </summary>
+    [Fact]
+    public void R026_TheCsvHeadersHaveAsManyFieldsAsTheirRowsWithoutAColourOrder()
+    {
+        using SessionFixture s = new SessionFixture()
+            .WithDarkSeries(3, i => new SyntheticDark { Seed = 100 + i, Hot = SyntheticLight.Lattice, Bayer = null }, biases: 2, bias: i => new SyntheticDark { Seed = 500 + i, Noise = 2, Bayer = null })
+            .WithLights(2, i => new SyntheticLight { Seed = 300 + i, Hot = SyntheticLight.Lattice, Bayer = null });
+        using TempWorkspace outDir = new();
+        (int code, string stdout, _) = Cli.Run(s.Root, "--threads", "2", "--out", outDir.Dir);
+        Assert.Equal(0, code);
+        Assert.Contains("ordinea filtrelor de culoare necunoscuta", stdout, StringComparison.Ordinal);
+        Assert.DoesNotContain("CFA", stdout, StringComparison.Ordinal);
+
+        (string Name, int Rows, string Column)[] files = [("darkscheck-darks.csv", 3, ",P1_median,"), ("darkscheck-biases.csv", 2, ",P1_median,"), ("darkscheck-lights.csv", 2, ",P1_sky_median,")];
+        foreach ((string name, int rows, string column) in files)
+        {
+            string[] csv = File.ReadAllLines(Path.Combine(outDir.Dir, name));
+            Assert.Equal(rows + 1, csv.Length);
+            Assert.Contains(column, csv[0], StringComparison.Ordinal);
+            Assert.Contains(",P4_", csv[0], StringComparison.Ordinal);
+            Assert.DoesNotContain("CFA", csv[0], StringComparison.Ordinal);
+            Assert.DoesNotContain("[", csv[0], StringComparison.Ordinal);
+            // no name of the header holds a comma: it splits as plainly as it reads
+            Assert.Equal(csv[0].Split(',').Length, CsvFields(csv[0]));
+            Assert.All(csv.Skip(1), row => Assert.Equal(CsvFields(csv[0]), CsvFields(row)));
+        }
+    }
+
     /// <summary>Fields of a CSV row, a quoted field (an error text with commas) counting as one.</summary>
     private static int CsvFields(string row)
     {
