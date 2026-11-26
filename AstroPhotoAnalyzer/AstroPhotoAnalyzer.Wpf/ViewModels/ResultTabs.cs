@@ -925,10 +925,10 @@ namespace AstroPhotoAnalyzer.Wpf
             // titles of the distance, a dpi of four digits for a given distance under 9 cm - so
             // each English title ends where the Romanian one does (ADR 0130).
             var ladder = PrintSizeAnalyzer.DpiLadder(r.Parameters.ViewingDistanceM);
-            const string dpiTitle = "dpi", pitchTitle = "pixel mm";
+            const string dpiTitle = "dpi", pitchTitle = "pixel mm", fromEnglish = "pixels vanish from", fromRomanian = "pixelii dispar de la";
             int dpiWidth = Math.Max(dpiTitle.Length, ladder.Max(l => Fmt.F0(l.Dpi).Length));
-            int fromWidth = Math.Max("pixels vanish from".Length, "pixelii dispar de la".Length);
-            DpiRows = new[] { $"{dpiTitle.PadLeft(dpiWidth)}   {pitchTitle}   {Tr.Pick("pixels vanish from", "pixelii dispar de la").PadLeft(fromWidth)}   {Tr.Pick("that is", "adica")}" }
+            int fromWidth = Math.Max(fromEnglish.Length, fromRomanian.Length);
+            DpiRows = new[] { $"{dpiTitle.PadLeft(dpiWidth)}   {pitchTitle}   {Tr.Pick(fromEnglish, fromRomanian).PadLeft(fromWidth)}   {Tr.Pick("that is", "adica")}" }
                 .Concat(ladder.Select(l =>
                     $"{Fmt.F0(l.Dpi).PadLeft(dpiWidth)}   {Fmt.F2(l.PitchMm).PadLeft(pitchTitle.Length)}   {(Fmt.F2(l.DistanceM) + " m").PadLeft(fromWidth)}   {l.Meaning}"))
                 .ToList();
@@ -1089,15 +1089,18 @@ namespace AstroPhotoAnalyzer.Wpf
                 new GuideParagraph
                 {
                     Lead = Tr.Pick("Coloured or neutral.", "Colorat sau neutru."),
-                    Text = Tr.Pick("When the three differences go together, the edge is most likely the object itself (the Milky Way entering the corner) "
-                        + "and stays OK, with the advice to look at the edges before you correct anything. When they go apart (the channels differ from "
+                    // Both directions of a neutral edge, as section 3's note explains them (ADR 0128).
+                    Text = Tr.Pick("When the three differences go together, the edge has no colour of its own and stays OK, with the advice to look at the edges "
+                        + "before you correct anything: brighter than the sky, it is most likely the object itself (the Milky Way entering the corner); darker, "
+                        + "it may be dust at the edge of the frame or a difference in brightness left over (vignetting). When they go apart (the channels differ from "
                         + $"each other by over {grad} levels and by over {Fmt.F0(Thresholds.CornerColourSpreadRatio * 100)} % of the mean difference), it is a difference "
                         + "in the background with a colour: glow from the horizon or light pollution; it is corrected on the linear data (GraXpert), not with a "
                         + "local curve on the image already stretched. On the reference image: the horizon corner, +4.1 / -4.0 / -17.1, is coloured; the corner "
                         + "the Milky Way enters, +4.2 / +2.9 / +5.6 on its sky pixels, is neutral (measured on every pixel it would read +6.5 / +5.1 / +8.7, bluer "
                         + "than the sky, and look coloured).",
-                        "Daca cele trei diferente merg impreuna, marginea e cel mai probabil chiar obiectul (Calea Lactee care intra in colt) "
-                        + "si ramane OK, cu sfatul sa te uiti la margini inainte sa corectezi ceva. Daca merg diferit (canalele difera intre ele "
+                        "Daca cele trei diferente merg impreuna, marginea nu are o culoare a ei si ramane OK, cu sfatul sa te uiti la margini "
+                        + "inainte sa corectezi ceva: mai luminoasa decat cerul, e cel mai probabil chiar obiectul (Calea Lactee care intra in colt); mai intunecata, "
+                        + "poate fi praf la marginea cadrului sau o diferenta de luminozitate ramasa (vinietare). Daca merg diferit (canalele difera intre ele "
                         + $"cu peste {grad} niveluri si cu peste {Fmt.F0(Thresholds.CornerColourSpreadRatio * 100)} % din diferenta medie), e o diferenta de fundal "
                         + "cu culoare: lumina de la orizont sau poluare luminoasa; se corecteaza pe datele liniare (GraXpert), nu cu o curba locala pe imaginea "
                         + "deja intinsa. Pe imaginea de referinta: coltul de la orizont, +4.1 / -4.0 / -17.1, e colorat; coltul in care intra Calea Lactee, "

@@ -590,7 +590,7 @@ namespace AstroPhotoAnalyzer
 
         /// <summary>
         /// The least width of the size table's dpi column, in characters: three digits, which
-        /// every width from 50 cm up gives on any image under 20 000 px (ADR 0130).
+        /// the default widths, 50 cm and up, give on any image up to 19 600 px wide (ADR 0130).
         /// </summary>
         internal const int SizeDpiMinWidth = 3;
 

@@ -20,8 +20,8 @@ were narrower than what they can hold (CR-030 of the code review of 2026-11-13):
 
 ## Decision
 
-A column whose values can outgrow it is as wide as the widest value the table shows, and never
-narrower than it was, so a table without such a value is printed as before:
+Each of the three columns is as wide as the widest value the table shows, and never narrower
+than it was, so a table without such a value is printed as before:
 
 - the cloud table's name column: the longest name among the rows printed, at least 28
   (`ReportWriter.CloudNameWidth`, `CloudHeaderFor`, `CloudLine`);
@@ -46,3 +46,6 @@ narrower than it was, so a table without such a value is printed as before:
 - A report whose cloud table has a long name has a wider table than one that has none; the
   tables of two reports are no longer the same width by construction.
 - `docs/design/language.md` names the columns that grow.
+- Two more columns have a fixed width that a value can outgrow, and are left as they are, as
+  CR-088 of the review list: the size table's width (six characters; a width given with four
+  decimals has seven) and the cloud table's patch count (four digits).

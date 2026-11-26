@@ -357,6 +357,32 @@ public class ViewModelTests
     }
 
     /// <summary>
+    /// CR-029, in the Colour tab's guide: the paragraph "Coloured or neutral" said of every edge
+    /// whose three differences go together that it "is most likely the object itself (the Milky
+    /// Way entering the corner)", which section 3 no longer says of an edge darker than the sky.
+    /// The guide gives both directions, in the words of the note (ADR 0128).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R116_TheGuideSaysWhatANeutralEdgeIsBrighterAndDarkerThanTheSky(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        var tab = new BackgroundTabViewModel();
+        tab.Populate(Result(Scenes.CleanSky()));
+
+        GuideParagraph neutral = Assert.Single(tab.Guide, g => g.Lead == Tr.Pick("Coloured or neutral.", "Colorat sau neutru."));
+        Assert.StartsWith(Tr.Pick(
+            "When the three differences go together, the edge has no colour of its own and stays OK, with the advice to look at the edges before you correct anything: "
+            + "brighter than the sky, it is most likely the object itself (the Milky Way entering the corner); darker, it may be dust at the edge of the frame "
+            + "or a difference in brightness left over (vignetting). When they go apart (the channels differ from each other by over 3 levels",
+            "Daca cele trei diferente merg impreuna, marginea nu are o culoare a ei si ramane OK, cu sfatul sa te uiti la margini inainte sa corectezi ceva: "
+            + "mai luminoasa decat cerul, e cel mai probabil chiar obiectul (Calea Lactee care intra in colt); mai intunecata, poate fi praf la marginea cadrului "
+            + "sau o diferenta de luminozitate ramasa (vinietare). Daca merg diferit (canalele difera intre ele cu peste 3 niveluri"),
+            neutral.Text);
+    }
+
+    /// <summary>
     /// CR-024: the description of "Under L* 15" said "The paper still tells these tones apart"
     /// and "The share includes the pixels under paper black". On canvas paper black is L* 20.7,
     /// above 15: the paper tells none of them apart, and the share holds only a part of the

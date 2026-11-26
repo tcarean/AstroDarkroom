@@ -2,6 +2,7 @@
 
 Date: 2026-11-26
 Status: accepted 2026-11-26
+Supersedes: 0018 in part (the explanation of a neutral region darker than the sky)
 
 ## Context
 
@@ -55,3 +56,8 @@ channels change alike.
 - No golden file holds the note, so none moves.
 - R-093 names the three texts; `docs/design/recommendations-and-report.md` and the README's
   paragraph on the edges say what a darker neutral edge is taken for.
+- The Colour tab's guide said the same of every neutral edge, `the edge is most likely the object
+  itself (the Milky Way entering the corner)`. Its paragraph "Coloured or neutral" gives both
+  directions too: `brighter than the sky, it is most likely the object itself ...; darker, it
+  may be dust at the edge of the frame or a difference in brightness left over (vignetting)`
+  (found by the review of the branch; the owner's yes of 2026-11-26 to the wording; R-116).

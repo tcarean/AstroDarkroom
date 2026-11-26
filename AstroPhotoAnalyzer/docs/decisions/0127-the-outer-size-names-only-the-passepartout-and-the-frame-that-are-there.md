@@ -44,6 +44,10 @@ row, is not changed: with neither it repeats the image's size, under a heading t
 ## Consequences
 
 - With the default parameters (7 cm and 3 cm) no text changes, and no golden file moves.
+- The clause is left out only when both are exactly 0. A frame too thin to change the outer
+  size in whole centimetres still gets it, with the image's own figures (`--passepartout 0
+  --frame 0.2`: `a 60 x 40 cm image, ~60 x 40 cm with the frame`); no frame is that thin, so it
+  is left as it is.
 - R-094 says how the outer size is named and got its first test,
   `R094_TheOuterSizeNamesOnlyThePassepartoutAndTheFrameThatAreThere`, so its status is
   `implemented`.

@@ -2,6 +2,7 @@
 
 Date: 2026-11-26
 Status: accepted 2026-11-26
+Supersedes: 0018 in part (the note on a mono image)
 
 ## Context
 
@@ -53,7 +54,8 @@ A colour image keeps every one of its texts.
 ## Consequences
 
 - The wordings are the owner's choice of 2026-11-26, shown old and new side by side (the rule
-  "Plain words"). The mono text for edges of both directions joins the two approved ones.
+  "Plain words"). The mono text for edges of both directions joins the two approved
+  ones; it was shown to the owner after the review of the branch and kept.
 - The goldens `mono-png8.txt` and `mono-png8.en.txt` change by their Appendix E line.
 - Left as it is, and added to the review list as CR-087 for the owner: on mono the Colour tab's
   first row is still described as "the middle value of each channel" and as "what colour it

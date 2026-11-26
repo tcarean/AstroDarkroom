@@ -498,8 +498,8 @@ flagged:
 - An edge flagged with the colour of the corner beside it, and less than it, is that corner's
   glow reaching along the edge: one line, the corner's, with the edge's figures under it.
 
-On a mono image there is no cast, and no region is coloured: a flagged edge is noted as what
-may be the object or a difference in the background alike. Appendix E gives the sky's colour
+On a mono image there is no cast, and no region is coloured: a flagged edge brighter than the
+sky is noted as what may be the object or a difference in the background alike. Appendix E gives the sky's colour
 with its L\*, a\*, b\* and chroma, and the eight regions with their deltas.
 
 ## Known limits

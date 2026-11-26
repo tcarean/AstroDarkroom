@@ -107,7 +107,7 @@ entry gives. Paths are relative to the project folder.
 | CR-029 | 3 | some setups | confirmed | A neutral edge darker than the sky is explained as "the Milky Way entering a corner" | fixed 53851095 |
 | CR-030 | 3 | some setups | confirmed | Three tables lose their columns | fixed 62be3d1d |
 | CR-031 | 3 | some setups | confirmed | The red sentence of two tabs is cut at the right edge | fixed 24933a57 |
-| CR-032 | 3 | some setups | to measure | The map, the preview and the full screen open on the primary screen | rejected: measured, the windows open on the owner's screen |
+| CR-032 | 3 | some setups | to measure | The map, the preview and the full screen open on the primary screen | rejected: measured, the windows open on the main window's screen |
 | CR-033 | 3 | some setups | to measure | A cloud's name on the map is cut to the width of its circle | open |
 | CR-034 | 3 | some setups | to measure | The map window's cloud list has no room on a low screen | open |
 | CR-035 | 3 | some setups | to measure | The window is not per-monitor DPI aware | open |
@@ -163,6 +163,7 @@ entry gives. Paths are relative to the project folder.
 | CR-085 | 3 | some setups | owner | The note under the histogram is false on canvas, as the row beside it was | fixed 2bc2f490 |
 | CR-086 | 3 | some setups | owner | The README says a sky under L* 15 prints apart from black, on every paper | open |
 | CR-087 | 3 | some setups | owner | On a mono image the Colour tab's first row is still described as a colour, of each channel | open |
+| CR-088 | 3 | rare | confirmed | Two more table columns can be outgrown: the size table's width, the cloud table's patch count | open |
 
 9 entries of severity 1, 4 of severity 2, 39 of severity 3, 15 of severity 4; 45 confirmed, 14
 to measure, 8 for the owner. (As counted on 2026-11-13; CR-068 and CR-069 were added on 2026-11-14, CR-070 to
@@ -173,7 +174,8 @@ on 2026-11-17 by the reviews of the paper fit's target (ADR 0109), CR-081 on 202
 fix of CR-012, CR-082 on 2026-11-21 with the whole image in the two paper tabs (ADR 0118), CR-083 on
 2026-11-21 by the review of the fixes of CR-016 to CR-020, CR-084 and CR-085 on 2026-11-22 by the
 review of the fixes of CR-021 to CR-026, CR-086 on 2026-11-26 by the review of the fixes of
-CR-084 and CR-085, CR-087 on 2026-11-26 by the fix of CR-028, and the
+CR-084 and CR-085, CR-087 on 2026-11-26 by the fix of CR-028, CR-088 the same day by the
+review of the fixes of CR-027 to CR-030, and the
 Status column says what has been closed since.) After the entries: what the owner may want to
 look at though no rule is broken, then the cleanup list (dead code, duplicates, work done twice).
 
@@ -702,7 +704,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
 - Should: the mono wording the neighbouring rows already have.
 - Test: `R093_MonoHasNoColourToJudge` covers the first line; the golden pins Appendix E.
 - Evidence: confirmed.
-- Status: fixed f9112450 (ADR 0129, R-093, R-113, R-116; the wordings are the owner's choice of 2026-11-26: on mono the note says a brighter edge may be the object or a difference in the background, which an image without colour cannot tell apart; the label is `background colour, one channel`, in Appendix E and on the Colour tab; the Tones tab's mean is `Mean brightness`, and its landmarks are shares of the pixels. The Colour tab's first row is still described as a colour of each channel: CR-087)
+- Status: fixed f9112450 (ADR 0129, R-093, R-113, R-116; the wordings are the owner's choice of 2026-11-26: on mono the note says a brighter edge may be the object or a difference in the background, which an image without colour cannot tell apart; the label is `background colour, one channel`, in Appendix E and on the Colour tab; the Tones tab's mean is `Mean brightness`, and its landmarks are shares of the pixels; the text for brighter and darker edges together joins the two chosen ones and was shown to the owner after the review of the branch, who kept it. The Colour tab's first row is still described as a colour of each channel: CR-087)
 
 ### CR-029 A neutral edge darker than the sky is explained as "the Milky Way entering a corner"
 
@@ -714,7 +716,7 @@ the rule is R-031's first clause, as it was before ADR 0105.
   vignetting (`:286`). ADR 0018 decided the note for a neutral brightening.
 - Should: the darkening's own explanation.
 - Evidence: confirmed.
-- Status: fixed 53851095 (ADR 0128, R-093; a darker neutral edge gets the darkening's explanation, dust or a difference in brightness left over, a mix of brighter and darker gets both, and the note stays at Ok level, the owner's choice of 2026-11-26)
+- Status: fixed 53851095 (ADR 0128, R-093; a darker neutral edge gets the darkening's explanation, dust or a difference in brightness left over, a mix of brighter and darker gets both, and the note stays at Ok level, the owner's choice of 2026-11-26; after the review of the branch, also the Colour tab's guide, whose paragraph "Coloured or neutral" called every neutral edge most likely the object)
 
 ### CR-030 Three tables lose their columns
 
@@ -757,11 +759,11 @@ the rule is R-031's first clause, as it was before ADR 0105.
 - Should: the screen the main window is on.
 - Evidence: to measure (a two-screen run; known WPF behaviour, not provable by reading).
 - Status: rejected: measured on 2026-11-26, the case does not show. On this PC (three screens of
-  1920 x 1080 at 100 %, the primary in the middle, Windows 10) a window that has an owner and no
-  place of its own gets its default place on the owner's screen, and `MainWindow` gives the
-  three windows itself as owner (`Owner = this`). A throw-away program built over the project's
-  `AstroPhotoAnalyzer.Wpf.dll` made an owner on each screen in turn and the three windows as
-  `MainWindow.Open` makes them; every window was transparent and never activated, and nothing
+  1920 x 1080 at 100 %, the primary in the middle, Windows 10) a window that belongs to another
+  window (WPF's `Owner`) and has no place of its own gets its default place on that window's
+  screen, and `MainWindow` makes the three windows its own (`Owner = this`). A throw-away program built over the project's
+  `AstroPhotoAnalyzer.Wpf.dll` made a parent window on each screen in turn (`owner` in its output) and the
+  three windows as `MainWindow.Open` makes them; every window was transparent and never activated, and nothing
   was shown maximised (WPF refuses to show a maximised window without activating it, so the
   place was read from the window's handle, which WPF creates maximised). Its output for the
   left screen, the same on the right one:
@@ -780,13 +782,13 @@ the rule is R-031's first clause, as it was before ADR 0105.
     SoftProofWindow  (Maximized in XAML) handle only:  screen 1, rect (-1928,-8)-(8,1088), maximised True
   ```
 
-  The same window without an owner lands on the primary screen, which is the behaviour the
+  The same window with no parent window lands on the primary screen, which is the behaviour the
   entry expected of all three. Not done: the real main window, maximised on a second screen,
-  looked at by eye (the hidden owner above had the maximised style and rectangle set by hand).
+  looked at by eye (the hidden parent window above had the maximised style and rectangle set by hand).
   For whoever touches these windows: a place on another screen given together with
   `WindowState="Maximized"` does not move a window there; measured the same day, such a window
   is created maximised on the primary screen (`a window given a place on screen 1 and Maximized,
-  handle only: screen 2 (primary)`), so the owner is what keeps the three on the right screen.
+  handle only: screen 2 (primary)`), so belonging to the main window is what keeps the three on its screen.
 
 ### CR-033 A cloud's name on the map is cut to the width of its circle
 
@@ -1301,6 +1303,24 @@ Added on 2026-11-26, by the fix of CR-028: the family of that entry, one text fu
 - Test: none on the mono description; `R116_TheColourTextsAreInPlainWords` looks for the
   method's words only.
 - Evidence: owner.
+- Status: open
+
+### CR-088 Two more table columns can be outgrown: the size table's width, the cloud table's patch count
+
+Added on 2026-11-26, by the review of the fixes of CR-027 to CR-030. The family of CR-030, two
+columns further; older than that fix.
+
+- Where: `Report/ReportWriter.cs` (`SizeTableRow`, `{Fmt.Given(row.WidthCm),6}`; `CloudLine`,
+  `{Fmt.Int(c.Patches),4}`).
+- What happens: both columns have a fixed width, as the dpi and the name had before ADR 0130.
+- Case (read, not run): `--sizes 59.4375,60`. Since ADR 0125 a width is printed with every
+  decimal it was given, so `59.4375` has seven characters in a column of six, and its row stands
+  one column right of the header and of the row under it. A cloud of 10 000 patches or more, on
+  a large mosaic, has five digits in a column of four.
+- Should: the two columns as wide as the widest value shown, as ADR 0130 made the two beside
+  them.
+- Test: none.
+- Evidence: confirmed (the two formats were read).
 - Status: open
 
 ## Severity 4: robustness and cleanliness
