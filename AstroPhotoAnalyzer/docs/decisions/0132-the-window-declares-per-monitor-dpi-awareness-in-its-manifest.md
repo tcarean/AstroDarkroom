@@ -64,4 +64,5 @@ chose the same here over removing the line and writing the limit down.
   AstroDarkroom; each is its own project's to decide.
 - Guards: `AppManifestTests.R190_TheWindowDeclaresPerMonitorDpiAwareness` reads the manifest
   from the built assembly and executable; `R190_AScreenWithAnotherScalingGivesTheAreaInItsOwnPixels`
-  hands each view a DPI change and reads the area its view-model got.
+  hands each view a DPI change and reads what its view-model did with the larger area: the
+  crop's finer copy, the gallery computed again.

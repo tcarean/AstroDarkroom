@@ -118,8 +118,11 @@ value are read first and stripped before the options are parsed (`language.md`).
 
 `Program.Main` starts the diagnostic log, makes the two outputs UTF-8, calls `AnalyzerCli.Run`
 once and closes the log, each log call guarded. The outputs (R-191, ADR 0133): `SwitchToUtf8`
-sets the console window's output code page to UTF-8 and returns the one to put back in the
-`finally` (null when there is no console to switch, when its setter throws); `Utf8` wraps
+sets the console window's output code page to UTF-8 and returns the one to put back (null when
+there is no console to switch, when its setter throws); `PutBackOnce` makes the action that puts
+it back, once however often it is called, and `Main` calls it in its `finally` and hooks it to
+`Console.CancelKeyPress` and to the unhandled-exception event, the two ends that skip the
+`finally`; `Utf8` wraps
 `Console.OpenStandardOutput()` and `OpenStandardError()` in writers of UTF-8 without a byte
 order mark, flushed at every write, and those two go to `AnalyzerCli.Run`, never `Console.Out`
 or `Console.Error`: with no console at all .NET would encode those in the system's ANSI page.

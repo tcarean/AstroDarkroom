@@ -23,6 +23,7 @@
 using System;
 using System.IO;
 using System.Text;
+using System.Threading;
 
 namespace AstroPhotoAnalyzer
 {
@@ -61,6 +62,16 @@ namespace AstroPhotoAnalyzer
             // switch would otherwise write in the system's code page (measured, ADR 0133).
             Encoding previous = SwitchToUtf8(() => Console.OutputEncoding, enc => Console.OutputEncoding = enc);
 
+            // The page is put back at every end the process can still act on: here below, at
+            // Ctrl+C or Ctrl+Break, which end the process without running the finally, and at
+            // a crash, the same. A process ended from outside (Task Manager, taskkill) cannot.
+            Action putBack = PutBackOnce(previous, enc => Console.OutputEncoding = enc);
+            if (previous != null)
+            {
+                Console.CancelKeyPress += (_, _) => putBack();
+                AppDomain.CurrentDomain.UnhandledException += (_, _) => putBack();
+            }
+
             // Run's exit code, for the log's last line. A run that throws past AnalyzerCli's
             // catches crashes: the hook's Fatal line, written first, is then the crash's line.
             int code = 1;
@@ -72,17 +83,7 @@ namespace AstroPhotoAnalyzer
             }
             finally
             {
-                if (previous != null)
-                {
-                    try
-                    {
-                        Console.OutputEncoding = previous;
-                    }
-                    catch (Exception)
-                    {
-                        // the console went away during the run: there is no page to put back
-                    }
-                }
+                putBack();
 
                 // Guarded like Apply: whatever Close throws, the exit code is kept.
                 try
@@ -119,6 +120,31 @@ namespace AstroPhotoAnalyzer
                 // the run goes on, as it does without a log.
                 return null;
             }
+        }
+
+        /// <summary>
+        /// What puts the console's output code page back after the run (R-191): an action that
+        /// sets <paramref name="previous"/> the first time it is called and does nothing after,
+        /// so that every end of the run can call it: the normal one, Ctrl+C, a crash.
+        /// </summary>
+        /// <param name="previous">The encoding to put back; null when nothing was switched, and the action then does nothing.</param>
+        /// <param name="set">Sets the console's output encoding; what it throws is swallowed (the console went away during the run).</param>
+        /// <returns>The action; safe to call from any thread, any number of times.</returns>
+        internal static Action PutBackOnce(Encoding previous, Action<Encoding> set)
+        {
+            int done = 0;
+            return () =>
+            {
+                if (previous == null || Interlocked.Exchange(ref done, 1) != 0) return;
+                try
+                {
+                    set(previous);
+                }
+                catch (Exception)
+                {
+                    // the console went away during the run: there is no page to put back
+                }
+            };
         }
 
         /// <summary>

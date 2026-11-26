@@ -58,6 +58,10 @@ rows; the 150 px is a layout figure of the view, not a threshold of the analysis
   (two clouds, 38 px of rows) the column scrolls only at 1280 x 649 and 1366 x 697, by 58 / 71
   and 10 / 23 px.
 - On a low screen the mouse wheel over the list scrolls the list, and over the legends the
-  column: two bars side by side, the price of keeping the layout a high screen has.
+  column: two bars side by side, the price of keeping the layout a high screen has. A list with
+  nothing to scroll (two clouds, all in view) hands the wheel to the column
+  (`MapWindow.ListWheel`); WPF's list would take it and move nothing. A list at its end keeps
+  the wheel, as any list does.
 - Guards: `MapWindowLayoutTests.R130_TheColumnScrollsWhenTheCloudListWouldHaveNoRoom` (seven
-  cases of clouds and window size) and `R130_TheColumnsCaseIsInTheFixture`.
+  cases of clouds and window size), `R130_TheColumnsCaseIsInTheFixture` and
+  `R130_TheWheelOverAListWithNothingToScrollMovesTheColumn`.

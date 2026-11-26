@@ -89,6 +89,21 @@ namespace AstroPhotoAnalyzer.Wpf
         }
 
         /// <summary>
+        /// The mouse wheel over the cloud list (R-130). A list with nothing to scroll (a few
+        /// clouds, all of them in view) would still take the wheel, WPF's list does, and on a
+        /// low screen the column it sits in would not move; the wheel is handed to the column
+        /// instead. A list that can scroll keeps it.
+        /// </summary>
+        /// <param name="sender">The cloud list; not read.</param>
+        /// <param name="e">The wheel's turn; marked handled when it is handed on.</param>
+        void ListWheel(object sender, MouseWheelEventArgs e)
+        {
+            if (e.Handled || CloudList.ScrollableHeight > 0) return;
+            e.Handled = true;
+            ColumnScroller.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent, Source = ColumnScroller });
+        }
+
+        /// <summary>
         /// The width the column's scroll bar has when it shows, read from the bar itself: its
         /// style's width or its least width, whichever is larger (the theme asks for a narrow
         /// bar, the system's style keeps a least width under it).

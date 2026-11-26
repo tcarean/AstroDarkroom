@@ -69,11 +69,14 @@ public class AppManifestTests
             var to = new DpiScale(3, 3);
 
             // The Decupare image: a reduced copy at least as large as the area, in screen pixels.
-            // The view is laid out first, so the copy is made for its area, as in the window.
+            // The view is laid out first, as in the window; the area is then given once more at
+            // a scaling of 1, whatever this machine's own is (at 150 % the area laid out here
+            // would already hold the scene's 512 px, and nothing would be left to refine).
             AnalysisResult result = AnalysisRun.Execute(Scenes.DarkSky(), "memorie", Scenes.OnBuiltForPaper());
             var crop = new CropTabViewModel();
             var cropView = new CropView { DataContext = crop };
             WindowSmokeTests.Render(cropView, 900, 400);
+            crop.SetArea((int)cropView.ImageArea.ActualWidth, (int)cropView.ImageArea.ActualHeight);
             crop.Populate(result);
             int reduced = crop.Image.PixelWidth;
             Assert.True(reduced < result.Raster.W, $"the copy is not reduced: {reduced} of {result.Raster.W}; the area is {cropView.ImageArea.ActualWidth:F0} x {cropView.ImageArea.ActualHeight:F0}");

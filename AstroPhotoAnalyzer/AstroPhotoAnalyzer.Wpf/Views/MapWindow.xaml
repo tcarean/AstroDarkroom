@@ -74,7 +74,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
               <Button Content="{local:T En='None', Ro='Niciunul'}" Command="{Binding DeselectAllClouds}" Padding="8,1" FontSize="11" Margin="8,0,0,0" />
             </StackPanel>
           </StackPanel>
-          <ScrollViewer x:Name="CloudList" VerticalScrollBarVisibility="Auto" IsEnabled="{Binding ShowClouds}">
+          <ScrollViewer x:Name="CloudList" VerticalScrollBarVisibility="Auto" IsEnabled="{Binding ShowClouds}" PreviewMouseWheel="ListWheel">
             <ItemsControl x:Name="CloudRows" ItemsSource="{Binding Clouds}" SizeChanged="FitColumn">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
@@ -123,9 +123,10 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
               <Grid Width="{Binding Diameter}" Height="{Binding Diameter}">
                 <Ellipse Stroke="{StaticResource WarnBr}" StrokeThickness="2" />
                 <!-- The name whole, centred over the circle: a plain TextBlock is cut to the
-                     circle's width, and most circles are narrower than their names. -->
+                     circle's width, and most circles are narrower than their names. It takes no
+                     click: running past its circle, it would take those meant for what is under it. -->
                 <local:UnclippedTextBlock Text="{Binding Name}" Foreground="{StaticResource WarnBr}" FontWeight="SemiBold" FontSize="14"
-                                          HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,2,0,0"
+                                          HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,2,0,0" IsHitTestVisible="False"
                                           Visibility="{Binding Labelled, Converter={StaticResource BoolToVis}}" />
               </Grid>
             </DataTemplate>

@@ -861,7 +861,9 @@ the rule is R-031's first clause, as it was before ADR 0105.
   shows `poz─â_├®_╚Ö.fit` through `>` and a pipe. The console's page is switched for the run and put
   back, and the two outputs go through UTF-8 writers, because a process with no console at all
   wrote the system's ANSI page with the switch alone, measured. After: the redirected file holds the
-  name's UTF-8 bytes; it is the `-o` file plus one empty line at its end, as before)
+  name's UTF-8 bytes; it is the `-o` file plus one empty line at its end, as before. The page is
+  put back also at Ctrl+C and at a crash, since the review of the branch: measured, Ctrl+C left
+  the console at 65001 before that. What cannot put it back is in `known-limitations.md`)
 
 ### CR-037 A mono image saved as a TIFF from the paper fit carries an RGB profile
 
@@ -1424,7 +1426,8 @@ Added on 2026-11-26, by the map's renders made for CR-033 and CR-034. Older than
 - What happens: a circle is drawn where the catalogue puts it, in the reduced image's pixels,
   also where that is outside the image; the second column is drawn after the first, so what
   runs left of it lies over the legends and the list. The name sits at the top of its circle,
-  wherever that is.
+  wherever that is; since CR-033 a name wider than its circle is drawn whole, so the name of a
+  small cloud at the image's left edge runs past that edge too.
 - Case: `Orion_with_WCS.fit`, a map of 782 x 1151: LDN 1641 has a circle 1864 px wide centred
   at (-87, 1524). Its arc crosses the whole left column, over the cloud list, and runs through
   the black margin; its name is left of the image, on the window's background. The ellipse has

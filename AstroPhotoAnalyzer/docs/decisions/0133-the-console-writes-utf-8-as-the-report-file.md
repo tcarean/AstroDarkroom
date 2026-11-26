@@ -37,10 +37,12 @@ case, over leaving the two encodings and writing the limit down.
 
 `Program.Main` does two things before the run, since neither is enough alone:
 
-- it switches the console's output code page to UTF-8 and puts the previous one back after the
-  run (`Program.SwitchToUtf8`, LightsCheck's): a console window then reads the bytes as what
-  they are, and it is left as it was, since the page belongs to the window and outlives the
-  process. With no console to switch, nothing is switched and nothing is put back;
+- it switches the console's output code page to UTF-8 (`Program.SwitchToUtf8`, LightsCheck's),
+  so that a console window reads the bytes as what they are, and puts the previous one back
+  when the run ends, since the page belongs to the window and outlives the process
+  (`Program.PutBackOnce`): in `Main`'s `finally`, and from `Console.CancelKeyPress` and the
+  unhandled-exception event, since Ctrl+C and a crash end the process without running the
+  `finally`. With no console to switch, nothing is switched and nothing is put back;
 - it writes stdout and stderr through UTF-8 writers of its own, without a byte order mark
   (`Program.Utf8`), instead of `Console.Out` and `Console.Error`: the bytes are UTF-8 on a
   screen, in a file, in a pipe and with no console at all, where the switch alone left the
@@ -76,8 +78,19 @@ the golden files compare that text.
   holds the case.
 - LightsCheck's console has the switch alone, and its comment says a run without a console
   writes UTF-8 either way; the probe says otherwise. That is LightsCheck's to look at.
-- Guards: `ProgramTests.R191_TheConsoleIsSwitchedToUtf8ForTheRunAndPutBack` (the two delegates,
-  with and without a console), `R191_TheWritersWriteUtf8WithoutAByteOrderMark` and
-  `R191_AFileNameOutsideAsciiComesOutAsUtf8` (the built console started with its outputs in
-  pipes, which was red at code page 850 before the change). The run with no console at all is
-  measured by hand, not by a test.
+- The page is put back at Ctrl+C: measured with the built console in a hidden console of its
+  own at 850, Ctrl+C sent 2.5 s into an analysis: the page was left at 65001 while only the
+  `finally` put it back, and is 850 with the handler. The put-back at a crash is the same call
+  from the unhandled-exception event and was not run.
+- Three ends leave the window at UTF-8, or are not known (`known-limitations.md`): a process
+  ended from outside (Task Manager, `taskkill /f`) runs no handler; two runs that overlap in one
+  console put back each what it found, so the second to start finds UTF-8 and leaves it; and a
+  pipe into a program that prints in the console's own page (`| more`) was not measured.
+- Guards: `ProgramTests.R191_TheConsoleIsSwitchedToUtf8ForTheRunAndPutBack` (the switch and
+  the put-back through their delegates: once, with and without a console, a console that went
+  away), `R191_TheWritersWriteUtf8WithoutAByteOrderMark`,
+  `R191_AFileNameOutsideAsciiComesOutAsUtf8` (the built console with its outputs in pipes, red
+  at code page 850 before the change; either half of the fix passes it) and
+  `R191_WithNoConsoleAtAllTheOutputIsStillUtf8` (the built console started detached, which only
+  the writers pass). That `Main` calls the put-back, and Ctrl+C, are measured by hand, not by a
+  test.

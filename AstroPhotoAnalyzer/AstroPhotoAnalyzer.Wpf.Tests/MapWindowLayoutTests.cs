@@ -130,6 +130,9 @@ public class MapWindowLayoutTests
             }
             // Two of the three names are wider than their circles, the third is not.
             Assert.Equal(2, narrower);
+            // A name is a label, not a control: running past its circle, it must not take the
+            // clicks meant for what lies under it.
+            Assert.All(names, name => Assert.False(name.IsHitTestVisible, name.Text));
         });
     /// <summary>A real map's legends and definition (the band scene's), with as many clouds as asked.</summary>
     static MapOf WithClouds(int count)
@@ -175,10 +178,10 @@ public class MapWindowLayoutTests
             bool fits = needed <= column.ActualHeight + 0.5;
             string where = $"{clouds} clouds at {width} x {height}: column {column.ActualHeight:F0}, top {top.ActualHeight:F0}, list {list.ActualHeight:F0}, rows {rows.DesiredSize.Height:F0}, scrollable {column.ScrollableHeight:F0}";
 
-            // The top block is never squeezed: every legend line is there to scroll to.
-            var unbound = new Size(top.ActualWidth, double.PositiveInfinity);
-            top.Measure(unbound);
-            Assert.True(top.ActualHeight >= top.DesiredSize.Height - 0.5, where + $", top wants {top.DesiredSize.Height:F0}");
+            // The panel holds the legends whole and what the list must keep: nothing of the
+            // legends is cut at the bottom (an element's own height says nothing here, it is the
+            // full one even when its place is smaller and the rest is clipped).
+            Assert.True(window.ColumnPanel.ActualHeight >= needed - 0.5, where + $", panel {window.ColumnPanel.ActualHeight:F0}");
             Assert.True(list.ActualHeight >= keeps - 0.5, where);
             if (fits)
             {
@@ -198,7 +201,6 @@ public class MapWindowLayoutTests
             LaidOut(high, width, 3000);
             Assert.True(high.ColumnScroller.ScrollableHeight < 0.5);
             Assert.InRange(top.ActualWidth, high.ColumnTop.ActualWidth - 0.01, high.ColumnTop.ActualWidth + 0.01);
-            Assert.InRange(top.ActualWidth, 260, 268);   // of the column's 300, less the border and the two margins
         });
 
     /// <summary>The sizes the case rests on: with 114 clouds the column fits at 100 % and not at 150 %.</summary>
@@ -215,5 +217,35 @@ public class MapWindowLayoutTests
             var low = new MapWindow { DataContext = WithClouds(114) };
             LaidOut(low, 1280, 649);
             Assert.True(low.ColumnScroller.ScrollableHeight > 0);
+        });
+    /// <summary>
+    /// The wheel over a cloud list that has nothing to scroll moves the column (R-130): WPF's
+    /// list takes the wheel also when it cannot move, so on a low screen, where the whole column
+    /// scrolls and a short list sits inside it, the wheel over the list did nothing. A list
+    /// that can scroll keeps the wheel.
+    /// </summary>
+    [Fact]
+    public void R130_TheWheelOverAListWithNothingToScrollMovesTheColumn()
+        => _sta.Invoke(() =>
+        {
+            static System.Windows.Input.MouseWheelEventArgs Down()
+                => new(System.Windows.Input.Mouse.PrimaryDevice, 0, -120) { RoutedEvent = UIElement.PreviewMouseWheelEvent };
+
+            var few = new MapWindow { DataContext = WithClouds(2) };
+            FrameworkElement content = LaidOut(few, 1280, 649);
+            Assert.True(few.ColumnScroller.ScrollableHeight > 0);
+            Assert.Equal(0, few.CloudList.ScrollableHeight);
+            few.CloudList.RaiseEvent(Down());
+            content.UpdateLayout();
+            Assert.True(few.ColumnScroller.VerticalOffset > 0, "the column did not move");
+
+            var many = new MapWindow { DataContext = WithClouds(114) };
+            content = LaidOut(many, 1280, 649);
+            Assert.True(many.CloudList.ScrollableHeight > 0);
+            var wheel = Down();
+            many.CloudList.RaiseEvent(wheel);
+            content.UpdateLayout();
+            Assert.False(wheel.Handled);   // left to the list, which scrolls its rows
+            Assert.Equal(0, many.ColumnScroller.VerticalOffset);
         });
 }

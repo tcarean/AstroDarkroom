@@ -29,7 +29,7 @@ AstroPhotoAnalyzer.Core/
   Input/Stats.cs                       percentiles (numpy), robust sigma, Otsu, SeededRandom
   Input/IFrameReader.cs, FitsReader.cs, ImageSharpReader.cs, IccProfileInfo.cs, IccPaperBlack.cs (the Dmax of a printer profile, R-028), ImageLoader.cs,
         FitsWriter.cs (the saved FITS with a curve applied, R-145; the crop of a FITS, copied from its bytes, R-181), AtomicFile.cs (a file written whole or not at all, R-005, R-145),
-        TiffWriter.cs (the saved 16-bit TIFF of the paper fit, R-177, and the TIFF of a crop, 16 or 8 bits, R-181), IccProfiles.cs (the sRGB profile the fit embeds when the input has none),
+        TiffWriter.cs (the saved 16-bit TIFF of the paper fit, R-177, and the TIFF of a crop, 16 or 8 bits, R-181), IccProfiles.cs (the sRGB profile the fit embeds when a colour input has none),
         PngWriter.cs (the PNG of a crop, through ImageSharp's encoder, R-181)
   Input/Wcs.cs                         the TAN WCS of a plate-solved FITS, pixel <-> sky (R-018)
   Input/Astrometry.cs                  unit vectors, separation, B1950 -> J2000, galactic latitude
