@@ -175,7 +175,7 @@ each pair has the same defect unless the entry says otherwise.
 | CR-085 | 4 | some setups | confirmed | A scroll bar takes Windows' own width, 17 px, where the theme draws 11: on a system set to wider scroll bars the frames table's last column is cut into | open |
 | CR-086 | 3 | some setups | to measure | The lights table still cuts a light's error and its own note with `…` in its last column | open |
 | CR-087 | 1 | rare | owner | A stack made of a single light is given two noises, with the mean and with the median, and a master made of a single dark more noise than that dark | open |
-| CR-088 | 1 | common | owner | The noise of a light that check 9 judges by reads 2 to 9 % above the noise from one frame to the next, so check 9 asks for a few darks too few | open |
+| CR-088 | 1 | common | owner | The noise of a light that check 9 judges by reads 2 to 9 % above the noise from one frame to the next, so check 9 asks for a few darks too few | rejected: the owner keeps the figure; check 9 already counts the worst case, without dithering |
 
 The files copied from LightsCheck have their own entries, CP-1 to CP-12, in their own section;
 five of them are of severity 1.
@@ -1896,7 +1896,7 @@ Entries added after the review, by the task that met them (ADR 0052, point 7).
   keep one figure (ADR 0075). A changed figure moves check 9's percentages and the darks
   needed: `/validate`, and the three pairs before and after.
 - Evidence: owner (the excess is measured; whether to correct it is a choice).
-- Status: open
+- Status: rejected: the owner's choice of 2026-11-26, the option recommended: the figure stays as it is. Check 9 already counts the worst case the other way, a stack without dithering, and says so, which on a dithered session outweighs a few percent; the limit of 10 % is a round choice, not a measure; and what the method adds is itself known only to a few percent (9 % by R-067, 2 to 9 % measured on real lights, 12 % on the synthetic ones), so a correction would not make a verdict truer. Decision 4 of ADR 0075
 
 ## How the list is used
 

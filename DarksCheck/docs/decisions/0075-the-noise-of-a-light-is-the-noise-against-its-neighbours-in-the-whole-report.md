@@ -43,9 +43,20 @@ against its neighbours everywhere.**
    rows and `ce s-a gasit`).
 3. The stack of the scale section is the one check 9 judges: its noise over the lights' own
    share is check 9's percentage.
+4. **The figure is left as the method gives it.** It reads 2 to 9 % above the noise from one
+   frame to the next (measured, under Consequences), which makes check 9 ask for a few darks
+   fewer: 12 where 14 on Smida, 49 where 56 on the 15.8 °C library with the Veil lights of
+   2026-10-06. The owner chose on 2026-11-26, the option recommended, not to correct it (CR-088
+   of the review list, rejected): check 9 already counts the worst case the other way, a stack
+   without dithering, and says so, which on a dithered session outweighs a few percent; the
+   limit of 10 % is a round choice; and what the method adds is itself known only to a few
+   percent, so a correction would not make a verdict truer.
 
 ## Alternatives rejected
 
+- **Dividing the figure by what the method adds** (CR-088): the percentages of check 9 and the
+  darks needed would move by a little, on a factor that is 9 % by R-067, 2 to 9 % on the real
+  lights measured and 12 % on the synthetic ones. Decision 4 says why not.
 - **Keeping both and naming each**: no figure moves, but the report goes on describing two
   stacks, one of them, by ADR 0051's own measurement, made of sky structure the master cannot
   spoil.
@@ -87,7 +98,7 @@ against its neighbours everywhere.**
 
   So the figure the report now gives is 2 to 9 % above the noise from one frame to the next,
   which is what R-067 says of the method, and the figure the scale section had was 1.4 to 3.4
-  times above it. The 9 % makes check 9 a little kind to the darks: CR-088 in the review list.
+  times above it. The 9 % makes check 9 a little kind to the darks: decision 4.
 - The lights counted are those with a noise above 0 on the reference plane, as in check 9;
   before, those with a sky level. The two sets are the same for any real light.
 - No verdict reads the stack's noise of the scale section, and no figure of
