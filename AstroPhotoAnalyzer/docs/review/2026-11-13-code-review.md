@@ -108,11 +108,11 @@ entry gives. Paths are relative to the project folder.
 | CR-030 | 3 | some setups | confirmed | Three tables lose their columns | fixed 62be3d1d |
 | CR-031 | 3 | some setups | confirmed | The red sentence of two tabs is cut at the right edge | fixed 24933a57 |
 | CR-032 | 3 | some setups | to measure | The map, the preview and the full screen open on the primary screen | rejected: measured, the windows open on the main window's screen |
-| CR-033 | 3 | some setups | to measure | A cloud's name on the map is cut to the width of its circle | open |
-| CR-034 | 3 | some setups | to measure | The map window's cloud list has no room on a low screen | open |
-| CR-035 | 3 | some setups | to measure | The window is not per-monitor DPI aware | open |
-| CR-036 | 3 | some setups | to measure | A redirected report is in the console's code page, the `-o` file in UTF-8 | open |
-| CR-037 | 3 | some setups | confirmed | A mono image saved as a TIFF from the paper fit carries an RGB profile | open |
+| CR-033 | 3 | some setups | to measure | A cloud's name on the map is cut to the width of its circle | fixed 30f96314 |
+| CR-034 | 3 | some setups | to measure | The map window's cloud list has no room on a low screen | fixed d3398f3b |
+| CR-035 | 3 | some setups | to measure | The window is not per-monitor DPI aware | fixed bf3b252a |
+| CR-036 | 3 | some setups | to measure | A redirected report is in the console's code page, the `-o` file in UTF-8 | fixed 7ad9a07b |
+| CR-037 | 3 | some setups | confirmed | A mono image saved as a TIFF from the paper fit carries an RGB profile | fixed f912b071 |
 | CR-038 | 3 | some setups | owner | The window reports a bad WCS file with the console's flag, and a quoted path as missing | open |
 | CR-039 | 3 | some setups | owner | Three texts still name the method: "grid", "median" | open |
 | CR-040 | 3 | slip | confirmed | A field's error is drawn behind the tabs when a result is on screen | open |
@@ -165,6 +165,9 @@ entry gives. Paths are relative to the project folder.
 | CR-087 | 3 | some setups | owner | On a mono image the Colour tab's first row is still described as a colour, of each channel | open |
 | CR-088 | 3 | rare | confirmed | Two more table columns can be outgrown: the size table's width, the cloud table's patch count | open |
 | CR-089 | 3 | rare | owner | The Colour tab's guide explains every coloured edge as a glow, also one darker than the sky | open |
+| CR-090 | 3 | common | confirmed | On the map the clouds' check box loses the end of its text | open |
+| CR-091 | 3 | common | confirmed | On the map a cloud's row loses its end, the patch count first | open |
+| CR-092 | 3 | rare | confirmed | A cloud larger than the frame draws its circle over the map's left column | open |
 
 9 entries of severity 1, 4 of severity 2, 39 of severity 3, 15 of severity 4; 45 confirmed, 14
 to measure, 8 for the owner. (As counted on 2026-11-13; CR-068 and CR-069 were added on 2026-11-14, CR-070 to
@@ -176,7 +179,8 @@ fix of CR-012, CR-082 on 2026-11-21 with the whole image in the two paper tabs (
 2026-11-21 by the review of the fixes of CR-016 to CR-020, CR-084 and CR-085 on 2026-11-22 by the
 review of the fixes of CR-021 to CR-026, CR-086 on 2026-11-26 by the review of the fixes of
 CR-084 and CR-085, CR-087 on 2026-11-26 by the fix of CR-028, CR-088 and CR-089 the same day by
-the reviews of the fixes of CR-027 to CR-030, and the
+the reviews of the fixes of CR-027 to CR-030, CR-090 to CR-092 the same day by the map's
+renders made for CR-033 and CR-034, and the
 Status column says what has been closed since.) After the entries: what the owner may want to
 look at though no rule is broken, then the cleanup list (dead code, duplicates, work done twice).
 
@@ -800,7 +804,11 @@ the rule is R-031's first clause, as it was before ADR 0105.
 - Should: the whole name, centred over the circle.
 - Evidence: to measure (the clip is certain; how many names it cuts on the plate-solved FITS
   needs a look at its map).
-- Status: open
+- Status: fixed 30f96314 (R-130; measured first, the map of the reference frame laid out off screen at
+  1920 x 1009: 10 of the 15 names were cut to their circle, `LDN 42 (B78)`, 86 px wide, to 29 px,
+  `LDN 1769 (B275, B278)`, 147 px, to 86 px; after, all 15 are drawn whole and centred. The name is
+  an `UnclippedTextBlock`; no ADR, nothing was chosen. A name is still drawn where its circle's top
+  is, also outside the image: CR-092)
 
 ### CR-034 The map window's cloud list has no room on a low screen
 
@@ -813,7 +821,12 @@ the rule is R-031's first clause, as it was before ADR 0105.
   one place the window lists them" (R-130), is left a few pixels or none.
 - Should: the whole column scrolls, or the legends do.
 - Evidence: to measure (open the map of a plate-solved frame at 125 % and 150 %).
-- Status: open
+- Status: fixed d3398f3b (ADR 0131, R-130; measured first, English / Romanian: the legends take
+  693 / 659 px on the reference frame, and the list was left 284 / 318 px at 1920 x 1009, 68 / 102 px
+  at 1536 x 793 (Full HD at 125 %), 0 / 0 px at 1280 x 649 (150 %) and 0 / 6 px at 1366 x 697; the
+  owner's choice of 2026-11-26: when the list would have less than 150 px, or less than its own
+  rows, the whole column scrolls and the list keeps that height; with room nothing changes. After:
+  150 px at the three low sizes, the column scrolling by 82 / 48, 226 / 192 and 178 / 144 px)
 
 ### CR-035 The window is not per-monitor DPI aware
 
@@ -827,7 +840,13 @@ the rule is R-031's first clause, as it was before ADR 0105.
 - Should: what the csproj line means to give. Making the window per-monitor aware changes how
   `ScreenArea` and the About window's fit must be checked: a task with a measurement.
 - Evidence: to measure (the awareness is measured on a like project; the blur needs two screens).
-- Status: open
+- Status: fixed bf3b252a (ADR 0132, R-190; measured first: the built executable and assembly carried
+  only the compiler's default manifest, and a probe project with the same csproj lines ran
+  system-aware, awareness 1, per-monitor v2 with a manifest; the owner's choice of 2026-11-26: the
+  manifest, as ImageVisualCompare's ADR 0034. `CropView` and `CurvesView` also send their area again
+  on a DPI change. Not run: a move between two screens scaled differently, since all three screens
+  here are at 100 %; `ScreenArea` and the About window's fit were read, not run, for that case.
+  The same csproj line without a manifest is in FlatCheck, DarksCheck, LightsCheck and AstroDarkroom)
 
 ### CR-036 A redirected report is in the console's code page, the `-o` file in UTF-8
 
@@ -836,7 +855,13 @@ the rule is R-031's first clause, as it was before ADR 0105.
   line holds OEM bytes; the same run with `-o` gives UTF-8. The core's own texts are ASCII.
 - Should: one encoding for both.
 - Evidence: to measure (the built console in `cmd` on such a path, the bytes looked at).
-- Status: open
+- Status: fixed 7ad9a07b (ADR 0133, R-191; measured first on a file named `poză_é_ș.fit`: `cmd` at
+  code page 850 redirected `poza_é_?.fit`, at 852 `poză_é_?.fit`, and `-o` wrote UTF-8; the owner's
+  choice of 2026-11-26: UTF-8, as LightsCheck's console, knowing that Windows PowerShell 5.1 then
+  shows `poz─â_├®_╚Ö.fit` through `>` and a pipe. The console's page is switched for the run and put
+  back, and the two outputs go through UTF-8 writers, because a process with no console at all
+  wrote the system's ANSI page with the switch alone, measured. After: the redirected file holds the
+  name's UTF-8 bytes; it is the `-o` file plus one empty line at its end, as before)
 
 ### CR-037 A mono image saved as a TIFF from the paper fit carries an RGB profile
 
@@ -848,7 +873,10 @@ the rule is R-031's first clause, as it was before ADR 0105.
 - Should: no profile, or a grey one.
 - Test: `R177_*` write colour rasters only.
 - Evidence: confirmed (the bytes written; what a given reader does was not run).
-- Status: open
+- Status: fixed f912b071 (ADR 0134, R-177; the owner's choice of 2026-11-26: a black-and-white TIFF
+  carries the input's profile when it is a grey one, `IccProfileInfo.IsGrey`, and none otherwise; a
+  colour image as before. The crop writes the input's own profile, whatever it is, and was not
+  touched)
 
 ### CR-038 The window reports a bad WCS file with the console's flag, and a quoted path as missing
 
@@ -1344,6 +1372,69 @@ fixes: since ADR 0056.
   neutral edge since CR-029; the wording shown to the owner first (the rule "Plain words").
 - Test: none; `R116_TheColourTextsAreInPlainWords` looks for the method's words only.
 - Evidence: owner.
+- Status: open
+
+### CR-090 On the map the clouds' check box loses the end of its text
+
+Added on 2026-11-26, by the map's renders made for CR-033 and CR-034. Older than those fixes.
+
+- Where: `AstroPhotoAnalyzer.Wpf/Views/MapWindow.xaml` (the `CheckBox` bound to `ShowClouds`,
+  its `Content` a plain string).
+- What happens: a string given as a check box's content is one line that does not wrap; the
+  column's texts are 266 px wide and the sentence is longer in both languages. The five legends
+  above it wrap, being `TextBlock`s with `TextWrapping`.
+- Case: every map. English: the line ends inside `names`, of `the catalogued dust clouds:
+  circles and names (names only on the darkest)`; Romanian: it ends after `norii de praf din
+  catalog: cercuri si nume`, of `... (numele doar la cei mai intunecati)`. What is lost is the
+  part that says which clouds get a name.
+- Should: the whole sentence, wrapped as the legends are (R-130 quotes it whole).
+- Test: none on the layout; `R130_TheMapAndPreviewTextsAreInPlainWords` reads the XAML's text.
+- Evidence: confirmed (the renders of the window's content at 1920 x 1009, both languages; not
+  looked at in a shown window).
+- Status: open
+
+### CR-091 On the map a cloud's row loses its end, the patch count first
+
+Added on 2026-11-26, by the map's renders made for CR-033 and CR-034. Older than those fixes.
+
+- Where: `AstroPhotoAnalyzer.Wpf/Views/MapWindow.xaml` (the cloud list: a `CheckBox` per cloud
+  over a `TextBlock` bound to `Caption`, in a `ScrollViewer` that scrolls down only);
+  `ViewModels/MapViewModel.cs` (`From`, the caption).
+- What happens: a caption is the name, the L\*, the target and the patch count on one line in
+  the mono font; the column leaves it about 39 characters (less the list's own scroll bar), a
+  caption has 44 or more, up to 90 with the catalogue's longest name, and nothing wraps it or
+  scrolls it sideways.
+- Case: the reference frame, every one of the rows on screen: `LDN 572  L* 4.6  target 0.151
+  (109 pat`, and `LDN 1769 (B275, B278)  L* 3.2  target` with its figure cut; in Romanian `LDN
+  559  L* 4.7  tinta 0.15  (129 de d`. The patch count, and for a long name the target too,
+  cannot be read in the map, whose list R-130 calls "the one place the window lists them"; the
+  report's table holds the darkest `DustCloudReportRows` clouds only.
+- Should: the whole caption readable: a wider column, two lines, or a sideways scroll; the
+  owner's to choose.
+- Test: none on the layout.
+- Evidence: confirmed (the same renders; not looked at in a shown window).
+- Status: open
+
+### CR-092 A cloud larger than the frame draws its circle over the map's left column
+
+Added on 2026-11-26, by the map's renders made for CR-033 and CR-034. Older than those fixes.
+
+- Where: `AstroPhotoAnalyzer.Wpf/Views/MapWindow.xaml` (the `Viewbox` of the second column and
+  the `Canvas` of circles in it: nothing clips them to the image).
+- What happens: a circle is drawn where the catalogue puts it, in the reduced image's pixels,
+  also where that is outside the image; the second column is drawn after the first, so what
+  runs left of it lies over the legends and the list. The name sits at the top of its circle,
+  wherever that is.
+- Case: `Orion_with_WCS.fit`, a map of 782 x 1151: LDN 1641 has a circle 1864 px wide centred
+  at (-87, 1524). Its arc crosses the whole left column, over the cloud list, and runs through
+  the black margin; its name is left of the image, on the window's background. The ellipse has
+  no fill, so only its 2 px line can take a click meant for a row under it: a display defect
+  first.
+- Should: nothing drawn outside the image; where the name of such a cloud goes then (it has no
+  place over its circle inside the frame) is the owner's to choose.
+- Test: none.
+- Evidence: confirmed (the render of the window's content at 1920 x 1009; what a click on the
+  line does was read, not tried).
 - Status: open
 
 ## Severity 4: robustness and cleanliness
