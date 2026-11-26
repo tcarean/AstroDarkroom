@@ -296,6 +296,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- On the dust / sky map a cloud's name is drawn whole, centred over its circle: it was cut to
+  the circle's width, so on the reference frame 10 of the 15 names lost their ends (`DN 6`,
+  `(B77`, `1769 (B275, B`) (CR-033 of the code review of 2026-11-13, R-130).
 - Three tables keep their figures under their titles: the report's cloud table with a cloud
   that has a long name (`LDN 1495 (B7, B10, ...)`, 54 characters, stood 26 columns right of
   its header), the size table with a dpi of four digits (a 6000 px frame at 13 cm), and the

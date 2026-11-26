@@ -115,9 +115,11 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
             <DataTemplate>
               <Grid Width="{Binding Diameter}" Height="{Binding Diameter}">
                 <Ellipse Stroke="{StaticResource WarnBr}" StrokeThickness="2" />
-                <TextBlock Text="{Binding Name}" Foreground="{StaticResource WarnBr}" FontWeight="SemiBold" FontSize="14"
-                           HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,2,0,0"
-                           Visibility="{Binding Labelled, Converter={StaticResource BoolToVis}}" />
+                <!-- The name whole, centred over the circle: a plain TextBlock is cut to the
+                     circle's width, and most circles are narrower than their names. -->
+                <local:UnclippedTextBlock Text="{Binding Name}" Foreground="{StaticResource WarnBr}" FontWeight="SemiBold" FontSize="14"
+                                          HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,2,0,0"
+                                          Visibility="{Binding Labelled, Converter={StaticResource BoolToVis}}" />
               </Grid>
             </DataTemplate>
           </ItemsControl.ItemTemplate>

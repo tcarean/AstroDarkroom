@@ -78,6 +78,7 @@ AstroPhotoAnalyzer.Wpf/
                BeforeAfterViewer.xaml(.cs) (two images compared across a dragged line, over that viewer, R-179),
                SplitDivider.cs (the line: its place, its handle, what a press grabs, R-179),
                CropViewer.cs (the image with the crop rectangle over it and the drags that move it, R-183),
+               UnclippedTextBlock.cs (a text never cut to its place: a cloud's name over its circle, R-130),
                Manual.cs (the wiki manual's sections and addresses, which Help and F1 open, R-186),
                ExternalLink.cs (an address opened in the browser: a link of "Despre", the manual)
   ViewModels/MainViewModel.cs, ParameterFields.cs, ResultTabs.cs, Rows.cs, AboutViewModel.cs,
