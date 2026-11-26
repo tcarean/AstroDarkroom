@@ -366,6 +366,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The last paragraph of the ADU scale section no longer points at `the Maps tab` in the
+  console's report and in the written one, which have no tabs. It names the maps both ways: `On
+  the maps (the window's Maps tab, or the darkscheck-map files among the written ones)` (R-080;
+  CR-027 of the code review).
+
 - Check 1 no longer says `the same exposure (120.2 s)` of lights taken at 119.2 s. Exposures up
   to 2 % apart still count as one setting, but when they print differently the line names both:
   `almost the same exposure as the lights (120.2 s against 119.2 s; up to 2 % apart counts as

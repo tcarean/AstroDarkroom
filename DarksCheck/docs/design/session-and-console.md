@@ -99,7 +99,9 @@ compared on its own when both clusters give it: one that differs makes the verdi
 what is left, a setting not given on a side with nothing known to differ (ADR 0058).
 `Verdict.Unmeasured` also stands for a missing group; the report, not the analyzer, turns
 it into words, and `InventoryReport.DarksVsLights` names only the setting that differs when
-the other is not given on both sides.
+the other is not given on both sides. For an `Ok` it compares the two exposures as
+`Exposure` prints them: alike, the line names the one figure; unlike, which the tolerance
+allows, it names both.
 
 ## The report and the console
 

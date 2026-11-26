@@ -326,7 +326,9 @@ starts with `G` and by its name alone otherwise, and `CameraFacts.SourceWords` i
 provenance phrase, after `Cifre pentru <camera> de pe` in the `electroni` row and in brackets
 when the ISO is outside the table. The console writes the rows as
 `label : value` and the paragraphs through `ScaleReport.Wrap` at 96 columns with a four-space
-indent; the window binds `Rows` and `Paragraphs` as they are. `StackNoise.Of` holds the lights'
+indent; the window binds `Rows` and `Paragraphs` as they are, so a paragraph names nothing only
+one of the three has: the fourth names the maps as the window's tab and as the files whose
+names start with `DarkOutputs.MapFiles`. `StackNoise.Of` holds the lights'
 sky median, sky sigma and count on the reference plane with the mean and median stack's noise,
 the lights' share sigma / sqrt(N) plus the dark master's noise in quadrature (the master is
 subtracted from every light alike, so its noise does not average out). Both sides of that sum

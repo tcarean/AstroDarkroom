@@ -125,14 +125,14 @@ Copyright (C) 2026 Tudor Carean
     master is subtracted from every light. And an error of 1 ADU in the master stays 1 ADU in
     the stack.
 
-    The thresholds: a pixel is hot above 20 ADU-eq. On the map of the Maps tab, a light leak is
-    obvious above 1.0 ADU-eq (the threshold of the analysis made by hand). Constant light on a
-    side counts above 0.15 ADU-eq, and only if it is more than 3 times what the measurement can
-    be off by. Light on a single frame counts above 0.1 ADU-eq, and only if it is more than 5
-    times what a frame differs from the others on average. The last two thresholds say 'this is
-    real light, measured', not 'it shows in the image': at 0.15 ADU in the file it would barely
-    show, at 1.0 ADU it shows. The remedy is the same in both cases: cover the viewfinder and
-    take the series again.
+    The thresholds: a pixel is hot above 20 ADU-eq. On the maps (the window's Maps tab, or the
+    darkscheck-map files among the written ones), a light leak is obvious above 1.0 ADU-eq (the
+    threshold of the analysis made by hand). Constant light on a side counts above 0.15 ADU-eq,
+    and only if it is more than 3 times what the measurement can be off by. Light on a single
+    frame counts above 0.1 ADU-eq, and only if it is more than 5 times what a frame differs from
+    the others on average. The last two thresholds say 'this is real light, measured', not 'it
+    shows in the image': at 0.15 ADU in the file it would barely show, at 1.0 ADU it shows. The
+    remedy is the same in both cases: cover the viewfinder and take the series again.
 --- stderr ---
 (progress, omitted)
 --- exit 0 ---

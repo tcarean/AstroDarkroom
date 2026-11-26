@@ -1207,6 +1207,30 @@ public partial class DarkSeriesTests
         }
     }
 
+    /// <summary>
+    /// CR-027: the fourth paragraph is printed by the console and written into the report file too, and it
+    /// pointed at "the Maps tab", which only the window has. It names the maps in all three places.
+    /// </summary>
+    [Fact]
+    public void R080_TheThresholdsParagraphNamesTheMapsOfTheWindowAndOfTheFiles()
+    {
+        using SessionFixture s = new SessionFixture().WithDarkSeries(4, Plain);
+        DarkSeriesResult r = Run(s);
+        string ro = ScaleReport.Paragraphs(r)[3];
+        Assert.StartsWith("Pragurile: un pixel e fierbinte peste 20 ADU-eq. Pe harti (tab-ul Harti din fereastra sau fisierele darkscheck-map dintre cele scrise), o scurgere de lumina e evidenta peste 1.0 ADU-eq (pragul din analiza facuta de mana). ", ro, StringComparison.Ordinal);
+        Assert.DoesNotContain("Pe harta din tab-ul Harti", ro, StringComparison.Ordinal);
+        using (Ui.Use(UiLanguage.English))
+        {
+            string en = ScaleReport.Paragraphs(r)[3];
+            Assert.StartsWith("The thresholds: a pixel is hot above 20 ADU-eq. On the maps (the window's Maps tab, or the darkscheck-map files among the written ones), a light leak is obvious above 1.0 ADU-eq (the threshold of the analysis made by hand). ", en, StringComparison.Ordinal);
+            Assert.DoesNotContain("On the map of the Maps tab", en, StringComparison.Ordinal);
+        }
+
+        // the files the paragraph names are the ones the export writes
+        Assert.Equal("darkscheck-map", DarkOutputs.MapFiles);
+        Assert.All([DarkOutputs.DarkMapName, DarkOutputs.BiasMapName, DarkOutputs.DarkMinusBiasMapName], n => Assert.StartsWith("darkscheck-map-", n, StringComparison.Ordinal));
+    }
+
     [Fact]
     public void R080_TheFirstParagraphSaysWhenTheCameraIsNotInTheTable()
     {
