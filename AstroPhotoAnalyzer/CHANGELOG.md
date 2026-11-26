@@ -296,6 +296,14 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- On a black-and-white image the texts no longer speak of colour or of three channels: the
+  note on the edges that differ from the sky said `but without a colour of their own` and
+  `most likely it is the object itself`, and now says that it may be the object or a
+  difference in the background, which an image without colour cannot tell apart; Appendix E
+  and the Colour tab label their one value `background colour, one channel` instead of the
+  bare `the background`; on the Tones tab the mean is `Mean brightness`, without `each channel
+  (red, green, blue)`, and the landmarks are shares of the pixels, not of `the green
+  channel's pixels` (CR-028 of the code review of 2026-11-13, R-093, R-113, R-116, ADR 0129).
 - An edge darker than the sky by the same amount on every channel is no longer explained as
   `the object itself (the Milky Way entering a corner, say)`: the note says it may be dust at
   the edge of the frame or a difference in brightness left over (vignetting, the edge of the

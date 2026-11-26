@@ -318,18 +318,23 @@ namespace AstroPhotoAnalyzer.Wpf
             TonalResult t = r.Tonal;
             SimulationResult s = r.Simulation;
             _result = r;
-            // A mono image has one channel, not a green one: the two labels that name the
-            // reference channel say so.
+            // A mono image has one channel, not a green one, and one mean, not three: the
+            // labels and the descriptions that name the channels say so (ADR 0129).
             bool colour = t.MeanLevels.Count > 1;
             Rows = new[]
             {
-                Row(Tr.Pick("Channel means (0..255)", "Medii pe canal (0..255)"), string.Join(" / ", t.MeanLevels.Select(Fmt.F1)),
-                    description: Tr.Pick("How bright each channel (red, green, blue) is on average, on the 0..255 scale of Siril's histogram. "
-                        + "The sky fills almost the whole frame, so the means really say how high the sky sits. When the three differ, "
-                        + "the sky has a tint; that is judged in the Colour tab.",
-                        "Cat de luminos e in medie fiecare canal (rosu, verde, albastru), pe scara 0..255 a histogramei din Siril. "
-                        + "Cerul ocupa aproape tot cadrul, asa ca mediile spun de fapt cat de sus sta cerul. Daca cele trei difera, "
-                        + "cerul are o tenta; asta se judeca in tabul Culoare.")),
+                Row(colour ? Tr.Pick("Channel means (0..255)", "Medii pe canal (0..255)") : Tr.Pick("Mean brightness (0..255)", "Luminozitatea medie (0..255)"), string.Join(" / ", t.MeanLevels.Select(Fmt.F1)),
+                    description: colour
+                        ? Tr.Pick("How bright each channel (red, green, blue) is on average, on the 0..255 scale of Siril's histogram. "
+                            + "The sky fills almost the whole frame, so the means really say how high the sky sits. When the three differ, "
+                            + "the sky has a tint; that is judged in the Colour tab.",
+                            "Cat de luminos e in medie fiecare canal (rosu, verde, albastru), pe scara 0..255 a histogramei din Siril. "
+                            + "Cerul ocupa aproape tot cadrul, asa ca mediile spun de fapt cat de sus sta cerul. Daca cele trei difera, "
+                            + "cerul are o tenta; asta se judeca in tabul Culoare.")
+                        : Tr.Pick("How bright the image is on average, on the 0..255 scale of Siril's histogram. "
+                            + "The sky fills almost the whole frame, so the mean really says how high the sky sits.",
+                            "Cat de luminoasa e imaginea in medie, pe scara 0..255 a histogramei din Siril. "
+                            + "Cerul ocupa aproape tot cadrul, asa ca media spune de fapt cat de sus sta cerul.")),
                 Row(Tr.Pick($"Under level {Thresholds.DarkLevelA} / {Thresholds.DarkLevelB}", $"Sub nivelul {Thresholds.DarkLevelA} / {Thresholds.DarkLevelB}"), $"{Fmt.Pct(t.PctBelowDarkA)} / {Fmt.Pct(t.PctBelowDarkB)}",
                     description: Tr.Pick($"How much of the image, in percent, is darker than level {Thresholds.DarkLevelA} and than {Thresholds.DarkLevelB}, "
                         + "on the 0..255 scale of Siril's histogram. A landmark only, to compare with what you see in Siril; "
@@ -373,9 +378,9 @@ namespace AstroPhotoAnalyzer.Wpf
                 // One percentile per line: on a single line the value would be the widest in the
                 // panel and would narrow the description column for every row.
                 Row(colour ? Tr.Pick("Landmarks on the green channel (0..255)", "Repere pe canalul verde (0..255)") : Tr.Pick("Landmarks on the only channel (0..255)", "Repere pe singurul canal (0..255)"), string.Join("\n", TonalResult.PercentileRanks.Zip(t.ReferencePercentiles, (p, v) => $"{"p" + Fmt.F1(p),-6} = {Fmt.F1(v),5}")),
-                    description: Tr.Pick("The level under which a given share of the green channel's pixels lies: p50 = half the pixels are under it, "
+                    description: Tr.Pick($"The level under which a given share of {(colour ? "the green channel's pixels" : "the pixels")} lies: p50 = half the pixels are under it, "
                         + "so it is the sky; p0.1 = the deepest black that counts; p99.9 and p100 = the brightest stars. p100 = 255 means burnt-out pixels.",
-                        "Nivelul sub care se afla un anumit procent din pixelii canalului verde: p50 = jumatate din pixeli sunt sub el, "
+                        $"Nivelul sub care se afla un anumit procent din {(colour ? "pixelii canalului verde" : "pixeli")}: p50 = jumatate din pixeli sunt sub el, "
                         + "deci e cerul; p0.1 = cel mai adanc negru care conteaza; p99.9 si p100 = stelele cele mai luminoase. p100 = 255 inseamna pixeli arsi.")),
             };
             Histogram = t.LstarHistogramPct;
@@ -970,7 +975,7 @@ namespace AstroPhotoAnalyzer.Wpf
             {
                 Row(b.ColorApplicable
                         ? Tr.Pick("Background colour, R / G / B (0..255)", "Culoarea fundalului, R / G / B (0..255)")
-                        : Tr.Pick("Background, one channel (0..255)", "Fundalul, un singur canal (0..255)"),
+                        : Tr.Pick("Background colour, one channel (0..255)", "Culoarea fundalului, un singur canal (0..255)"),
                     string.Join(" / ", b.Levels.Select(Fmt.F1)),
                     description: Tr.Pick("The colour of the clean sky: the middle value of each channel, taken only on the sky patches (no Milky Way, dust or nebulae, "
                         + $"as on the Tones tab) and without the bottom band of {Fmt.F0(Thresholds.BackgroundExcludeBottomFraction * 100)} % of the height, where the horizon and its glow lie; here: {b.SourceText}. "

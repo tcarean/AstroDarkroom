@@ -624,7 +624,9 @@ namespace AstroPhotoAnalyzer
             w.WriteLine(Tr.Pick("Appendix E. Background colour", "Anexa E. Culoarea fundalului"));
             string levels = b.ColorApplicable
                 ? Tr.Pick("background colour, R / G / B (0..255)", "culoarea fundalului, R / G / B (0..255)")
-                : Tr.Pick("the background, one channel (0..255)", "fundalul, un singur canal (0..255)");
+                // The label says which of the background's two measurements this is, on mono
+                // too (the rule "Fundal names one thing", ADR 0129).
+                : Tr.Pick("background colour, one channel (0..255)", "culoarea fundalului, un singur canal (0..255)");
             w.WriteLine($"  {levels}: {string.Join(" / ", b.Levels.Select(Fmt.F1))}"
                 + (b.ColorApplicable ? Tr.Pick($"; green over red and blue {Fmt.S1(b.GreenExcess)}; red over blue {Fmt.S1(b.RedMinusBlue)}; L* {Fmt.F1(b.Lab.L)}, a* {Fmt.S1(b.Lab.A)}, b* {Fmt.S1(b.Lab.B)}, how far from a grey (chroma) {Fmt.F1(b.Chroma)}",
                                                 $"; verdele peste rosu si albastru {Fmt.S1(b.GreenExcess)}; rosul peste albastru {Fmt.S1(b.RedMinusBlue)}; L* {Fmt.F1(b.Lab.L)}, a* {Fmt.S1(b.Lab.A)}, b* {Fmt.S1(b.Lab.B)}, cat de departe e de un gri (croma) {Fmt.F1(b.Chroma)}") : "")

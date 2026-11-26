@@ -85,7 +85,7 @@ Appendix D. Resolution and size
   no recommended row: without stars it is not known how much detail the image holds, only that the pixels do not show (threshold 180 dpi) - a limit of the file, not of the image
 
 Appendix E. Background colour
-  the background, one channel (0..255): 64.0; measured on the sky patches above the bottom band
+  background colour, one channel (0..255): 64.0; measured on the sky patches above the bottom band
   upper-left corner  64.0                   against the sky 0.0
   upper-right corner 64.0                   against the sky 0.0
   lower-left corner  64.0                   against the sky 0.0

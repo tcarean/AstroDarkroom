@@ -511,6 +511,58 @@ public class RecommendationsTests
         Assert.All(new[] { brighter, darker, mixed }, n => Assert.EndsWith(Tr.Pick("all the channels change alike, so it is not a colour", "toate canalele se schimba la fel, deci nu e o culoare"), n.Because));
     }
 
+    /// <summary>
+    /// CR-028: on a black-and-white image the note on the flagged edges said "but without a
+    /// colour of their own", with the evidence "all the channels change alike, so it is not a
+    /// colour", of an image with one channel; and it called a brighter edge "most likely the
+    /// object", which on colour rests on a glow having a colour. On mono the note says that it
+    /// may be either and that no colour can tell them apart, the darker edges take CR-029's
+    /// explanation without the words on colour, and Appendix E's first line names the
+    /// measurement, the background's colour, instead of the bare "the background" (ADR 0129).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R093_OnAMonoImageTheNoteOnTheEdgesDoesNotSpeakOfColour(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        // The two top corners of a 320 x 320 px frame with one channel, moved by six levels.
+        static AnalysisResult Mono(float left, float right)
+        {
+            const float sky = 0.14f;
+            return Run(SyntheticRasters.From(320, 320, 1, (x, y, p) => y < 48 && x < 64 ? sky + left / 255 : y < 48 && x >= 256 ? sky + right / 255 : sky));
+        }
+        static Recommendation Note(AnalysisResult a)
+            => Assert.Single(Of(a, Topic.Colour), x => x.Text.StartsWith(Tr.Pick("Some edges", "Unele margini")));
+
+        AnalysisResult bright = Mono(6, 0);
+        Recommendation brighter = Note(bright), darker = Note(Mono(-6, 0)), mixed = Note(Mono(6, -6));
+
+        Assert.Equal(Tr.Pick(
+            "Some edges are brighter than the rest of the sky: it may be the object itself (the Milky Way entering a corner, say) or a difference in the background, and a black-and-white image has no colour to tell the two apart; look at the edges before you correct anything.",
+            "Unele margini sunt mai luminoase decat restul cerului: poate fi chiar obiectul (de exemplu Calea Lactee intrand in colt) sau o diferenta de fundal, iar o imagine alb-negru nu are culoare dupa care sa le deosebesti; uita-te la margini inainte sa corectezi ceva."),
+            brighter.Text);
+        Assert.Equal(Tr.Pick(
+            "Some edges are darker than the rest of the sky: it may be dust at the edge of the frame, which is part of the object, or a difference in brightness left over (vignetting, the edge of the background correction), which is corrected on the linear data (GraXpert); look at the edges before you correct anything.",
+            "Unele margini sunt mai intunecate decat restul cerului: poate fi praf la marginea cadrului, care face parte din obiect, sau o diferenta de luminozitate ramasa (vinietare, marginea corectiei de fundal), care se corecteaza pe datele liniare (GraXpert); uita-te la margini inainte sa corectezi ceva."),
+            darker.Text);
+        Assert.Equal(Tr.Pick(
+            "Some edges differ from the rest of the sky: a brighter one may be the object itself (the Milky Way entering a corner, say) or a difference in the background, and a black-and-white image has no colour to tell the two apart; a darker one may be dust at the edge of the frame or a difference in brightness left over (vignetting, the edge of the background correction); look at the edges before you correct anything.",
+            "Unele margini difera de restul cerului: una mai luminoasa poate fi chiar obiectul (de exemplu Calea Lactee intrand in colt) sau o diferenta de fundal, iar o imagine alb-negru nu are culoare dupa care sa le deosebesti; una mai intunecata poate fi praf la marginea cadrului sau o diferenta de luminozitate ramasa (vinietare, marginea corectiei de fundal); uita-te la margini inainte sa corectezi ceva."),
+            mixed.Text);
+
+        Assert.All(new[] { brighter, darker, mixed }, n => Assert.Equal(Verdict.Ok, n.Verdict));
+        Assert.Equal(Tr.Pick(
+            "against the rest of the sky, in levels: upper-left corner +6.0 (threshold 3.0); a single channel, so it cannot be said whether it is a colour",
+            "fata de restul cerului, in niveluri: colt stanga-sus +6.0 (prag 3.0); un singur canal, deci nu se poate spune daca e o culoare"),
+            brighter.Because);
+        Assert.All(new[] { darker, mixed }, n => Assert.EndsWith(Tr.Pick("a single channel, so it cannot be said whether it is a colour", "un singur canal, deci nu se poate spune daca e o culoare"), n.Because));
+
+        // Appendix E's first line says which of the background's two measurements it shows.
+        Assert.Contains(Tr.Pick("  background colour, one channel (0..255): ", "  culoarea fundalului, un singur canal (0..255): "), bright.ReportBody);
+        Assert.DoesNotContain(Tr.Pick("the background, one channel", "fundalul, un singur canal"), bright.ReportBody);
+    }
+
     [Fact]
     public void R091_TheBandingLineSaysWhereThePlateauWasMeasured()
     {
