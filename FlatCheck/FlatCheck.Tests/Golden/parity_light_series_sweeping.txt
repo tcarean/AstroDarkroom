@@ -7,12 +7,12 @@ Copyright (C) 2026 Tudor Carean
     camp diagonal           :  10.0 grade  (--fov)
 
     cadru                              radial   gradient cer     tile-uri
-    pp_light_00001.fit               +59.79 %      35.01 %    1628/1764
-    pp_light_00002.fit               +34.89 %      31.85 %    1628/1764
-    pp_light_00003.fit               +11.15 %      27.46 %    1624/1764
-    pp_light_00004.fit                -9.06 %      21.78 %    1628/1764
-    pp_light_00005.fit               -27.82 %      15.40 %    1626/1764
-    pp_light_00006.fit               -47.92 %       8.23 %    1636/1764
+    pp_light_00001.fit               +59.79 %      35.01 %    1662/1764
+    pp_light_00002.fit               +34.89 %      31.85 %    1662/1764
+    pp_light_00003.fit               +11.15 %      27.46 %    1662/1764
+    pp_light_00004.fit                -9.06 %      21.78 %    1662/1764
+    pp_light_00005.fit               -27.82 %      15.40 %    1662/1764
+    pp_light_00006.fit               -47.92 %       8.23 %    1672/1764
 
   SINTEZA PE SERIE
     componenta radiala, medie :   +3.50 %

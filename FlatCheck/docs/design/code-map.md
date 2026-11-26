@@ -704,7 +704,7 @@ way.
 | `A`, `B`, `C`, `D`, `E` | levels of the analysis raster | coefficients of the plane + radial fit of the tile background | informative |
 | `RadPct` | percent, **signed**: `-(D + E) / A * 100` | the radial part of the background; **plus** = the background falls toward the edges = under-correction (the flat misses vignetting); **minus** = it rises = over-correction (offset left in the flat) | votes on its magnitude: `OK` / `SUSPECT` / `PROBLEMA` on `Th.LightRadOk` / `Th.LightRadBad` |
 | `PlanePct` | percent | the sky gradient across the frame, to ignore | informative |
-| `KeptTiles`, `TotalTiles` | count | tiles kept by the sigma clip, and all tiles | informative |
+| `KeptTiles`, `TotalTiles` | count | the tiles the last fit was made on (the mask `FitBackground` returns, R-030), and all tiles | informative |
 | `TileRows`, `TileCols` | count | the tile grid | informative |
 | `RadialMap` | `Img`, `1 + (D * R2 + E * R2^2) / A` | the map's source | the map |
 | `Verdict` | light-scale word | | the vote |

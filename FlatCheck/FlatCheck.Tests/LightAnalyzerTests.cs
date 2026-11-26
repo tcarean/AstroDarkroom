@@ -147,6 +147,71 @@ public class LightAnalyzerTests
         Assert.True(r.KeptTiles > r.TotalTiles / 2, "clipped too much: " + r.KeptTiles + "/" + r.TotalTiles);
     }
 
+    /// <summary>
+    /// R-030, the review's CR-030: the tiles reported as used are the tiles the last fit was
+    /// made on, so a plain least-squares fit on exactly those tiles gives the reported
+    /// coefficients. The count used to be taken from the mask made after the last fit, from
+    /// its residuals, a mask no fit ever used: on a soft-edged nebulosity, where the clip is
+    /// still moving in the fourth round, the two differ.
+    /// </summary>
+    [Fact]
+    public void R030_TheTilesCountedAreTheTilesTheLastFitWasMadeOn()
+    {
+        const int Side = 40;
+        int n = Side * Side;
+        var V = new double[n]; var X = new double[n]; var Y = new double[n]; var R2 = new double[n];
+        uint seed = 12345;
+        for (int i = 0; i < n; i++)
+        {
+            X[i] = (i % Side - (Side - 1) / 2.0) / Side;
+            Y[i] = (i / Side - (Side - 1) / 2.0) / Side;
+            R2[i] = X[i] * X[i] + Y[i] * Y[i];
+            seed = seed * 1664525 + 1013904223;
+            double noise = (seed >> 8) / (double)(1 << 24) - 0.5;
+            double dx = X[i] - 0.2, dy = Y[i] - 0.1;
+            V[i] = 1000 * (1 - 0.1 * R2[i]) + 6 * noise + 120 * Math.Exp(-(dx * dx + dy * dy) / 0.05);
+        }
+
+        var (coef, used) = LightAnalyzer.FitBackground(V, X, Y, R2);
+
+        var AtA = new double[5, 5]; var Atb = new double[5];
+        for (int i = 0; i < n; i++)
+        {
+            if (!used[i]) continue;
+            double[] r = { 1, X[i], Y[i], R2[i], R2[i] * R2[i] };
+            for (int a = 0; a < 5; a++)
+            {
+                Atb[a] += r[a] * V[i];
+                for (int b = 0; b < 5; b++) AtA[a, b] += r[a] * r[b];
+            }
+        }
+        double[] refit = Stats.Solve(AtA, Atb, 5);
+        Assert.InRange(used.Count(u => u), n / 2, n - 1);
+        for (int a = 0; a < 5; a++) Assert.Equal(refit[a], coef[a], 9);
+    }
+
+    /// <summary>R-030: the count printed is that mask's, tile for tile.</summary>
+    [Fact]
+    public void R030_KeptTilesIsTheCountOfThatMask()
+    {
+        var img = TestImages.From(N, N, (x, y) =>
+        {
+            double dx = x / (double)N - 0.7, dy = y / (double)N - 0.6;
+            return 1000 + 120 * Math.Exp(-(dx * dx + dy * dy) / 0.02);
+        });
+        Img prepared = Img.Prepare(img);
+        var (bg, bx, by, _, _, _) = Metrics.TileBackground(prepared);
+        double cx = Metrics.Centre(prepared.W), cy = Metrics.Centre(prepared.H), rCorner = Math.Sqrt(cx * cx + cy * cy);
+        double[] X = bx.Select(v => (v - cx) / rCorner).ToArray(), Y = by.Select(v => (v - cy) / rCorner).ToArray();
+        double[] R2 = X.Zip(Y, (a, b) => a * a + b * b).ToArray();
+
+        LightResult r = LightAnalyzer.Analyze(img);
+        var (_, used) = LightAnalyzer.FitBackground(bg, X, Y, R2);
+
+        Assert.Equal(used.Count(u => u), r.KeptTiles);
+        Assert.True(r.KeptTiles < r.TotalTiles, "nothing was clipped");
+    }
+
     [Fact]
     public void ClippingIsOneSided_SoDarkTilesAreNeverRejected()
     {

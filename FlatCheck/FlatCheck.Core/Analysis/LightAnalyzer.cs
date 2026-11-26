@@ -64,41 +64,31 @@ namespace FlatCheck
     internal static class LightAnalyzer
     {
         /// <summary>
-        /// Fits plane + radial terms to the tile backgrounds of a calibrated light, with a
-        /// one-sided sigma clip, and gives the verdict on |RadPct| against
-        /// <see cref="Th.LightRadOk"/> and <see cref="Th.LightRadBad"/>. Throws when the fit is
-        /// singular already at the first iteration (too few usable tiles). Run
-        /// <see cref="LightSuitability.Check"/> first: on a wide field the answer means nothing.
+        /// The background fit proper: <c>a + bX + cY + dR2 + eR2^2</c> on the tile values,
+        /// through four rounds of one-sided 2.5 sigma clipping (sigma = MAD x 1.4826). Each
+        /// round fits on the tiles the round before kept, then keeps the tiles whose residual
+        /// is under the threshold; the contaminants, stars and nebulosity, add only positive
+        /// signal, so only the top is cut.
         /// </summary>
-        /// <param name="raw">The calibrated light, as loaded; it is prepared here.</param>
-        /// <returns>The coefficients, the radial and plane components in percent, the radial map
-        /// and the verdict.</returns>
-        internal static LightResult Analyze(Img raw)
+        /// <param name="V">The tiles' background values.</param>
+        /// <param name="X">The tiles' x, from the centre, in half-diagonals; as long as
+        /// <paramref name="V"/>.</param>
+        /// <param name="Y">The tiles' y, the same way.</param>
+        /// <param name="R2">X^2 + Y^2 per tile.</param>
+        /// <returns>The coefficients a, b, c, d, e of the last fit and the tiles that fit was
+        /// made on (true = used), which are the tiles the figures rest on (R-030); the
+        /// coefficients are null when a round's system was singular.</returns>
+        internal static (double[] Coef, bool[] Used) FitBackground(double[] V, double[] X, double[] Y, double[] R2)
         {
-            Img img = Img.Prepare(raw);
-            int h = img.H, w = img.W;
-            double cx = Metrics.Centre(w), cy = Metrics.Centre(h);
-            double rCorner = Math.Sqrt(cx * cx + cy * cy);
-
-            var (bg, bx, by, th, tw, _) = Metrics.TileBackground(img);
-            int n = bg.Length;
-
-            var X = new double[n]; var Y = new double[n]; var R2 = new double[n]; var V = bg;
-            for (int i = 0; i < n; i++)
-            {
-                X[i] = (bx[i] - cx) / rCorner;
-                Y[i] = (by[i] - cy) / rCorner;
-                R2[i] = X[i] * X[i] + Y[i] * Y[i];
-            }
-
+            int n = V.Length;
             var keep = new bool[n];
             for (int i = 0; i < n; i++) keep[i] = true;
+            bool[] used = keep;
             double[] coef = null;
 
-            // Iterative sigma clip, ONE-SIDED (res < threshold): the contaminants - stars and
-            // nebulosity - add only positive signal, so only the top is cut.
             for (int iter = 0; iter < 4; iter++)
             {
+                used = (bool[])keep.Clone();
                 var AtA = new double[5, 5]; var Atb = new double[5];
                 for (int i = 0; i < n; i++)
                 {
@@ -126,6 +116,38 @@ namespace FlatCheck
                 double thr = 2.5 * Math.Max(s, 1e-9);
                 for (int i = 0; i < n; i++) keep[i] = res[i] < thr;
             }
+            return (coef, used);
+        }
+
+        /// <summary>
+        /// Fits plane + radial terms to the tile backgrounds of a calibrated light, with a
+        /// one-sided sigma clip, and gives the verdict on |RadPct| against
+        /// <see cref="Th.LightRadOk"/> and <see cref="Th.LightRadBad"/>. Throws when the fit is
+        /// singular already at the first iteration (too few usable tiles). Run
+        /// <see cref="LightSuitability.Check"/> first: on a wide field the answer means nothing.
+        /// </summary>
+        /// <param name="raw">The calibrated light, as loaded; it is prepared here.</param>
+        /// <returns>The coefficients, the radial and plane components in percent, the radial map
+        /// and the verdict.</returns>
+        internal static LightResult Analyze(Img raw)
+        {
+            Img img = Img.Prepare(raw);
+            int h = img.H, w = img.W;
+            double cx = Metrics.Centre(w), cy = Metrics.Centre(h);
+            double rCorner = Math.Sqrt(cx * cx + cy * cy);
+
+            var (bg, bx, by, th, tw, _) = Metrics.TileBackground(img);
+            int n = bg.Length;
+
+            var X = new double[n]; var Y = new double[n]; var R2 = new double[n]; var V = bg;
+            for (int i = 0; i < n; i++)
+            {
+                X[i] = (bx[i] - cx) / rCorner;
+                Y[i] = (by[i] - cy) / rCorner;
+                R2[i] = X[i] * X[i] + Y[i] * Y[i];
+            }
+
+            var (coef, used) = FitBackground(V, X, Y, R2);
 
             // If Solve failed right at the first iteration, coef is still null. Before
             // phase 8 the next line threw NullReferenceException; now it says why.
@@ -152,7 +174,7 @@ namespace FlatCheck
                 E = e0,
                 RadPct = radPct,
                 PlanePct = planePct,
-                KeptTiles = keep.Count(x => x),
+                KeptTiles = used.Count(x => x),
                 TotalTiles = n,
                 TileRows = th,
                 TileCols = tw,

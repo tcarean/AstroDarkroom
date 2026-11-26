@@ -237,6 +237,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- `--light` prints as `tiles used` the tiles the figures were fitted on (R-030, ADR 0122, the
+  review's CR-030). It counted the mask made after the last fit, which no fit used: a few tiles
+  fewer (1032 instead of 1038 of 1080 on a real light). No other figure and no verdict changes.
 - The window reads a FITS header as the console reads the file (R-008, ADR 0121, the review's
   CR-029 and CR-048). On a file whose image is in an extension behind an empty primary HDU, the
   Sintetic tab's prefill had no focal length, no camera and a master of 0 x 0, and the Split

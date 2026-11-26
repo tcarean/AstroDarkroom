@@ -152,3 +152,10 @@ of known issue 5, are ADR 0016 and ADR 0013.
   height; each of the 39 parity fixtures has an even raster, so no parity golden changed, byte
   for byte, and a 40th scenario on an odd raster was added to reach the new branch. A C#-only
   call: the prototype put such a pixel on one side.
+- On 2026-11-26 the `tiles used` figure of `--light` began to count the tiles the last fit was
+  made on (R-030, ADR 0122, the review's CR-030). The prototype, and the C# after it, counted
+  the mask made from the last fit's residuals, which no fit used. Only that count moved, in
+  three parity goldens, recaptured with the owner's yes of that day: `parity_light_nebulosity`
+  (1508 -> 1518 of 1764), `parity_light_overcorrected` (1680 -> 1696) and the rows of
+  `parity_light_series_sweeping`; no coefficient, radial or plane figure, verdict or exit code
+  changed, in these or in the other parity goldens. A C#-only call.
