@@ -45,7 +45,7 @@ Copyright (C) 2026 Tudor Carean
 
   5. THE NOISE OF EACH FRAME
     against the master : R 2.65 .. 2.71; G1 2.65 .. 2.72 (on average 2.69); G2 2.61 .. 2.71; B 2.62 .. 2.71  [ADU: how much each frame differs from the master, from the quietest frame to the noisiest]
-    read noise         : R 2.02  G1 2.03  G2 2.03  B 2.03 ADU (from 1 pairs of biases taken one after the other); the noise the exposure adds above the read noise, on the green pixels G1: ~2.24 ADU (it comes from the sensor's heat and from the value step)
+    read noise         : R 2.02  G1 2.03  G2 2.03  B 2.03 ADU (from 1 pair of biases taken one after the other); the noise the exposure adds above the read noise, on the green pixels G1: ~2.24 ADU (it comes from the sensor's heat and from the value step)
     random banding     : horizontal: the rows differ from one another by 0.238 ADU, 1.0 times what the noise alone would give; vertical: 1.0 times (1 means no banding)
     verdict            : OK: no frame has noise more than 1.5 times the average noise (2.69 ADU)
 

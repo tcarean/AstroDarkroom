@@ -227,8 +227,8 @@ internal static class DarkReport
                 new(T("how hot", "cat de fierbinti"), Percentiles(d.Hot, n, eq)) { Summary = false },
                 StabilityRow(d, rp),
                 new("verdict", T(
-                    $"OK (informative): {d.Hot.Hot} pixels above {F(Th.HotAdu, 0)} {eq} in {F(mpx, mpx < 1 ? 2 : 1)} Mpx",
-                    $"OK (informativ): {RoCount(d.Hot.Hot)}pixeli peste {F(Th.HotAdu, 0)} {eq} in {F(mpx, mpx < 1 ? 2 : 1)} Mpx")),
+                    $"OK (informative): {Pixels(d.Hot.Hot)} above {F(Th.HotAdu, 0)} {eq} in {F(mpx, mpx < 1 ? 2 : 1)} Mpx",
+                    $"OK (informativ): {Pixels(d.Hot.Hot)} peste {F(Th.HotAdu, 0)} {eq} in {F(mpx, mpx < 1 ? 2 : 1)} Mpx")),
             ]),
             new(ReportCheck.Pattern, T("7. FIXED PATTERN: WHAT IS THE SAME IN EVERY FRAME", "7. MODEL FIX: CE E LA FEL IN TOATE CADRELE"),
             [
@@ -1140,8 +1140,8 @@ internal static class DarkReport
         {
             int n = fl.LitFrames.Count;
             parts.Add(T(
-                $"{n} {(n == 1 ? "frame has" : "frames have")} more light than the rest of the series ({LitList(fl, ": ")} {eq}); {(constant is null ? "take them out of darks\\ or redo the series" : "redo the series")}",
-                $"{RoCount(n)}{(n == 1 ? "cadru are" : "cadre au")} lumina in plus fata de restul seriei ({LitList(fl, ": ")} {eq}); {(constant is null ? "scoate-le din darks\\ sau refa seria" : "refa seria")}"));
+                $"{n} {(n == 1 ? "frame has" : "frames have")} more light than the rest of the series ({LitList(fl, ": ")} {eq}); {(constant is null ? $"take {(n == 1 ? "it" : "them")} out of darks\\ or redo the series" : "redo the series")}",
+                $"{RoCount(n)}{(n == 1 ? "cadru are" : "cadre au")} lumina in plus fata de restul seriei ({LitList(fl, ": ")} {eq}); {(constant is null ? $"{(n == 1 ? "scoate-l" : "scoate-le")} din darks\\ sau refa seria" : "refa seria")}"));
         }
 
         if (constant is SideLight c)
@@ -1526,8 +1526,8 @@ internal static class DarkReport
                             $"take the series again after the camera has sat where it shoots for about {rest} min (three times the {tau} min of this series)",
                             $"refa seria dupa ce aparatul a stat vreo {rest} min in locul unde se trag dark-urile (de trei ori cele {tau} min ale seriei)")
                         : T(
-                            $"take the series again after the camera has sat where it shoots for the time of about {rest} frames (three times the {tau} frames of this series)",
-                            $"refa seria dupa ce aparatul a stat in locul unde se trag dark-urile cat timp iau vreo {RoCount(rest)}cadre (de trei ori cele {RoCount(tau)}cadre ale seriei)"));
+                            $"take the series again after the camera has sat where it shoots for the time of about {rest} frames (three times {SeriesFrames(tau, english: true)} of this series)",
+                            $"refa seria dupa ce aparatul a stat in locul unde se trag dark-urile cat timp iau vreo {RoCount(rest)}cadre (de trei ori {SeriesFrames(tau, english: false)})"));
             parts.Add(T(
                 $"{w.OffEndFrames.Count} of {v.FramesWithRatio} frames are more than {F(Th.OffEndCelsius, 1)} degrees from the end of the series, so the master belongs to no temperature; {advice}",
                 $"{w.OffEndFrames.Count} din {RoCount(v.FramesWithRatio)}cadre sunt la peste {F(Th.OffEndCelsius, 1)} grade de sfarsitul seriei, deci masterul nu apartine niciunei temperaturi; {advice}"));
@@ -1686,9 +1686,10 @@ internal static class DarkReport
                 $"; the noise the exposure adds above the read noise, on {ScaleReport.PlaneWords(b.PlaneNames[rp])}: ~{F(s, 2)} ADU (it comes from the sensor's heat and from the value step)",
                 $"; zgomotul adaugat in timpul expunerii, peste cel de citire, pe {ScaleReport.PlaneWords(b.PlaneNames[rp])}: ~{F(s, 2)} ADU (vine din caldura senzorului si din pasul valorilor)")
             : "";
+        int pairs = Math.Max(b.Used - 1, 0);
         return T(
-            $"{planes} ADU (from {Math.Max(b.Used - 1, 0)} pairs of biases taken one after the other){shot}",
-            $"{planes} ADU (din {RoCount(Math.Max(b.Used - 1, 0))}perechi de bias-uri luate unul dupa altul){shot}");
+            $"{planes} ADU (from {pairs} {(pairs == 1 ? "pair" : "pairs")} of biases taken one after the other){shot}",
+            $"{planes} ADU (din {RoCount(pairs)}{(pairs == 1 ? "pereche" : "perechi")} de bias-uri luate unul dupa altul){shot}");
     }
 
     /// <summary>
@@ -1791,8 +1792,8 @@ internal static class DarkReport
             : T($"{h.RtsCandidates} {(green ? "green " : "")}pixels {plane} jump", $"{RoCount(h.RtsCandidates)}pixeli {(green ? "verzi " : "")}{plane} sar");
         return
         [
-            T($"{h.Always} of {h.Hot} show (above half the threshold) in all {RunReport.Frames(d.Used)}", $"{h.Always} din {h.Hot} se vad (peste jumatate din prag) in toate cele {RunReport.Frames(d.Used)}"),
-            T($"{h.Flicker} are missing from 2 or more", $"{h.Flicker} lipsesc din 2 sau mai multe"),
+            T($"{h.Always} of {h.Hot} {(h.Always == 1 ? "shows" : "show")} (above half the threshold) in all {RunReport.Frames(d.Used)}", $"{h.Always} din {h.Hot} {(h.Always == 1 ? "se vede" : "se vad")} (peste jumatate din prag) in toate cele {RunReport.Frames(d.Used)}"),
+            T($"{h.Flicker} {(h.Flicker == 1 ? "is" : "are")} missing from 2 or more", $"{h.Flicker} {(h.Flicker == 1 ? "lipseste" : "lipsesc")} din 2 sau mai multe"),
             T($"from one frame to the next they vary by {F(h.HotTemporalStd, 2)} ADU, the other pixels by {F(h.QuietTemporalStd, 2)}", $"de la un cadru la altul variaza cu {F(h.HotTemporalStd, 2)} ADU, ceilalti pixeli cu {F(h.QuietTemporalStd, 2)}"),
             T($"{rts} between two levels (RTS: they vary more than {F(Th.RtsSigmaFactor, 0)} times the noise of one frame, {F(d.Noise.SigmaFrame, 2)})", $"{rts} intre doua niveluri (RTS: variaza de peste {RoCount(F(Th.RtsSigmaFactor, 0))}ori cat zgomotul unui cadru, {F(d.Noise.SigmaFrame, 2)})"),
         ];
@@ -1991,8 +1992,8 @@ internal static class DarkReport
         StackLimit? st = e.Stack;
         // what the stack's figure is compared with: the console's bracket; under the window's table it is led by the column's name
         string compared = st is null ? "" : T(
-            $"against the stack made with an ideal dark master, that is, one made from very many frames, with no noise of its own; it is the stack of the {st.Lights} lights ({F(st.LightNoise, 1)} ADU of noise each), counted without dithering; with dithering the difference is smaller",
-            $"fata de stack-ul facut cu un master dark ideal, adica din foarte multe cadre, fara zgomot propriu; e stack-ul celor {RoCount(st.Lights)}lights ({F(st.LightNoise, 1)} ADU de zgomot fiecare), socotit fara dithering; cu dithering diferenta e mai mica");
+            $"against the stack made with an ideal dark master, that is, one made from very many frames, with no noise of its own; it is {StackOfLights(st.Lights)} ({F(st.LightNoise, 1)} ADU of noise{(st.Lights == 1 ? "" : " each")}), counted without dithering; with dithering the difference is smaller",
+            $"fata de stack-ul facut cu un master dark ideal, adica din foarte multe cadre, fara zgomot propriu; e {StackOfLights(st.Lights)} ({F(st.LightNoise, 1)} ADU de zgomot{(st.Lights == 1 ? "" : " fiecare")}), socotit fara dithering; cu dithering diferenta e mai mica");
         string note = compared.Length == 0 ? "" : T("the stack is noisier by: ", "stack mai zgomotos cu: ") + compared;
         List<string> header = [T("frames", "cadre"), T("master's noise", "zgomotul masterului"), T("against the master of now", "fata de masterul de acum")];
         if (st is not null)
@@ -2136,11 +2137,11 @@ internal static class DarkReport
             string noisier = StackPercent(st.Penalty), limit = Percent(st.Limit, 0);
             return e.Verdict == Verdict.Ok
                 ? T(
-                    $"OK: {RunReport.Frames(e.Frames)} are enough: the stack of the {st.Lights} lights comes out {noisier} noisier than with an ideal dark master, under the limit of {limit}{(spare > 0 ? $"; {e.FramesNeeded} would do{(allRead ? $", so up to {spare} can be left out" : "")}" : "")}",
-                    $"OK: {RunReport.Frames(e.Frames)} ajung: stack-ul celor {RoCount(st.Lights)}lights iese cu {noisier} mai zgomotos decat cu un master dark ideal, sub limita de {limit}{(spare > 0 ? $"; ar ajunge {e.FramesNeeded}{(allRead ? $", deci poti scoate pana la {spare}" : "")}" : "")}")
+                    $"OK: {RunReport.Frames(e.Frames)} are enough: {StackOfLights(st.Lights)} comes out {noisier} noisier than with an ideal dark master, under the limit of {limit}{(spare > 0 ? $"; {e.FramesNeeded} would do{(allRead ? $", so up to {spare} can be left out" : "")}" : "")}",
+                    $"OK: {RunReport.Frames(e.Frames)} ajung: {StackOfLights(st.Lights)} iese cu {noisier} mai zgomotos decat cu un master dark ideal, sub limita de {limit}{(spare > 0 ? $"; ar ajunge {e.FramesNeeded}{(allRead ? $", deci poti scoate pana la {spare}" : "")}" : "")}")
                 : T(
-                    $"WARNING: {RunReport.Frames(e.Frames)} are few: the stack of the {st.Lights} lights comes out {noisier} noisier than with an ideal dark master, over the limit of {limit}; {e.FramesNeeded} are needed",
-                    $"ATENTIE: {RunReport.Frames(e.Frames)} sunt putine: stack-ul celor {RoCount(st.Lights)}lights iese cu {noisier} mai zgomotos decat cu un master dark ideal, peste limita de {limit}; trebuie {e.FramesNeeded}");
+                    $"WARNING: {RunReport.Frames(e.Frames)} are few: {StackOfLights(st.Lights)} comes out {noisier} noisier than with an ideal dark master, over the limit of {limit}; {e.FramesNeeded} are needed",
+                    $"ATENTIE: {RunReport.Frames(e.Frames)} sunt putine: {StackOfLights(st.Lights)} iese cu {noisier} mai zgomotos decat cu un master dark ideal, peste limita de {limit}; trebuie {e.FramesNeeded}");
         }
 
         // without lights: the minimum is met (fewer were answered above), and nothing more can be told
@@ -2167,6 +2168,34 @@ internal static class DarkReport
     {
         double r = Math.Round(v, decimals, MidpointRounding.AwayFromZero);
         return (r < 0 ? "-" : "+") + F(Math.Abs(r), decimals);
+    }
+
+    /// <summary>
+    /// The lights' stack as a text names it (R-096): "the stack of the 32 lights" ("stack-ul celor 32 de
+    /// lights"), and "the stack made of a single light" ("stack-ul facut dintr-un singur light") for one.
+    /// </summary>
+    /// <param name="lights">How many lights the stack has, at least 1.</param>
+    /// <returns>The words, in the run's language, without a capital.</returns>
+    internal static string StackOfLights(int lights) => lights == 1
+        ? T("the stack made of a single light", "stack-ul facut dintr-un singur light")
+        : T($"the stack of the {lights} lights", $"stack-ul celor {RoCount(lights)}lights");
+
+    /// <summary>
+    /// The frames a series' warming or cooling takes, as check 4's advice names them (R-096): "the 7
+    /// frames" and "the 1 frame" in English, to stand before "of this series"; "cele 7 cadre ale seriei"
+    /// and "1 cadru al seriei" in Romanian.
+    /// </summary>
+    /// <param name="frames">The count as the text shows it, a whole number; not null.</param>
+    /// <param name="english">True for the English words, false for the Romanian ones: both wordings of
+    /// a pair are built whatever the run's language.</param>
+    /// <returns>The words.</returns>
+    internal static string SeriesFrames(string frames, bool english)
+    {
+        ArgumentNullException.ThrowIfNull(frames);
+        bool one = frames == "1";
+        return english
+            ? $"the {frames} {(one ? "frame" : "frames")}"
+            : one ? "1 cadru al seriei" : $"cele {RoCount(frames)}cadre ale seriei";
     }
 
     /// <summary>A pixel count in words: "1 pixel", "20 pixels" ("20 de pixeli" in Romanian, R-095).</summary>

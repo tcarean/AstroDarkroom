@@ -2080,8 +2080,9 @@ public partial class DarkSeriesTests
         Assert.Equal(4, lines.Count);
         // the console prints the four joined by "; ", the window one under the other (R-071)
         Assert.Equal(string.Join("; ", lines), stability.Value);
-        Assert.Equal("1 din 2 se vad (peste jumatate din prag) in toate cele 6 cadre", lines[0]);
-        Assert.Equal("1 lipsesc din 2 sau mai multe", lines[1]);
+        // one pixel shows and one is missing: both statements in the singular (R-096; they read "1 din 2 se vad" and "1 lipsesc" until 2026-11-26)
+        Assert.Equal("1 din 2 se vede (peste jumatate din prag) in toate cele 6 cadre", lines[0]);
+        Assert.Equal("1 lipseste din 2 sau mai multe", lines[1]);
         Assert.Matches(@"^de la un cadru la altul variaza cu [0-9.]+ ADU, ceilalti pixeli cu [0-9.]+$", lines[2]);
         Assert.Matches(@"^[0-9]+( de)? pixeli verzi G1 sar intre doua niveluri \(RTS: variaza de peste 6 ori cat zgomotul unui cadru, [0-9.]+\)$", lines[3]);
         Assert.Null(stability.Table);

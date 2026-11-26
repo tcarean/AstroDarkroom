@@ -976,7 +976,17 @@ public class AcceptanceTests
         using SessionFixture s = new SessionFixture().WithDarks(3);
         File.WriteAllBytes(Path.Combine(s.DarksDir, "DSC_0004.fit"), SessionFixture.Frame(SessionFixture.FirstStart.AddSeconds(360), 60, 400));
         (_, string stdout, _) = Cli.Run(s.Root, "--inventory");
-        Assert.Contains("expunere darks     : 119.2 s la ISO 400 (3 din 4 cadre; celelalte au alta expunere sau alt ISO)", stdout, StringComparison.Ordinal);
+        // one frame apart is "the other one" (R-096, CR-028: this test pinned "celelalte au" for one frame until 2026-11-26)
+        Assert.Contains("expunere darks     : 119.2 s la ISO 400 (3 din 4 cadre; celalalt are alta expunere sau alt ISO)", stdout, StringComparison.Ordinal);
+        (_, string english, _) = Cli.Run(s.Root, "--inventory", "--lang", "en");
+        Assert.Contains("(3 of 4 frames; the other one has another exposure or ISO)", english, StringComparison.Ordinal);
+
+        // two frames apart are "the others"
+        File.WriteAllBytes(Path.Combine(s.DarksDir, "DSC_0005.fit"), SessionFixture.Frame(SessionFixture.FirstStart.AddSeconds(480), 60, 400));
+        (_, stdout, _) = Cli.Run(s.Root, "--inventory");
+        Assert.Contains("expunere darks     : 119.2 s la ISO 400 (3 din 5 cadre; celelalte au alta expunere sau alt ISO)", stdout, StringComparison.Ordinal);
+        (_, english, _) = Cli.Run(s.Root, "--inventory", "--lang", "en");
+        Assert.Contains("(3 of 5 frames; the others have another exposure or ISO)", english, StringComparison.Ordinal);
     }
 }
 

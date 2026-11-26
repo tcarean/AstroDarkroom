@@ -261,7 +261,9 @@ internal static class InventoryReport
         string combo = (g.ExposureSeconds is double e ? Exposure(e) + " s" : "? s") + (g.Iso is double i ? T(" at ISO ", " la ISO ") + RunReport.F(i, 0) : "");
         return g.Uniform
             ? combo + T(" (all frames)", " (toate cadrele)")
-            : combo + T($" ({g.Frames} of {RunReport.Frames(g.Readable)}; the others have another exposure or ISO)", $" ({g.Frames} din {RunReport.Frames(g.Readable)}; celelalte au alta expunere sau alt ISO)");
+            : combo + (g.Readable - g.Frames == 1
+                ? T($" ({g.Frames} of {RunReport.Frames(g.Readable)}; the other one has another exposure or ISO)", $" ({g.Frames} din {RunReport.Frames(g.Readable)}; celalalt are alta expunere sau alt ISO)")
+                : T($" ({g.Frames} of {RunReport.Frames(g.Readable)}; the others have another exposure or ISO)", $" ({g.Frames} din {RunReport.Frames(g.Readable)}; celelalte au alta expunere sau alt ISO)"));
     }
 
     /// <summary>A group's time span, its median interval and its long pauses.</summary>

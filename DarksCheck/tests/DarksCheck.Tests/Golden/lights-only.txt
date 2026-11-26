@@ -45,7 +45,7 @@ Copyright (C) 2026 Tudor Carean
 
   5. ZGOMOTUL FIECARUI CADRU
     fata de master     : R 2.65 .. 2.71; G1 2.65 .. 2.72 (in medie 2.69); G2 2.61 .. 2.71; B 2.62 .. 2.71  [ADU: cat difera fiecare cadru de master, de la cel mai linistit cadru la cel mai zgomotos]
-    zgomot de citire   : R 2.02  G1 2.03  G2 2.03  B 2.03 ADU (din 1 perechi de bias-uri luate unul dupa altul); zgomotul adaugat in timpul expunerii, peste cel de citire, pe pixelii verzi G1: ~2.24 ADU (vine din caldura senzorului si din pasul valorilor)
+    zgomot de citire   : R 2.02  G1 2.03  G2 2.03  B 2.03 ADU (din 1 pereche de bias-uri luate unul dupa altul); zgomotul adaugat in timpul expunerii, peste cel de citire, pe pixelii verzi G1: ~2.24 ADU (vine din caldura senzorului si din pasul valorilor)
     benzi aleatoare    : orizontale: randurile difera intre ele cu 0.238 ADU, de 1.0 ori cat ar da zgomotul singur; verticale: de 1.0 ori (1 inseamna fara benzi)
     verdict            : OK: niciun cadru nu are zgomotul de peste 1.5 ori zgomotul mediu (2.69 ADU)
 

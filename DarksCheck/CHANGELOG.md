@@ -366,6 +366,12 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- A count of one takes the singular, in both languages: `1 pixel above 20 ADU-eq`, `1 of 5
+  shows`, `1 is missing from 2 or more`, `take it out of darks\` for one lit frame, `from 1 pair
+  of biases`, `the stack made of a single light` (and `from 1 light`), `the other one has
+  another exposure or ISO`. They read `1 pixels`, `1 are missing`, `the stack of the 1 lights`
+  (R-096; CR-028 of the code review).
+
 - The last paragraph of the ADU scale section no longer points at `the Maps tab` in the
   console's report and in the written one, which have no tabs. It names the maps both ways: `On
   the maps (the window's Maps tab, or the darkscheck-map files among the written ones)` (R-080;
