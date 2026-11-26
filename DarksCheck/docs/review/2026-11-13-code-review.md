@@ -174,7 +174,7 @@ each pair has the same defect unless the entry says otherwise.
 | CR-084 | 4 | some setups | owner | Darks at other settings, temperatures far apart: the analysis says `Unmatched`, the verdict row says `REFA` | open |
 | CR-085 | 4 | some setups | confirmed | A scroll bar takes Windows' own width, 17 px, where the theme draws 11: on a system set to wider scroll bars the frames table's last column is cut into | open |
 | CR-086 | 3 | some setups | to measure | The lights table still cuts a light's error and its own note with `…` in its last column | open |
-| CR-087 | 3 | rare | owner | A stack made of a single light is given two noises, with the mean and with the median, and is said to fall | open |
+| CR-087 | 1 | rare | owner | A stack made of a single light is given two noises, with the mean and with the median, and a master made of a single dark more noise than that dark | open |
 
 The files copied from LightsCheck have their own entries, CP-1 to CP-12, in their own section;
 five of them are of severity 1.
@@ -675,7 +675,7 @@ five of them are of severity 1.
 - Test: the goldens have 0 or 20 at these places; `R007_AGroupWithMixedExposuresSaysSo` pins
   the plural for one frame.
 - Evidence: confirmed. A text change: shown to the owner first. Same as LightsCheck's CR-019.
-- Status: fixed d511b79b (the texts the entry lists take the singular, by the table the owner approved, with `the stack made of a single light` for one light and `the other one has` for one odd frame; R-096. `R007_AGroupWithMixedExposuresSaysSo` and two lines of `R031_TheStabilityRowCarriesItsFourStatementsAsLines` pinned the plural and were rewritten with the rule. Completed by a7469b6b, the review of the branch, at the owner's word: `made of 1 frame` for a single dark, which the first account wrongly called out of reach (one dark gets a master noise from its own), `1 of 5 ... is above` in the partner's `shared pixels` row, and the Romanian `de trei ori 1 min al seriei`. Left as they are, not shown to the owner: `from one frame to the next they vary by ...` of a single hot pixel, and `1 of N frames are more than ...`, which a count of one cannot reach)
+- Status: fixed d511b79b (the texts the entry lists take the singular, by the table the owner approved, with `the stack made of a single light` for one light and `the other one has` for one odd frame; R-096. `R007_AGroupWithMixedExposuresSaysSo` and two lines of `R031_TheStabilityRowCarriesItsFourStatementsAsLines` pinned the plural and were rewritten with the rule. Completed by a7469b6b, the review of the branch, at the owner's word: `made of 1 frame` for a single dark, which the first account wrongly called out of reach (one dark gets a master noise from its own), `1 of 5 ... is above` in the partner's `shared pixels` row, and the Romanian `de trei ori 1 min al seriei`. Left as they are, not shown to the owner: `from one frame to the next they vary by ...` of a single hot pixel, `1 of N frames are more than ...`, which a count of one cannot reach, and the Romanian `1 din 1 ai sesiunii peste 50 ADU-eq e peste ...` of that same row, whose `ai` stays plural when a set has a single pixel above 50)
 
 ### CR-029 One report gives two figures for the noise of a light
 
@@ -1850,20 +1850,27 @@ Entries added after the review, by the task that met them (ADR 0052, point 7).
 - Evidence: to measure (the widths at the two window sizes, with a light that cannot be read).
 - Status: open
 
-### CR-087 A stack made of a single light is given two noises, with the mean and with the median, and is said to fall
+### CR-087 A stack made of a single light is given two noises, with the mean and with the median, and a master made of a single dark more noise than that dark
 
 - Where: `Analysis/StackNoise.cs` (`MedianStackAdu` applies `Th.MedianNoiseFactor` at any number
-  of lights); the words in `Report/ScaleReport.cs`, `MasterNoiseRow` and the third paragraph of
-  `Paragraphs`.
-- Found by the review of the CR-026 to CR-030 branch, 2026-11-26; the figure is older than the
-  branch, whose wording for one light (CR-028) makes it stand out.
-- Case: a session with one light: `the stack made of a single light has 7.0 ADU per pixel if
-  you make it with the mean and 8.6 if you make it with the median`, and in the third paragraph
-  `In the stack made of a single light the noise per pixel falls to 7.03 ADU`. The mean and the
-  median of one frame are that frame, and nothing falls.
-- Should: one figure for one light, and a sentence that does not speak of a fall. A text
-  change and a figure: the owner's call.
-- Evidence: owner (the code was read; no run).
+  of lights) and `Analysis/DarkSeriesAnalyzer.cs`, `NoiseCurve` (the master's noise is
+  `Th.MedianNoiseFactor` times the frame's own when there is one frame); the words in
+  `Report/ScaleReport.cs`, `MasterNoiseRow` and the second and third paragraphs of `Paragraphs`.
+- Found by the two reviews of the CR-026 to CR-030 branch, 2026-11-26; both figures are older
+  than the branch, whose wording for a count of one (CR-028) makes them stand out.
+- Case, one light: the `master noise` row reads `the stack made of a single light has X ADU per
+  pixel if you make it with the mean and Y if you make it with the median`, where the lights'
+  share in Y is 1.25 times the one in X, and the third paragraph `In the stack made of a single
+  light the noise per pixel falls to X ADU`. The mean and the median of one frame are that
+  frame, and nothing falls.
+- Case, one dark: the row `noise on one dark` gives the dark's noise, and the next row `the dark
+  master, made of 1 frame, still has` 1.25 times it; the second paragraph then says of that
+  figure `that is what you compare an error with, not the noise of a single frame`. R-024
+  states the rule (a single frame's master noise is predicted from that frame).
+- Should: for one frame, the frame's own figure, once, and sentences that do not speak of a
+  master, a stack or a fall. Figures and texts: the owner's call.
+- Severity 1 by the scale above: a number shown that is not the frame's.
+- Evidence: owner (the code was read; no run, so the case gives no figure).
 - Status: open
 
 ## How the list is used

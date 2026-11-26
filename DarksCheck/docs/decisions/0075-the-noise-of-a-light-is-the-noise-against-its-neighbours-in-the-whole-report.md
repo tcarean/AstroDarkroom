@@ -67,11 +67,12 @@ against its neighbours everywhere.**
   section's figures: on Smida 1.27 over the lights' share of 1.20 is 5.8 % more. Each whole
   report, before against after, differs in these rows alone.
 
-- The noise against the neighbours reads a little above a pixel's own noise also on an even
-  sky, since the neighbours it is taken against have noise too: 6.7 for 6.3 ADU on the
-  synthetic lights of the goldens, about 9 % by R-067. ADR 0016 named that as its reason for
-  the sky sigma; on real lights the sky sigma is off by far more, 1.5 to 2.8 times, and the
-  other way. The figure is the one check 9 has judged by since ADR 0051.
+- The noise against the neighbours reads above a pixel's own noise also on an even sky, since
+  the neighbours it is taken against have noise too: 6.7 ADU on the synthetic lights of the
+  goldens, which are made with a noise of 6 (`SyntheticLight.Noise`), where the sky sigma read
+  6.3; R-067 puts it at about 9 % in general. ADR 0016 named that as its reason for the sky
+  sigma; on real lights the sky sigma is off by far more, 1.5 to 2.8 times, and the other way.
+  The figure is the one check 9 has judged by since ADR 0051.
 - The lights counted are those with a noise above 0 on the reference plane, as in check 9;
   before, those with a sky level. The two sets are the same for any real light.
 - No verdict reads the stack's noise of the scale section, and no figure of

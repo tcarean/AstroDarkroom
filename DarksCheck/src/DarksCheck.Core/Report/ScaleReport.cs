@@ -277,7 +277,8 @@ internal static class ScaleReport
 
     /// <summary>
     /// The words that set a light in raw ADU against the masters' noise, and the figures to mark
-    /// bold; empty without a master noise (one frame).
+    /// bold; empty without a master noise (the frames' noise could not be measured; a single frame
+    /// has one, predicted from its own noise).
     /// </summary>
     /// <param name="rawAdu">The light, in raw ADU.</param>
     /// <param name="masterNoise">The dark master's noise per pixel in raw ADU; NaN or not positive

@@ -180,7 +180,7 @@ public class SingularCountTests
     }
 
     [Fact]
-    public void R096_TheStackAndTheSeriesFramesFollowTheirCount()
+    public void R096_TheStackTheSeriesFramesAndItsMinutesFollowTheirCount()
     {
         Assert.Equal("1 min al seriei", DarkReport.SeriesMinutes("1", english: false));
         Assert.Equal("cele 12 min ale seriei", DarkReport.SeriesMinutes("12", english: false));
