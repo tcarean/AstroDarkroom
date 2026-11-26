@@ -45,8 +45,8 @@ frames of a session share their scale.
 - The rule reads the scale, not the pixels. A float FITS whose pixels are not on 0..1 (some
   programs write 0..65535 in float) is read on 0..1 all the same (R-017, older than this
   decision), so whatever is judged against the scale is already off for it; its levels,
-  which read `2000`, now read `2000.12345`. Not handled: telling such a file apart is a reading of the data, which
-  `FrameRun.AssumedScale` does not do. In the window the `bg` cell of such a frame, and of a
+  which read `2000`, now read `2000.12345`. Not handled: telling such a file apart is a
+  reading of the data, which `FrameRun.AssumedScale` does not do. In the window the `bg` cell of such a frame, and of a
   frame whose level is under zero (`-0.00012`), is longer than its column: it is cut with an
   ellipsis and has its text as a tooltip.
 - The read noise is written with the lights' decimals also when the biases are on another

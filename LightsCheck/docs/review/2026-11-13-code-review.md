@@ -143,6 +143,7 @@ rule "Golden files").
 | CR-064 | 3 | common | confirmed | The Romanian tip of the thread field has two spaces before `nuclee` | open |
 | CR-065 | 2 | slip | to measure | The export dialog is given the session folder as it was typed, which can close the window | open |
 | CR-066 | 3 | rare | confirmed | A shot noise barely above the read noise prints `the read noise adds 3063.9 %` | open |
+| CR-067 | 4 | crafted | to measure | A FITS with an exposure beyond the calendar's range ends the run | open |
 
 After the entries: the six findings in the files copied from FlatCheck (CP-1 to CP-6), fixed
 there first, and the cleanup list, which holds what is not a defect.
@@ -643,7 +644,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Test: none; no gate test decodes a raw (CR-058). The conversion as a helper: `120.2f` must
   give exactly `120.2`.
 - Evidence: to measure (one `--out` run on a raw session shows the cells).
-- Status: fixed effaf3ea (shown first on three raws of the Veil session of 2026-10-06: `120.19999694824219`, `2.799999952316284`, and a pause of 22.8 s as `22.8000031`; the exposure, the f-number, the focal length and the ISO are taken from libraw by the shortest decimal that gives the same single-precision value, `RawReader.Widen`: R-003, ADR 0070; the cells read `120.2`, `2.8` and `22.8`; the end of an exposure is worked out to the nearest 100 ns, since the review of the branch found a pause of 16.8 s after an exposure of 133.2 s still reading `16.8000001`: R-006; the CSV still writes every digit of a number, and the lens block's figures, never written unrounded, are widened as they were)
+- Status: fixed effaf3ea (shown first on three raws of the Veil session of 2026-10-06: `120.19999694824219`, `2.799999952316284`, and a pause of 22.8 s as `22.8000031`; the exposure, the f-number, the focal length and the ISO are taken from libraw by the shortest decimal that gives the same single-precision value, `RawReader.Widen`: R-003, ADR 0070; the cells read `120.2`, `2.8` and `22.8`; since 6c9cdbbc the end of an exposure is worked out to the nearest 100 ns, the review of the branch having found a pause of 16.8 s after an exposure of 133.2 s still reading `16.8000001`: R-006; the CSV still writes every digit of a number, and the lens block's figures, never written unrounded, are widened as they were)
 
 ### CR-029 The summary can say `the read noise adds NaN %`
 
@@ -672,7 +673,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Should: decimals that follow the scale.
 - Test: none writes a report for a float frame.
 - Evidence: confirmed.
-- Status: fixed eba62ae7 (a level on a scale shorter than 10 ADU, the 0..1 of a float FITS, is written with five decimals and a noise with six, the rule the owner approved with the plan of 2026-11-26: R-101, ADR 0071; in `--frame`, the `bg` column, the sky and read-noise rows, the summary's exposure row and the pattern's strength; nothing changes on an integer scale; the `bg` column of the window's Frames tab, which had room for six letters, is 60 px since 1a071abc, for the seven of such a level, a longer one cut with an ellipsis and whole in its tooltip; a float FITS whose pixels are not on 0..1 is read on 0..1 as before (R-017) and its levels carry five decimals they do not need; the read noise takes the lights' decimals also when the biases are on another scale, which is not handled)
+- Status: fixed eba62ae7 (a level on a scale shorter than 10 ADU, the 0..1 of a float FITS, is written with five decimals and a noise with six, the rule the owner approved with the plan of 2026-11-26: R-101, ADR 0071; in `--frame`, the `bg` column, the sky and read-noise rows, the summary's exposure row and the pattern's strength; nothing changes on an integer scale; the `bg` column of the window's Frames tab, which had room for six letters, is 60 px since 1a071abc, for the seven of such a level, and since 6c9cdbbc a longer one is cut with an ellipsis and whole in its tooltip; a float FITS whose pixels are not on 0..1 is read on 0..1 as before (R-017) and its levels carry five decimals they do not need; the read noise takes the lights' decimals also when the biases are on another scale, which is not handled)
 
 ### CR-031 `--help` says `--pixel` comes before the file's `XPIXSZ`
 
@@ -1314,6 +1315,26 @@ In `tests/LightsCheck.Wpf.Tests/`:
 - Test: none; `R024_TheExposureRowHasNoFigureWhereTheReadNoiseAddsNone` holds the ratio under
   zero only.
 - Evidence: confirmed (the arithmetic; not run).
+- Status: open
+
+### CR-067 A FITS with an exposure beyond the calendar's range ends the run
+
+- Added 2026-11-26 by the task that fixed CR-027 to CR-031, from the second review of its
+  branch (ADR 0046, point 7); not one of the 61 entries of the review. Severity 4, reach
+  `crafted`: it stands here, at the end, as a new entry does, and is taken in the table's
+  order.
+- Where: `src/LightsCheck.Core/Analysis/CadenceAnalyzer.cs` (`Analyze`, the end of an
+  exposure); `src/LightsCheck.Core/Imaging/FitsReader.cs` (`FillShootingInfo`, `EXPTIME`).
+- What happens: an `EXPTIME` is taken whenever it is above 0, with no upper limit, and the
+  cadence adds it to the frame's time. A value the calendar cannot hold, an infinite one
+  included (`EXPTIME = 1E999` reads as infinity), makes that addition throw an
+  `ArgumentOutOfRangeException`. It did so before 2026-11-26 too, through `AddSeconds`.
+- Case: one such file among the lights. The console catches the exception around the whole run
+  (`Program.cs`, an `ArgumentException`), so the run ends with an `ERROR:` line and no report,
+  for one frame's header. What the inventory and the window do was not followed.
+- Should: an exposure that cannot be one treated as missing, as a frame without `EXPTIME` is.
+- Test: none.
+- Evidence: to measure (read; not run).
 - Status: open
 
 ## The files copied from FlatCheck

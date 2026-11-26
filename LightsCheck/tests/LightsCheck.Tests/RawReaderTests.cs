@@ -113,11 +113,11 @@ public partial class RawReaderTests
     }
 
     /// <summary>
-    /// The exposure and the f-number of a raw come back as the camera wrote them, 120.2 s and
-    /// f/2.8, not as the single-precision numbers libraw keeps them in, widened digit for
-    /// digit: until 2026-11-26 the CSV read `120.19999694824219` and `2.799999952316284`
-    /// (R-003; CR-028 of the review of 2026-11-13, shown that day on three raws of a Nikon
-    /// D3300). A DNG the test writes, with the two tags as fractions.
+    /// The exposure, the f-number and the focal length of a raw come back as the camera wrote
+    /// them, 120.2 s, f/2.8 and 16.7 mm, not as the single-precision numbers libraw keeps them
+    /// in, widened digit for digit: until 2026-11-26 the CSV read `120.19999694824219` and
+    /// `2.799999952316284` (R-003; CR-028 of the review of 2026-11-13, shown on 2026-11-26 on
+    /// three raws of a Nikon D3300). A DNG the test writes, with the three tags as fractions.
     /// </summary>
     [Fact]
     public void R003_ARawsExposureAndFNumberComeBackAsTheCameraWroteThem()

@@ -56,11 +56,11 @@ line.
 - A raw session's CSV reads `120.2`, `2.8`, `22.8`. The exposure moves by 0.000003 s, so the
   total exposure of the Veil session's 87 frames moves by 0.0003 s, far under what any report
   writes; on the three raws the console's text was the same line for line. The validation
-  run on the recorded sessions is in the task's plan,
+  runs on the recorded sessions, before and after the cadence's change, are in the task's plan,
   `docs/plans/2026-11-26-fix-cr-027-to-cr-031.md`.
 - `RawReaderTests` holds the conversion (`R003_ASinglePrecisionFigureIsTakenByItsShortestDecimal`),
   a decode of a generated DNG that carries 1202/10 s, f/28/10 and 167/10 mm
   (`R003_ARawsExposureAndFNumberComeBackAsTheCameraWroteThem`) and one of 1/3 s; the ISO, a
-  whole number in every camera, has no decode test. `SessionFolderTests` holds the pause
+  whole number on the raws read here (1600 and 400, a Nikon D3300's), has no decode test. `SessionFolderTests` holds the pause
   (`R006_APauseAfterADecimalExposureCarriesNoStrayDigit`).
 - FlatCheck's reader, from which these assignments came, was not looked at.

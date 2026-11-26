@@ -546,11 +546,11 @@ namespace LightsCheck.Core
         /// binary digits, and 120.2 s then reads 120.19999694824219 wherever every digit is
         /// written, as in the CSV (R-003, ADR 0070).
         /// </summary>
-        /// <param name="v">The single-precision figure; any value.</param>
+        /// <param name="v">The single-precision figure, as libraw gives it for one of the four.</param>
         /// <returns>
         /// The double nearest to the shortest decimal of <paramref name="v"/>: 120.2 for 120.2f,
-        /// 2.8 for 2.8f, a whole number unchanged; 0.33333334 for the single nearest a third,
-        /// which no short decimal gives.
+        /// 2.8 for 2.8f, a whole number under 16 million unchanged; 0.33333334 for the single
+        /// nearest a third, which no short decimal gives.
         /// </returns>
         internal static double Widen(float v)
             => double.Parse(v.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);

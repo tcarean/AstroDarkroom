@@ -274,7 +274,8 @@ public class WindowLanguageTests
     /// the scale 0..1 has five decimals, seven letters where a camera's count has five at
     /// most, measured in the cell's font and in the window's text formatting against the room
     /// the table gives the cell. The title stands over its cells, and so does the title of the
-    /// column after it.
+    /// column after it; a cell longer still is set to be cut with an ellipsis and has its text
+    /// as a tooltip (the two properties are read, no cut cell is drawn).
     /// </summary>
     [Fact]
     public async Task R101_TheFramesTabShowsTheLevelOfAFloatLightWhole()
