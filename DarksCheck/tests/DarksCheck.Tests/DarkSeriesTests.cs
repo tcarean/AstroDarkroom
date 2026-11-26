@@ -999,15 +999,15 @@ public partial class DarkSeriesTests
         ReportRow masterRow = rows.Single(x => x.Label == "zgomot in master");
         Assert.Equal(2, masterRow.BoldParts.Count);
         Assert.All(masterRow.BoldParts, b => Assert.Contains(b, masterRow.Value, StringComparison.Ordinal));
-        StackNoise stack = StackNoise.Of(r.Lights, r.ReferencePlane, r.Darks.Noise.MasterNoise)!;
+        StackNoise stack = StackNoise.Of(r.Lights, r.Darks, r.ReferencePlane, r.Darks.Noise.MasterNoise)!;
         Assert.Equal(4, stack.Lights);
-        Assert.Equal(stack.SkySigmaAdu / 2, stack.LightsShareAdu, 6);
+        Assert.Equal(stack.LightNoiseAdu / 2, stack.LightsShareAdu, 6);
         Assert.Equal(r.Darks.Noise.MasterNoise, stack.MasterNoiseAdu, 6);
         // the master's noise is subtracted from every light alike, so it adds in quadrature and does not average out
         Assert.Equal(Math.Sqrt(stack.LightsShareAdu * stack.LightsShareAdu + stack.MasterNoiseAdu * stack.MasterNoiseAdu), stack.MeanStackAdu, 6);
         Assert.Equal(Math.Sqrt(Math.Pow(Th.MedianNoiseFactor * stack.LightsShareAdu, 2) + stack.MasterNoiseAdu * stack.MasterNoiseAdu), stack.MedianStackAdu, 6);
-        Assert.Equal(0, StackNoise.Of(r.Lights, r.ReferencePlane, double.NaN)!.MasterNoiseAdu);
-        Assert.Null(StackNoise.Of(null, 0, 1));
+        Assert.Equal(0, StackNoise.Of(r.Lights, r.Darks, r.ReferencePlane, double.NaN)!.MasterNoiseAdu);
+        Assert.Null(StackNoise.Of(null, r.Darks, 0, 1));
         Assert.Contains("cu zgomotul masterului dark inclus)", Value("zgomot in master"), StringComparison.Ordinal);
         Assert.Contains($" Al masterului dark ({stack.MasterNoiseAdu:F2} ADU) nu scade, pentru ca acelasi master se scade din toate lights-urile.", ScaleReport.Paragraphs(r)[2], StringComparison.Ordinal);
         Assert.Equal("la 65535 ADU pixelul e plin si nu mai poate creste; dupa sursa, intr-un pixel incap 34446 electroni (full well)", Value("saturatie"));
@@ -1074,8 +1074,8 @@ public partial class DarkSeriesTests
         using SessionFixture same = new SessionFixture().WithDarkSeries(6, D).WithLights(4, i => L(i, 1));
         using SessionFixture twice = new SessionFixture().WithDarkSeries(6, D).WithLights(4, i => L(i, 2), iso: 800);
         DarkSeriesResult a = Run(same), b = Run(twice);
-        StackNoise sa = StackNoise.Of(a.Lights, a.ReferencePlane, a.Darks.Noise.MasterNoise)!;
-        StackNoise sb = StackNoise.Of(b.Lights, b.ReferencePlane, b.Darks.Noise.MasterNoise)!;
+        StackNoise sa = StackNoise.Of(a.Lights, a.Darks, a.ReferencePlane, a.Darks.Noise.MasterNoise)!;
+        StackNoise sb = StackNoise.Of(b.Lights, b.Darks, b.ReferencePlane, b.Darks.Noise.MasterNoise)!;
 
         // the darks are the same files, so the master's noise is the same figure, in the darks' ADU
         Assert.Equal(sa.MasterNoiseAdu, sb.MasterNoiseAdu, 9);
@@ -1085,7 +1085,7 @@ public partial class DarkSeriesTests
         Assert.All(b.Lights!.Frames, f => Assert.Equal(0.5, f.ToDarks, 9));
         // the lights' figures come to the darks' ADU: half of what the files at ISO 800 hold
         Assert.InRange(sb.SkyAdu, 0.99 * sa.SkyAdu, 1.01 * sa.SkyAdu);
-        Assert.InRange(sb.SkySigmaAdu, 0.97 * sa.SkySigmaAdu, 1.03 * sa.SkySigmaAdu);
+        Assert.InRange(sb.LightNoiseAdu, 0.97 * sa.LightNoiseAdu, 1.03 * sa.LightNoiseAdu);
         Assert.InRange(sb.MeanStackAdu, 0.97 * sa.MeanStackAdu, 1.03 * sa.MeanStackAdu);
         Assert.InRange(sb.MedianStackAdu, 0.97 * sa.MedianStackAdu, 1.03 * sa.MedianStackAdu);
         // so a light of 0.79 ADU found in the darks is the same share of either stack's noise
@@ -1096,7 +1096,7 @@ public partial class DarkSeriesTests
         const string Note = "; lights-urile sunt la alte setari decat dark-urile, asa ca cifrele sunt socotite pentru ISO-ul si expunerea dark-urilor";
         Assert.DoesNotContain("socotite pentru", Sky(a), StringComparison.Ordinal);
         Assert.EndsWith(" (pixelii verzi G1, din 4 lights)" + Note, Sky(b), StringComparison.Ordinal);
-        Assert.StartsWith($"pe un light, cerul e la {sb.SkyAdu.ToString("0.0", CultureInfo.InvariantCulture)} ADU peste negru, cu {sb.SkySigmaAdu.ToString("0.0", CultureInfo.InvariantCulture)} ADU de zgomot pe pixel", Sky(b), StringComparison.Ordinal);
+        Assert.StartsWith($"pe un light, cerul e la {sb.SkyAdu.ToString("0.0", CultureInfo.InvariantCulture)} ADU peste negru, cu {sb.LightNoiseAdu.ToString("0.0", CultureInfo.InvariantCulture)} ADU de zgomot pe pixel", Sky(b), StringComparison.Ordinal);
         using (Ui.Use(UiLanguage.English))
         {
             Assert.DoesNotContain("worked out for", Sky(a), StringComparison.Ordinal);
@@ -1122,7 +1122,7 @@ public partial class DarkSeriesTests
         Assert.Equal(Verdict.Ok, rn.Inventory.Match.DarksVsLights);
         // the figures are still brought to the darks' exposure, as check 9 brings them
         Assert.All(rn.Lights!.Frames, f => Assert.Equal(120 / 118.5, f.ToDarks, 9));
-        Assert.False(StackNoise.Of(rn.Lights, rn.ReferencePlane, rn.Darks.Noise.MasterNoise)!.Scaled);
+        Assert.False(StackNoise.Of(rn.Lights, rn.Darks, rn.ReferencePlane, rn.Darks.Noise.MasterNoise)!.Scaled);
         Assert.DoesNotContain("socotite pentru", Sky(rn), StringComparison.Ordinal);
         Assert.EndsWith(" (pixelii verzi G1, din 4 lights)", Sky(rn), StringComparison.Ordinal);
 
@@ -1130,13 +1130,13 @@ public partial class DarkSeriesTests
         using SessionFixture nearLong = new SessionFixture().WithDarkSeries(6, D).WithLights(4, L, exposure: 122);
         DarkSeriesResult rl = Run(nearLong);
         Assert.Equal(Verdict.Ok, rl.Inventory.Match.DarksVsLights);
-        Assert.False(StackNoise.Of(rl.Lights, rl.ReferencePlane, rl.Darks.Noise.MasterNoise)!.Scaled);
+        Assert.False(StackNoise.Of(rl.Lights, rl.Darks, rl.ReferencePlane, rl.Darks.Noise.MasterNoise)!.Scaled);
 
         // 110 s is another exposure for check 1, and for the row
         using SessionFixture far = new SessionFixture().WithDarkSeries(6, D).WithLights(4, L, exposure: 110);
         DarkSeriesResult rf = Run(far);
         Assert.Equal(Verdict.Warning, rf.Inventory.Match.DarksVsLights);
-        Assert.True(StackNoise.Of(rf.Lights, rf.ReferencePlane, rf.Darks.Noise.MasterNoise)!.Scaled);
+        Assert.True(StackNoise.Of(rf.Lights, rf.Darks, rf.ReferencePlane, rf.Darks.Noise.MasterNoise)!.Scaled);
         Assert.EndsWith("; lights-urile sunt la alte setari decat dark-urile, asa ca cifrele sunt socotite pentru ISO-ul si expunerea dark-urilor", Sky(rf), StringComparison.Ordinal);
 
         // the second review: the note is decided by the settings themselves, as check 1 and the stack compare them,
@@ -1145,12 +1145,12 @@ public partial class DarkSeriesTests
         using SessionFixture bound = new SessionFixture().WithDarkSeries(6, D, exposure: 100).WithLights(4, L, exposure: 98);
         DarkSeriesResult rb = Run(bound);
         Assert.Equal(Verdict.Ok, rb.Inventory.Match.DarksVsLights);
-        Assert.False(StackNoise.Of(rb.Lights, rb.ReferencePlane, rb.Darks.Noise.MasterNoise)!.Scaled);
+        Assert.False(StackNoise.Of(rb.Lights, rb.Darks, rb.ReferencePlane, rb.Darks.Noise.MasterNoise)!.Scaled);
         // just outside it, 120 s against 117.5 s
         using SessionFixture outside = new SessionFixture().WithDarkSeries(6, D).WithLights(4, L, exposure: 117.5);
         DarkSeriesResult ro = Run(outside);
         Assert.Equal(Verdict.Warning, ro.Inventory.Match.DarksVsLights);
-        Assert.True(StackNoise.Of(ro.Lights, ro.ReferencePlane, ro.Darks.Noise.MasterNoise)!.Scaled);
+        Assert.True(StackNoise.Of(ro.Lights, ro.Darks, ro.ReferencePlane, ro.Darks.Noise.MasterNoise)!.Scaled);
 
         // twice the ISO and half the exposure: the factor is exactly 1 and no figure moves, yet the lights are at
         // other settings, as check 1 says in the same report
@@ -1159,7 +1159,7 @@ public partial class DarkSeriesTests
         Assert.Equal(Verdict.Warning, rc.Inventory.Match.DarksVsLights);
         Assert.All(rc.Lights!.Frames, f => Assert.Equal(1, f.ToDarks, 9));
         Assert.All(rc.Lights.Frames, f => Assert.True(f.OtherSettings));
-        Assert.True(StackNoise.Of(rc.Lights, rc.ReferencePlane, rc.Darks.Noise.MasterNoise)!.Scaled);
+        Assert.True(StackNoise.Of(rc.Lights, rc.Darks, rc.ReferencePlane, rc.Darks.Noise.MasterNoise)!.Scaled);
 
         // one stray test frame among lights at the darks' settings: check 1 names the lights by their usual
         // setting, and the row's figures are those of the other four, so no note
@@ -1169,7 +1169,7 @@ public partial class DarkSeriesTests
         Assert.Equal(Verdict.Ok, rs.Inventory.Match.DarksVsLights);
         Assert.Equal(5, rs.Lights!.Used);
         Assert.Equal(1, rs.Lights.Frames.Count(f => f.OtherSettings));
-        Assert.False(StackNoise.Of(rs.Lights, rs.ReferencePlane, rs.Darks.Noise.MasterNoise)!.Scaled);
+        Assert.False(StackNoise.Of(rs.Lights, rs.Darks, rs.ReferencePlane, rs.Darks.Noise.MasterNoise)!.Scaled);
         Assert.EndsWith(" (pixelii verzi G1, din 5 lights)", Sky(rs), StringComparison.Ordinal);
     }
 
@@ -1205,6 +1205,47 @@ public partial class DarkSeriesTests
                 ScaleReport.Paragraphs(b)[2],
                 StringComparison.Ordinal);
         }
+    }
+
+    /// <summary>
+    /// CR-029: one report gave two noises of a light, check 9 the noise against the neighbours and the scale
+    /// section the spread of the whole plane, so the two stacks it described did not agree. The section's `cer`
+    /// row, its third paragraph and its stack are now check 9's.
+    /// </summary>
+    [Fact]
+    public void R080_TheScaleSectionAndCheck9GiveOneNoiseOfALight()
+    {
+        using SessionFixture s = new SessionFixture()
+            .WithDarkSeries(10, i => new SyntheticDark { Seed = 100 + i, Hot = SyntheticLight.Lattice })
+            .WithLights(5, i => new SyntheticLight { Seed = 300 + i, Hot = SyntheticLight.Lattice, Stars = SyntheticLight.ThreeStars });
+        DarkSeriesResult r = Run(s);
+        StackLimit limit = r.Verdicts.Enough.Stack!;
+        Assert.Equal(5, limit.Lights);
+        string noise = limit.LightNoise.ToString("0.0", CultureInfo.InvariantCulture);
+        using StringWriter sw = new();
+        DarkReport.Write(r, sw);
+        Assert.Contains($"; e stack-ul celor 5 lights ({noise} ADU de zgomot fiecare), socotit fara dithering", sw.ToString(), StringComparison.Ordinal);
+        string Value(string label) => ScaleReport.Rows(r).Single(x => x.Label == label).Value;
+        Assert.EndsWith($", cu {noise} ADU de zgomot pe pixel (pixelii verzi G1, din 5 lights)", Value("cer"), StringComparison.Ordinal);
+        Assert.Contains($" Al lights-urilor ({noise} ADU pe un light) scade cu cat aduni mai multe.", ScaleReport.Paragraphs(r)[2], StringComparison.Ordinal);
+
+        // the section's stack is the one check 9 judges: its noise over the lights' own share is check 9's percentage
+        double share = limit.LightNoise / Math.Sqrt(limit.Lights);
+        string stack = (share * (1 + limit.Penalty)).ToString("0.0", CultureInfo.InvariantCulture);
+        Assert.Contains($"; stack-ul celor 5 lights are {stack} ADU pe pixel daca il faci cu media", Value("zgomot in master"), StringComparison.Ordinal);
+
+        // to the last digit, not only as printed: the figure, its lights and the stack that follows from them
+        StackNoise section = StackNoise.Of(r.Lights, r.Darks, r.ReferencePlane, r.Darks.Noise.MasterNoise)!;
+        Assert.Equal(limit.LightNoise, section.LightNoiseAdu);
+        Assert.Equal(limit.Lights, section.Lights);
+        Assert.Equal(limit.ShareAdu, section.LightsShareAdu);
+        Assert.Equal(limit.Penalty, section.MeanStackAdu / section.LightsShareAdu - 1, 12);
+
+        // and it is the noise against the neighbours, the lights table's `zgomot`, not the spread of the plane
+        double[] local = [.. r.Lights!.Frames.Select(f => f.LocalSigma[r.ReferencePlane]).Order()];
+        double[] spread = [.. r.Lights.Frames.Select(f => f.SkySigma[r.ReferencePlane]).Order()];
+        Assert.Equal(local[2], section.LightNoiseAdu, 4);
+        Assert.NotEqual(spread[2], section.LightNoiseAdu, 1);
     }
 
     /// <summary>

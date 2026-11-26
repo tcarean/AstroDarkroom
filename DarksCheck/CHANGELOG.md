@@ -366,6 +366,14 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- A report gives one figure for the noise of a light. The ADU scale section and the rows that
+  set a light found against the lights' stack took the spread of the whole frame, which counts
+  vignetting and nebulosity as noise, while check 9 and the lights table took the noise against
+  the neighbours: on the Smida session `18.9 ADU` beside `6.8`, and two stacks that did not
+  agree. Both now take the noise against the neighbours, so the stack's noise in the `master
+  noise` row and in the third paragraph is smaller, and a light found reads as a larger part of
+  it (R-080, ADR 0075; CR-029 of the code review).
+
 - A count of one takes the singular, in both languages: `1 pixel above 20 ADU-eq`, `1 of 5
   shows`, `1 is missing from 2 or more`, `take it out of darks\` for one lit frame, `from 1 pair
   of biases`, `the stack made of a single light` (and `from 1 light`), `the other one has

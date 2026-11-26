@@ -173,7 +173,7 @@ internal static class DarkReport
         double mpx = d.Width * (double)d.Height / 1e6;
 
         double masterNoise = d.Noise.MasterNoise;
-        StackNoise? stack = StackNoise.Of(r.Lights, rp, masterNoise);
+        StackNoise? stack = StackNoise.Of(r.Lights, d, rp, masterNoise);
         // "master dark", "master bias" and "dark - bias" are the same in both languages: the
         // window finds the maps' rows by them.
         List<ReportRow> leak = [new("master dark", RegionsLine(d.MeanMaps[rp].Regions, n) + T(

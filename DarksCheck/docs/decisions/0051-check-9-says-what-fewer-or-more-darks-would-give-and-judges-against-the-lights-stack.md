@@ -1,7 +1,7 @@
 # 0051. Check 9 says what fewer or more darks would give, and judges against the lights' stack
 
 Date: 2026-11-13
-Status: accepted 2026-11-13; the rule without lights superseded by 0056
+Status: accepted 2026-11-13; the rule without lights superseded by 0056; the scale section and the leak rows keeping the sky sigma superseded by 0075
 Supersedes: 0041 in part (the table of the row `zgomot dupa medie`)
 
 ## Context

@@ -97,10 +97,10 @@ Copyright (C) 2026 Tudor Carean
     electroni          : la ISO 400, 1 ADU = 2.07 electroni (senzorul transforma lumina in electroni, iar camera ii numara in ADU); 1 ADU-eq = 1.00 ADU = 2.1 electroni; intr-un pixel incap 34446 electroni (full well), iar pixelul prinde 56 % din lumina care cade pe el (QE). Cifre pentru Nikon D3300 de pe photonstophotos.net, scoase din masuratorile DxOMark, citite pe 2026-10-20; la senzorii mici metoda da prea multi electroni pe ADU.
     zgomot de citire   : 2.03 ADU pe pixel = 4.2 electroni: zgomotul pe care camera il adauga cand citeste senzorul, masurat pe bias-uri (pixelii verzi G1)
     zgomot pe un dark  : un dark are 3.01 ADU de zgomot pe pixel; curentul de intuneric (ce aduna in medie un pixel din caldura senzorului) e -0.03 ADU la ISO 400, 120.0 s
-    zgomot in master   : masterul dark, facut din 4 cadre, mai are 1.89 ADU de zgomot pe pixel; stack-ul celor 3 lights are 4.2 ADU pe pixel daca il faci cu media si 5.0 daca il faci cu mediana (cu zgomotul masterului dark inclus)
+    zgomot in master   : masterul dark, facut din 4 cadre, mai are 1.89 ADU de zgomot pe pixel; stack-ul celor 3 lights are 4.3 ADU pe pixel daca il faci cu media si 5.2 daca il faci cu mediana (cu zgomotul masterului dark inclus)
     praguri pe set     : pixel fierbinte: peste 20 ADU-eq (20 ADU in fisier); scurgere de lumina pe harta: peste 1.0 ADU-eq (1.0 ADU); lumina constanta pe o latura: peste 0.15 ADU-eq (0.15 ADU); lumina pe un singur cadru: peste 0.1 ADU-eq (0.10 ADU)
     ce s-a gasit       : nimic peste praguri
-    cer                : pe un light, cerul e la 500.0 ADU peste negru, cu 6.4 ADU de zgomot pe pixel (pixelii verzi G1, din 3 lights)
+    cer                : pe un light, cerul e la 500.0 ADU peste negru, cu 6.7 ADU de zgomot pe pixel (pixelii verzi G1, din 3 lights)
     saturatie          : la 65535 ADU pixelul e plin si nu mai poate creste; dupa sursa, intr-un pixel incap 34446 electroni (full well)
 
     ADU e unitatea in care fisierul scrie cat de luminos e fiecare pixel: aici numere intregi de
@@ -122,8 +122,8 @@ Copyright (C) 2026 Tudor Carean
 
     Fata de cer: pe un light al acestei sesiuni cerul e la 500.0 ADU peste negru, deci 1 ADU e
     0.20 % din cer, cam cat greseste in medie un flat. In stack-ul celor 3 lights zgomotul pe
-    pixel scade la 4.16 ADU daca il faci cu media (5.01 cu mediana). In cifra asta intra doua
-    zgomote. Al lights-urilor (6.4 ADU pe un light) scade cu cat aduni mai multe. Al masterului
+    pixel scade la 4.31 ADU daca il faci cu media (5.21 cu mediana). In cifra asta intra doua
+    zgomote. Al lights-urilor (6.7 ADU pe un light) scade cu cat aduni mai multe. Al masterului
     dark (1.89 ADU) nu scade, pentru ca acelasi master se scade din toate lights-urile. Iar o
     greseala de 1 ADU din master ramane 1 ADU in stack.
 

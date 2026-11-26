@@ -95,7 +95,7 @@ internal static class ScaleReport
             double? biasIso = r.Biases?.Frames.FirstOrDefault(b => b.Error is null && !b.Skipped)?.Info.Iso;
             return new Figures(d, rp, d.PlaneNames[rp], d.Norm, DarkReport.Eq(d),
                 d.White >= MinIntegerWhite ? (int)Math.Ceiling(Math.Log2(d.White + 1)) : null,
-                first, settings, known, facts, gain, biasIso, StackNoise.Of(r.Lights, rp, d.Noise.MasterNoise), d.Noise.MasterNoise);
+                first, settings, known, facts, gain, biasIso, StackNoise.Of(r.Lights, d, rp, d.Noise.MasterNoise), d.Noise.MasterNoise);
         }
     }
 
@@ -130,8 +130,8 @@ internal static class ScaleReport
                 $"pixel fierbinte: peste {F(Th.HotAdu, 0)} ADU-eq ({F(Th.HotAdu * g.Norm, 0)} ADU in fisier); scurgere de lumina pe harta: peste {F(Th.LeakAdu, 1)} ADU-eq ({F(Th.LeakAdu * g.Norm, 1)} ADU); lumina constanta pe o latura: peste {F(Th.LeakConstantAdu, 2)} ADU-eq ({F(Th.LeakConstantAdu * g.Norm, 2)} ADU); lumina pe un singur cadru: peste {F(Th.LeakFrameAdu, 1)} ADU-eq ({F(Th.LeakFrameAdu * g.Norm, 2)} ADU)")),
             Found(r, g),
             new(T("sky", "cer"), g.Stack is StackNoise st
-                ? T($"on a light, the sky is at {F(st.SkyAdu, 1)} ADU above the black, with {F(st.SkySigmaAdu, 1)} ADU of noise per pixel ({PlaneWords(g.Plane)}, from {st.Lights} {(st.Lights == 1 ? "light" : "lights")})",
-                    $"pe un light, cerul e la {F(st.SkyAdu, 1)} ADU peste negru, cu {F(st.SkySigmaAdu, 1)} ADU de zgomot pe pixel ({PlaneWords(g.Plane)}, din {RoCount(st.Lights)}{(st.Lights == 1 ? "light" : "lights")})")
+                ? T($"on a light, the sky is at {F(st.SkyAdu, 1)} ADU above the black, with {F(st.LightNoiseAdu, 1)} ADU of noise per pixel ({PlaneWords(g.Plane)}, from {st.Lights} {(st.Lights == 1 ? "light" : "lights")})",
+                    $"pe un light, cerul e la {F(st.SkyAdu, 1)} ADU peste negru, cu {F(st.LightNoiseAdu, 1)} ADU de zgomot pe pixel ({PlaneWords(g.Plane)}, din {RoCount(st.Lights)}{(st.Lights == 1 ? "light" : "lights")})")
                     // the figures are the lights' brought to the darks' settings; said only when most of the lights are at other settings (R-080)
                     + (st.Scaled
                         ? T("; the lights are at other settings than the darks, so the figures are worked out for the darks' ISO and exposure",
@@ -195,9 +195,9 @@ internal static class ScaleReport
         string p3 = g.Stack is StackNoise st && st.SkyAdu > 0
             ? T(
                 $"Against the sky: {onALight} a light of this session the sky is at {F(st.SkyAdu, 1)} ADU above the black, so 1 ADU is {F(100 / st.SkyAdu, 2)} % of the sky, about as much as a flat is off on average. "
-                + $"In {DarkReport.StackOfLights(st.Lights)} the noise per pixel falls to {F(st.MeanStackAdu, 2)} ADU if you make it with the mean ({F(st.MedianStackAdu, 2)} with the median). Two noises go into this figure. The lights' noise ({F(st.SkySigmaAdu, 1)} ADU on one light) falls the more lights you add. The dark master's noise ({F(st.MasterNoiseAdu, 2)} ADU) does not fall, because the same master is subtracted from every light. And an error of 1 ADU in the master stays 1 ADU in the stack.",
+                + $"In {DarkReport.StackOfLights(st.Lights)} the noise per pixel falls to {F(st.MeanStackAdu, 2)} ADU if you make it with the mean ({F(st.MedianStackAdu, 2)} with the median). Two noises go into this figure. The lights' noise ({F(st.LightNoiseAdu, 1)} ADU on one light) falls the more lights you add. The dark master's noise ({F(st.MasterNoiseAdu, 2)} ADU) does not fall, because the same master is subtracted from every light. And an error of 1 ADU in the master stays 1 ADU in the stack.",
                 $"Fata de cer: {onALight} un light al acestei sesiuni cerul e la {F(st.SkyAdu, 1)} ADU peste negru, deci 1 ADU e {F(100 / st.SkyAdu, 2)} % din cer, cam cat greseste in medie un flat. "
-                + $"In {DarkReport.StackOfLights(st.Lights)} zgomotul pe pixel scade la {F(st.MeanStackAdu, 2)} ADU daca il faci cu media ({F(st.MedianStackAdu, 2)} cu mediana). In cifra asta intra doua zgomote. Al lights-urilor ({F(st.SkySigmaAdu, 1)} ADU pe un light) scade cu cat aduni mai multe. Al masterului dark ({F(st.MasterNoiseAdu, 2)} ADU) nu scade, pentru ca acelasi master se scade din toate lights-urile. Iar o greseala de 1 ADU din master ramane 1 ADU in stack.")
+                + $"In {DarkReport.StackOfLights(st.Lights)} zgomotul pe pixel scade la {F(st.MeanStackAdu, 2)} ADU daca il faci cu media ({F(st.MedianStackAdu, 2)} cu mediana). In cifra asta intra doua zgomote. Al lights-urilor ({F(st.LightNoiseAdu, 1)} ADU pe un light) scade cu cat aduni mai multe. Al masterului dark ({F(st.MasterNoiseAdu, 2)} ADU) nu scade, pentru ca acelasi master se scade din toate lights-urile. Iar o greseala de 1 ADU din master ramane 1 ADU in stack.")
             : T("Against the sky: the session has no lights, so there is no saying how much 1 ADU is against your sky, nor how much noise stays in the stack. Open the session together with its lights and the rows `master noise` and `sky` are filled in.",
                 "Fata de cer: sesiunea nu are lights, deci nu se poate spune cat inseamna 1 ADU fata de cerul tau, nici cat zgomot ramane in stack. Deschide sesiunea impreuna cu lights-urile ei si randurile `zgomot in master` si `cer` se completeaza.");
         // the paragraph is read in the console and in the written report too, which have no tab: the

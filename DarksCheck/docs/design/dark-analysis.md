@@ -329,12 +329,19 @@ when the ISO is outside the table. The console writes the rows as
 indent; the window binds `Rows` and `Paragraphs` as they are, so a paragraph names nothing only
 one of the three has: the fourth names the maps as the window's tab and as the files whose
 names start with `DarkOutputs.MapFiles`. `StackNoise.Of` holds the lights'
-sky median, sky sigma and count on the reference plane with the mean and median stack's noise,
-the lights' share sigma / sqrt(N) plus the dark master's noise in quadrature (the master is
-subtracted from every light alike, so its noise does not average out). Both sides of that sum
-are in the darks' raw ADU: each light's sky median and sigma are multiplied by
+sky median, the noise of one light and the count on the reference plane with the mean and
+median stack's noise, the lights' share, that noise / sqrt(N), plus the dark master's noise in
+quadrature (the master is subtracted from every light alike, so its noise does not average
+out). The noise of one light and the lights counted are check 9's: `Of` calls
+`LightsAnalyzer.NoiseOnPlane`, as `DarkVerdictAnalyzer.EnoughOf` does, and multiplies by the
+darks' factor with the same expression, so `StackNoise.LightNoiseAdu` equals
+`StackLimit.LightNoise` to the last digit and the stack of the scale section is the one check 9
+judges (ADR 0075); `LightsAnalyzer.GivesNoise` is the one test of which lights count, and the
+sky's median is taken over those. Both sides of the sum
+are in the darks' raw ADU: each light's sky median is multiplied by
 `LightFigures.ToDarks`, the darks' factor over the light's, which `LightsAnalyzer.Analyze` sets
-from `FactorOf` when it measures the light, so `StackNoise.Of` needs no settings of its own;
+from `FactorOf` when it measures the light, and its noise is divided by `FactorOf` in
+`NoiseOnPlane` and multiplied by the darks' factor, which is the same product;
 `StackNoise.Scaled` says that more than half of those lights are at other settings than the
 darks, so the medians are those of brought figures. A light is at other settings when
 `FrameStack.SameSettings` says so of its metadata and the darks' (`LightFigures.OtherSettings`,
