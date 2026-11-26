@@ -237,6 +237,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- `--against` and the Sintetic tab's comparison write a depth that rounds to zero as `0.00 stops`,
+  never `-0.00 stops` (R-129, ADR 0119, the review's CR-027): two flats 0.003 stops apart read
+  `PERFECT: -0.00 stops` two lines above `Two correct flats of the same lens give PERFECT and
+  0.00 stops.`
 - A folder given with `--light` and the flag of another mode (`flatcheck lights/ --light --histeq`)
   is refused by name, exit 1: the mode that runs is the other one, and it expects a file (R-003,
   the review's CR-026). It used to pass the folder check and end in `ERROR: Access to the path

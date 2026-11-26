@@ -142,4 +142,35 @@ public class SignedZeroTests
         Assert.Equal("+0.00 %", StructureReport.LocalSpotSize(-0.001));
         Assert.Equal("+0.00 %", StructureReport.LocalSpotSize(-0.0));
     }
+
+    /// <summary>
+    /// --against, which R-129's list did not name. Its depth cells carry no plus, so a depth
+    /// that rounds to zero reads "0.00", not "-0.00": two flats 0.003 stops apart read
+    /// "PERFECT: -0.00 stops" two lines above "Two correct flats of the same lens give PERFECT
+    /// and 0.00 stops" (the review's CR-027). A difference that shows keeps its minus.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R129_AnAgainstDepthJustBelowZeroReadsZeroWithoutAMinus(bool english)
+    {
+        const int Size = 256;
+        using var ws = new TempWorkspace();
+        string Flat(string name, double k) => ws.WriteFile(name, FitsTestData.BuildFits(Size, Size, FitsTestData.Radial(Size, Size, k: k)));
+        string a = Flat("a.fit", 0.3000), hair = Flat("hair.fit", 0.3015), deeper = Flat("deeper.fit", 0.45);
+        using var _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        string stops = english ? "stops" : "stopuri";
+
+        AgainstResult tiny = AgainstRun.Execute(a, hair, TextWriter.Null).Result;
+        AgainstResult shows = AgainstRun.Execute(a, deeper, TextWriter.Null).Result;
+
+        Assert.True(tiny.DepthDiffStops < 0 && tiny.DepthDiffStops > -0.005, $"the case needs a tiny negative difference, got {tiny.DepthDiffStops:F4}");
+        Assert.Equal("0.00 " + stops, AgainstReport.Rows(tiny)[0].Diff);
+        Assert.Contains(": 0.00 " + stops + " = ", AgainstReport.DepthDetail(tiny));
+        var report = new StringWriter();
+        AgainstReport.Write(tiny, a, hair, report);
+        Assert.DoesNotContain("-0.00", report.ToString());
+        Assert.StartsWith("-0.", AgainstReport.Rows(shows)[0].Diff);
+        Assert.Contains(": -0.", AgainstReport.DepthDetail(shows));
+    }
 }

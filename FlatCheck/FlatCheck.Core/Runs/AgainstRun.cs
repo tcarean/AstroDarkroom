@@ -336,10 +336,17 @@ namespace FlatCheck
             _ => "",
         };
 
-        /// <summary>The vignetting depth, formatted.</summary>
+        /// <summary>The vignetting depth, formatted. A depth that rounds to zero at the two
+        /// decimals shown reads "0.00" whichever its sign was (R-129, ADR 0119): these cells
+        /// carry no plus, so their zero carries no minus, and "-0.00 stops" no longer stands
+        /// above "two correct flats give PERFECT and 0.00 stops".</summary>
         /// <param name="s">A structure result.</param>
-        /// <returns>"0.26 stops" and the like.</returns>
-        static string Stops(StructureResult s) => T($"{s.VignetteStops:F2} stops", $"{s.VignetteStops:F2} stopuri");
+        /// <returns>"0.26 stops", "-0.30 stops", "0.00 stops" and the like.</returns>
+        static string Stops(StructureResult s)
+        {
+            string figure = Numbers.RoundsToZero(s.VignetteStops, 2) ? "0.00" : $"{s.VignetteStops:F2}";
+            return T($"{figure} stops", $"{figure} stopuri");
+        }
 
         /// <summary>The spot without its position - the positions go in the row's note, so the
         /// cell stays short.</summary>
