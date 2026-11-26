@@ -296,6 +296,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The size of the framed print names only what the print gets: with `--passepartout 0` the
+  report said `~64 x 44 cm with the passepartout and the frame`; it now says `with the frame`
+  (or `with the passepartout` when the frame is 0), and with both at 0 it no longer gives the
+  image's own size a second time (CR-027 of the code review of 2026-11-13, R-094, ADR 0127).
 - On the Tones tab, the note under the histogram is true on every paper too: it said that
   left of the yellow line the paper still tells the tones apart, false on canvas, where all
   of that is under paper black; it says what the eye does there, in the words of the row

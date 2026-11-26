@@ -289,6 +289,43 @@ public class RecommendationsTests
             Recommendations.Build(usual).First(x => x.Topic == Topic.Size).Text);
     }
 
+    /// <summary>
+    /// CR-027: section 4 gave the outer size as "with the passepartout and the frame" whatever
+    /// the two were, so with <c>--passepartout 0</c> it named a passepartout the print does not
+    /// have, and with both at 0 it gave the image's own size twice. The clause names only what
+    /// is there, and is left out when there is neither (ADR 0127), in the recommended size and
+    /// in the sentence without a distance.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R094_TheOuterSizeNamesOnlyThePassepartoutAndTheFrameThatAreThere(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        // The 512 px scene's stars are points at 10 cm from 40 m, so 10 cm is recommended.
+        static string Recommended(double passepartout, double frame)
+            => Of(Run(Scenes.CleanSky(), new Parameters { ViewingDistanceM = 40, CandidateWidthsCm = new double[] { 10 }, PassepartoutCm = passepartout, FrameCm = frame }), Topic.Size).First().Text;
+        // Without a distance, on a frame of 6000 x 4000 px whose stars are points at every size.
+        static string UpTo(double passepartout, double frame)
+        {
+            AnalysisResult a = Run(Scenes.CleanSky(), new Parameters { PassepartoutCm = passepartout, FrameCm = frame });
+            a.Size = PrintSizeAnalyzer.Analyze(6000, 4000, a.Stars.FwhmMedian, a.Parameters);
+            return Recommendations.Build(a).First(x => x.Topic == Topic.Size).Text;
+        }
+
+        Assert.Equal(Tr.Pick("Recommended: a 10 x 10 cm image, ~30 x 30 cm with the passepartout and the frame.", "Recomandat: imaginea de 10 x 10 cm, ~30 x 30 cm cu passepartout si rama."), Recommended(7, 3));
+        Assert.Equal(Tr.Pick("Recommended: a 10 x 10 cm image, ~14 x 14 cm with the frame.", "Recomandat: imaginea de 10 x 10 cm, ~14 x 14 cm cu rama."), Recommended(0, 2));
+        Assert.Equal(Tr.Pick("Recommended: a 10 x 10 cm image, ~24 x 24 cm with the passepartout.", "Recomandat: imaginea de 10 x 10 cm, ~24 x 24 cm cu passepartout."), Recommended(7, 0));
+        Assert.Equal(Tr.Pick("Recommended: a 10 x 10 cm image.", "Recomandat: imaginea de 10 x 10 cm."), Recommended(0, 0));
+
+        Assert.StartsWith(Tr.Pick("Without a viewing distance no size is recommended: up to 100 cm (a 100 x 67 cm image, ~104 x 71 cm with the frame) it looks equally sharp,",
+                                  "Fara distanta de privire nu se recomanda o marime: pana la 100 cm (imaginea de 100 x 67 cm, ~104 x 71 cm cu rama) arata la fel de clara,"), UpTo(0, 2));
+        Assert.StartsWith(Tr.Pick("Without a viewing distance no size is recommended: up to 100 cm (a 100 x 67 cm image, ~114 x 81 cm with the passepartout) it looks equally sharp,",
+                                  "Fara distanta de privire nu se recomanda o marime: pana la 100 cm (imaginea de 100 x 67 cm, ~114 x 81 cm cu passepartout) arata la fel de clara,"), UpTo(7, 0));
+        Assert.StartsWith(Tr.Pick("Without a viewing distance no size is recommended: up to 100 cm (a 100 x 67 cm image) it looks equally sharp,",
+                                  "Fara distanta de privire nu se recomanda o marime: pana la 100 cm (imaginea de 100 x 67 cm) arata la fel de clara,"), UpTo(0, 0));
+    }
+
     [Fact]
     public void R096_AnUpscaledFileAndAMissingProfileAreWarnings()
     {
