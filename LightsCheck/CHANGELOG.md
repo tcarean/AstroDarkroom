@@ -393,6 +393,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   chart's amber line `move >= 5 px` over figures that are not moves. It now has the `10 px:
   another spot` line alone, the one its caption explains (R-030; CR-027 of the review of
   2026-11-13).
+- `--help` said of `--pixel`: `without it, the files' XPIXSZ, else ...`, as if the option came
+  before the pixel size written in the files. It is the other way round, as the README and the
+  window's tip already said: a typed size is used only when the files carry none. The help now
+  says so (R-004; CR-031 of the review of 2026-11-13).
 
 ### Internal
 

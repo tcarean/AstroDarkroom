@@ -293,8 +293,10 @@ internal static class Program
         w.WriteLine("  --out DIR     writes into DIR the report, a CSV with every figure and the reject list");
         w.WriteLine("                (" + SeriesOutputs.ReportName + ", " + SeriesOutputs.CsvName + ", " + SeriesOutputs.RejectedName + ").");
         w.WriteLine("  --threads N   how many frames are measured in parallel (default half the cores).");
-        w.WriteLine("  --pixel UM    the pixel size in microns; without it, the files' XPIXSZ, else the raw's 35 mm-");
-        w.WriteLine("                equivalent focal length, else " + RunReport.F(SeriesOptions.D3300PixelUm, 2) + " (Nikon D3300).");
+        // In the order the size is chosen (R-066): the files' own first, the option only without it.
+        w.WriteLine("  --pixel UM    the pixel size in microns, used only when the files do not say it themselves");
+        w.WriteLine("                (XPIXSZ); without both, it is worked out from the raw's 35 mm-equivalent focal");
+        w.WriteLine("                length, else " + RunReport.F(SeriesOptions.D3300PixelUm, 2) + " (Nikon D3300).");
         w.WriteLine("  --east left|right  the SynScan arrow that moves the mount east (default " + Options.ArrowWords(ArrowKeys.Default.East).En + "); the other is west.");
         w.WriteLine("  --north up|down    the SynScan arrow that moves the mount north (default " + Options.ArrowWords(ArrowKeys.Default.North).En + "); the other is south.");
         w.WriteLine("                     The defaults are those of a Star Adventurer GTi with the SynScan Pro app.");
@@ -324,8 +326,10 @@ internal static class Program
         w.WriteLine("  --out DIR     scrie in DIR raportul, un CSV cu toate cifrele si lista de respins");
         w.WriteLine("                (" + SeriesOutputs.ReportName + ", " + SeriesOutputs.CsvName + ", " + SeriesOutputs.RejectedName + ").");
         w.WriteLine("  --threads N   cate cadre se masoara in paralel (implicit jumatate din nuclee).");
-        w.WriteLine("  --pixel UM    marimea pixelului in microni; fara ea, XPIXSZ din fisiere, apoi focala echivalenta");
-        w.WriteLine("                35 mm din raw, apoi " + RunReport.F(SeriesOptions.D3300PixelUm, 2) + " (Nikon D3300).");
+        // In the order the size is chosen (R-066): the files' own first, the option only without it.
+        w.WriteLine("  --pixel UM    marimea pixelului in microni, folosita doar cand fisierele nu o spun singure");
+        w.WriteLine("                (XPIXSZ); fara amandoua, se afla din focala echivalenta 35 mm din raw, iar");
+        w.WriteLine("                daca raw-ul nu o spune, " + RunReport.F(SeriesOptions.D3300PixelUm, 2) + " (Nikon D3300).");
         w.WriteLine("  --est stanga|dreapta  sageata SynScan care muta montura spre est (implicit " + Options.ArrowWords(ArrowKeys.Default.East).Ro + "); cealalta e vest.");
         w.WriteLine("  --nord sus|jos        sageata SynScan care muta montura spre nord (implicit " + Options.ArrowWords(ArrowKeys.Default.North).Ro + "); cealalta e sud.");
         w.WriteLine("                        Implicit, sagetile sunt cele ale unui Star Adventurer GTi cu aplicatia SynScan Pro.");
