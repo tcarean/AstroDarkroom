@@ -402,6 +402,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   now ends `the sky's own noise does not show above the read noise` there, as the rows of
   EXPOSURE AND NOISE already wrote `-` for that figure (R-024; CR-029 of the review of
   2026-11-13).
+- The CSV of a raw session wrote the exposure and the f-number with the stray digits of the
+  single-precision numbers libraw keeps them in: `120.19999694824219` for 120.2 s,
+  `2.799999952316284` for f/2.8, and a pause of 22.8 s as `22.8000031`. The four figures read
+  from a raw (exposure, f-number, focal length, ISO) are now the numbers the camera wrote:
+  `120.2`, `2.8`, `22.8` (R-003, ADR 0070; CR-028 of the review of 2026-11-13).
 
 ### Internal
 

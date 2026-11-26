@@ -29,7 +29,7 @@ namespace LightsCheck.Tests;
 /// </summary>
 internal static class DngTestData
 {
-    private const ushort TypeByte = 1, TypeAscii = 2, TypeShort = 3, TypeLong = 4, TypeSRational = 10;
+    private const ushort TypeByte = 1, TypeAscii = 2, TypeShort = 3, TypeLong = 4, TypeRational = 5, TypeSRational = 10;
 
     /// <summary>
     /// The X-Trans mosaic of Fujifilm, 6 x 6, as colour indices (0 red, 1 green, 2 blue), row by
@@ -53,10 +53,13 @@ internal static class DngTestData
     /// included. <paramref name="black"/> is the <c>BlackLevel</c> tag: one value, or
     /// <paramref name="blackRows"/> x <paramref name="blackColumns"/> of them, row by row, with
     /// the <c>BlackLevelRepeatDim</c> tag written when either is given. The mosaic is RGGB, or
-    /// X-Trans with <paramref name="xTrans"/>.
+    /// X-Trans with <paramref name="xTrans"/>. <paramref name="exposure"/> and
+    /// <paramref name="fNumber"/>, each a fraction as EXIF writes it (1202 over 10 for 120.2 s),
+    /// add the <c>ExposureTime</c> and <c>FNumber</c> tags to the image directory, where libraw
+    /// reads them too; without them the file carries no shot data, as before.
     /// </summary>
     internal static byte[] Build(int width, int height, Func<int, int, int> pixel, int[] black, int blackRows = 0, int blackColumns = 0,
-        int white = 16383, bool xTrans = false)
+        int white = 16383, bool xTrans = false, (int Numerator, int Denominator)? exposure = null, (int Numerator, int Denominator)? fNumber = null)
     {
         byte[] pixels = new byte[width * height * 2];
         for (int y = 0; y < height; y++)
@@ -91,6 +94,18 @@ internal static class DngTestData
             (50707, TypeByte, 4, [1, 1, 0, 0]),           // DNGBackwardVersion
             Ascii(50708, "Test DNG"),                     // UniqueCameraModel
         ];
+        // The two shot tags sit between CFAPattern (33422) and DNGVersion (50706), in tag order.
+        int afterCfa = tags.FindIndex(t => t.Tag == 50706);
+        if (fNumber is (int fn, int fd))
+        {
+            tags.Insert(afterCfa, (33437, TypeRational, 1, Longs(fn, fd)));          // FNumber
+        }
+
+        if (exposure is (int en, int ed))
+        {
+            tags.Insert(afterCfa, (33434, TypeRational, 1, Longs(en, ed)));          // ExposureTime
+        }
+
         if (blackRows > 0 || blackColumns > 0)
         {
             tags.Add((50713, TypeShort, 2, Shorts(blackRows, blackColumns)));        // BlackLevelRepeatDim

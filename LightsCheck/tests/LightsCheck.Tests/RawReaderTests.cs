@@ -113,6 +113,49 @@ public partial class RawReaderTests
     }
 
     /// <summary>
+    /// The exposure and the f-number of a raw come back as the camera wrote them, 120.2 s and
+    /// f/2.8, not as the single-precision numbers libraw keeps them in, widened digit for
+    /// digit: until 2026-11-26 the CSV read `120.19999694824219` and `2.799999952316284`
+    /// (R-003; CR-028 of the review of 2026-11-13, shown that day on three raws of a Nikon
+    /// D3300). A DNG the test writes, with the two tags as fractions.
+    /// </summary>
+    [Fact]
+    public void R003_ARawsExposureAndFNumberComeBackAsTheCameraWroteThem()
+    {
+        using TempWorkspace ws = new();
+        string path = ws.WriteFile("shot.dng", DngTestData.Build(64, 48, (x, y) => 264, [64], exposure: (1202, 10), fNumber: (28, 10)));
+
+        LoadedFrame f = Reader.Load(path);
+
+        Assert.Equal(120.2, f.ExposureSeconds);
+        Assert.Equal(2.8, f.FNumber);
+    }
+
+    /// <summary>
+    /// A single-precision figure of libraw is taken as the shortest decimal number that gives
+    /// that single (R-003, ADR 0070): exactly the double a person would type, where the plain
+    /// widening of 120.2f is 120.19999694824219. A whole number and a zero are unchanged, and
+    /// the result always casts back to the single it came from.
+    /// </summary>
+    [Theory]
+    [InlineData(120.2f, 120.2)]
+    [InlineData(119.2f, 119.2)]
+    [InlineData(2.8f, 2.8)]
+    [InlineData(0.00025f, 0.00025)]
+    [InlineData(0.33333334f, 0.33333334)]
+    [InlineData(16.7f, 16.7)]
+    [InlineData(135f, 135.0)]
+    [InlineData(1600f, 1600.0)]
+    [InlineData(0f, 0.0)]
+    public void R003_ASinglePrecisionFigureIsTakenByItsShortestDecimal(float held, double expected)
+    {
+        double wide = RawReader.Widen(held);
+
+        Assert.Equal(expected, wide);
+        Assert.Equal(held, (float)wide);
+    }
+
+    /// <summary>
     /// A DNG that states its black as a 2 x 2 pattern (<c>BlackLevelRepeatDim 2 2</c>; a file
     /// the test writes, no camera's was at hand) is read with that black, as the same pixels
     /// with one black value are; libraw keeps the pattern apart from its common black

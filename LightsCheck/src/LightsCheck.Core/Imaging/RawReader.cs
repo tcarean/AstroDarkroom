@@ -41,6 +41,7 @@
 // The diagnostic log (ADR 0029) gets libraw's own figures at Debug and the lens block that
 // could not be read at Warn; the file's line is ImageLoader's, a failure's line its caller's.
 
+using System.Globalization;
 using System.Runtime.InteropServices;
 using NLog;
 using Sdcb.LibRaw;
@@ -488,10 +489,12 @@ namespace LightsCheck.Core
         static void FillShootingInfo(LoadedFrame f, RawContext ctx, LibRawImageParams ip)
         {
             LibRawImageOtherParams other = ctx.ImageOtherParams;
-            f.FocalMm = other.FocalLength > 0 ? other.FocalLength : null;
-            f.FNumber = other.Aperture > 0 ? other.Aperture : null;
-            f.ExposureSeconds = other.Shutter > 0 ? other.Shutter : null;
-            f.Iso = other.IsoSpeed > 0 ? other.IsoSpeed : null;
+            // libraw keeps these four in single precision: taken by their shortest decimal,
+            // not digit for digit (ADR 0070).
+            f.FocalMm = other.FocalLength > 0 ? Widen(other.FocalLength) : null;
+            f.FNumber = other.Aperture > 0 ? Widen(other.Aperture) : null;
+            f.ExposureSeconds = other.Shutter > 0 ? Widen(other.Shutter) : null;
+            f.Iso = other.IsoSpeed > 0 ? Widen(other.IsoSpeed) : null;
             f.Timestamp = other.Timestamp > 0
                 ? DateTimeOffset.FromUnixTimeSeconds(other.Timestamp).ToLocalTime().DateTime
                 : null;
@@ -532,6 +535,21 @@ namespace LightsCheck.Core
                 f.LensMinFocalMm = f.LensMaxFocalMm = f.LensMaxAperture = null;
             }
         }
+
+        /// <summary>
+        /// A figure libraw holds in single precision (the exposure, the f-number, the focal
+        /// length, the ISO) as the number the camera wrote: the shortest decimal that gives the
+        /// same single-precision value, read as a double. A plain widening keeps the single's
+        /// own binary digits, and 120.2 s then reads 120.19999694824219 wherever every digit is
+        /// written, as in the CSV (R-003, ADR 0070).
+        /// </summary>
+        /// <param name="v">The single-precision figure; any value.</param>
+        /// <returns>
+        /// The double nearest to the shortest decimal of <paramref name="v"/>: 120.2 for 120.2f,
+        /// 2.8 for 2.8f, a whole number unchanged; it casts back to the same single.
+        /// </returns>
+        internal static double Widen(float v)
+            => double.Parse(v.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);
 
         /// <summary>
         /// The lens ID a raw carries, whichever the mount (FlatCheck's R-108; here R-065): Nikon's

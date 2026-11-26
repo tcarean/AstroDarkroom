@@ -61,7 +61,11 @@ whose design notes (`docs/design/modes-expo.md`, `pipeline.md`, `png-output.md`,
   and the verdict ladder of `Stats` (`Verdict`, `ResidualVerdict`, `Severity`), which read
   FlatCheck's thresholds.
 - Renamed: `ExposureScale` is `AduScale`; the namespace is `LightsCheck.Core`.
-- Added: the shot metadata above; `Camera` reads "Nikon D3300" (libraw gives make "Nikon",
+- Added: the shot metadata above; the four figures libraw keeps in single precision (shutter,
+  aperture, focal length, ISO) pass through `RawReader.Widen`, which formats the single with
+  its shortest round-trip decimal and parses that as a double, so 120.2 s is the double 120.2
+  (ADR 0070); the lens block's figures, FlatCheck's hunk, are widened as they are; `Camera`
+  reads "Nikon D3300" (libraw gives make "Nikon",
   model "D3300"; the model is prefixed with the make only when it does not already start with
   the make's first word, so "SONY" + "ILCE-7M3" reads "SONY ILCE-7M3").
 - Exceptions: `FitsReader` throws `InvalidDataException` where FlatCheck threw `Exception`
