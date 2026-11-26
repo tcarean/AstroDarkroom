@@ -83,7 +83,10 @@ namespace AstroPhotoAnalyzer.Wpf
             double needed = ColumnTop.ActualHeight + Math.Min(CloudListMinHeight, CloudRows.DesiredSize.Height);
             bool scrolls = needed > ColumnScroller.ActualHeight + 0.5;
             ColumnScroller.VerticalScrollBarVisibility = scrolls ? ScrollBarVisibility.Visible : ScrollBarVisibility.Disabled;
-            ColumnPanel.Height = scrolls ? needed : ColumnScroller.ActualHeight;
+            // Rounded up: on a scaled screen the heights are not whole numbers, and a panel a
+            // hair lower than its parts would leave the list a hair lower than its rows, enough
+            // for the list to show a scroll bar of its own for nothing.
+            ColumnPanel.Height = scrolls ? Math.Ceiling(needed) : ColumnScroller.ActualHeight;
             double place = Math.Max(ColumnRightMargin, ColumnBarWidth());
             ColumnPanel.Margin = new Thickness(0, 0, scrolls ? place - ColumnBarWidth() : place, 0);
         }
@@ -98,7 +101,9 @@ namespace AstroPhotoAnalyzer.Wpf
         /// <param name="e">The wheel's turn; marked handled when it is handed on.</param>
         void ListWheel(object sender, MouseWheelEventArgs e)
         {
-            if (e.Handled || CloudList.ScrollableHeight > 0) return;
+            // Half a pixel, as FitColumn's own comparison: a remainder of the layout's arithmetic
+            // is not something to scroll.
+            if (e.Handled || CloudList.ScrollableHeight > 0.5) return;
             e.Handled = true;
             ColumnScroller.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent, Source = ColumnScroller });
         }

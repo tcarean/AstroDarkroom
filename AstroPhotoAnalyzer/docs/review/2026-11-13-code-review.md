@@ -168,6 +168,7 @@ entry gives. Paths are relative to the project folder.
 | CR-090 | 3 | common | confirmed | On the map the clouds' check box loses the end of its text | open |
 | CR-091 | 3 | common | confirmed | On the map a cloud's row loses its end, the patch count first | open |
 | CR-092 | 3 | rare | confirmed | A cloud larger than the frame draws its circle over the map's left column | open |
+| CR-093 | 3 | crafted | confirmed | A colour image whose input carries a grey profile is saved as a TIFF with that profile | open |
 
 9 entries of severity 1, 4 of severity 2, 39 of severity 3, 15 of severity 4; 45 confirmed, 14
 to measure, 8 for the owner. (As counted on 2026-11-13; CR-068 and CR-069 were added on 2026-11-14, CR-070 to
@@ -180,7 +181,7 @@ fix of CR-012, CR-082 on 2026-11-21 with the whole image in the two paper tabs (
 review of the fixes of CR-021 to CR-026, CR-086 on 2026-11-26 by the review of the fixes of
 CR-084 and CR-085, CR-087 on 2026-11-26 by the fix of CR-028, CR-088 and CR-089 the same day by
 the reviews of the fixes of CR-027 to CR-030, CR-090 to CR-092 the same day by the map's
-renders made for CR-033 and CR-034, and the
+renders made for CR-033 and CR-034, CR-093 the same day by the review of those fixes, and the
 Status column says what has been closed since.) After the entries: what the owner may want to
 look at though no rule is broken, then the cleanup list (dead code, duplicates, work done twice).
 
@@ -862,8 +863,9 @@ the rule is R-031's first clause, as it was before ADR 0105.
   back, and the two outputs go through UTF-8 writers, because a process with no console at all
   wrote the system's ANSI page with the switch alone, measured. After: the redirected file holds the
   name's UTF-8 bytes; it is the `-o` file plus one empty line at its end, as before. The page is
-  put back also at Ctrl+C and at a crash, since the review of the branch: measured, Ctrl+C left
-  the console at 65001 before that. What cannot put it back is in `known-limitations.md`)
+  put back also at Ctrl+C, since the review of the branch (measured: Ctrl+C left the console at
+  65001 before that), and when an exception nobody caught ends the run (the same call, not
+  run). What cannot put it back is in `known-limitations.md`)
 
 ### CR-037 A mono image saved as a TIFF from the paper fit carries an RGB profile
 
@@ -1438,6 +1440,27 @@ Added on 2026-11-26, by the map's renders made for CR-033 and CR-034. Older than
 - Test: none.
 - Evidence: confirmed (the render of the window's content at 1920 x 1009; what a click on the
   line does was read, not tried).
+- Status: open
+
+### CR-093 A colour image whose input carries a grey profile is saved as a TIFF with that profile
+
+Added on 2026-11-26, by the review of the fixes of CR-033 to CR-037. The mirror of CR-037;
+older than that fix.
+
+- Where: `Runs/GamutFitRun.cs` (`GamutFitExport.ProfileFor`, the colour branch).
+- What happens: a colour image is written with the input's own profile whatever it is, and the
+  standard sRGB one only when the input has none. Since CR-037 a black-and-white image is asked
+  whether its profile is a grey one (`IccProfileInfo.IsGrey`); a colour image is not asked the
+  opposite.
+- Case (read, not run): a three-channel TIFF or PNG that carries a `GRAY` profile, a file some
+  program wrote wrongly. `Salveaza ca...` to a `.tif` writes three samples per pixel beside a
+  one-channel profile, which a reader that manages colour refuses or ignores, as it did the
+  RGB profile beside one channel.
+- Should: a colour image carries the input's profile unless it is a grey one, and the standard
+  sRGB profile then; R-177 says which profile a colour image gets and would say this too.
+- Test: none; `R177_ABlackAndWhiteTiffCarriesAGreyProfileOrNone` covers the black-and-white side.
+- Evidence: confirmed (the branch was read; what the analysis itself makes of such a file was
+  not looked at).
 - Status: open
 
 ## Severity 4: robustness and cleanliness

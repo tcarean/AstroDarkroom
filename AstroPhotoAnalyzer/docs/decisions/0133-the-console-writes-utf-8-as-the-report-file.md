@@ -80,12 +80,16 @@ the golden files compare that text.
   writes UTF-8 either way; the probe says otherwise. That is LightsCheck's to look at.
 - The page is put back at Ctrl+C: measured with the built console in a hidden console of its
   own at 850, Ctrl+C sent 2.5 s into an analysis: the page was left at 65001 while only the
-  `finally` put it back, and is 850 with the handler. The put-back at a crash is the same call
-  from the unhandled-exception event and was not run.
-- Three ends leave the window at UTF-8, or are not known (`known-limitations.md`): a process
-  ended from outside (Task Manager, `taskkill /f`) runs no handler; two runs that overlap in one
-  console put back each what it found, so the second to start finds UTF-8 and leaves it; and a
-  pipe into a program that prints in the console's own page (`| more`) was not measured.
+  `finally` put it back, and is 850 with the handler. The put-back when an exception nobody
+  caught ends the run is the same call from the unhandled-exception event and was not run;
+  the runtime prints its own text of such an exception after that event, so with the page
+  already back, and how that text then reads was not looked at.
+- What leaves the window at UTF-8, or is not known (`known-limitations.md`): a process ended
+  from outside (Task Manager, `taskkill /f`), a stack overflow or a fault in native code run no
+  handler; two runs that overlap in one console put back each what it found, so the one that
+  ends first sets the old page under the other's UTF-8, and when the one that started second
+  ends last the window stays at UTF-8; a pipe into a program that prints in the console's own
+  page (`| more`) was not measured.
 - Guards: `ProgramTests.R191_TheConsoleIsSwitchedToUtf8ForTheRunAndPutBack` (the switch and
   the put-back through their delegates: once, with and without a console, a console that went
   away), `R191_TheWritersWriteUtf8WithoutAByteOrderMark`,

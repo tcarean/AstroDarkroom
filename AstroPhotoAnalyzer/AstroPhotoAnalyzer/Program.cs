@@ -23,7 +23,6 @@
 using System;
 using System.IO;
 using System.Text;
-using System.Threading;
 
 namespace AstroPhotoAnalyzer
 {
@@ -63,13 +62,22 @@ namespace AstroPhotoAnalyzer
             Encoding previous = SwitchToUtf8(() => Console.OutputEncoding, enc => Console.OutputEncoding = enc);
 
             // The page is put back at every end the process can still act on: here below, at
-            // Ctrl+C or Ctrl+Break, which end the process without running the finally, and at
-            // a crash, the same. A process ended from outside (Task Manager, taskkill) cannot.
+            // Ctrl+C or Ctrl+Break, which end the process without running the finally, and when
+            // an exception nobody caught ends it, the same. A process ended from outside (Task
+            // Manager, taskkill) cannot. Where nothing was switched (Windows without a
+            // console) there is nothing to hook.
             Action putBack = PutBackOnce(previous, enc => Console.OutputEncoding = enc);
             if (previous != null)
             {
-                Console.CancelKeyPress += (_, _) => putBack();
-                AppDomain.CurrentDomain.UnhandledException += (_, _) => putBack();
+                try
+                {
+                    Console.CancelKeyPress += (_, _) => putBack();
+                    AppDomain.CurrentDomain.UnhandledException += (_, _) => putBack();
+                }
+                catch (Exception)
+                {
+                    // a console that takes no handler: the finally below still puts the page back
+                }
             }
 
             // Run's exit code, for the log's last line. A run that throws past AnalyzerCli's
@@ -129,20 +137,32 @@ namespace AstroPhotoAnalyzer
         /// </summary>
         /// <param name="previous">The encoding to put back; null when nothing was switched, and the action then does nothing.</param>
         /// <param name="set">Sets the console's output encoding; what it throws is swallowed (the console went away during the run).</param>
-        /// <returns>The action; safe to call from any thread, any number of times.</returns>
+        /// <returns>
+        /// The action; safe to call from any thread, any number of times. A call that finds
+        /// another one at work waits for it, so whoever returns from it finds the page back.
+        /// </returns>
         internal static Action PutBackOnce(Encoding previous, Action<Encoding> set)
         {
-            int done = 0;
+            var gate = new object();
+            bool done = false;
             return () =>
             {
-                if (previous == null || Interlocked.Exchange(ref done, 1) != 0) return;
-                try
+                if (previous == null) return;
+                // A lock, not a flag alone: Main's finally and the Ctrl+C handler may both be
+                // here, and the one that comes second must not let the process end before the
+                // first has set the page.
+                lock (gate)
                 {
-                    set(previous);
-                }
-                catch (Exception)
-                {
-                    // the console went away during the run: there is no page to put back
+                    if (done) return;
+                    done = true;
+                    try
+                    {
+                        set(previous);
+                    }
+                    catch (Exception)
+                    {
+                        // the console went away during the run: there is no page to put back
+                    }
                 }
             };
         }

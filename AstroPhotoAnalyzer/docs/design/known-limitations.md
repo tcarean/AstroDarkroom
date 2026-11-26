@@ -34,10 +34,14 @@
   `-o` file the letters are right; the tool's own texts are ASCII, so only a path, a profile's
   name or a quoted note can hold such a letter. A pipe into a program that prints in the
   console's own page (`| more`) was not measured.
-- The console puts its window's code page back when the run ends, at Ctrl+C and at a crash; it
-  cannot when the process is ended from outside (Task Manager, `taskkill /f`), and of two runs
-  that overlap in one console window the second to start finds UTF-8 and leaves it. The window
-  then stays at UTF-8 (`chcp` shows 65001) until it is closed or `chcp` sets another page.
+- The console puts its window's code page back when the run ends, at Ctrl+C (measured) and
+  when an exception nobody caught ends it (the same call, not run). It cannot when the process
+  is ended from outside (Task Manager, `taskkill /f`) or dies without a handler (a stack
+  overflow, a fault in native code): the window then stays at UTF-8 (`chcp` shows 65001) until
+  it is closed or `chcp` sets another page. Two runs that overlap in one console window each
+  put back what they found: the one that ends first sets the old page while the other still
+  writes UTF-8, whose letters outside ASCII are then shown wrong, and when the one that
+  started second ends last the window stays at UTF-8.
 - The diagnostic log is written beside the executable, wherever that is: a program kept inside
   an image folder writes its `log` folder there (ADR 0069).
 - The profile window lists the installed profiles on the UI thread, with no busy sign: tens of

@@ -178,9 +178,10 @@ public class MapWindowLayoutTests
             bool fits = needed <= column.ActualHeight + 0.5;
             string where = $"{clouds} clouds at {width} x {height}: column {column.ActualHeight:F0}, top {top.ActualHeight:F0}, list {list.ActualHeight:F0}, rows {rows.DesiredSize.Height:F0}, scrollable {column.ScrollableHeight:F0}";
 
-            // The panel holds the legends whole and what the list must keep: nothing of the
-            // legends is cut at the bottom (an element's own height says nothing here, it is the
-            // full one even when its place is smaller and the rest is clipped).
+            // The panel is given the height of the legends whole plus what the list must keep.
+            // Alone this shows only that the height was set (an element's own height is the full
+            // one even where its place is smaller and the rest is clipped); that the rest can be
+            // reached is the scroll bar's assertion below.
             Assert.True(window.ColumnPanel.ActualHeight >= needed - 0.5, where + $", panel {window.ColumnPanel.ActualHeight:F0}");
             Assert.True(list.ActualHeight >= keeps - 0.5, where);
             if (fits)
@@ -192,7 +193,7 @@ public class MapWindowLayoutTests
             {
                 Assert.True(column.ScrollableHeight >= needed - column.ActualHeight - 0.5, where);
                 Assert.Equal(Visibility.Visible, column.ComputedVerticalScrollBarVisibility);
-                Assert.InRange(list.ActualHeight, keeps - 0.5, keeps + 0.5);
+                Assert.InRange(list.ActualHeight, keeps - 0.5, keeps + 1);   // the panel's height is rounded up to a whole pixel
             }
 
             // The texts are as wide with the bar as without it: nothing is wrapped again or cut.
@@ -234,7 +235,7 @@ public class MapWindowLayoutTests
             var few = new MapWindow { DataContext = WithClouds(2) };
             FrameworkElement content = LaidOut(few, 1280, 649);
             Assert.True(few.ColumnScroller.ScrollableHeight > 0);
-            Assert.Equal(0, few.CloudList.ScrollableHeight);
+            Assert.InRange(few.CloudList.ScrollableHeight, 0, 0.5);
             few.CloudList.RaiseEvent(Down());
             content.UpdateLayout();
             Assert.True(few.ColumnScroller.VerticalOffset > 0, "the column did not move");
@@ -245,7 +246,9 @@ public class MapWindowLayoutTests
             var wheel = Down();
             many.CloudList.RaiseEvent(wheel);
             content.UpdateLayout();
-            Assert.False(wheel.Handled);   // left to the list, which scrolls its rows
+            // Not taken from the list: the wheel goes on to the list's own handling (which a
+            // preview event raised by hand does not reach, so the rows' move is not seen here).
+            Assert.False(wheel.Handled);
             Assert.Equal(0, many.ColumnScroller.VerticalOffset);
         });
 }

@@ -101,11 +101,13 @@ public class ProgramTests
         using var err = new MemoryStream();
         using var output = new MemoryStream();
         Task all = Task.WhenAll(p.StandardError.BaseStream.CopyToAsync(err), p.StandardOutput.BaseStream.CopyToAsync(output), p.WaitForExitAsync());
-        if (await Task.WhenAny(all, Task.Delay(TimeSpan.FromSeconds(30))) != all)
+        using var limit = new CancellationTokenSource();
+        if (await Task.WhenAny(all, Task.Delay(TimeSpan.FromSeconds(30), limit.Token)) != all)
         {
             p.Kill(entireProcessTree: true);   // a read of a pipe cannot be cancelled: end the child, and the reads end with it
             Assert.Fail("AstroPhotoAnalyzer did not end within 30 s");
         }
+        limit.Cancel();
         await all;
 
         Assert.Equal(1, p.ExitCode);
@@ -130,7 +132,16 @@ public class ProgramTests
         int code = Detached.Run(ConsoleExe, Path.Combine(ws.Dir, Name), capture, TimeSpan.FromSeconds(30));
 
         Assert.Equal(1, code);
-        byte[] bytes = File.ReadAllBytes(capture);
+        // Read sharing every access: while the capture's handle could be inherited, a process
+        // another test class started at that moment (the tests run in parallel) got a copy of
+        // it too, and may still hold the file open for writing.
+        byte[] bytes;
+        using (var read = new FileStream(capture, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        using (var copy = new MemoryStream())
+        {
+            read.CopyTo(copy);
+            bytes = copy.ToArray();
+        }
         AssertHoldsTheNameInUtf8(bytes, "the captured output");
         Assert.StartsWith("AstroPhotoAnalyzer ", Encoding.UTF8.GetString(bytes));
     }
