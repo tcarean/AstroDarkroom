@@ -296,6 +296,33 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- A black-and-white image saved as a TIFF from the Colours for paper tab no longer carries an
+  RGB profile: with no profile in the input it got the standard sRGB one beside its single
+  channel, which a program that manages colour refuses or ignores. It now carries the input's
+  profile when that is a grey one and none otherwise; a colour image is written as before
+  (CR-037 of the code review of 2026-11-13, R-177, ADR 0134).
+- The console writes its report and its errors in UTF-8, the encoding of the `-o` file: in a
+  console at code page 850 a redirected report named the file `poză_é_ș.fit` as `poza_é_?.fit`,
+  and on the screen a letter the page lacks was a `?`. The console window's code page is
+  switched for the run and put back after it. In Windows PowerShell 5.1, which decodes a
+  program's output itself, a report sent through `>` or a pipe now shows such a letter as two
+  or three wrong characters: use `-o` there (CR-036 of the code review of 2026-11-13, R-191,
+  ADR 0133).
+- The window is now per-monitor DPI aware: on a second screen with another scaling than the
+  main one Windows stretched it as a picture, with soft text. The csproj asked for it with a
+  line only Windows Forms reads; the executable now carries a manifest that says it, and the
+  curves gallery and the crop image ask for their pictures again when the window comes onto a
+  screen with another scaling. With every screen at the same scaling nothing changes (CR-035
+  of the code review of 2026-11-13, R-190, ADR 0132).
+- The dust / sky map's left column no longer hides the list of clouds on a low screen: the
+  legends took their 640 to 690 px or so first and the list got what was left, 68 px on a Full HD
+  screen at 125 % scaling and nothing at 150 % or on a 768-line laptop. Now, when the list
+  would be left with less than 150 px (or with less than its own rows, when they are fewer),
+  the whole column scrolls and the list keeps that height; on a higher screen nothing changes
+  (CR-034 of the code review of 2026-11-13, R-130, ADR 0131).
+- On the dust / sky map a cloud's name is drawn whole, centred over its circle: it was cut to
+  the circle's width, so on the reference frame 10 of the 15 names lost their ends (`DN 6`,
+  `(B77`, `1769 (B275, B`) (CR-033 of the code review of 2026-11-13, R-130).
 - Three tables keep their figures under their titles: the report's cloud table with a cloud
   that has a long name (`LDN 1495 (B7, B10, ...)`, 54 characters, stood 26 columns right of
   its header), the size table with a dpi of four digits (a 6000 px frame at 13 cm), and the

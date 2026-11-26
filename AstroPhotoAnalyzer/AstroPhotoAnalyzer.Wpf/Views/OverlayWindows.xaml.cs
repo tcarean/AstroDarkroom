@@ -24,6 +24,8 @@
 using System;
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 
 namespace AstroPhotoAnalyzer.Wpf
@@ -31,6 +33,19 @@ namespace AstroPhotoAnalyzer.Wpf
     /// <summary>The map window (R-130), over a <see cref="MapViewModel"/>; non-modal.</summary>
     public partial class MapWindow : Window
     {
+        /// <summary>
+        /// The height the cloud list keeps when the window is too low for the whole column, in
+        /// device-independent pixels: about eight rows of 19 px. A shorter list keeps its own
+        /// height (R-130).
+        /// </summary>
+        internal const double CloudListMinHeight = 150;
+
+        /// <summary>
+        /// The room right of the column's texts, in device-independent pixels, where the
+        /// column's scroll bar goes when it shows; as wide as the bar when the bar is wider.
+        /// </summary>
+        const double ColumnRightMargin = 16;
+
         /// <summary>
         /// Loads the XAML, asks for the dark title bar once there is a handle; Esc closes, F1
         /// opens the map's section of the manual (R-186).
@@ -47,6 +62,68 @@ namespace AstroPhotoAnalyzer.Wpf
         /// <summary>What opens an address in the browser: <see cref="ExternalLink.Open(string)"/>,
         /// replaced in the tests so that no browser starts.</summary>
         internal Action<string> OpenAddress { get; set; } = ExternalLink.Open;
+
+        /// <summary>
+        /// Lays the left column out for the height the window gives it (R-130). When the
+        /// legends and the cloud list's least height fit, the panel takes the column's height
+        /// and nothing scrolls but the list; when they do not, the panel takes the legends'
+        /// height plus the list's least height, the column's scroll bar is shown and the whole
+        /// column scrolls. The list's least height is <see cref="CloudListMinHeight"/>, or its
+        /// rows' own height when they are fewer. The panel's right margin holds the bar's
+        /// place while there is no bar and gives it up while there is one, so the texts are
+        /// laid out at one width either way and the answer cannot flip with it. Called at
+        /// every size change of the column, of the legends and of the list's rows.
+        /// </summary>
+        /// <param name="sender">The part whose size changed; not read.</param>
+        /// <param name="e">The size change; not read.</param>
+        void FitColumn(object sender, SizeChangedEventArgs e)
+        {
+            // The rows' own height is what they ask for: their actual height is the list's
+            // whenever the list is taller than they are.
+            double needed = ColumnTop.ActualHeight + Math.Min(CloudListMinHeight, CloudRows.DesiredSize.Height);
+            bool scrolls = needed > ColumnScroller.ActualHeight + 0.5;
+            ColumnScroller.VerticalScrollBarVisibility = scrolls ? ScrollBarVisibility.Visible : ScrollBarVisibility.Disabled;
+            // Rounded up: on a scaled screen the heights are not whole numbers, and a panel a
+            // hair lower than its parts would leave the list a hair lower than its rows, enough
+            // for the list to show a scroll bar of its own for nothing.
+            ColumnPanel.Height = scrolls ? Math.Ceiling(needed) : ColumnScroller.ActualHeight;
+            double place = Math.Max(ColumnRightMargin, ColumnBarWidth());
+            ColumnPanel.Margin = new Thickness(0, 0, scrolls ? place - ColumnBarWidth() : place, 0);
+        }
+
+        /// <summary>
+        /// The mouse wheel over the cloud list (R-130). A list with nothing to scroll (a few
+        /// clouds, all of them in view) would still take the wheel, WPF's list does, and on a
+        /// low screen the column it sits in would not move; the wheel is handed to the column
+        /// instead. A list that can scroll keeps it.
+        /// </summary>
+        /// <param name="sender">The cloud list; not read.</param>
+        /// <param name="e">The wheel's turn; marked handled when it is handed on.</param>
+        void ListWheel(object sender, MouseWheelEventArgs e)
+        {
+            // Half a pixel, as FitColumn's own comparison: a remainder of the layout's arithmetic
+            // is not something to scroll.
+            if (e.Handled || CloudList.ScrollableHeight > 0.5) return;
+            e.Handled = true;
+            ColumnScroller.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent, Source = ColumnScroller });
+        }
+
+        /// <summary>
+        /// The width the column's scroll bar has when it shows, read from the bar itself: its
+        /// style's width or its least width, whichever is larger (the theme asks for a narrow
+        /// bar, the system's style keeps a least width under it).
+        /// </summary>
+        /// <returns>
+        /// The width in device-independent pixels; the system's scroll bar width when the bar
+        /// cannot be found or says nothing.
+        /// </returns>
+        double ColumnBarWidth()
+        {
+            ColumnScroller.ApplyTemplate();
+            if (ColumnScroller.Template?.FindName("PART_VerticalScrollBar", ColumnScroller) is not ScrollBar bar) return SystemParameters.VerticalScrollBarWidth;
+            double width = Math.Max(Math.Max(double.IsNaN(bar.Width) ? 0 : bar.Width, bar.MinWidth), bar.ActualWidth);
+            return width > 0 ? width : SystemParameters.VerticalScrollBarWidth;
+        }
     }
 
     /// <summary>

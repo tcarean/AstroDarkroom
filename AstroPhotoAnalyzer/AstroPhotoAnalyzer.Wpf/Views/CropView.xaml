@@ -57,7 +57,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
     <!-- The image fitted to the whole area, no zoom (R-183); the viewer draws the rectangle the
          view-model holds and tells the drags to the code-behind, which hands them on. -->
-    <Border Grid.Row="1" Background="{StaticResource PanelBg2}" CornerRadius="4" SizeChanged="AreaSizeChanged">
+    <Border Grid.Row="1" x:Name="ImageArea" Background="{StaticResource PanelBg2}" CornerRadius="4" SizeChanged="AreaSizeChanged">
       <local:CropViewer x:Name="Viewer" Source="{Binding Image}" ImageWidth="{Binding ImageWidth}" ImageHeight="{Binding ImageHeight}"
                         HasCrop="{Binding HasCrop}" CropX="{Binding CropX}" CropY="{Binding CropY}"
                         CropWidth="{Binding CropWidth}" CropHeight="{Binding CropHeight}" />

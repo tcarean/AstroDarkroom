@@ -242,7 +242,8 @@ the analysis without a press, once the soft proof is ready.
   16-bit TIFF, chosen in the dialog with the input's kind proposed. The FITS is written as the
   curves' is (a FITS input's header and encoding kept, `HISTORY` lines added, a 32-bit float
   FITS from any other input). The TIFF is 16-bit, uncompressed (about 135 MB for a 23 MP image),
-  with the input's ICC profile embedded, or the standard sRGB profile when the input had none,
+  with the input's ICC profile embedded, or the standard sRGB profile when the input had none
+  (a black-and-white image carries a profile only when the input's own is a grey one),
   and the variant named in its description. The save takes 10 to 30 s for a 23 MP image, under a
   wait cursor: every colour that lands on the paper's limit is checked through the profile. The
   input image is never modified, and saving over it is refused.
@@ -363,6 +364,11 @@ bad combination (a passepartout under twice the frame), a missing or unreadable 
 profile or a WCS file it cannot use, a linear image, a FITS whose values are not between 0 and
 1, a report `-o` cannot write or aims at a file the analysis reads. An error prints
 `ERROR: ` and its reason; the codes are the same in both languages.
+
+The console writes UTF-8, as the `-o` file does, so a report redirected in `cmd`
+(`> report.txt`) keeps every letter of a path or of a profile's name. Windows PowerShell 5.1
+reads a program's output in its own code page: there a report sent through `>` or `|` shows an
+accented letter as two or three wrong characters, so use `-o` for the file.
 
 The report starts with the file and its facts (format, bit depth, pixels, compression, file
 size, ICC profile), the medium with its paper black, the viewing distance and the overall

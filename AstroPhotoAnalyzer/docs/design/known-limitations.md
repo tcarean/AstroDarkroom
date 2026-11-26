@@ -27,6 +27,21 @@
 - The visibility threshold, L\* 15, is a rule of thumb with no measurement behind it, and one
   number for every room: a print under gallery light shows tones well under it, one in a dim
   hallway loses tones above it. The tool does not know the viewing light (ADR 0029).
+- The console writes UTF-8 (R-191, ADR 0133), and Windows PowerShell 5.1 decodes a program's
+  output itself, in the code page its console had when it started: there a report sent through
+  `>` or a pipe shows a letter outside ASCII as two or three wrong characters (`poză_é_ș.fit`
+  came out as `poz─â_├®_╚Ö.fit` at code page 850, measured). On the screen, in `cmd` and in the
+  `-o` file the letters are right; the tool's own texts are ASCII, so only a path, a profile's
+  name or a quoted note can hold such a letter. A pipe into a program that prints in the
+  console's own page (`| more`) was not measured.
+- The console puts its window's code page back when the run ends, at Ctrl+C (measured) and
+  when an exception nobody caught ends it (the same call, not run). It cannot when the process
+  is ended from outside (Task Manager, `taskkill /f`) or dies without a handler (a stack
+  overflow, a fault in native code): the window then stays at UTF-8 (`chcp` shows 65001) until
+  it is closed or `chcp` sets another page. Two runs that overlap in one console window each
+  put back what they found: the one that ends first sets the old page while the other still
+  writes UTF-8, whose letters outside ASCII are then shown wrong, and when the one that
+  started second ends last the window stays at UTF-8.
 - The diagnostic log is written beside the executable, wherever that is: a program kept inside
   an image folder writes its `log` folder there (ADR 0069).
 - The profile window lists the installed profiles on the UI thread, with no busy sign: tens of

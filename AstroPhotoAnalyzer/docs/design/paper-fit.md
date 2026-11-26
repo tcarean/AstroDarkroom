@@ -240,7 +240,7 @@ takes about 12 s and holds 0.9 GB while it lasts (ADR 0118).
 `GamutFitExport.Save(a, set, v, target)` runs under `CurveExport.Guarded`, the guards of R-145
 lifted out of `CurveExport.Save` so both exports share them (the input gone, the same path, the
 hold without sharing while the write lasts): the whole raster fitted with the set's table, then
-by the target's extension a TIFF (`TiffWriter`, the input's ICC profile or `IccProfiles.Srgb`,
+by the target's extension a TIFF (`TiffWriter`, the profile of `GamutFitExport.ProfileFor`,
 the description tag from `GamutFitTexts.Description`) or a FITS (`FitsWriter` with the identity
 curve of two points, the `HISTORY` cards of `GamutFitTexts.History`, a FITS input's header
 kept). One Info line per file written.
@@ -260,7 +260,14 @@ to 0..255; every other caller writes 16. An image over 4 GB is refused (a classi
 offsets are 32-bit). Written through `AtomicFile.Write`. Why not ImageSharp's encoder: it writes
 8 bits whatever is asked (`dependencies.md`). Why uncompressed: ADR 0083.
 
-`IccProfiles.Srgb` is the profile embedded when the input has none (a FITS without the
+`GamutFitExport.ProfileFor` picks what the TIFF carries (ADR 0134): a colour image the
+input's own profile, or `IccProfiles.Srgb` when it has none; a black-and-white image, which
+the writer stores with one sample per pixel, the input's own profile only when
+`IccProfileInfo.IsGrey` says it is a grey one (the header's colour space, bytes 16 to 19, is
+`GRAY`), and none otherwise: an RGB profile beside one sample per pixel is one no reader can
+use. The save's log line says which, `icc=input`, `icc=sRGB` or `icc=none`.
+
+`IccProfiles.Srgb` is the profile embedded when a colour input has none (a FITS without the
 `ICCProfile` extension Siril writes, ADR 0123; a PNG without `iCCP`): a v2 display profile
 built at first use from the sRGB primaries adapted to D50 (the
 columns of `ColorMath`'s matrix), the D50 white, and the sRGB curve as 1024 points of a

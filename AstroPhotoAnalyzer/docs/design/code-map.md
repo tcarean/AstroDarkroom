@@ -29,7 +29,7 @@ AstroPhotoAnalyzer.Core/
   Input/Stats.cs                       percentiles (numpy), robust sigma, Otsu, SeededRandom
   Input/IFrameReader.cs, FitsReader.cs, ImageSharpReader.cs, IccProfileInfo.cs, IccPaperBlack.cs (the Dmax of a printer profile, R-028), ImageLoader.cs,
         FitsWriter.cs (the saved FITS with a curve applied, R-145; the crop of a FITS, copied from its bytes, R-181), AtomicFile.cs (a file written whole or not at all, R-005, R-145),
-        TiffWriter.cs (the saved 16-bit TIFF of the paper fit, R-177, and the TIFF of a crop, 16 or 8 bits, R-181), IccProfiles.cs (the sRGB profile the fit embeds when the input has none),
+        TiffWriter.cs (the saved 16-bit TIFF of the paper fit, R-177, and the TIFF of a crop, 16 or 8 bits, R-181), IccProfiles.cs (the sRGB profile the fit embeds when a colour input has none),
         PngWriter.cs (the PNG of a crop, through ImageSharp's encoder, R-181)
   Input/Wcs.cs                         the TAN WCS of a plate-solved FITS, pixel <-> sky (R-018)
   Input/Astrometry.cs                  unit vectors, separation, B1950 -> J2000, galactic latitude
@@ -69,6 +69,7 @@ AstroPhotoAnalyzer/                    Program.cs, Options.cs, AnalyzerCli.cs
 
 AstroPhotoAnalyzer.Wpf/
   App.xaml(.cs), MainWindow.xaml(.cs), Theme/Dark.xaml
+  app.manifest                         per-monitor DPI awareness, embedded in the executable (R-190)
   Loggers.cs                           the names of the window's loggers in the diagnostic log
   Interop/DarkTitleBar.cs, Interop/ScreenArea.cs, Mvvm/ObservableObject.cs, Mvvm/RelayCommand.cs
   Presentation/AppIcon.cs, BarsCanvas.cs, CurveCanvas.cs, Converters.cs, RasterBitmaps.cs, VerdictPalette.cs,
@@ -78,6 +79,7 @@ AstroPhotoAnalyzer.Wpf/
                BeforeAfterViewer.xaml(.cs) (two images compared across a dragged line, over that viewer, R-179),
                SplitDivider.cs (the line: its place, its handle, what a press grabs, R-179),
                CropViewer.cs (the image with the crop rectangle over it and the drags that move it, R-183),
+               UnclippedTextBlock.cs (a text never cut to its place: a cloud's name over its circle, R-130),
                Manual.cs (the wiki manual's sections and addresses, which Help and F1 open, R-186),
                ExternalLink.cs (an address opened in the browser: a link of "Despre", the manual)
   ViewModels/MainViewModel.cs, ParameterFields.cs, ResultTabs.cs, Rows.cs, AboutViewModel.cs,
@@ -95,7 +97,10 @@ AstroPhotoAnalyzer.Wpf/
 
 AstroPhotoAnalyzer.Tests/              see testing.md; Golden/*.txt and *.en.txt; testdata/ (manifest, README; the large files outside git, ADR 0088);
                                        RunsInRomanian, LanguageTests, RomanianWords (language.md)
+                                       ProgramTests (the console's outputs in UTF-8, R-191)
 AstroPhotoAnalyzer.Wpf.Tests/          StaFixture, WindowSmokeTests, CultureTests, ParameterFieldsTests, ViewModelTests, OverlayWindowTests, IccPickerTests,
+                                       MapWindowLayoutTests (the map's names and its left column, R-130),
+                                       AppManifestTests (the manifest in the built files, the views on a DPI change, R-190),
                                        ProfileBarTests (the bar's profile and the settings, R-155, R-156),
                                        RunsInRomanian, AppLanguageTests, WindowEnglishTests,
                                        EmphasisTests (the bold marks, R-112), ExportTabTests (the Export tab's facts, R-114)

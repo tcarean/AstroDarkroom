@@ -665,6 +665,62 @@ public class GamutFitTests
         Assert.Equal("poza_Lina.tif", GamutFitTexts.ProposedFileName(@"C:\x\poza.tif", "Lina"));
     }
 
+    /// <summary>
+    /// A black-and-white image is written with one sample per pixel, and an RGB profile beside
+    /// it is a profile no reader can use (CR-037): the fit embedded the standard sRGB profile
+    /// when the input had none, and the input's own whatever it was.
+    /// </summary>
+    [Fact]
+    public void R177_ABlackAndWhiteTiffCarriesAGreyProfileOrNone()
+    {
+        using var ws = new TempWorkspace();
+        string paper = ws.WriteFile("hartie.icc", IccPrinterTestData.V2Lut16("Hartie de test", 20));
+        Parameters p = Scenes.OnBuiltForPaper().WithDmaxFromProfile(paper, out string error) ?? throw new Exception(error);
+        byte[] rgb = IccTestData.V2("RGB test"), grey = IccTestData.V2("Grey test");
+        Encoding.ASCII.GetBytes("RGB ").CopyTo(rgb, 16);    // the colour space of the profile's data
+        Encoding.ASCII.GetBytes("GRAY").CopyTo(grey, 16);
+
+        // The rule, alone.
+        Assert.True(IccProfileInfo.IsGrey(grey));
+        Assert.False(IccProfileInfo.IsGrey(rgb));
+        Assert.False(IccProfileInfo.IsGrey(IccProfiles.Srgb));
+        Assert.False(IccProfileInfo.IsGrey(null));
+        Assert.False(IccProfileInfo.IsGrey(new byte[19]));
+
+        // Three black-and-white inputs: a FITS without a profile, a TIFF with an RGB profile, a
+        // TIFF with a grey one.
+        var mono = new Raster(64, 96, 1);
+        for (int i = 0; i < mono.Planes[0].Length; i++) mono.Planes[0][i] = 0.2f + 0.3f * (i % 96) / 96f;
+        string fits = ws.WriteFile("mono.fit", FitsTestData.Build(96, 64, 1, (x, y, c) => 0.2 + 0.3 * x / 96.0, bitpix: -32));
+        string withRgb = ws.PathTo("mono-rgb.tif"), withGrey = ws.PathTo("mono-gri.tif");
+        TiffWriter.Save(mono, rgb, null, withRgb);
+        TiffWriter.Save(mono, grey, null, withGrey);
+
+        foreach ((string input, byte[]? expected) in new[] { (fits, (byte[]?)null), (withRgb, null), (withGrey, grey) })
+        {
+            AnalysisResult a = AnalysisRun.Execute(input, p);
+            Assert.False(a.Raster.IsColor);
+            GamutFitSet set = GamutFitRun.Execute(a);
+            Assert.Null(set.Problem);
+            string target = ws.PathTo(Path.GetFileNameWithoutExtension(input) + "_Exacta.tif");
+            GamutFitExport.Save(a, set, set.Variants[0], target);
+
+            byte[] bytes = File.ReadAllBytes(target);
+            var tags = ReadTags(bytes);
+            Assert.Equal(1u, tags[277].Value);   // SamplesPerPixel: one
+            Assert.Equal(1u, tags[262].Value);   // Photometric: black is zero
+            if (expected == null) Assert.False(tags.ContainsKey(34675), Path.GetFileName(input) + ": a profile of " + tags.GetValueOrDefault((ushort)34675).Count + " bytes beside one sample per pixel");
+            else Assert.Equal(expected, Bytes(bytes, tags[34675]));
+
+            // The tool reads its own file back: the same samples, the profile or none.
+            Raster back = ImageLoader.Load(target);
+            Assert.False(back.IsColor);
+            Assert.Equal(expected, back.Source.Icc);
+            for (int i = 0; i < back.W * back.H; i++)
+                Assert.InRange(back.Planes[0][i], a.Raster.Planes[0][i] - 1.0 / 65535, a.Raster.Planes[0][i] + 1.0 / 65535);
+        }
+    }
+
     [Fact]
     public void R188_TheFitsImagesAreTheWholeImageAndTheNoteCallsItACopyOnlyWhenReduced()
     {
