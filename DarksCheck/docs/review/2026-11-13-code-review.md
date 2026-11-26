@@ -113,11 +113,11 @@ each pair has the same defect unless the entry says otherwise.
 | CR-023 | 3 | common | to measure | The Lights tab cannot scroll: the lower rows of check 2 and the lights table are cut off | fixed fce8c63d |
 | CR-024 | 3 | common | to measure | The Frames table loses its `>20` column and the reason of an unread frame on a window under about 1440 wide | fixed 8d93c5ff |
 | CR-025 | 3 | common | confirmed | The charts' tick labels are rounded more coarsely than their gridlines | fixed f470f846 |
-| CR-026 | 3 | common | confirmed | The OK line of `match` says "the same exposure (X s)" when the lights' differs by up to 2 % | open |
-| CR-027 | 3 | common | confirmed | The console's report and the written report point at "the Maps tab" | open |
-| CR-028 | 3 | common | confirmed | A count of one gets a plural word | open |
-| CR-029 | 3 | common | owner | One report gives two figures for the noise of a light | open |
-| CR-030 | 3 | common | owner | The count of pixels that "jump between two levels" takes in every strong steady hot pixel | open |
+| CR-026 | 3 | common | confirmed | The OK line of `match` says "the same exposure (X s)" when the lights' differs by up to 2 % | fixed 80dc8048 |
+| CR-027 | 3 | common | confirmed | The console's report and the written report point at "the Maps tab" | fixed f07cc7e5 |
+| CR-028 | 3 | common | confirmed | A count of one gets a plural word | fixed d511b79b |
+| CR-029 | 3 | common | owner | One report gives two figures for the noise of a light | fixed 1edc87f5 |
+| CR-030 | 3 | common | owner | The count of pixels that "jump between two levels" takes in every strong steady hot pixel | fixed 1195efcc |
 | CR-031 | 3 | common | owner | The export dialog opens inside the folder the export refuses, and the refusal names a console option | open |
 | CR-032 | 3 | some setups | confirmed | The hot-pixel limit the texts name is not the one the counts were taken at | open |
 | CR-033 | 3 | some setups | confirmed | An export into a folder that holds an earlier export leaves that export's files beside the new ones | open |
@@ -649,14 +649,14 @@ five of them are of severity 1.
 - Should: both named, or "within 2 %". A text change: shown to the owner first.
 - Test: `R007_DarksThatMatchTheLightsAreOk` uses equal exposures.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 80dc8048 (an OK names the one exposure when the two print the same and both when they do not: `almost the same exposure as the lights (120.2 s against 119.2 s; up to 2 % apart counts as the same)`, the owner's yes on the text; R-007)
 
 ### CR-027 The console's report and the written report point at "the Maps tab"
 
 - Where: `Report/ScaleReport.cs:194`, `:197` (`On the map of the Maps tab`); golden
   `en_lights.txt:135`.
 - Evidence: confirmed. A text change: shown to the owner first.
-- Status: open
+- Status: fixed f07cc7e5 (the paragraph names the maps as all three places reach them: `On the maps (the window's Maps tab, or the darkscheck-map files among the written ones)`, the owner's yes on the text; R-080)
 
 ### CR-028 A count of one gets a plural word
 
@@ -674,7 +674,7 @@ five of them are of severity 1.
 - Test: the goldens have 0 or 20 at these places; `R007_AGroupWithMixedExposuresSaysSo` pins
   the plural for one frame.
 - Evidence: confirmed. A text change: shown to the owner first. Same as LightsCheck's CR-019.
-- Status: open
+- Status: fixed d511b79b (the texts the entry lists take the singular, by the table the owner approved, with `the stack made of a single light` for one light and `the other one has` for one odd frame; R-096. `R007_AGroupWithMixedExposuresSaysSo` and two lines of `R031_TheStabilityRowCarriesItsFourStatementsAsLines` pinned the plural and were rewritten with the rule. Left as they are, not shown to the owner: `from one frame to the next they vary by ...` of a single hot pixel, and the two texts a count of one cannot reach, `made of 1 frames` and `1 of N frames are more than ...`)
 
 ### CR-029 One report gives two figures for the noise of a light
 
@@ -686,7 +686,7 @@ five of them are of severity 1.
 - Deliberate: ADR 0051 (decision 3) leaves the scale section on the sky sigma as "a task of its
   own". The entry is that task; CR-003 (the unit mix) is fixed with it.
 - Evidence: owner.
-- Status: open
+- Status: fixed 1edc87f5 (the owner's choice: the noise of one light is the noise against its neighbours in the whole report; `StackNoise.Of` takes it and its lights from the function check 9 calls, so the two cannot differ again; on Smida the scale section's 18.9 ADU is 6.8 and its stack 1.27 ADU where it read 3.36; `/validate` 11 of 11; R-080, ADR 0075. CR-003, which the entry names, was fixed earlier)
 
 ### CR-030 The count of pixels that "jump between two levels" takes in every strong steady hot pixel
 
@@ -698,7 +698,7 @@ five of them are of severity 1.
   cooled; on G1 all twenty would read as jumping.
 - Deliberate: the count is R-031 and the prototype; the wording ADR 0030 / 0033.
 - Evidence: owner.
-- Status: open
+- Status: fixed 1195efcc (the owner's choice: the count stays and the row says what it counts, `change a lot from one frame to the next ...: most often strong hot pixels, which follow the camera's temperature, or pixels bright in a single frame`; measured on the six real sets: of 92 to 439 pixels counted, 53 to 101 are bright in one frame only and 0 to 6 go on changing, the rest follow their own level and the warming; no figure moves; R-031, ADR 0076)
 
 ### CR-031 The export dialog opens inside the folder the export refuses, and the refusal names a console option
 
@@ -758,6 +758,8 @@ five of them are of severity 1.
   `:566`, `:1552`, `:1659`, through `PlaneNames` and `ScaleReport.PlaneWords`): `the first frame
   has 23 different values (the pixels CFA[0,1])`, `5 pixels CFA[0,1] jump between two levels`.
   R-082 lists `CFA` among the words no row may hold.
+- Note of 2026-11-26: since CR-030 the second text reads `5 pixels CFA[0,1] change a lot from
+  one frame to the next`; the name still reaches it.
 - Test: every fixture is RGGB. A FITS series without `BAYERPAT`, header fields == row fields.
 - Evidence: confirmed.
 - Status: open
@@ -780,6 +782,11 @@ five of them are of severity 1.
   lights; FITS lights that take the darks' black): the row reads `the sky is at 0.0 ADU above the
   black, with 3.1 ADU of noise`, and the paragraph `the session has no lights ... Open the
   session together with its lights`.
+- Note of 2026-11-26: since CR-029 the row's noise is the noise against the neighbours and
+  `StackNoise.Of` counts the lights that give one (`LightsAnalyzer.GivesNoise`); the case above
+  stands. One more of its kind came with that fix: lights none of which has a noise above 0 on
+  the reference plane (frames of one flat value) leave `StackNoise.Of` null, and the row says `no
+  lights in the session`; before, it gave their sky with a noise of 0.0. No real light does it.
 - Evidence: confirmed.
 - Status: open
 
