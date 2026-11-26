@@ -327,10 +327,10 @@ public class HelpTests
     /// Marks keys down in the calling thread's own key state, which <c>Keyboard.Modifiers</c>
     /// reads, as a key held on the PC would (measured in ImageVisualCompare on 2026-11-25: Shift
     /// so marked on a test thread read <c>Shift</c>, and still did 1.3 s later); no key is sent,
-    /// so nothing else on the desktop sees it. Every other modifier is marked up, so that a modifier someone
-    /// holds on the PC is not in the state (not measured with a real key held); one that goes down
-    /// or up between the mark and the test's read still reaches it. Disposing puts the state as it
-    /// was back. After ImageVisualCompare's test.
+    /// so nothing else on the desktop sees it. Every other modifier is marked up, so that a
+    /// modifier someone holds on the PC is not in the state (not measured with a real key held);
+    /// one that goes down or up between the mark and the test's read may still reach it. Disposing
+    /// puts the state as it was back. After ImageVisualCompare's test.
     /// </summary>
     /// <param name="virtualKeys">The virtual-key codes to mark down.</param>
     /// <returns>What puts the thread's key state back when disposed.</returns>
@@ -353,15 +353,18 @@ public class HelpTests
         return new KeyStateRestorer(saved);
     }
 
-    /// <summary>Copies the calling thread's key state, a byte for each of the 256 virtual keys.</summary>
-    /// <param name="keyState">The 256 bytes to fill; a key is down when its byte's top bit is set.</param>
+    /// <summary>Copies the calling thread's key state, a byte for each of the 256 virtual
+    /// keys.</summary>
+    /// <param name="keyState">The 256 bytes to fill; a key is down when its byte's top bit is
+    /// set.</param>
     /// <returns>Whether the state was read.</returns>
     [DllImport("user32.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern bool GetKeyboardState(byte[] keyState);
 
     /// <summary>Replaces the calling thread's key state; no key event is sent.</summary>
-    /// <param name="keyState">The 256 bytes of the new state, as <see cref="GetKeyboardState"/> gives them.</param>
+    /// <param name="keyState">The 256 bytes of the new state, as <see cref="GetKeyboardState"/>
+    /// gives them.</param>
     /// <returns>Whether the state was set.</returns>
     [DllImport("user32.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -369,7 +372,8 @@ public class HelpTests
 
     /// <summary>Puts the saved key state back on the thread that disposes it
     /// (<see cref="HeldOnThisThread"/>).</summary>
-    /// <param name="saved">The key state to put back, as <see cref="GetKeyboardState"/> gave it.</param>
+    /// <param name="saved">The key state to put back, as <see cref="GetKeyboardState"/> gave
+    /// it.</param>
     private sealed class KeyStateRestorer(byte[] saved) : IDisposable
     {
         public void Dispose() => Assert.True(SetKeyboardState(saved));

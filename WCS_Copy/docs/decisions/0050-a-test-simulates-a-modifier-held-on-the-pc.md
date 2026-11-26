@@ -7,10 +7,10 @@ Status: accepted 2026-11-26
 
 Since ADR 0049 the window reads the modifier keys through `ReadModifiers`, and the tests'
 `PressF1` sets it to the keys the test holds. The failure it fixed was shown with a real Shift
-held through `keybd_event`, by a probe and over a run of the tests, neither of them a test in
-the suite. The fix was then checked once by hand, with the default made to answer Shift for one
-run; that showed only that no test reaches the default. No test showed that a key held on the PC
-leaves a test's F1 acting as with no key held.
+held: by a probe through `keybd_event`, and over a run of `HelpTests` and `WindowLoggingTests`;
+neither can run in the gate. The fix was then checked once by hand, with the default made to
+answer Shift for one run; that showed only that no test reaches the default. No test showed
+that a key held on the PC leaves a test's F1 acting as with no key held.
 
 ImageVisualCompare measured on 2026-11-25 that `SetKeyboardState`, called on the tests' STA
 thread, marks Shift down in that thread's own key state, with no input sent: `Keyboard.Modifiers`
@@ -29,7 +29,7 @@ same test here.
    window did before ADR 0049, the test failed with `Assert.True() Failure` on the press. The
    other 20 tests of `HelpTests` and `WindowLoggingTests` passed in that run.
 
-The owner asked for this on 2026-11-26, as proposed.
+The owner chose this on 2026-11-26, as proposed.
 
 ## Alternatives rejected
 
@@ -43,7 +43,7 @@ The owner asked for this on 2026-11-26, as proposed.
 ## Consequences
 
 The requirements do not change: R-039 has one test more. That test reads `Keyboard.Modifiers`
-itself, on purpose, to check that the mark took, so it is the one window test whose outcome can
-still depend on the PC's keyboard: a modifier that goes down or up on the PC in the instant
-between the mark and the read can fail it. That the mark clears a modifier really held on the PC
-was not measured with a real key, here or in ImageVisualCompare.
+itself, on purpose, to check that the mark took; it is the one read of it in the window's tests.
+A modifier that goes down or up on the PC in the instant between the mark and the read can fail
+it. That the mark clears a modifier really held on the PC was not measured with a real key, here
+or in ImageVisualCompare.
