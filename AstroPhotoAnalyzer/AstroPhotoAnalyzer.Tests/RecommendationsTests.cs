@@ -404,7 +404,7 @@ public class RecommendationsTests
     [Fact]
     public void R093_ACornerDarkerThanTheSkyIsNamedADarkeningNotAGlow()
     {
-        // The top-left corner of the 2026-08-12 core, in miniature: brown, under the sky on
+        // The upper-left corner of the 2026-08-12 core, in miniature: brown, under the sky on
         // every channel, the blue missing most. Its patches are dust, so the region is measured
         // on every pixel; the departure is coloured, and the words must say "darker", not
         // "horizon glow".
@@ -466,6 +466,49 @@ public class RecommendationsTests
         Assert.Equal(2, lines.Count);
         Assert.Contains(lines, t => t.StartsWith("Colt dreapta-jos: mai cald decat restul cerului (lumina de la orizont sau poluare luminoasa). "));
         Assert.Contains(lines, t => t.StartsWith("Latura de jos: mai cald decat restul cerului (lumina de la orizont sau poluare luminoasa). "));
+    }
+
+    /// <summary>
+    /// CR-029: the one note for the flagged neutral edges explained every one of them as "the
+    /// object itself (the Milky Way entering a corner, say)", also an edge darker than the sky,
+    /// which the Milky Way does not make. A darker edge gets the darkening's explanation, dust
+    /// or a difference in brightness left over, and a mix of the two gets both; the note stays
+    /// at Ok level and the brighter edges keep their text (ADR 0128).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R093_ANeutralEdgeDarkerThanTheSkyGetsTheDarkeningsExplanation(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        // The two top corners, 48 x 64 px of 320 x 320, each moved by the same number of levels
+        // on every channel: a departure without a colour.
+        static Recommendation Note(float left, float right)
+        {
+            const float sky = 0.14f;
+            Raster r = SyntheticRasters.From(320, 320, 3, (x, y, p) => y < 48 && x < 64 ? sky + left / 255 : y < 48 && x >= 256 ? sky + right / 255 : sky);
+            return Assert.Single(Of(Run(r), Topic.Colour), x => x.Text.StartsWith(Tr.Pick("Some edges", "Unele margini")));
+        }
+
+        Recommendation brighter = Note(6, 0), darker = Note(-6, 0), mixed = Note(6, -6);
+
+        Assert.Equal(Tr.Pick(
+            "Some edges are brighter than the rest of the sky, but without a colour of their own: most likely it is the object itself (the Milky Way entering a corner, say), not a difference in the background; look at the edges before you correct anything.",
+            "Unele margini sunt mai luminoase decat restul cerului, dar fara o culoare a lor: cel mai probabil e chiar obiectul (de exemplu Calea Lactee intrand in colt), nu o diferenta de fundal; uita-te la margini inainte sa corectezi ceva."),
+            brighter.Text);
+        Assert.Equal(Tr.Pick(
+            "Some edges are darker than the rest of the sky, but without a colour of their own: it may be dust at the edge of the frame, which is part of the object, or a difference in brightness left over (vignetting, the edge of the background correction), which is corrected on the linear data (GraXpert); look at the edges before you correct anything.",
+            "Unele margini sunt mai intunecate decat restul cerului, dar fara o culoare a lor: poate fi praf la marginea cadrului, care face parte din obiect, sau o diferenta de luminozitate ramasa (vinietare, marginea corectiei de fundal), care se corecteaza pe datele liniare (GraXpert); uita-te la margini inainte sa corectezi ceva."),
+            darker.Text);
+        Assert.Equal(Tr.Pick(
+            "Some edges differ from the rest of the sky, but without a colour of their own: a brighter one is most likely the object itself (the Milky Way entering a corner, say); a darker one may be dust at the edge of the frame or a difference in brightness left over (vignetting, the edge of the background correction); look at the edges before you correct anything.",
+            "Unele margini difera de restul cerului, dar fara o culoare a lor: una mai luminoasa e cel mai probabil chiar obiectul (de exemplu Calea Lactee intrand in colt); una mai intunecata poate fi praf la marginea cadrului sau o diferenta de luminozitate ramasa (vinietare, marginea corectiei de fundal); uita-te la margini inainte sa corectezi ceva."),
+            mixed.Text);
+
+        Assert.All(new[] { brighter, darker, mixed }, n => Assert.Equal(Verdict.Ok, n.Verdict));
+        Assert.Contains(Tr.Pick("upper-left corner -6.0/-6.0/-6.0", "colt stanga-sus -6.0/-6.0/-6.0"), darker.Because);
+        Assert.Contains(Tr.Pick("upper-left corner +6.0/+6.0/+6.0; upper-right corner -6.0/-6.0/-6.0", "colt stanga-sus +6.0/+6.0/+6.0; colt dreapta-sus -6.0/-6.0/-6.0"), mixed.Because);
+        Assert.All(new[] { brighter, darker, mixed }, n => Assert.EndsWith(Tr.Pick("all the channels change alike, so it is not a colour", "toate canalele se schimba la fel, deci nu e o culoare"), n.Because));
     }
 
     [Fact]

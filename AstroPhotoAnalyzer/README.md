@@ -485,8 +485,10 @@ entering a corner does not pass for a gradient; a region with under a quarter of
 on every pixel, and its row says so. A region more than 3 levels from the sky on some channel is
 flagged:
 
-- **Neutral**, its channels moving together: most likely the object; one note asks you to look
-  at the edges before you correct anything.
+- **Neutral**, its channels moving together: brighter than the sky, it is most likely the
+  object; darker, it may be dust at the edge of the frame or a difference in brightness left
+  over (vignetting, the edge of the background correction). One note asks you to look at the
+  edges before you correct anything.
 - **Coloured**, its channels moving differently: a caution. Darker than the sky on every
   channel, it is a **darkening**: dust at the edge of the frame or a gradient left over, to look
   at by eye; on the bottom row, where the horizon sits, a region leaning red over blue keeps

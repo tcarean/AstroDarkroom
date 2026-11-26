@@ -307,22 +307,40 @@ namespace AstroPhotoAnalyzer
 
             // The NEUTRAL deviations, all in a single note: an edge brighter by the same amount on
             // every channel is most often the object itself (the Milky Way band entering the
-            // corner), not a gradient. The tool cannot tell them apart; it says so and lets the
-            // user look at the edges.
+            // corner), not a gradient; one darker by the same amount is dust at the frame's edge
+            // or a difference in brightness left over, which the Milky Way does not make (ADR
+            // 0128). The tool cannot tell them apart; it says so and lets the user look at the
+            // edges.
             var neutral = b.FlaggedRegions.Where(x => !x.Coloured).ToList();
             if (neutral.Count > 0)
             {
                 string list = string.Join("; ", neutral.Select(e =>
                     $"{e.Name} {(b.ColorApplicable ? string.Join("/", e.Deltas.Select(Fmt.S1)) : Fmt.S1(e.Deltas[0]))}"));
-                bool brighter = neutral.All(e => e.Deltas.Average() > 0);
+                bool brighter = neutral.All(e => e.Deltas.Average() > 0), darker = neutral.All(e => e.Deltas.Average() < 0);
                 o.Add(new Recommendation(Topic.Colour, Verdict.Ok,
-                    Tr.Pick((brighter ? "Some edges are brighter than the rest of the sky, but without a colour of their own: " : "Some edges differ from the rest of the sky, but without a colour of their own: ")
-                            + "most likely it is the object itself (the Milky Way entering a corner, say), not a difference in the background; look at the edges before you correct anything.",
-                            (brighter ? "Unele margini sunt mai luminoase decat restul cerului, dar fara o culoare a lor: " : "Unele margini difera de restul cerului, dar fara o culoare a lor: ")
-                            + "cel mai probabil e chiar obiectul (de exemplu Calea Lactee intrand in colt), nu o diferenta de fundal; uita-te la margini inainte sa corectezi ceva."),
+                    NeutralEdges(brighter, darker),
                     Tr.Pick($"against the rest of the sky, in levels: {list} (threshold {Fmt.F1(Thresholds.CornerGradientLevels)}); all the channels change alike, so it is not a colour", $"fata de restul cerului, in niveluri: {list} (prag {Fmt.F1(Thresholds.CornerGradientLevels)}); toate canalele se schimba la fel, deci nu e o culoare")));
             }
         }
+
+        /// <summary>
+        /// The text of the one note for the flagged neutral edges (ADR 0018), by the direction
+        /// of their departure: brighter than the sky, most likely the object; darker, dust at
+        /// the frame's edge or a difference in brightness left over; some of each, both
+        /// explanations (ADR 0128).
+        /// </summary>
+        /// <param name="brighter">Every flagged neutral edge is brighter than the sky.</param>
+        /// <param name="darker">Every one is darker; with both false there are some of each.</param>
+        /// <returns>The sentence, in the language in use.</returns>
+        static string NeutralEdges(bool brighter, bool darker)
+            => brighter
+                ? Tr.Pick("Some edges are brighter than the rest of the sky, but without a colour of their own: most likely it is the object itself (the Milky Way entering a corner, say), not a difference in the background; look at the edges before you correct anything.",
+                          "Unele margini sunt mai luminoase decat restul cerului, dar fara o culoare a lor: cel mai probabil e chiar obiectul (de exemplu Calea Lactee intrand in colt), nu o diferenta de fundal; uita-te la margini inainte sa corectezi ceva.")
+                : darker
+                ? Tr.Pick("Some edges are darker than the rest of the sky, but without a colour of their own: it may be dust at the edge of the frame, which is part of the object, or a difference in brightness left over (vignetting, the edge of the background correction), which is corrected on the linear data (GraXpert); look at the edges before you correct anything.",
+                          "Unele margini sunt mai intunecate decat restul cerului, dar fara o culoare a lor: poate fi praf la marginea cadrului, care face parte din obiect, sau o diferenta de luminozitate ramasa (vinietare, marginea corectiei de fundal), care se corecteaza pe datele liniare (GraXpert); uita-te la margini inainte sa corectezi ceva.")
+                : Tr.Pick("Some edges differ from the rest of the sky, but without a colour of their own: a brighter one is most likely the object itself (the Milky Way entering a corner, say); a darker one may be dust at the edge of the frame or a difference in brightness left over (vignetting, the edge of the background correction); look at the edges before you correct anything.",
+                          "Unele margini difera de restul cerului, dar fara o culoare a lor: una mai luminoasa e cel mai probabil chiar obiectul (de exemplu Calea Lactee intrand in colt); una mai intunecata poate fi praf la marginea cadrului sau o diferenta de luminozitate ramasa (vinietare, marginea corectiei de fundal); uita-te la margini inainte sa corectezi ceva.");
 
         /// <summary>The colour of a region's departure, by its deltas alone (R-093).</summary>
         enum RegionColour

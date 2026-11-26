@@ -296,6 +296,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- An edge darker than the sky by the same amount on every channel is no longer explained as
+  `the object itself (the Milky Way entering a corner, say)`: the note says it may be dust at
+  the edge of the frame or a difference in brightness left over (vignetting, the edge of the
+  background correction); with brighter and darker edges together it gives both explanations.
+  The note stays at OK level (CR-029 of the code review of 2026-11-13, R-093, ADR 0128).
 - The size of the framed print names only what the print gets: with `--passepartout 0` the
   report said `~64 x 44 cm with the passepartout and the frame`; it now says `with the frame`
   (or `with the passepartout` when the frame is 0), and with both at 0 it no longer gives the
