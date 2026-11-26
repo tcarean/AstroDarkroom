@@ -435,6 +435,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   session with a very large step (a re-centring, a meridian flip) the label of the 10 px line
   was painted over that of the 5 px line; the two are now written side by side (R-102;
   CR-035 of the review of 2026-11-13).
+- With a plate solve, a trail is judged against the direction of RA the solve gives, no longer
+  against the image axis nearest to it: with the camera turned 25 to 65 degrees from RA no
+  frame could read `trail on RA`, and a tracking trail read `oblique`. Nothing changes for a
+  camera mounted square to the axes, nor without a plate solve (R-033, ADR 0073; CR-036 of
+  the review of 2026-11-13).
 
 ### Internal
 

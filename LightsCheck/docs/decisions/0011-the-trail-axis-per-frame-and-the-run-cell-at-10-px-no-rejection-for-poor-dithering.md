@@ -1,7 +1,7 @@
 # 0011. Each trailed frame names its trail's axis, each frame its run at 10 px; poor dithering rejects nothing
 
 Date: 2026-10-09
-Status: accepted 2026-10-09
+Status: accepted 2026-10-09; the direction a trail is compared with, when there is a plate solve, superseded by 0073
 
 ## Context
 

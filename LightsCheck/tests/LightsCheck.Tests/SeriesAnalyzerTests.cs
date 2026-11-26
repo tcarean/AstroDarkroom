@@ -389,16 +389,118 @@ public class SeriesAnalyzerTests
         Assert.Equal(("dX (DEC)", "dY (RA)"), SeriesReport.PositionHeaders(s with { RaAxis = Axis.Y }));
     }
 
+    /// <summary>
+    /// The rule on an image axis, as it stays without a plate solve, where RA is the axis the
+    /// trails gave (R-033): 90 degrees for Y, 0 for X, no word without a direction. The cases
+    /// are those of the rule before ADR 0073, which compared with the image axis always.
+    /// </summary>
     [Fact]
-    public void R033_TheTrailAxisIsTheImageAxisWithinTheTolerance()
+    public void R033_AgainstAnImageAxisTheTrailAxisIsWithinTheTolerance()
     {
-        Assert.Equal(TrailAxis.Ra, SeriesAnalyzer.TrailAxisOf(-88, Axis.Y));
-        Assert.Equal(TrailAxis.Ra, SeriesAnalyzer.TrailAxisOf(70, Axis.Y));       // 20 degrees from vertical, within 25
-        Assert.Equal(TrailAxis.Dec, SeriesAnalyzer.TrailAxisOf(10, Axis.Y));
-        Assert.Equal(TrailAxis.Oblique, SeriesAnalyzer.TrailAxisOf(45, Axis.Y));
-        Assert.Equal(TrailAxis.Ra, SeriesAnalyzer.TrailAxisOf(10, Axis.X));
-        Assert.Equal(TrailAxis.Dec, SeriesAnalyzer.TrailAxisOf(-80, Axis.X));
-        Assert.Equal(TrailAxis.Unknown, SeriesAnalyzer.TrailAxisOf(88, Axis.Unknown));
+        Assert.Equal(TrailAxis.Ra, SeriesAnalyzer.TrailAxisOf(-88, 90));
+        Assert.Equal(TrailAxis.Ra, SeriesAnalyzer.TrailAxisOf(70, 90));       // 20 degrees from vertical, within 25
+        Assert.Equal(TrailAxis.Dec, SeriesAnalyzer.TrailAxisOf(10, 90));
+        Assert.Equal(TrailAxis.Oblique, SeriesAnalyzer.TrailAxisOf(45, 90));
+        Assert.Equal(TrailAxis.Ra, SeriesAnalyzer.TrailAxisOf(10, 0));
+        Assert.Equal(TrailAxis.Dec, SeriesAnalyzer.TrailAxisOf(-80, 0));
+        Assert.Equal(TrailAxis.Unknown, SeriesAnalyzer.TrailAxisOf(88, null));
+    }
+
+    /// <summary>
+    /// A plate solve whose RA runs along the given direction of the lights (degrees from x, y
+    /// down), with square pixels and no skew, for raws or for FITS lights.
+    /// </summary>
+    private static Wcs Turned(double raDirectionDeg, bool raws)
+    {
+        double a = Math.Cos(raDirectionDeg * Math.PI / 180), b = Math.Sin(raDirectionDeg * Math.PI / 180) * (raws ? -1 : 1);
+        return new Wcs(-0.00172, 0.00172, a, b, -b, a, FramesFlipped: raws);
+    }
+
+    /// <summary>
+    /// The RA direction of a plate solve is the one along which the pointing changes RA and
+    /// not DEC, and across it DEC and not RA, through the same mapping the mount's moves use
+    /// (`Wcs.PointingOffsetDeg`, R-038), for raws and for FITS lights (R-033, ADR 0073). The
+    /// Veil solve's is 89.8 degrees, a fifth of a degree from the image's Y axis.
+    /// </summary>
+    [Theory]
+    [InlineData(35.0, true)]
+    [InlineData(35.0, false)]
+    [InlineData(-60.0, true)]
+    [InlineData(-60.0, false)]
+    [InlineData(0.0, true)]
+    [InlineData(89.0, false)]
+    [InlineData(12.5, true)]
+    public void R033_TheRaDirectionOfAPlateSolveIsTheOneAlongWhichDecDoesNotChange(double direction, bool raws)
+    {
+        Wcs w = Turned(direction, raws);
+
+        Assert.Equal(direction, w.RaDirectionDeg, 1e-9);
+        double d = w.RaDirectionDeg * Math.PI / 180;
+        (double ra, double dec) = w.PointingOffsetDeg(100 * Math.Cos(d), 100 * Math.Sin(d));
+        Assert.Equal(0, dec, 1e-9);
+        Assert.Equal(0.172, Math.Abs(ra), 1e-9);
+        (ra, dec) = w.PointingOffsetDeg(-100 * Math.Sin(d), 100 * Math.Cos(d));
+        Assert.Equal(0, ra, 1e-9);
+        Assert.Equal(0.172, Math.Abs(dec), 1e-9);
+    }
+
+    /// <summary>The direction is folded into -90 (exclusive) to 90, read whichever way the matrix points, and a solve without a DEC row falls back on the image axis.</summary>
+    [Fact]
+    public void R033_TheRaDirectionIsFoldedAndFallsBackOnTheImageAxis()
+    {
+        Assert.Equal(89.788, VeilWcs.RaDirectionDeg, 0.001);
+        Assert.Equal(-89.788, (VeilWcs with { FramesFlipped = false }).RaDirectionDeg, 0.001);
+        Assert.Equal(35, Turned(-145, raws: true).RaDirectionDeg, 1e-9);      // the same line, pointed the other way
+        Assert.Equal(-80, Turned(100, raws: false).RaDirectionDeg, 1e-9);
+        Assert.Equal(90, new Wcs(-0.00172, 0.00172, 0.0037, -1, 0, 0).RaDirectionDeg);
+        Assert.Equal(0, new Wcs(-0.00172, 0.00172, 1, 0.003, 0, 0).RaDirectionDeg);
+        Assert.Equal(TrailAxis.Ra, SeriesAnalyzer.TrailAxisOf(88, -89.788));  // 88 and -89.8 degrees are 2.2 degrees apart
+    }
+
+    /// <summary>
+    /// With the camera turned from the axes a trail along RA reads `on RA` (R-033, ADR 0073,
+    /// CR-036 of the review of 2026-11-13): on a solve whose RA runs at 35 degrees a trail at 35
+    /// degrees is 35 degrees from one image axis and 55 from the other, and read `oblique`.
+    /// </summary>
+    [Fact]
+    public void R033_ATrailIsJudgedAgainstTheDirectionNotTheNearestImageAxis()
+    {
+        Assert.Equal(TrailAxis.Ra, SeriesAnalyzer.TrailAxisOf(35, 35));
+        Assert.Equal(TrailAxis.Ra, SeriesAnalyzer.TrailAxisOf(59, 35));        // 24 degrees off
+        Assert.Equal(TrailAxis.Oblique, SeriesAnalyzer.TrailAxisOf(61, 35));   // 26 degrees off RA, 64 off DEC
+        Assert.Equal(TrailAxis.Oblique, SeriesAnalyzer.TrailAxisOf(80, 35));   // 45 degrees off both
+        Assert.Equal(TrailAxis.Dec, SeriesAnalyzer.TrailAxisOf(-55, 35));      // across it
+        Assert.Equal(TrailAxis.Dec, SeriesAnalyzer.TrailAxisOf(-70, 35));      // 15 degrees off the direction across
+        Assert.Equal(TrailAxis.Ra, SeriesAnalyzer.TrailAxisOf(-80, 80));       // 20 degrees apart through the vertical
+        Assert.Equal(TrailAxis.Oblique, SeriesAnalyzer.TrailAxisOf(0, 35));
+    }
+
+    /// <summary>
+    /// A series with a plate solve turned by 35 degrees and frames trailed along its RA: the
+    /// flags and the series' mean angle read `on RA`, for raws and for FITS lights; trailed
+    /// across it, `on DEC`. The image axis nearest to RA is still X (R-033, ADR 0073).
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R033_WithAPlateSolveTheFlagsFollowTheSolvesRaDirection(bool raws)
+    {
+        static AnalyzedFrame Trailed(int i, double elongation, double angle) => Frame(i, Measurement(3.0, elongation, 9000, 121) with { AngleDeg = angle });
+        Wcs solve = Turned(35, raws);
+
+        SeriesAnalysis s = Analyze(solve, Frame(1, Measurement(3.0, 1.1, 10000, 120)), Trailed(2, 1.8, 35), Trailed(3, 1.8, 37), Trailed(4, 1.5, 33));
+
+        Assert.Equal(Axis.X, s.RaAxis);
+        Assert.Equal(36, s.TrailAngleDeg!.Value, 0.001);
+        Assert.Equal(TrailAxis.Ra, s.TrailOn);
+        Assert.Equal(TrailAxis.Ra, s.Flags[1][0].On);
+        Assert.Equal("alungire 1.80 (de la 1.73 cadrul e slab), dara pe RA (35 de grade)", SeriesReport.Reason(s.Flags[1][0]));
+        Assert.Equal(TrailAxis.Ra, s.Flags[3][0].On);
+        Assert.Equal("alungire 1.50 (de la 1.45 cadrul e la limita), dara pe RA (33 de grade)", SeriesReport.Reason(s.Flags[3][0]));
+
+        SeriesAnalysis across = Analyze(solve, Frame(1, Measurement(3.0, 1.1, 10000, 120)), Trailed(2, 1.8, -55), Trailed(3, 1.8, -57));
+        Assert.Equal(TrailAxis.Dec, across.TrailOn);
+        Assert.Equal(TrailAxis.Dec, across.Flags[1][0].On);
     }
 
     /// <summary>With the RA axis known, a trailed and a marginal frame name the axis; a frame whose stars disagree, or a session without an axis, gives the angle alone.</summary>

@@ -688,6 +688,9 @@ internal static class SeriesAnalyzer
         // frames. A frame too short to stack casts no vote, trailed or not: the tracking cannot
         // draw a trail in a fraction of a second (R-085, ADR 0061).
         Axis ra = wcs?.RaAxis ?? Axis.Unknown;
+        // The direction a trail is judged against: the solve's own, which need not lie on an
+        // image axis (the camera may be turned), else the image axis the trails give (ADR 0073).
+        double? raDirection = wcs?.RaDirectionDeg;
         string source = wcs is null ? T("unknown", "necunoscut") : "plate solve (WCS)";
         double? trailAngle = null;
         List<double> angles = Enumerable.Range(0, n)
@@ -703,20 +706,22 @@ internal static class SeriesAnalyzer
                 if (fromY < Th.TrailAxisTolerance)
                 {
                     ra = Axis.Y;
+                    raDirection = 90;
                     source = TrailSource;
                 }
                 else if (Math.Abs(trailAngle.Value) < Th.TrailAxisTolerance)
                 {
                     ra = Axis.X;
+                    raDirection = 0;
                     source = TrailSource;
                 }
             }
         }
 
-        // The axis of each flagged frame's trail, against the RA axis just decided, when the
-        // frame's stars agree on a direction as well as the voters do (R-033).
-        TrailAxis trailOn = trailAngle is double meanAngle ? TrailAxisOf(meanAngle, ra) : TrailAxis.Unknown;
-        if (ra != Axis.Unknown)
+        // The axis of each flagged frame's trail, against the RA direction just decided, when
+        // the frame's stars agree on a direction as well as the voters do (R-033).
+        TrailAxis trailOn = trailAngle is double meanAngle ? TrailAxisOf(meanAngle, raDirection) : TrailAxis.Unknown;
+        if (raDirection is not null)
         {
             for (int i = 0; i < n; i++)
             {
@@ -727,7 +732,7 @@ internal static class SeriesAnalyzer
                     {
                         if (flags[i][k].Kind is FlagKind.Trailed or FlagKind.MarginalTrail or FlagKind.Tail)
                         {
-                            flags[i][k] = flags[i][k] with { On = TrailAxisOf(fa, ra) };
+                            flags[i][k] = flags[i][k] with { On = TrailAxisOf(fa, raDirection) };
                         }
                     }
                 }
@@ -911,23 +916,29 @@ internal static class SeriesAnalyzer
 
     /// <summary>
     /// The mount axis a trail at <paramref name="angleDeg"/> (from the image's horizontal) runs
-    /// along: RA within Th.TrailAxisTolerance of the image axis that is RA, DEC within it of the
-    /// other axis, oblique otherwise; unknown without an RA axis (R-033).
+    /// along: RA within Th.TrailAxisTolerance of the direction RA runs along in the image, DEC
+    /// within it of the direction across that one, oblique otherwise; unknown without a
+    /// direction (R-033, ADR 0073). The two are directions, not arrows: 88 and -88 degrees are 4
+    /// degrees apart.
     /// </summary>
     /// <param name="angleDeg">
     /// The trail's angle from the image's x axis, in degrees, -90 to 90.
     /// </param>
-    /// <param name="ra">The image axis that is RA.</param>
+    /// <param name="raDirectionDeg">
+    /// The direction RA runs along, in degrees from the image's x axis with y down: the plate
+    /// solve's own (<see cref="Wcs.RaDirectionDeg"/>), or 0 or 90 for the image axis found from
+    /// the trails; null when it is not known.
+    /// </param>
     /// <returns>The mount axis the trail runs along.</returns>
-    internal static TrailAxis TrailAxisOf(double angleDeg, Axis ra)
+    internal static TrailAxis TrailAxisOf(double angleDeg, double? raDirectionDeg)
     {
-        if (ra == Axis.Unknown)
+        if (raDirectionDeg is not double direction)
         {
             return TrailAxis.Unknown;
         }
 
-        double fromX = Math.Abs(angleDeg), fromY = Math.Abs(90 - Math.Abs(angleDeg));
-        (double fromRa, double fromDec) = ra == Axis.X ? (fromX, fromY) : (fromY, fromX);
+        double apart = Math.Abs(angleDeg - direction) % 180;
+        double fromRa = Math.Min(apart, 180 - apart), fromDec = 90 - fromRa;
         return fromRa < Th.TrailAxisTolerance ? TrailAxis.Ra : fromDec < Th.TrailAxisTolerance ? TrailAxis.Dec : TrailAxis.Oblique;
     }
 
