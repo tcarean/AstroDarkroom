@@ -113,11 +113,11 @@ each pair has the same defect unless the entry says otherwise.
 | CR-023 | 3 | common | to measure | The Lights tab cannot scroll: the lower rows of check 2 and the lights table are cut off | fixed fce8c63d |
 | CR-024 | 3 | common | to measure | The Frames table loses its `>20` column and the reason of an unread frame on a window under about 1440 wide | fixed 8d93c5ff |
 | CR-025 | 3 | common | confirmed | The charts' tick labels are rounded more coarsely than their gridlines | fixed f470f846 |
-| CR-026 | 3 | common | confirmed | The OK line of `match` says "the same exposure (X s)" when the lights' differs by up to 2 % | open |
-| CR-027 | 3 | common | confirmed | The console's report and the written report point at "the Maps tab" | open |
-| CR-028 | 3 | common | confirmed | A count of one gets a plural word | open |
-| CR-029 | 3 | common | owner | One report gives two figures for the noise of a light | open |
-| CR-030 | 3 | common | owner | The count of pixels that "jump between two levels" takes in every strong steady hot pixel | open |
+| CR-026 | 3 | common | confirmed | The OK line of `match` says "the same exposure (X s)" when the lights' differs by up to 2 % | fixed 80dc8048 |
+| CR-027 | 3 | common | confirmed | The console's report and the written report point at "the Maps tab" | fixed f07cc7e5 |
+| CR-028 | 3 | common | confirmed | A count of one gets a plural word | fixed d511b79b |
+| CR-029 | 3 | common | owner | One report gives two figures for the noise of a light | fixed 1edc87f5 |
+| CR-030 | 3 | common | owner | The count of pixels that "jump between two levels" takes in every strong steady hot pixel | fixed 1195efcc |
 | CR-031 | 3 | common | owner | The export dialog opens inside the folder the export refuses, and the refusal names a console option | open |
 | CR-032 | 3 | some setups | confirmed | The hot-pixel limit the texts name is not the one the counts were taken at | open |
 | CR-033 | 3 | some setups | confirmed | An export into a folder that holds an earlier export leaves that export's files beside the new ones | open |
@@ -174,6 +174,8 @@ each pair has the same defect unless the entry says otherwise.
 | CR-084 | 4 | some setups | owner | Darks at other settings, temperatures far apart: the analysis says `Unmatched`, the verdict row says `REFA` | open |
 | CR-085 | 4 | some setups | confirmed | A scroll bar takes Windows' own width, 17 px, where the theme draws 11: on a system set to wider scroll bars the frames table's last column is cut into | open |
 | CR-086 | 3 | some setups | to measure | The lights table still cuts a light's error and its own note with `…` in its last column | open |
+| CR-087 | 1 | rare | owner | A stack made of a single light is given two noises, with the mean and with the median, and a master made of a single dark more noise than that dark | open |
+| CR-088 | 1 | common | owner | The noise of a light that check 9 judges by reads 2 to 9 % above the noise from one frame to the next, so check 9 asks for a few darks too few | rejected: the owner keeps the figure; check 9 already counts the worst case, without dithering |
 
 The files copied from LightsCheck have their own entries, CP-1 to CP-12, in their own section;
 five of them are of severity 1.
@@ -649,14 +651,14 @@ five of them are of severity 1.
 - Should: both named, or "within 2 %". A text change: shown to the owner first.
 - Test: `R007_DarksThatMatchTheLightsAreOk` uses equal exposures.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 80dc8048 (an OK names the one exposure when the two print the same and both when they do not: `almost the same exposure as the lights (120.2 s against 119.2 s; up to 2 % apart counts as the same)`, the owner's yes on the text; R-007)
 
 ### CR-027 The console's report and the written report point at "the Maps tab"
 
 - Where: `Report/ScaleReport.cs:194`, `:197` (`On the map of the Maps tab`); golden
   `en_lights.txt:135`.
 - Evidence: confirmed. A text change: shown to the owner first.
-- Status: open
+- Status: fixed f07cc7e5 (the paragraph names the maps as all three places reach them: `On the maps (the window's Maps tab, or the darkscheck-map files among the written ones)`, the owner's yes on the text; R-080)
 
 ### CR-028 A count of one gets a plural word
 
@@ -674,7 +676,7 @@ five of them are of severity 1.
 - Test: the goldens have 0 or 20 at these places; `R007_AGroupWithMixedExposuresSaysSo` pins
   the plural for one frame.
 - Evidence: confirmed. A text change: shown to the owner first. Same as LightsCheck's CR-019.
-- Status: open
+- Status: fixed d511b79b (the texts the entry lists take the singular, by the table the owner approved, with `the stack made of a single light` for one light and `the other one has` for one odd frame; R-096. `R007_AGroupWithMixedExposuresSaysSo` and two lines of `R031_TheStabilityRowCarriesItsFourStatementsAsLines` pinned the plural and were rewritten with the rule. Completed by a7469b6b, the review of the branch, at the owner's word: `made of 1 frame` for a single dark, which the first account wrongly called out of reach (one dark gets a master noise from its own), `1 of 5 ... is above` in the partner's `shared pixels` row, and the Romanian `de trei ori 1 min al seriei`. Left as they are, not shown to the owner: `from one frame to the next they vary by ...` of a single hot pixel, `1 of N frames are more than ...`, which a count of one cannot reach, and the Romanian `1 din 1 ai sesiunii peste 50 ADU-eq e peste ...` of that same row, whose `ai` stays plural when a set has a single pixel above 50)
 
 ### CR-029 One report gives two figures for the noise of a light
 
@@ -686,7 +688,7 @@ five of them are of severity 1.
 - Deliberate: ADR 0051 (decision 3) leaves the scale section on the sky sigma as "a task of its
   own". The entry is that task; CR-003 (the unit mix) is fixed with it.
 - Evidence: owner.
-- Status: open
+- Status: fixed 1edc87f5 (the owner's choice: the noise of one light is the noise against its neighbours in the whole report; `StackNoise.Of` takes it and its lights from the function check 9 calls, so the two cannot differ again; on Smida the scale section's 18.9 ADU is 6.8 and its stack 1.27 ADU where it read 3.36; `/validate` 11 of 11; R-080, ADR 0075. CR-003, which the entry names, was fixed earlier)
 
 ### CR-030 The count of pixels that "jump between two levels" takes in every strong steady hot pixel
 
@@ -698,7 +700,7 @@ five of them are of severity 1.
   cooled; on G1 all twenty would read as jumping.
 - Deliberate: the count is R-031 and the prototype; the wording ADR 0030 / 0033.
 - Evidence: owner.
-- Status: open
+- Status: fixed 1195efcc (the owner's choice: the count stays and the row says what it counts, `change a lot from one frame to the next ...: most often strong hot pixels, which follow the camera's temperature, or pixels bright in a single frame`; measured on the six real sets: of 92 to 439 pixels counted, 53 to 101 are bright in one frame only and 0 to 6 go on changing, the rest follow their own level and the warming; no figure moves; R-031, ADR 0076)
 
 ### CR-031 The export dialog opens inside the folder the export refuses, and the refusal names a console option
 
@@ -758,6 +760,8 @@ five of them are of severity 1.
   `:566`, `:1552`, `:1659`, through `PlaneNames` and `ScaleReport.PlaneWords`): `the first frame
   has 23 different values (the pixels CFA[0,1])`, `5 pixels CFA[0,1] jump between two levels`.
   R-082 lists `CFA` among the words no row may hold.
+- Note of 2026-11-26: since CR-030 the second text reads `5 pixels CFA[0,1] change a lot from
+  one frame to the next`; the name still reaches it.
 - Test: every fixture is RGGB. A FITS series without `BAYERPAT`, header fields == row fields.
 - Evidence: confirmed.
 - Status: open
@@ -780,6 +784,11 @@ five of them are of severity 1.
   lights; FITS lights that take the darks' black): the row reads `the sky is at 0.0 ADU above the
   black, with 3.1 ADU of noise`, and the paragraph `the session has no lights ... Open the
   session together with its lights`.
+- Note of 2026-11-26: since CR-029 the row's noise is the noise against the neighbours and
+  `StackNoise.Of` counts the lights that give one (`LightsAnalyzer.GivesNoise`); the case above
+  stands. One more of its kind came with that fix: lights none of which has a noise above 0 on
+  the reference plane (frames of one flat value) leave `StackNoise.Of` null, and the row says `no
+  lights in the session`; before, it gave their sky with a noise of 0.0. No real light does it.
 - Evidence: confirmed.
 - Status: open
 
@@ -1841,6 +1850,53 @@ Entries added after the review, by the task that met them (ADR 0052, point 7).
   line of its own, the note under the title).
 - Evidence: to measure (the widths at the two window sizes, with a light that cannot be read).
 - Status: open
+
+### CR-087 A stack made of a single light is given two noises, with the mean and with the median, and a master made of a single dark more noise than that dark
+
+- Where: `Analysis/StackNoise.cs` (`MedianStackAdu` applies `Th.MedianNoiseFactor` at any number
+  of lights) and `Analysis/DarkSeriesAnalyzer.cs`, `NoiseCurve` (the master's noise is
+  `Th.MedianNoiseFactor` times the frame's own when there is one frame); the words in
+  `Report/ScaleReport.cs`, `MasterNoiseRow` and the second and third paragraphs of `Paragraphs`.
+- Found by the two reviews of the CR-026 to CR-030 branch, 2026-11-26; both figures are older
+  than the branch, whose wording for a count of one (CR-028) makes them stand out.
+- Case, one light: the `master noise` row reads `the stack made of a single light has X ADU per
+  pixel if you make it with the mean and Y if you make it with the median`, where the lights'
+  share in Y is 1.25 times the one in X, and the third paragraph `In the stack made of a single
+  light the noise per pixel falls to X ADU`. The mean and the median of one frame are that
+  frame, and nothing falls.
+- Case, one dark: the row `noise on one dark` gives the dark's noise, and the next row `the dark
+  master, made of 1 frame, still has` 1.25 times it; the second paragraph then says of that
+  figure `that is what you compare an error with, not the noise of a single frame`. R-024
+  states the rule (a single frame's master noise is predicted from that frame).
+- Should: for one frame, the frame's own figure, once, and sentences that do not speak of a
+  master, a stack or a fall. Figures and texts: the owner's call.
+- Severity 1 by the scale above: a number shown that is not the frame's.
+- Evidence: owner (the code was read; no run, so the case gives no figure).
+- Status: open
+
+### CR-088 The noise of a light that check 9 judges by reads 2 to 9 % above the noise from one frame to the next, so check 9 asks for a few darks too few
+
+- Where: `Analysis/LightsAnalyzer.cs`, `NoiseOnPlane` (the median of `LightFigures.LocalSigma`,
+  the noise against the neighbours); read by `DarkVerdictAnalyzer.EnoughOf` (check 9) and, since
+  CR-029, by `StackNoise.Of` (the ADU scale section and the rows beside a light found).
+- What happens: a pixel is held against the median of its neighbours, which has noise of its
+  own, so the figure comes out above the pixel's noise; R-067 says about 9 %. Check 9 divides
+  the master's noise by it, so a figure too high makes the darks look better than they are.
+- Measured 2026-11-26, at the owner's question on the figures of CR-029 (the table is in ADR
+  0075): two consecutive lights subtracted, six pairs a night. The report's noise is above the
+  frame-to-frame noise by a median of 8.6 % on Smida, 6.8 % on the Veil lights of 2026-10-06 and
+  1.7 % on those of 2026-11-08, where the stars move between frames and raise the difference.
+- Case, worked out with check 9's formula from those figures: Smida reads `the stack ... 5.8 %
+  noisier` and `12 would do` where the measured noise gives 6.8 % and 14; the 15.8 °C library
+  with the Veil lights of 2026-10-06 reads 15.8 % and 49 needed where it gives 17.8 % and 56; the
+  -2 °C darks move by a tenth of a percent, 11 needed either way. No verdict of the three changes; one near the limit
+  could.
+- Should: the owner's call. The figure could be divided by what the method adds, measured on
+  frames of known noise, or left with the 9 % said; either way check 9 and the scale section
+  keep one figure (ADR 0075). A changed figure moves check 9's percentages and the darks
+  needed: `/validate`, and the three pairs before and after.
+- Evidence: owner (the excess is measured; whether to correct it is a choice).
+- Status: rejected: the owner's choice of 2026-11-26, the option recommended: the figure stays as it is. Check 9 already counts the worst case the other way, a stack without dithering, and says so, which on a dithered session outweighs a few percent; the limit of 10 % is a round choice, not a measure; and what the method adds is itself known only to a few percent (9 % by R-067, 2 to 9 % measured on real lights, 12 % on the synthetic ones), so a correction would not make a verdict truer. Decision 4 of ADR 0075
 
 ## How the list is used
 

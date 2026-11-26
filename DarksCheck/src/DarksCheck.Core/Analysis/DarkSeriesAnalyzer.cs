@@ -139,9 +139,10 @@ internal sealed record MasterFigures(string Name, double Median, double Sigma, I
 /// <summary>
 /// The stability of the master's hot pixels over the frames (R-031): how many frames keep
 /// each above half the threshold, how many are always there, how many flicker, the
-/// amplitude percentiles, the temporal noise of hot and quiet pixels and the
-/// random-telegraph candidates of the reference plane (a temporal sigma above
-/// <see cref="Th.RtsSigmaFactor"/> times the typical frame noise).
+/// amplitude percentiles, the temporal noise of hot and quiet pixels and the pixels of the
+/// reference plane that change much from frame to frame (a temporal sigma above
+/// <see cref="Th.RtsSigmaFactor"/> times the typical frame noise; the hand analysis called them
+/// random-telegraph candidates, whence the name of the count, ADR 0076).
 /// </summary>
 /// <param name="ThresholdAdu">The hot threshold, in raw ADU above black.</param>
 /// <param name="Hot">How many pixels of the median master, on all four positions, lie above
@@ -161,7 +162,9 @@ internal sealed record MasterFigures(string Name, double Median, double Sigma, I
 /// <param name="QuietTemporalStd">The median temporal standard deviation of the reference plane
 /// read at every 8th pixel in both directions, in raw ADU.</param>
 /// <param name="RtsCandidates">How many pixels of the reference plane have a temporal standard
-/// deviation above <see cref="Th.RtsSigmaFactor"/> times the typical frame noise.</param>
+/// deviation above <see cref="Th.RtsSigmaFactor"/> times the typical frame noise: every pixel that
+/// changes that much, a steady hot pixel that follows the warming and a pixel bright in one frame
+/// included, which on the real sets are nearly all of them (ADR 0076).</param>
 internal sealed record HotStability(double ThresholdAdu, int Hot, IReadOnlyList<int> FramesHotHistogram, int Always, int Flicker, double P10, double P50, double P90, double P99, double HotTemporalStd, double QuietTemporalStd, int RtsCandidates);
 
 /// <summary>
@@ -495,7 +498,7 @@ internal static class DarkSeriesAnalyzer
         NoiseVsN noise = NoiseCurve(decoded, excess, w, h, refPlane, hotT, frames);
         cancel.ThrowIfCancellationRequested();
 
-        // the hot pixels of the master and their stability over the frames; the RTS limit is
+        // the hot pixels of the master and their stability over the frames; the limit of a pixel that changes much is
         // set by the typical frame noise of the reference plane, as the prototype did
         HotStability hot = Stability(decoded, excess, tstd, w, h, black, hotT, refPlane, noise.SigmaFrame);
         Warming warming = WarmingOf(frames, ampIdx.Count, stack.Normalisation);

@@ -501,10 +501,24 @@ internal static class LightsAnalyzer
     internal static (double Noise, int Lights) NoiseOnPlane(IReadOnlyList<LightFigures> frames, DarkSeriesAnalysis darks, int plane)
     {
         float[] sigmas = frames
-            .Where(f => f.Error is null && f.LocalSigma.Count == 4 && f.LocalSigma[plane] > 0)
+            .Where(f => GivesNoise(f, plane))
             .Select(f => (float)(f.LocalSigma[plane] / FactorOf(f.Info, darks)))
             .ToArray();
         return (sigmas.Length == 0 ? double.NaN : Planes.Median(sigmas), sigmas.Length);
+    }
+
+    /// <summary>
+    /// Whether a light gives a noise on a CFA position: it decoded and its local sigma there is
+    /// above 0. The lights <see cref="NoiseOnPlane"/> counts, and so the lights of the stack the
+    /// report describes (<see cref="StackNoise.Of"/>).
+    /// </summary>
+    /// <param name="light">The light's figures; not null.</param>
+    /// <param name="plane">The CFA position, 0..3.</param>
+    /// <returns>True when the light counts.</returns>
+    internal static bool GivesNoise(LightFigures light, int plane)
+    {
+        ArgumentNullException.ThrowIfNull(light);
+        return light.Error is null && light.LocalSigma.Count == 4 && light.LocalSigma[plane] > 0;
     }
 
     /// <summary>

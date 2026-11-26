@@ -50,7 +50,7 @@ Copyright (C) 2026 Tudor Carean
     above the threshold: above 10: 20; above 20: 20; above 50: 20; above 100: 20; above 500: 0  [the master's pixels, ADU above the black, all colours]
     by colour, above 20: R 20  G1 0  G2 0  B 0
     how hot            : on average 120 ADU; 80 % of them between 118 and 121; the hottest 1 % above 121 (of 20 pixels)
-    stability          : 20 of 20 show (above half the threshold) in all 4 frames; 0 are missing from 2 or more; from one frame to the next they vary by 2.23 ADU, the other pixels by 2.38; 0 green pixels G1 jump between two levels (RTS: they vary more than 6 times the noise of one frame, 3.01)
+    stability          : 20 of 20 show (above half the threshold) in all 4 frames; 0 are missing from 2 or more; from one frame to the next they vary by 2.23 ADU, the other pixels by 2.38; 0 green pixels G1 change a lot from one frame to the next (by more than 6 times the noise of one frame, 3.01)
     verdict            : OK (informative): 20 pixels above 20 ADU in 0.05 Mpx
 
   7. FIXED PATTERN: WHAT IS THE SAME IN EVERY FRAME
@@ -101,10 +101,10 @@ Copyright (C) 2026 Tudor Carean
     electrons          : at ISO 400, 1 ADU = 2.07 electrons (the sensor turns light into electrons, and the camera counts them in ADU); 1 ADU-eq = 1.00 ADU = 2.1 electrons; a pixel holds 34446 electrons (full well), and it catches 56 % of the light that falls on it (QE). Figures for Nikon D3300 from photonstophotos.net, worked out from DxOMark's measurements, read on 2026-10-20; on small sensors the method gives too many electrons per ADU.
     read noise         : UNMEASURED: the session has no biases (the source gives 2.0 electrons for Nikon D3300)
     noise on one dark  : one dark has 3.01 ADU of noise per pixel; the dark current (what a pixel gathers from the sensor's heat) can be measured only with biases
-    master noise       : the dark master, made of 4 frames, still has 1.89 ADU of noise per pixel; the stack of the 5 lights has 3.4 ADU per pixel if you make it with the mean and 4.0 if you make it with the median (the dark master's noise included)
+    master noise       : the dark master, made of 4 frames, still has 1.89 ADU of noise per pixel; the stack of the 5 lights has 3.5 ADU per pixel if you make it with the mean and 4.2 if you make it with the median (the dark master's noise included)
     this set's limits  : hot pixel: above 20 ADU-eq (20 ADU in the file); light leak on the map: above 1.0 ADU-eq (1.0 ADU); constant light on a side: above 0.15 ADU-eq (0.15 ADU); light on a single frame: above 0.1 ADU-eq (0.10 ADU)
     what was found     : nothing over the thresholds
-    sky                : on a light, the sky is at 500.0 ADU above the black, with 6.3 ADU of noise per pixel (the green pixels G1, from 5 lights)
+    sky                : on a light, the sky is at 500.0 ADU above the black, with 6.7 ADU of noise per pixel (the green pixels G1, from 5 lights)
     saturation         : at 65535 ADU the pixel is full and cannot go higher; per the source, a pixel holds 34446 electrons (full well)
 
     ADU is the unit in which the file writes how bright each pixel is: here whole numbers from 0
@@ -126,20 +126,20 @@ Copyright (C) 2026 Tudor Carean
 
     Against the sky: on a light of this session the sky is at 500.0 ADU above the black, so 1
     ADU is 0.20 % of the sky, about as much as a flat is off on average. In the stack of the 5
-    lights the noise per pixel falls to 3.41 ADU if you make it with the mean (4.03 with the
-    median). Two noises go into this figure. The lights' noise (6.3 ADU on one light) falls the
+    lights the noise per pixel falls to 3.54 ADU if you make it with the mean (4.21 with the
+    median). Two noises go into this figure. The lights' noise (6.7 ADU on one light) falls the
     more lights you add. The dark master's noise (1.89 ADU) does not fall, because the same
     master is subtracted from every light. And an error of 1 ADU in the master stays 1 ADU in
     the stack.
 
-    The thresholds: a pixel is hot above 20 ADU-eq. On the map of the Maps tab, a light leak is
-    obvious above 1.0 ADU-eq (the threshold of the analysis made by hand). Constant light on a
-    side counts above 0.15 ADU-eq, and only if it is more than 3 times what the measurement can
-    be off by. Light on a single frame counts above 0.1 ADU-eq, and only if it is more than 5
-    times what a frame differs from the others on average. The last two thresholds say 'this is
-    real light, measured', not 'it shows in the image': at 0.15 ADU in the file it would barely
-    show, at 1.0 ADU it shows. The remedy is the same in both cases: cover the viewfinder and
-    take the series again.
+    The thresholds: a pixel is hot above 20 ADU-eq. On the maps (the window's Maps tab, or the
+    darkscheck-map files among the written ones), a light leak is obvious above 1.0 ADU-eq (the
+    threshold of the analysis made by hand). Constant light on a side counts above 0.15 ADU-eq,
+    and only if it is more than 3 times what the measurement can be off by. Light on a single
+    frame counts above 0.1 ADU-eq, and only if it is more than 5 times what a frame differs from
+    the others on average. The last two thresholds say 'this is real light, measured', not 'it
+    shows in the image': at 0.15 ADU in the file it would barely show, at 1.0 ADU it shows. The
+    remedy is the same in both cases: cover the viewfinder and take the series again.
 --- stderr ---
 (progress, omitted)
 --- exit 0 ---

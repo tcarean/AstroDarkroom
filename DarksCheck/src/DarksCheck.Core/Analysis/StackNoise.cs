@@ -18,24 +18,27 @@
 namespace DarksCheck.Core;
 
 /// <summary>
-/// What is left of the noise in a stack of the session's lights (R-080, ADR 0016): the median
-/// over the decoded lights of the sky median and the sky sigma on the reference plane, their
-/// count, and the per-pixel noise of a mean stack and of a median stack: the lights' share,
-/// sigma / sqrt(N) (x <see cref="Th.MedianNoiseFactor"/> for the median), plus the dark
-/// master's own noise in quadrature, since the master is subtracted identically from every
-/// light and does not average out. The reference an offset in the master is read against:
-/// the offset stays whole in the stack, the noise falls to these. Every figure is in the darks'
-/// raw ADU: a light at other settings than the darks is brought to theirs first
-/// (<see cref="LightFigures.ToDarks"/>), so the two noises add in one unit.
+/// What is left of the noise in a stack of the session's lights (R-080, ADR 0016): the sky's level
+/// and the noise of one light on the reference plane, the count of the lights that gave them, and
+/// the per-pixel noise of a mean stack and of a median stack: the lights' share, the noise of one
+/// light / sqrt(N) (x <see cref="Th.MedianNoiseFactor"/> for the median), plus the dark master's
+/// own noise in quadrature, since the master is subtracted identically from every light and does
+/// not average out. The reference an offset in the master is read against: the offset stays whole
+/// in the stack, the noise falls to these. The noise of one light is the noise against the
+/// neighbours, the figure check 9 judges the darks by (<see cref="StackLimit.LightNoise"/>, ADR
+/// 0075), not the spread of the whole plane, which counts vignetting and nebulosity as noise.
+/// Every figure is in the darks' raw ADU: a light at other settings than the darks is brought to
+/// theirs first, so the two noises add in one unit.
 /// </summary>
 /// <param name="SkyAdu">The median of the lights' sky medians on the reference plane, above
-/// black, in raw ADU of the darks.</param>
-/// <param name="SkySigmaAdu">The median of the lights' sky sigmas on the reference plane, in raw
-/// ADU of the darks.</param>
-/// <param name="Lights">How many lights gave both figures, at least 1.</param>
+/// black, in raw ADU of the darks; NaN when none of the lights counted has a sky level.</param>
+/// <param name="LightNoiseAdu">The noise of one light: the median over the lights of the noise
+/// against the neighbours on the reference plane, in raw ADU of the darks; above 0.</param>
+/// <param name="Lights">How many lights gave the noise, at least 1; the sky's level is taken over
+/// those of them that have one, which for a real light is all of them.</param>
 /// <param name="MasterNoiseAdu">The dark master's per-pixel noise, in raw ADU of the darks; 0
 /// when unmeasured.</param>
-internal sealed record StackNoise(double SkyAdu, double SkySigmaAdu, int Lights, double MasterNoiseAdu)
+internal sealed record StackNoise(double SkyAdu, double LightNoiseAdu, int Lights, double MasterNoiseAdu)
 {
     /// <summary>
     /// True when the lights are at other settings than the darks: more than half of those that
@@ -46,8 +49,8 @@ internal sealed record StackNoise(double SkyAdu, double SkySigmaAdu, int Lights,
     /// </summary>
     internal bool Scaled { get; init; }
 
-    /// <summary>The lights' share of the mean stack's per-pixel noise, sigma / sqrt(N).</summary>
-    internal double LightsShareAdu => SkySigmaAdu / Math.Sqrt(Lights);
+    /// <summary>The lights' share of the mean stack's per-pixel noise, the noise of one light / sqrt(N).</summary>
+    internal double LightsShareAdu => LightNoiseAdu / Math.Sqrt(Lights);
 
     /// <summary>
     /// The per-pixel noise of the mean of the calibrated lights: the lights' share and the master's
@@ -60,34 +63,48 @@ internal sealed record StackNoise(double SkyAdu, double SkySigmaAdu, int Lights,
 
     /// <summary>
     /// The figures of a session's lights on the reference plane, with the dark master's noise (0
-    /// when unmeasured); null without lights or without a decoded one.
+    /// when unmeasured); null without lights or without a light that gives a noise.
     /// </summary>
     /// <param name="lights">The lights' analysis; null when the session has no lights.</param>
+    /// <param name="darks">The darks' figures, for the lights' settings against theirs; not
+    /// null.</param>
     /// <param name="referencePlane">The CFA position (0..3) the figures are read on.</param>
     /// <param name="masterNoiseAdu">The dark master's per-pixel noise in raw ADU; NaN counts as
     /// 0.</param>
     /// <returns>The stack's figures, or null.</returns>
-    internal static StackNoise? Of(LightsAnalysis? lights, int referencePlane, double masterNoiseAdu)
+    internal static StackNoise? Of(LightsAnalysis? lights, DarkSeriesAnalysis darks, int referencePlane, double masterNoiseAdu)
     {
+        ArgumentNullException.ThrowIfNull(darks);
         if (lights is null)
         {
             return null;
         }
 
-        List<double> sky = [], sigma = [];
+        // the noise of one light and the lights that give it are check 9's, from the one function
+        // and by the one expression (DarkVerdictAnalyzer.EnoughOf), so a report holds one figure
+        (double noiseEq, int count) = LightsAnalyzer.NoiseOnPlane(lights.Frames, darks, referencePlane);
+        if (count == 0)
+        {
+            return null;
+        }
+
+        List<double> sky = [];
         int other = 0;
         foreach (LightFigures f in lights.Frames)
         {
-            if (f.Error is null && referencePlane < f.SkyMedian.Count && !double.IsNaN(f.SkyMedian[referencePlane]))
+            if (LightsAnalyzer.GivesNoise(f, referencePlane))
             {
-                // each light's ADU at the darks' settings, as check 9 has its noise (R-024): the
-                // master's noise below is in the darks' ADU, and the two add in one unit
-                sky.Add(f.SkyMedian[referencePlane] * f.ToDarks);
-                sigma.Add(f.SkySigma[referencePlane] * f.ToDarks);
                 other += f.OtherSettings ? 1 : 0;
+                if (referencePlane < f.SkyMedian.Count && !double.IsNaN(f.SkyMedian[referencePlane]))
+                {
+                    // each light's ADU at the darks' settings (R-024): the master's noise is in the
+                    // darks' ADU, and the two add in one unit
+                    sky.Add(f.SkyMedian[referencePlane] * f.ToDarks);
+                }
             }
         }
 
-        return sky.Count == 0 ? null : new StackNoise(Planes.Median(sky), Planes.Median(sigma), sky.Count, double.IsNaN(masterNoiseAdu) ? 0 : masterNoiseAdu) { Scaled = 2 * other > sky.Count };
+        double skyAdu = sky.Count == 0 ? double.NaN : Planes.Median(sky);
+        return new StackNoise(skyAdu, noiseEq * darks.Norm, count, double.IsNaN(masterNoiseAdu) ? 0 : masterNoiseAdu) { Scaled = 2 * other > count };
     }
 }

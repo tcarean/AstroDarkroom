@@ -117,7 +117,9 @@ the hot threshold so one 600 ADU pixel does not lift its row, gives the structur
 against white noise, the median and quartiles of its amplitude at the master's hot pixels
 (above the threshold and below `Th.AmplitudeMaxFraction` of white), and the eight regions
 (four edges, four corners) of its binned reference plane against the centre, in raw ADU. The stability of the hot pixels counts, per hot
-pixel, the frames where it stays above half the threshold; the random-telegraph candidates
+pixel, the frames where it stays above half the threshold; the pixels that change much from frame to
+frame (`RtsCandidates`: the prototype's random-telegraph candidates, which measured are
+nearly all steady hot pixels and pixels bright in one frame, ADR 0076)
 are the reference plane's pixels whose temporal std exceeds `Th.RtsSigmaFactor` times the
 median per-frame sigma (the prototype's `sig1`). The noise curve averages the first n frames
 against the next n on the central crop, hot pixels masked out, and compares with
@@ -312,8 +314,8 @@ under `Th.MinDarks`, enough from the frames needed, few between.
 `ScaleReport` ends the report with `EXPLICATII SCARA ADU` (R-080, ADR 0015): eleven rows and
 four paragraphs built from the result alone. The bits come from the white level
 (`ceil(log2(white + 1))`), the settings from the first decoded dark's `FrameInfo`, the sky and
-the stack noise from the median over the decoded lights of `SkyMedian` and `SkySigma` on the
-reference plane (`sigma / sqrt(N)`), the thresholds from `Th` times the normalisation, what was
+the stack noise from `StackNoise.Of` (below: the lights' `SkyMedian` and their noise against
+the neighbours on the reference plane, that noise `/ sqrt(N)`), the thresholds from `Th` times the normalisation, what was
 found from `LeakVerdict` (`ConstantLight`, the lit frames, the offset). `CameraFacts.For` maps
 a camera name to its published figures (one entry, the D3300; a name containing `D3300` in any
 case) and `GainAt` interpolates the gain on the log2 scale between the listed ISO stops,
@@ -326,13 +328,22 @@ starts with `G` and by its name alone otherwise, and `CameraFacts.SourceWords` i
 provenance phrase, after `Cifre pentru <camera> de pe` in the `electroni` row and in brackets
 when the ISO is outside the table. The console writes the rows as
 `label : value` and the paragraphs through `ScaleReport.Wrap` at 96 columns with a four-space
-indent; the window binds `Rows` and `Paragraphs` as they are. `StackNoise.Of` holds the lights'
-sky median, sky sigma and count on the reference plane with the mean and median stack's noise,
-the lights' share sigma / sqrt(N) plus the dark master's noise in quadrature (the master is
-subtracted from every light alike, so its noise does not average out). Both sides of that sum
-are in the darks' raw ADU: each light's sky median and sigma are multiplied by
+indent; the window binds `Rows` and `Paragraphs` as they are, so a paragraph names nothing only
+one of the three has: the fourth names the maps as the window's tab and as the files whose
+names start with `DarkOutputs.MapFiles`. `StackNoise.Of` holds the lights'
+sky median, the noise of one light and the count on the reference plane with the mean and
+median stack's noise, the lights' share, that noise / sqrt(N), plus the dark master's noise in
+quadrature (the master is subtracted from every light alike, so its noise does not average
+out). The noise of one light and the lights counted are check 9's: `Of` calls
+`LightsAnalyzer.NoiseOnPlane`, as `DarkVerdictAnalyzer.EnoughOf` does, and multiplies by the
+darks' factor with the same expression, so `StackNoise.LightNoiseAdu` equals
+`StackLimit.LightNoise` to the last digit and the stack of the scale section is the one check 9
+judges (ADR 0075); `LightsAnalyzer.GivesNoise` is the one test of which lights count, and the
+sky's median is taken over those. Both sides of the sum
+are in the darks' raw ADU: each light's sky median is multiplied by
 `LightFigures.ToDarks`, the darks' factor over the light's, which `LightsAnalyzer.Analyze` sets
-from `FactorOf` when it measures the light, so `StackNoise.Of` needs no settings of its own;
+from `FactorOf` when it measures the light, and its noise is divided by `FactorOf` in
+`NoiseOnPlane` and multiplied by the darks' factor, which is the same product;
 `StackNoise.Scaled` says that more than half of those lights are at other settings than the
 darks, so the medians are those of brought figures. A light is at other settings when
 `FrameStack.SameSettings` says so of its metadata and the darks' (`LightFigures.OtherSettings`,

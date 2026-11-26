@@ -35,9 +35,11 @@ internal static class DarkOutputs
     internal const string DarksCsvName = "darkscheck-darks.csv";
     internal const string BiasesCsvName = "darkscheck-biases.csv";
     internal const string LightsCsvName = "darkscheck-lights.csv";
-    internal const string DarkMapName = "darkscheck-map-dark.png";
-    internal const string BiasMapName = "darkscheck-map-bias.png";
-    internal const string DarkMinusBiasMapName = "darkscheck-map-dark-minus-bias.png";
+    /// <summary>What the names of the three map files start with; the ADU scale section names the maps by it.</summary>
+    internal const string MapFiles = "darkscheck-map";
+    internal const string DarkMapName = MapFiles + "-dark.png";
+    internal const string BiasMapName = MapFiles + "-bias.png";
+    internal const string DarkMinusBiasMapName = MapFiles + "-dark-minus-bias.png";
     internal const int MapScale = 4;
 
     /// <summary>

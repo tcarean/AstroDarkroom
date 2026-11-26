@@ -884,6 +884,25 @@ public class AcceptanceTests
         Assert.Contains("bias               : OK: 0.0002 s, destul de scurt pentru un bias", stdout, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// CR-026: darks of 120.2 s against lights of 119.2 s are one setting (within 2 %), and the OK line said "the
+    /// same exposure (120.2 s)" two rows under a lights exposure of 119.2 s. Exposures that print differently are
+    /// both named; those that print the same keep the one figure.
+    /// </summary>
+    [Fact]
+    public void R007_ExposuresWithinTwoPercentAreBothNamed()
+    {
+        using SessionFixture s = new SessionFixture().WithDarks(2, exposure: 120.2, lights: 2, lightsExposure: 119.2);
+        (_, string stdout, _) = Cli.Run(s.Root, "--inventory");
+        Assert.Contains("potrivire          : OK: dark-urile au aproape aceeasi expunere ca lights-urile (120.2 s fata de 119.2 s; pana la 2 % diferenta conteaza ca aceeasi) si acelasi ISO (400)\n", stdout, StringComparison.Ordinal);
+        (_, string english, _) = Cli.Run(s.Root, "--inventory", "--lang", "en");
+        Assert.Contains("match              : OK: the darks have almost the same exposure as the lights (120.2 s against 119.2 s; up to 2 % apart counts as the same) and the same ISO (400)\n", english, StringComparison.Ordinal);
+
+        using SessionFixture printedAlike = new SessionFixture().WithDarks(2, exposure: 120.04, lights: 2, lightsExposure: 119.96);
+        (_, stdout, _) = Cli.Run(printedAlike.Root, "--inventory");
+        Assert.Contains("potrivire          : OK: dark-urile au aceeasi expunere (120.0 s) si acelasi ISO (400) ca lights-urile", stdout, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void R007_DarksAtAnotherIsoOrExposureAreAWarning()
     {
@@ -957,7 +976,17 @@ public class AcceptanceTests
         using SessionFixture s = new SessionFixture().WithDarks(3);
         File.WriteAllBytes(Path.Combine(s.DarksDir, "DSC_0004.fit"), SessionFixture.Frame(SessionFixture.FirstStart.AddSeconds(360), 60, 400));
         (_, string stdout, _) = Cli.Run(s.Root, "--inventory");
-        Assert.Contains("expunere darks     : 119.2 s la ISO 400 (3 din 4 cadre; celelalte au alta expunere sau alt ISO)", stdout, StringComparison.Ordinal);
+        // one frame apart is "the other one" (R-096, CR-028: this test pinned "celelalte au" for one frame until 2026-11-26)
+        Assert.Contains("expunere darks     : 119.2 s la ISO 400 (3 din 4 cadre; celalalt are alta expunere sau alt ISO)", stdout, StringComparison.Ordinal);
+        (_, string english, _) = Cli.Run(s.Root, "--inventory", "--lang", "en");
+        Assert.Contains("(3 of 4 frames; the other one has another exposure or ISO)", english, StringComparison.Ordinal);
+
+        // two frames apart are "the others"
+        File.WriteAllBytes(Path.Combine(s.DarksDir, "DSC_0005.fit"), SessionFixture.Frame(SessionFixture.FirstStart.AddSeconds(480), 60, 400));
+        (_, stdout, _) = Cli.Run(s.Root, "--inventory");
+        Assert.Contains("expunere darks     : 119.2 s la ISO 400 (3 din 5 cadre; celelalte au alta expunere sau alt ISO)", stdout, StringComparison.Ordinal);
+        (_, english, _) = Cli.Run(s.Root, "--inventory", "--lang", "en");
+        Assert.Contains("(3 of 5 frames; the others have another exposure or ISO)", english, StringComparison.Ordinal);
     }
 }
 

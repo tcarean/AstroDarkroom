@@ -245,7 +245,7 @@ public partial class LanguageWindowTests
                 string all = string.Join("\n", texts);
                 Assert.Contains(english ? "9. HOW THE NOISE FALLS WITH MORE FRAMES (ADU)" : "9. CAT SCADE ZGOMOTUL CU MAI MULTE CADRE (ADU)", all, StringComparison.Ordinal);
                 Assert.Contains(english ? "(4 times the frames, half the noise)" : "(de 4 ori mai multe cadre, zgomot de 2 ori mai mic)", all, StringComparison.Ordinal);
-                Assert.Contains(english ? "how many jump between two levels from one frame to the next (RTS). For information only: this check never warns." : "cati sar intre doua niveluri de la un cadru la altul (RTS). Doar de informare: verificarea asta nu da niciodata avertizare.", all, StringComparison.Ordinal);
+                Assert.Contains(english ? "and how many change a lot from one frame to the next. For information only: this check never warns." : "si cati se schimba mult de la un cadru la altul. Doar de informare: verificarea asta nu da niciodata avertizare.", all, StringComparison.Ordinal);
 
                 // six darks give the points of one and two frames: the singular and the plural
                 Assert.True(vm.NoisePoints.Count >= 2);

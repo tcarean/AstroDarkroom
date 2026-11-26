@@ -1,7 +1,7 @@
 # 0033. The Pixeli fierbinti tab is in plain words
 
 Date: 2026-11-02
-Status: accepted 2026-11-02
+Status: accepted 2026-11-02; the words of the pixels that jump between two levels superseded by 0076
 
 ## Context
 

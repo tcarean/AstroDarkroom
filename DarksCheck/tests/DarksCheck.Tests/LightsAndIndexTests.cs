@@ -1791,6 +1791,19 @@ public class LightsAndIndexTests
         Assert.Contains("; eticheta " + Path.GetFileName(library.Root) + "-" + r.Index.Tag, report, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// CR-026 in a lights-only run: the partner's darks of 120 s against lights of 119 s are named beside the
+    /// lights' exposure, not as "the same exposure (120.0 s)".
+    /// </summary>
+    [Fact]
+    public void R007_ThePartnersExposureWithinTwoPercentIsNamedBesideTheLights()
+    {
+        using SessionFixture alone = new SessionFixture().WithLights(4, i => Light(i), exposure: 119);
+        using SessionFixture library = new SessionFixture().WithDarkSeries(5, Dark, inSubfolder: false);
+        string report = Report(Run(alone, library.Root));
+        Assert.Contains("    potrivire          : OK: dark-urile partenerului au aproape aceeasi expunere ca lights-urile (120.0 s fata de 119.0 s; pana la 2 % diferenta conteaza ca aceeasi) si acelasi ISO (400)" + Environment.NewLine, report, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void R054_ASessionWithoutDarksTakesThePartnersDarksAsItsOwn()
     {

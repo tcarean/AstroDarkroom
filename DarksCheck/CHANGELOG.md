@@ -366,6 +366,40 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- Check 6 no longer says that pixels `jump between two levels (RTS)`. The count takes in every
+  pixel that changes much from one frame to the next, and measured on six real sets nearly all
+  of them are strong hot pixels that follow the camera's temperature or pixels bright in a
+  single frame; 0 to 6 a set go on changing. The count is the same; the row now reads `92 green
+  pixels G1 change a lot from one frame to the next (by more than 6 times the noise of one
+  frame, 1.51): most often strong hot pixels, which follow the camera's temperature, or pixels
+  bright in a single frame`, and the window's line under the check's title and the README say
+  the same (R-031, ADR 0076; CR-030 of the code review).
+
+- A report gives one figure for the noise of a light. The ADU scale section and the rows that
+  set a light found against the lights' stack took the spread of the whole frame, which counts
+  vignetting and nebulosity as noise, while check 9 and the lights table took the noise against
+  the neighbours: on the Smida session `18.9 ADU` beside `6.8`, and two stacks that did not
+  agree. Both now take the noise against the neighbours, so the stack's noise in the `master
+  noise` row and in the third paragraph is smaller, and a light found reads as a larger part of
+  it (R-080, ADR 0075; CR-029 of the code review).
+
+- A count of one takes the singular, in both languages: `1 pixel above 20 ADU-eq`, `1 of 5
+  shows`, `1 is missing from 2 or more`, `take it out of darks\` for one lit frame, `from 1 pair
+  of biases`, `the stack made of a single light` (and `from 1 light`), `the other one has
+  another exposure or ISO`, `the dark master, made of 1 frame`, `1 of the session's 5 above 50
+  ADU-eq is above 50 at the partner too`. They read `1 pixels`, `1 are missing`, `the stack of
+  the 1 lights`, `made of 1 frames` (R-096; CR-028 of the code review).
+
+- The last paragraph of the ADU scale section no longer points at `the Maps tab` in the
+  console's report and in the written one, which have no tabs. It names the maps both ways: `On
+  the maps (the window's Maps tab, or the darkscheck-map files among the written ones)` (R-080;
+  CR-027 of the code review).
+
+- Check 1 no longer says `the same exposure (120.2 s)` of lights taken at 119.2 s. Exposures up
+  to 2 % apart still count as one setting, but when they print differently the line names both:
+  `almost the same exposure as the lights (120.2 s against 119.2 s; up to 2 % apart counts as
+  the same)` (R-007; CR-026 of the code review).
+
 - The charts' horizontal lines stand at round values, and each label says its line's value.
   The lines used to stand at equal parts of the axis and their labels were rounded, so a line
   labelled `1.1` stood above the guide drawn at 1.1, and evenly spaced lines read `1`, `3`,
