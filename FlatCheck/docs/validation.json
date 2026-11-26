@@ -74,15 +74,15 @@
       "kind": "structure",
       "master": "Samyang/ISO1600/sursa_neuniforma/f2.8/process/pp_flat_stacked.fit",
       "tolerance": 0.05,
-      "measuredOn": "2026-09-25",
+      "measuredOn": "2026-11-26",
       "expected": {
         "cornerSpreadPct": 6.085,
-        "azimuthalMaxPct": 7.114,
-        "residualPtpPct": 6.611,
-        "tiltPct": 7.817,
-        "maxTilePct": 4.151,
+        "azimuthalMaxPct": 7.098,
+        "residualPtpPct": 6.646,
+        "tiltPct": 7.814,
+        "maxTilePct": 4.168,
         "vignetteStops": 0.176,
-        "localSpotPct": -0.289,
+        "localSpotPct": -0.329,
         "verdict": "BUN"
       }
     },
@@ -529,7 +529,7 @@
       "fstop": 2.8,
       "crop": 1.523,
       "tolerance": 0.02,
-      "measuredOn": "2026-11-06",
+      "measuredOn": "2026-11-26",
       "expected": {
         "profile": "Tokina AT-X 11-20mm F2.8 PRO DX 20 mm, f/2.8, infinit",
         "masterStops": 0.269,
@@ -537,7 +537,7 @@
         "depthDiffStops": -0.395,
         "depthErrorPct": 31.478,
         "depthVerdict": "REFA",
-        "ratioResidualPtpPct": 10.028,
+        "ratioResidualPtpPct": 10.016,
         "shapeVerdict": "ACCEPTABIL",
         "verdict": "REFA"
       }
@@ -552,7 +552,7 @@
       "fstop": 2.8,
       "crop": 1.523,
       "tolerance": 0.02,
-      "measuredOn": "2026-11-09",
+      "measuredOn": "2026-11-26",
       "expected": {
         "profile": "Tokina AT-X 11-20mm F2.8 PRO DX 20 mm, f/2.8, infinit",
         "masterStops": 0.779,
@@ -560,7 +560,7 @@
         "depthDiffStops": 0.115,
         "depthErrorPct": 8.328,
         "depthVerdict": "BUN",
-        "ratioResidualPtpPct": 12.227,
+        "ratioResidualPtpPct": 12.219,
         "shapeVerdict": "ACCEPTABIL",
         "verdict": "ACCEPTABIL"
       }
