@@ -34,9 +34,9 @@ namespace CopyWcs.Wpf.Tests;
 /// no modal window opens: the window's <c>OpenAddress</c> and <c>OpenAbout</c> are replaced and
 /// what they were given kept. Every F1 is pressed with the modifier keys the test holds, through
 /// the window's <c>ReadModifiers</c>, never with the PC's keyboard (ADR 0049); one test marks
-/// Shift held in the test thread's key state and presses F1 as with no key held (ADR 0050). The
-/// button's place, icon and words are rendered in <see cref="WindowSmokeTests"/>, the log lines
-/// read in <see cref="WindowLoggingTests"/>.
+/// Shift held in the test thread's key state and checks that F1 still opens the manual as with
+/// no key held (ADR 0050). The button's place, icon and words are rendered in
+/// <see cref="WindowSmokeTests"/>, the log lines read in <see cref="WindowLoggingTests"/>.
 /// </summary>
 [Collection("window")]
 public class HelpTests
@@ -210,9 +210,10 @@ public class HelpTests
 
     /// <summary>
     /// A modifier held on the PC while the tests run, here Shift marked down in the test thread's
-    /// own key state (no key is sent), leaves a test's F1 as pressed with no key held: the press
+    /// own key state (no key is sent), leaves a test's F1 acting as with no key held: the press
     /// reads the keys the test holds, not the PC's (R-039, ADR 0050). The test reads
-    /// <c>Keyboard.Modifiers</c> once, to check that the mark took. After ImageVisualCompare's
+    /// <c>Keyboard.Modifiers</c> once, to check that the mark took, so a modifier that goes down
+    /// or up on the PC between the mark and that read can fail it. After ImageVisualCompare's
     /// test.
     /// </summary>
     [Fact]
@@ -325,8 +326,8 @@ public class HelpTests
     /// <summary>
     /// Marks keys down in the calling thread's own key state, which <c>Keyboard.Modifiers</c>
     /// reads, as a key held on the PC would (measured in ImageVisualCompare on 2026-11-25: Shift
-    /// so marked on a test thread reads <c>Shift</c> and stays so); no key is sent, so nothing
-    /// else on the desktop sees it. Every other modifier is marked up, so that a modifier someone
+    /// so marked on a test thread read <c>Shift</c>, and still did 1.3 s later); no key is sent,
+    /// so nothing else on the desktop sees it. Every other modifier is marked up, so that a modifier someone
     /// holds on the PC is not in the state (not measured with a real key held); one that goes down
     /// or up between the mark and the test's read still reaches it. Disposing puts the state as it
     /// was back. After ImageVisualCompare's test.
@@ -366,7 +367,8 @@ public class HelpTests
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern bool SetKeyboardState(byte[] keyState);
 
-    /// <summary>Puts a thread's saved key state back (<see cref="HeldOnThisThread"/>).</summary>
+    /// <summary>Puts the saved key state back on the thread that disposes it
+    /// (<see cref="HeldOnThisThread"/>).</summary>
     /// <param name="saved">The key state to put back, as <see cref="GetKeyboardState"/> gave it.</param>
     private sealed class KeyStateRestorer(byte[] saved) : IDisposable
     {
