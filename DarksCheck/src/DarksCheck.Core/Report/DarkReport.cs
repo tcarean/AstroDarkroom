@@ -1765,13 +1765,13 @@ internal static class DarkReport
 
     /// <summary>
     /// The <c>stabilitate</c> row of check 6: the hot pixels present in every frame, the flickering
-    /// ones, their temporal noise and the RTS candidates.
+    /// ones, their temporal noise and the pixels that change much from frame to frame.
     /// </summary>
     /// <param name="d">The dark series.</param>
     /// <param name="rp">The reference plane.</param>
     /// <returns>The row's statements, in the run's language: one unmeasured line, or four (how
     /// many show in every frame, how many miss two or more, how much they vary against the quiet
-    /// pixels, the RTS candidates).</returns>
+    /// pixels, how many pixels change much from frame to frame and what those most often are).</returns>
     private static IReadOnlyList<string> Stability(DarkSeriesAnalysis d, int rp)
     {
         HotStability h = d.Hot;
@@ -1787,15 +1787,30 @@ internal static class DarkReport
 
         string plane = d.PlaneNames[rp];
         bool green = plane.StartsWith('G');
-        string rts = h.RtsCandidates == 1
-            ? T($"1 {(green ? "green " : "")}pixel {plane} jumps", $"1 pixel {(green ? "verde " : "")}{plane} sare")
-            : T($"{h.RtsCandidates} {(green ? "green " : "")}pixels {plane} jump", $"{RoCount(h.RtsCandidates)}pixeli {(green ? "verzi " : "")}{plane} sar");
+        // the count takes in every pixel that changes much, whatever makes it change: on the real sets
+        // most are strong hot pixels and pixels bright in one frame, almost none jumps between levels,
+        // so the row says what is counted and names the two usual kinds (ADR 0076)
+        bool one = h.RtsCandidates == 1;
+        string changing = one
+            ? T($"1 {(green ? "green " : "")}pixel {plane} changes", $"1 pixel {(green ? "verde " : "")}{plane} se schimba")
+            : T($"{h.RtsCandidates} {(green ? "green " : "")}pixels {plane} change", $"{RoCount(h.RtsCandidates)}pixeli {(green ? "verzi " : "")}{plane} se schimba");
+        string kinds = h.RtsCandidates == 0
+            ? ""
+            : one
+                ? T(
+                    ": most often a strong hot pixel, which follows the camera's temperature, or a pixel bright in a single frame",
+                    ": cel mai des un pixel fierbinte puternic, care urmeaza temperatura aparatului, sau un pixel luminos intr-un singur cadru")
+                : T(
+                    ": most often strong hot pixels, which follow the camera's temperature, or pixels bright in a single frame",
+                    ": cel mai des pixeli fierbinti puternici, care urmeaza temperatura aparatului, sau pixeli luminosi intr-un singur cadru");
         return
         [
             T($"{h.Always} of {h.Hot} {(h.Always == 1 ? "shows" : "show")} (above half the threshold) in all {RunReport.Frames(d.Used)}", $"{h.Always} din {h.Hot} {(h.Always == 1 ? "se vede" : "se vad")} (peste jumatate din prag) in toate cele {RunReport.Frames(d.Used)}"),
             T($"{h.Flicker} {(h.Flicker == 1 ? "is" : "are")} missing from 2 or more", $"{h.Flicker} {(h.Flicker == 1 ? "lipseste" : "lipsesc")} din 2 sau mai multe"),
             T($"from one frame to the next they vary by {F(h.HotTemporalStd, 2)} ADU, the other pixels by {F(h.QuietTemporalStd, 2)}", $"de la un cadru la altul variaza cu {F(h.HotTemporalStd, 2)} ADU, ceilalti pixeli cu {F(h.QuietTemporalStd, 2)}"),
-            T($"{rts} between two levels (RTS: they vary more than {F(Th.RtsSigmaFactor, 0)} times the noise of one frame, {F(d.Noise.SigmaFrame, 2)})", $"{rts} intre doua niveluri (RTS: variaza de peste {RoCount(F(Th.RtsSigmaFactor, 0))}ori cat zgomotul unui cadru, {F(d.Noise.SigmaFrame, 2)})"),
+            T(
+                $"{changing} a lot from one frame to the next (by more than {F(Th.RtsSigmaFactor, 0)} times the noise of one frame, {F(d.Noise.SigmaFrame, 2)}){kinds}",
+                $"{changing} mult de la un cadru la altul (cu peste {RoCount(F(Th.RtsSigmaFactor, 0))}ori cat zgomotul unui cadru, {F(d.Noise.SigmaFrame, 2)}){kinds}"),
         ];
     }
 

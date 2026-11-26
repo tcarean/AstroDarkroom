@@ -115,8 +115,10 @@ internal static class Th
     internal const double HotKeepFraction = 0.5;
 
     /// <summary>
-    /// A pixel whose value over the frames varies by more than this many quiet sigmas is a
-    /// random-telegraph candidate.
+    /// A pixel whose value over the frames varies by more than this many times the noise of one
+    /// frame is counted as changing much from frame to frame (R-031). The hand analysis called
+    /// these random-telegraph (RTS) candidates, whence the name; measured, nearly all are strong
+    /// hot pixels that follow the warming or pixels bright in one frame (ADR 0076).
     /// </summary>
     internal const double RtsSigmaFactor = 6;
 

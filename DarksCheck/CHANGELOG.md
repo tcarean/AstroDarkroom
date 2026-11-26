@@ -366,6 +366,15 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- Check 6 no longer says that pixels `jump between two levels (RTS)`. The count takes in every
+  pixel that changes much from one frame to the next, and measured on six real sets nearly all
+  of them are strong hot pixels that follow the camera's temperature or pixels bright in a
+  single frame; 0 to 6 a set go on changing. The count is the same; the row now reads `92 green
+  pixels G1 change a lot from one frame to the next (by more than 6 times the noise of one
+  frame, 1.51): most often strong hot pixels, which follow the camera's temperature, or pixels
+  bright in a single frame`, and the window's line under the check's title and the README say
+  the same (R-031, ADR 0076; CR-030 of the code review).
+
 - A report gives one figure for the noise of a light. The ADU scale section and the rows that
   set a light found against the lights' stack took the spread of the whole frame, which counts
   vignetting and nebulosity as noise, while check 9 and the lights table took the noise against

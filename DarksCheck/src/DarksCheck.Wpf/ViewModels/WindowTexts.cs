@@ -161,11 +161,11 @@ internal static class WindowTexts
 
     internal static string HotTabLead => T(
         $"The hot pixels of the master: how many are above each of the five thresholds (from {RunReport.F(Th.HotLevelsAdu[0], 0)} to {RunReport.F(Th.HotLevelsAdu[^1], 0)} ADU-eq), "
-        + $"how many of each colour are above {RunReport.F(Th.HotAdu, 0)}, how hot they are, whether they show in every frame, and how many jump between two levels "
-        + "from one frame to the next (RTS). For information only: this check never warns.",
+        + $"how many of each colour are above {RunReport.F(Th.HotAdu, 0)}, how hot they are, whether they show in every frame, and how many change a lot "
+        + "from one frame to the next. For information only: this check never warns.",
         $"Pixelii fierbinti din master: cati sunt peste fiecare din cele cinci praguri (de la {RunReport.F(Th.HotLevelsAdu[0], 0)} la {RunReport.F(Th.HotLevelsAdu[^1], 0)} ADU-eq), "
-        + $"cati sunt peste {RunReport.F(Th.HotAdu, 0)} pe fiecare culoare, cat de fierbinti sunt, daca se vad in toate cadrele si cati sar intre doua niveluri "
-        + "de la un cadru la altul (RTS). Doar de informare: verificarea asta nu da niciodata avertizare.");
+        + $"cati sunt peste {RunReport.F(Th.HotAdu, 0)} pe fiecare culoare, cat de fierbinti sunt, daca se vad in toate cadrele si cati se schimba mult "
+        + "de la un cadru la altul. Doar de informare: verificarea asta nu da niciodata avertizare.");
 
     internal static string CandidatesTip => T(
         $"how many pixels are brighter than their neighbours by more than {RunReport.F(Th.LightHotSigmas, 0)} times the noise, without being saturated: stars and hot pixels",

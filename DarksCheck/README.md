@@ -327,7 +327,8 @@ its row.
 - **6. Hot pixels**: how many pixels of the master are above 10 / 20 / 50 / 100 / 500 ADU-eq,
   per plane at 20; their amplitudes (median, p10, p90, p99); how many stay above half the
   threshold in every frame and how many flicker; the temporal sigma of the hot pixels against
-  the rest; the RTS candidates, pixels whose value jumps from one frame to the next.
+  the rest; the pixels that change a lot from one frame to the next (strong hot pixels, which
+  follow the temperature, and pixels bright in a single frame).
   Informative.
 - **7. Fixed pattern: what is the same in every frame**: the master's structured banding (the
   row and column profiles minus their running median, rms and peak to peak, on the worst plane)

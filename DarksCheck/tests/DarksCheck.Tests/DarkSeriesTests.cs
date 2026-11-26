@@ -2111,6 +2111,50 @@ public partial class DarkSeriesTests
         Assert.True(h.HotTemporalStd > h.QuietTemporalStd, "the flickering pixel lifts the hot pixels' temporal sigma");
     }
 
+    /// <summary>
+    /// CR-030: the row said the counted pixels "jump between two levels (RTS)". The count takes in every pixel
+    /// that changes much from frame to frame, and on the real sets nearly all of them are strong hot pixels that
+    /// follow the warming or pixels bright in one frame (ADR 0076). The row says what it counts: many, one, none.
+    /// </summary>
+    [Fact]
+    public void R031_TheChangingPixelsRowSaysWhatItCounts()
+    {
+        static string Last(DarkSeriesResult r) => DarkReport.Sections(r).Single(x => x.Check == ReportCheck.HotPixels).Rows.Single(row => row.Label == Ui.T("stability", "stabilitate")).Lines![3];
+
+        // a green pixel G1 (even row, odd column) at 300 ADU in one frame of six, far above 6 times a noise of 3
+        static SyntheticDark Frame(int i, params (int X, int Y)[] hit) => new() { Seed = 100 + i, Hot = [(10, 10, 60), .. hit.Where(_ => i == 2).Select(h => (h.X, h.Y, 300.0))] };
+        using SessionFixture none = new SessionFixture().WithDarkSeries(6, i => Frame(i));
+        using SessionFixture one = new SessionFixture().WithDarkSeries(6, i => Frame(i, (31, 40)));
+        using SessionFixture two = new SessionFixture().WithDarkSeries(6, i => Frame(i, (31, 40), (51, 60)));
+        DarkSeriesResult r0 = Run(none), r1 = Run(one), r2 = Run(two);
+        Assert.Equal(0, r0.Darks.Hot.RtsCandidates);
+        Assert.Equal(1, r1.Darks.Hot.RtsCandidates);
+        Assert.Equal(2, r2.Darks.Hot.RtsCandidates);
+        string sigma = r2.Darks.Noise.SigmaFrame.ToString("0.00", CultureInfo.InvariantCulture);
+        Assert.Equal($"2 pixeli verzi G1 se schimba mult de la un cadru la altul (cu peste 6 ori cat zgomotul unui cadru, {sigma}): cel mai des pixeli fierbinti puternici, care urmeaza temperatura aparatului, sau pixeli luminosi intr-un singur cadru", Last(r2));
+        Assert.StartsWith("1 pixel verde G1 se schimba mult de la un cadru la altul (cu peste 6 ori cat zgomotul unui cadru, ", Last(r1), StringComparison.Ordinal);
+        Assert.EndsWith("): cel mai des un pixel fierbinte puternic, care urmeaza temperatura aparatului, sau un pixel luminos intr-un singur cadru", Last(r1), StringComparison.Ordinal);
+        Assert.StartsWith("0 pixeli verzi G1 se schimba mult de la un cadru la altul (cu peste 6 ori cat zgomotul unui cadru, ", Last(r0), StringComparison.Ordinal);
+        Assert.EndsWith(")", Last(r0), StringComparison.Ordinal);
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal($"2 green pixels G1 change a lot from one frame to the next (by more than 6 times the noise of one frame, {sigma}): most often strong hot pixels, which follow the camera's temperature, or pixels bright in a single frame", Last(r2));
+            Assert.StartsWith("1 green pixel G1 changes a lot from one frame to the next (by more than 6 times the noise of one frame, ", Last(r1), StringComparison.Ordinal);
+            Assert.EndsWith("): most often a strong hot pixel, which follows the camera's temperature, or a pixel bright in a single frame", Last(r1), StringComparison.Ordinal);
+            Assert.StartsWith("0 green pixels G1 change a lot from one frame to the next (by more than 6 times the noise of one frame, ", Last(r0), StringComparison.Ordinal);
+            Assert.EndsWith(")", Last(r0), StringComparison.Ordinal);
+        }
+
+        // no text names the method or says the pixels jump
+        foreach (DarkSeriesResult r in new[] { r0, r1, r2 })
+        {
+            using StringWriter sw = new();
+            DarkReport.Write(r, sw);
+            Assert.DoesNotContain("RTS", sw.ToString(), StringComparison.Ordinal);
+            Assert.DoesNotContain("doua niveluri", sw.ToString(), StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public void R031_TheStabilityRowCarriesItsFourStatementsAsLines()
     {
@@ -2125,7 +2169,8 @@ public partial class DarkSeriesTests
         Assert.Equal("1 din 2 se vede (peste jumatate din prag) in toate cele 6 cadre", lines[0]);
         Assert.Equal("1 lipseste din 2 sau mai multe", lines[1]);
         Assert.Matches(@"^de la un cadru la altul variaza cu [0-9.]+ ADU, ceilalti pixeli cu [0-9.]+$", lines[2]);
-        Assert.Matches(@"^[0-9]+( de)? pixeli verzi G1 sar intre doua niveluri \(RTS: variaza de peste 6 ori cat zgomotul unui cadru, [0-9.]+\)$", lines[3]);
+        // the row says what the count takes in, not that the pixels jump between two levels (ADR 0076)
+        Assert.Matches(@"^[0-9]+( de)? pixel(i verzi|i|) (verde )?G1 se schimba mult de la un cadru la altul \(cu peste 6 ori cat zgomotul unui cadru, [0-9.]+\)(: cel mai des .+)?$", lines[3]);
         Assert.Null(stability.Table);
         Assert.True(stability.Summary);
 
