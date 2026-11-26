@@ -802,7 +802,20 @@ public sealed class MainViewModel : ObservableObject
         {
             // Each file's line as soon as the file is written, so an export that fails part-way
             // still names what it wrote (R-101).
-            Status = WindowTexts.Written(DarkOutputs.WriteAll(_result, dir, p => Log.Info(LogText.Wrote(p))));
+            OutputFiles files = DarkOutputs.WriteAll(_result, dir, p => Log.Info(LogText.Wrote(p)));
+
+            // the files of the set an earlier run left in the folder, which are not this run's (R-026)
+            foreach (string p in files.Removed)
+            {
+                Log.Info(LogText.Removed(p));
+            }
+
+            foreach (LeftFile f in files.Left)
+            {
+                Log.Warn(f.Reason, LogText.NotRemoved(f.Path));
+            }
+
+            Status = WindowTexts.Written(files);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
         {

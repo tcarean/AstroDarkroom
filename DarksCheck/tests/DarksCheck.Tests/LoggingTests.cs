@@ -594,7 +594,7 @@ public partial class LoggingTests
         {
             Assert.True(File.Exists(path), path + " was told before it was written");
             told.Add(path);
-        });
+        }).Written;
 
         Assert.Equal(written, told);
         Assert.Matches(@"^wrote .+darkscheck-report\.txt \(\d+\.\d KiB\)$", LogText.Wrote(written[0]));

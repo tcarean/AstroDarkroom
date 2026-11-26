@@ -218,7 +218,8 @@ which runs the folder again; a cancelled dialog does nothing. So a session with 
 to its run without choosing the folder again. `Export(dir)` calls `DarkOutputs.WriteAll`, which refuses a folder inside the session, the
 partner or the chosen lights' folder as `--out` does (the same list, `DarkOutputs.CheckOut`; the
 partner's from `DarkSeriesResult.PartnerFolder`, so also after a partner that failed), and shows
-the paths or the error in `Status`; a refusal is an `OutputFolderRefusedException`, and
+the paths (`WindowTexts.Written`: the files written, then the earlier run's files removed, then
+those that could not be, R-074) or the error in `Status`; a refusal is an `OutputFolderRefusedException`, and
 `Status` takes its `WindowMessage`, the core's sentence without `--out`, where every other
 error shows its own message (ADR 0077). `LabelCopied` sets the
 status line after the window put the label in the clipboard.

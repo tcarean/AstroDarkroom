@@ -1648,7 +1648,7 @@ public class LightsAndIndexTests
 
         // a folder outside is written, the partner's error in its report; a run without a partner names none
         using TempWorkspace outDir = new();
-        Assert.Contains(Path.Combine(outDir.Dir, DarkOutputs.ReportName), DarkOutputs.WriteAll(r, outDir.Dir));
+        Assert.Contains(Path.Combine(outDir.Dir, DarkOutputs.ReportName), DarkOutputs.WriteAll(r, outDir.Dir).Written);
         Assert.Contains("    partener           : ATENTIE: ", File.ReadAllText(Path.Combine(outDir.Dir, DarkOutputs.ReportName)), StringComparison.Ordinal);
         Assert.Null(Run(s).PartnerFolder);
     }

@@ -87,10 +87,31 @@ internal static class WindowTexts
         "Choose the folder the report, the CSVs and the maps are written into",
         "Alege folderul in care se scriu raportul, CSV-urile si hartile");
 
-    /// <summary>The status after an export: the written files, one per line.</summary>
-    /// <param name="paths">The paths written.</param>
+    /// <summary>
+    /// The status after an export (R-074): the written files, one per line, then the files of the
+    /// set an earlier run had left in the folder, the ones removed and the ones that could not be
+    /// (R-026), each list under its own line and only when it has a file.
+    /// </summary>
+    /// <param name="files">What the export did in its folder; not null.</param>
     /// <returns>The status text, in the run's language.</returns>
-    internal static string Written(IReadOnlyList<string> paths) => T("Written:\n", "Scris:\n") + string.Join("\n", paths);
+    internal static string Written(OutputFiles files)
+    {
+        string text = T("Written:\n", "Scris:\n") + string.Join("\n", files.Written);
+        if (files.Removed.Count > 0)
+        {
+            text += T("\nRemoved, left by an earlier run:\n", "\nSters, ramas de la o rulare mai veche:\n") + string.Join("\n", files.Removed);
+        }
+
+        if (files.Left.Count > 0)
+        {
+            text += T(
+                "\nLeft by an earlier run and could not be removed (it may be open in another program); not this run's:\n",
+                "\nRamas de la o rulare mai veche si nu s-a putut sterge (poate e deschis in alt program); nu e al rularii asteia:\n")
+                + string.Join("\n", files.Left.Select(f => f.Path));
+        }
+
+        return text;
+    }
 
     internal static string NoPartner => T(
         "(none: choose a library or another session to compare the darks with)",

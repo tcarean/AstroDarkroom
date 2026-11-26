@@ -518,7 +518,11 @@ per frame and per plane (`darkscheck-darks.csv`, `darkscheck-biases.csv`, and
 PNG files (`darkscheck-map-dark.png`, `darkscheck-map-bias.png`,
 `darkscheck-map-dark-minus-bias.png`; one block is a 4 x 4 square, and each map is stretched
 between its own 1st and 99th percentiles). It prints `-> written: <path>` for each file. The
-names are the same in both languages. Nothing is written into the session: a DIR that is the
+names are the same in both languages. When DIR still holds files of these names from an
+earlier run that this run does not write (the biases' CSV after a run without biases, say),
+they are removed, so that the folder holds one run's files, and each is named with `->
+removed: <path>`; one that cannot be removed, because another program has it open, is named
+with a `WARNING`. No other file of DIR is touched. Nothing is written into the session: a DIR that is the
 session folder, or a folder inside it, is refused with `ERROR` before the analysis starts,
 whichever way the folder was typed: beside the darks of a library kept as `<name>\darks`, or
 through another name of the same folder (a junction, a `subst` drive).

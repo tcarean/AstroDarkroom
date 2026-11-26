@@ -22,11 +22,31 @@ using static DarksCheck.Core.Ui;
 namespace DarksCheck.Core;
 
 /// <summary>
+/// What an export did in its folder (R-026): the files it wrote, and the files of the set an
+/// earlier run had left there, which it removed or could not remove.
+/// </summary>
+/// <param name="Written">The paths written, in order; the CSVs of biases and lights and the maps
+/// only when the run has something to write.</param>
+/// <param name="Removed">The files of the set this run did not write, found in the folder and
+/// removed, in the set's order.</param>
+/// <param name="Left">Such files that could not be removed, each with the system's reason.</param>
+internal sealed record OutputFiles(IReadOnlyList<string> Written, IReadOnlyList<string> Removed, IReadOnlyList<LeftFile> Left);
+
+/// <summary>
+/// A file an earlier export left in the output folder that could not be removed: another program
+/// holds it open, or it is read-only.
+/// </summary>
+/// <param name="Path">The file's full path.</param>
+/// <param name="Reason">What the system answered, for the diagnostic log; not shown to the user.</param>
+internal sealed record LeftFile(string Path, Exception Reason);
+
+/// <summary>
 /// The files `--out DIR` writes (R-026): the report as the console prints it, a CSV with a row
 /// per dark, one per bias and one per light with every figure, and the binned maps of the
 /// reference plane as PNG (the dark master, the bias master, dark minus bias), each block
-/// drawn as a 4 x 4 square, stretched between its 1st and 99th percentile. Nothing is written
-/// into the session.
+/// drawn as a 4 x 4 square, stretched between its 1st and 99th percentile. The seven names are
+/// one set: the ones a run does not write are removed when an earlier run left them. Nothing is
+/// written into the session.
 /// </summary>
 internal static class DarkOutputs
 {
@@ -43,11 +63,19 @@ internal static class DarkOutputs
     internal const int MapScale = 4;
 
     /// <summary>
+    /// Every name an export can write, in the order they are written: the set. A file of the set
+    /// that a run does not write is not that run's (R-026, ADR 0079).
+    /// </summary>
+    internal static readonly IReadOnlyList<string> SetNames = [ReportName, DarksCsvName, BiasesCsvName, LightsCsvName, DarkMapName, BiasMapName, DarkMinusBiasMapName];
+
+    /// <summary>
     /// Writes every output file into <paramref name="dir"/>, creating it when missing, after
     /// refusing a folder inside the session, the partner or the chosen lights' folder
     /// (<see cref="CheckOut"/>, the rule "Read-only input"); the partner's also when the partner
     /// could not be used (<see cref="DarkSeriesResult.PartnerFolder"/>). Existing files of the same
-    /// names are overwritten.
+    /// names are overwritten, and once this run's files are written, the files of
+    /// <see cref="SetNames"/> it did not write are removed from the folder (<see cref="RemoveStale"/>):
+    /// they are an earlier run's, and would read as part of this one.
     /// </summary>
     /// <param name="r">The run's result; not null.</param>
     /// <param name="dir">The output folder.</param>
@@ -55,11 +83,12 @@ internal static class DarkOutputs
     /// Told each file's path as soon as that file is written, so a caller can say which files an
     /// export that fails part-way did write (the diagnostic log, R-101); null for none.
     /// </param>
-    /// <returns>The paths written, in order; the CSVs of biases and lights and the maps only when
-    /// there is something to write.</returns>
+    /// <returns>The paths written, in order, the CSVs of biases and lights and the maps only when
+    /// there is something to write; and the earlier run's files removed, or left because they
+    /// could not be.</returns>
     /// <exception cref="OutputFolderRefusedException">The folder is the session's, the partner's or
     /// the chosen lights', or lies inside one.</exception>
-    internal static IReadOnlyList<string> WriteAll(DarkSeriesResult r, string dir, Action<string>? wrote = null)
+    internal static OutputFiles WriteAll(DarkSeriesResult r, string dir, Action<string>? wrote = null)
     {
         ArgumentNullException.ThrowIfNull(r);
 
@@ -106,7 +135,45 @@ internal static class DarkOutputs
             Add(written, WriteMap(Path.Combine(dir, DarkMinusBiasMapName), dc.Maps[rp]), wrote);
         }
 
-        return written;
+        (IReadOnlyList<string> removed, IReadOnlyList<LeftFile> left) = RemoveStale(dir, written);
+        return new OutputFiles(written, removed, left);
+    }
+
+    /// <summary>
+    /// Removes from the output folder the files of <see cref="SetNames"/> that the run did not
+    /// write (R-026, ADR 0079): an earlier run left them, and beside the new report they would
+    /// read as this run's. Only those names are looked for; nothing else in the folder is read
+    /// or removed. A file that cannot be removed (another program holds it, it is read-only) is
+    /// reported, not thrown: the run's own files are written.
+    /// </summary>
+    /// <param name="dir">The output folder, which exists.</param>
+    /// <param name="written">The full paths this run wrote.</param>
+    /// <returns>The paths removed, and the ones left with the system's reason, in the set's
+    /// order.</returns>
+    private static (IReadOnlyList<string> Removed, IReadOnlyList<LeftFile> Left) RemoveStale(string dir, List<string> written)
+    {
+        List<string> removed = [];
+        List<LeftFile> left = [];
+        foreach (string name in SetNames)
+        {
+            string path = Path.Combine(dir, name);
+            if (written.Contains(path, StringComparer.OrdinalIgnoreCase) || !File.Exists(path))
+            {
+                continue;
+            }
+
+            try
+            {
+                File.Delete(path);
+                removed.Add(path);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                left.Add(new LeftFile(path, e));
+            }
+        }
+
+        return (removed, left);
     }
 
     /// <summary>

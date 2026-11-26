@@ -167,6 +167,43 @@ public class WindowLoggingTests
         Assert.IsType<OutputFolderRefusedException>(failed.Exception);
     }
 
+    /// <summary>
+    /// CR-033: an export removes the files of its set an earlier run left in the folder; the log has a line for each
+    /// removed, and for one that could not be removed a Warn line with the system's exception, which the user is not shown.
+    /// </summary>
+    [Fact]
+    public async Task R101_AnExportLogsTheFilesOfAnEarlierRunItRemovedAndTheOneItCouldNot()
+    {
+        using TestSettings.Own own = new();
+        using SessionFixture f = WindowFixture.Session();
+        using SessionFixture library = WindowFixture.Partner();
+        using TempWorkspace ws = new();
+        MainViewModel vm = new();
+        await vm.OpenAsync(f.Root);
+        vm.Export(ws.Dir);
+        await vm.OpenAsync(library.Root);
+        string held = Path.Combine(ws.Dir, "darkscheck-lights.csv");
+        using LogCapture capture = LogCapture.Start();
+
+        using (FileStream open = new(held, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            vm.Export(ws.Dir);
+        }
+
+        string[] removed = capture.Events.Where(e => e.Logger == "Window" && e.Level == LogLevel.Info && e.Message.StartsWith("removed ", StringComparison.Ordinal)).Select(e => e.Message).ToArray();
+        Assert.Equal(
+            [
+                "removed " + Path.Combine(ws.Dir, "darkscheck-biases.csv") + ", left by an earlier export",
+                "removed " + Path.Combine(ws.Dir, "darkscheck-map-bias.png") + ", left by an earlier export",
+                "removed " + Path.Combine(ws.Dir, "darkscheck-map-dark-minus-bias.png") + ", left by an earlier export",
+            ],
+            removed);
+        LogCapture.Captured left = Assert.Single(capture.Events, e => e.Level >= LogLevel.Warn);
+        Assert.Equal("could not remove " + held + ", left by an earlier export; the user is told", left.Message);
+        Assert.IsAssignableFrom<IOException>(left.Exception);
+        Assert.DoesNotContain(left.Exception!.Message, vm.Status, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void R101_ASettingsFileThatCannotBeReadIsLoggedAndTheDefaultsAreUsed()
     {

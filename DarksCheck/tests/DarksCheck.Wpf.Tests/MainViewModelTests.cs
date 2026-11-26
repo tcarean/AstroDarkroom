@@ -759,6 +759,45 @@ public class MainViewModelTests
     }
 
     /// <summary>
+    /// CR-033: an export into the folder of an earlier one left that run's files beside the new ones. The window
+    /// removes the files of the set the new run does not write and names them under the written ones; one that
+    /// another program holds is named as left.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task R074_AnExportOverAnEarlierOneNamesTheFilesItRemovedAndTheOnesItCouldNot(bool english)
+    {
+        using IDisposable lang = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        using SessionFixture f = WindowFixture.Session();
+        using SessionFixture library = WindowFixture.Partner();
+        using TempWorkspace outDir = new();
+        MainViewModel vm = new();
+        await vm.OpenAsync(f.Root);
+        vm.Export(outDir.Dir);
+        Assert.Equal(7, Directory.GetFiles(outDir.Dir).Length);
+        Assert.DoesNotContain(english ? "earlier run" : "rulare mai veche", vm.Status, StringComparison.Ordinal);
+
+        await vm.OpenAsync(library.Root);
+        string held = Path.Combine(outDir.Dir, "darkscheck-lights.csv");
+        using (FileStream open = new(held, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            vm.Export(outDir.Dir);
+        }
+
+        string[] written = [Path.Combine(outDir.Dir, "darkscheck-report.txt"), Path.Combine(outDir.Dir, "darkscheck-darks.csv"), Path.Combine(outDir.Dir, "darkscheck-map-dark.png")];
+        string[] removed = [Path.Combine(outDir.Dir, "darkscheck-biases.csv"), Path.Combine(outDir.Dir, "darkscheck-map-bias.png"), Path.Combine(outDir.Dir, "darkscheck-map-dark-minus-bias.png")];
+        Assert.Equal(
+            (english ? "Written:\n" : "Scris:\n") + string.Join("\n", written)
+            + (english ? "\nRemoved, left by an earlier run:\n" : "\nSters, ramas de la o rulare mai veche:\n") + string.Join("\n", removed)
+            + (english
+                ? "\nLeft by an earlier run and could not be removed (it may be open in another program); not this run's:\n"
+                : "\nRamas de la o rulare mai veche si nu s-a putut sterge (poate e deschis in alt program); nu e al rularii asteia:\n") + held,
+            vm.Status);
+        Assert.Equal(written.Append(held).Order(StringComparer.Ordinal), Directory.GetFiles(outDir.Dir).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>
     /// CR-032: the frames table's last column was named `>20` whatever limit the frames were counted at. On a short
     /// series the limit is raised, and the column and its hint name the one used; the sentence under the Hot pixels
     /// tab's title, shown for every set, names no fixed limit for "hot".

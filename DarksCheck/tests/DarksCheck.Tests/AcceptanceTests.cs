@@ -268,6 +268,99 @@ public class AcceptanceTests
 
     private static readonly byte[] PngWriterSignature = [137, 80, 78, 71, 13, 10, 26, 10];
 
+    /// <summary>
+    /// CR-033: a library written into the folder of a session's export left that session's biases CSV and two maps
+    /// beside its own report, with no word. The files of the set this run does not write are removed, each one named.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R026_AnExportRemovesTheFilesOfTheSetAnEarlierRunLeftAndNamesThem(bool english)
+    {
+        using SessionFixture s = new SessionFixture().WithDarkSeries(3, i => new SyntheticDark { Seed = 100 + i }, biases: 2);
+        using SessionFixture library = new SessionFixture().WithDarkSeries(3, i => new SyntheticDark { Seed = 200 + i }, inSubfolder: false);
+        using TempWorkspace outDir = new();
+        string[] lang = ["--lang", english ? "en" : "ro"];
+        Assert.Equal(0, Cli.Run([s.Root, "--threads", "2", "--out", outDir.Dir, .. lang]).Code);
+        Assert.Equal(6, Directory.GetFiles(outDir.Dir).Length);
+
+        // files that are not of the set, one of them named much like it: never touched
+        string notes = Path.Combine(outDir.Dir, "notite.txt"), alike = Path.Combine(outDir.Dir, "darkscheck-report-vechi.txt");
+        File.WriteAllText(notes, "ale mele");
+        File.WriteAllText(alike, "alt raport");
+
+        (int code, string stdout, _) = Cli.Run([library.Root, "--threads", "2", "--out", outDir.Dir, .. lang]);
+        Assert.Equal(0, code);
+        string[] kept = ["darkscheck-report.txt", "darkscheck-darks.csv", "darkscheck-map-dark.png"];
+        string[] stale = ["darkscheck-biases.csv", "darkscheck-map-bias.png", "darkscheck-map-dark-minus-bias.png"];
+        foreach (string name in stale)
+        {
+            string path = Path.Combine(outDir.Dir, name);
+            Assert.Contains(
+                english
+                    ? $"    -> removed: {path} (left by an earlier run; this run has no such file)\n"
+                    : $"    -> sters: {path} (ramas de la o rulare mai veche; rularea asta nu are un asemenea fisier)\n",
+                stdout,
+                StringComparison.Ordinal);
+            Assert.False(File.Exists(path), name);
+        }
+
+        Assert.Equal(
+            kept.Concat(["notite.txt", "darkscheck-report-vechi.txt"]).Order(StringComparer.Ordinal),
+            Directory.GetFiles(outDir.Dir).Select(p => Path.GetFileName(p)!).Order(StringComparer.Ordinal));
+        Assert.Equal("ale mele", File.ReadAllText(notes));
+        Assert.Equal("alt raport", File.ReadAllText(alike));
+
+        // the removed files are named after the written ones, and the report in the folder is the library's
+        Assert.True(
+            stdout.LastIndexOf(english ? "-> written: " : "-> scris: ", StringComparison.Ordinal) < stdout.IndexOf(english ? "-> removed: " : "-> sters: ", StringComparison.Ordinal),
+            stdout);
+        Assert.DoesNotContain("bias", File.ReadAllText(Path.Combine(outDir.Dir, "darkscheck-darks.csv")), StringComparison.Ordinal);
+
+        // the same run again: nothing of an earlier run is left, nothing is said
+        (_, string again, _) = Cli.Run([library.Root, "--threads", "2", "--out", outDir.Dir, .. lang]);
+        Assert.DoesNotContain(english ? "removed" : "sters", again, StringComparison.Ordinal);
+        Assert.DoesNotContain(english ? "earlier run" : "rulare mai veche", again, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// CR-033: a file of an earlier run that another program holds cannot be removed. The export still succeeds, and
+    /// the file is named as one that is not this run's.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R026_AFileOfAnEarlierRunThatCannotBeRemovedIsNamedAndTheExportSucceeds(bool english)
+    {
+        using SessionFixture s = new SessionFixture().WithDarkSeries(3, i => new SyntheticDark { Seed = 100 + i }, biases: 2);
+        using SessionFixture library = new SessionFixture().WithDarkSeries(3, i => new SyntheticDark { Seed = 200 + i }, inSubfolder: false);
+        using TempWorkspace outDir = new();
+        string[] lang = ["--lang", english ? "en" : "ro"];
+        Assert.Equal(0, Cli.Run([s.Root, "--threads", "2", "--out", outDir.Dir, .. lang]).Code);
+        string held = Path.Combine(outDir.Dir, "darkscheck-biases.csv");
+
+        int code;
+        string stdout;
+        // open as a spreadsheet holds it: others may read, nobody may delete
+        using (FileStream open = new(held, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            (code, stdout, _) = Cli.Run([library.Root, "--threads", "2", "--out", outDir.Dir, .. lang]);
+        }
+
+        Assert.Equal(0, code);
+        Assert.True(File.Exists(held));
+        Assert.Contains(
+            english
+                ? $"    -> WARNING: {held} is left by an earlier run and could not be removed (it may be open in another program); it is not this run's\n"
+                : $"    -> ATENTIE: {held} e ramas de la o rulare mai veche si nu s-a putut sterge (poate e deschis in alt program); nu e al rularii asteia\n",
+            stdout,
+            StringComparison.Ordinal);
+        // the other two were removed, and said so
+        Assert.False(File.Exists(Path.Combine(outDir.Dir, "darkscheck-map-bias.png")));
+        Assert.Contains((english ? "    -> removed: " : "    -> sters: ") + Path.Combine(outDir.Dir, "darkscheck-map-bias.png"), stdout, StringComparison.Ordinal);
+        Assert.DoesNotContain((english ? "    -> removed: " : "    -> sters: ") + held, stdout, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void R026_OutInsideTheSessionIsRefused_Exit1()
     {

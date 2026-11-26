@@ -258,7 +258,11 @@ one floor were counted alike, so `DarkReport.Levels` and `OverlapRow` print that
 limit is raw, and the biases' plane figures are not normalised. `DarkReport` prints the
 words; `DarkOutputs` writes the report, two CSV files and three grey PNG maps of the
 reference plane, refuses a folder inside the session (the console checks that before the
-decoding starts) and skips the PNG of a map without blocks. The refusal is one list,
+decoding starts) and skips the PNG of a map without blocks. Its seven names are one set
+(`SetNames`): once the run's own files are written, `RemoveStale` deletes the files of the
+set the run did not write, which an earlier run left in the folder, and `WriteAll` returns
+the three lists as `OutputFiles` (written, removed, left with the system's reason); the
+console and the window word them and write the log lines (R-026, ADR 0079). The refusal is one list,
 `DarkOutputs.ReadOnlyFolders`: the folder opened, the partner's and the chosen lights', each
 with the folders around it when it is a session's subfolder (`AroundBoth`: a library opened as
 `name\darks`, lights given as `name\lights`, read both from the name given and from the folder

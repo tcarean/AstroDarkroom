@@ -186,11 +186,26 @@ internal static class Program
             {
                 // Each file's line as soon as the file is written, so an export that fails
                 // part-way still names what it wrote (R-101).
-                IReadOnlyList<string> written = DarkOutputs.WriteAll(r, o.Out, p => Log.Info(LogText.Wrote(p)));
+                OutputFiles files = DarkOutputs.WriteAll(r, o.Out, p => Log.Info(LogText.Wrote(p)));
                 stdout.WriteLine();
-                foreach (string p in written)
+                foreach (string p in files.Written)
                 {
                     stdout.WriteLine(T("    -> written: ", "    -> scris: ") + p);
+                }
+
+                // the files of the set an earlier run left in the folder, which are not this run's (R-026)
+                foreach (string p in files.Removed)
+                {
+                    Log.Info(LogText.Removed(p));
+                    stdout.WriteLine(T($"    -> removed: {p} (left by an earlier run; this run has no such file)", $"    -> sters: {p} (ramas de la o rulare mai veche; rularea asta nu are un asemenea fisier)"));
+                }
+
+                foreach (LeftFile f in files.Left)
+                {
+                    Log.Warn(f.Reason, LogText.NotRemoved(f.Path));
+                    stdout.WriteLine(T(
+                        $"    -> WARNING: {f.Path} is left by an earlier run and could not be removed (it may be open in another program); it is not this run's",
+                        $"    -> ATENTIE: {f.Path} e ramas de la o rulare mai veche si nu s-a putut sterge (poate e deschis in alt program); nu e al rularii asteia"));
                 }
             }
 
