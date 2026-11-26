@@ -91,13 +91,21 @@ public static class FitsHeader
 {
     public const int BlockSize = 2880;
 
-    private const int CardSize = 80;
+    /// <summary>The size of one card, in bytes; 36 cards make a <see cref="BlockSize"/>.</summary>
+    public const int CardSize = 80;
+
+    /// <summary>The bytes of a card's keyword field, its columns 1 to 8.</summary>
+    private const int KeywordSize = 8;
 
     /// <summary>The most axes the standard allows a unit.</summary>
     private const int MaxAxes = 999;
 
-    /// <summary>The widest row whose samples, at 8 bytes each, still fit one array.</summary>
-    private const int MaxWidth = int.MaxValue / 8;
+    /// <summary>
+    /// The widest row whose samples, at 8 bytes each, still fit one array: 268 435 448.
+    /// <see cref="int.MaxValue"/> / 8 let seven wider rows through whose bytes fit an
+    /// <see cref="int"/> but not <see cref="Array.MaxLength"/> (ADR 0071).
+    /// </summary>
+    private static readonly int MaxWidth = Array.MaxLength / 8;
 
     private static readonly byte[] Signature = "SIMPLE  ="u8.ToArray();
 
@@ -129,8 +137,10 @@ public static class FitsHeader
     /// <returns>Where the image's samples are and how they are stored.</returns>
     /// <exception cref="NotSupportedException">The file has no image this program can show.</exception>
     /// <exception cref="EndOfStreamException">
-    /// The file is cut short inside a header or in the image data. An extension cut inside its
-    /// first block reads as no image instead (<see cref="NotSupportedException"/>).
+    /// The file is cut short inside a header or in the image data, or a header's card has a
+    /// keyword that is not printable ASCII, which ends a header that lost its <c>END</c> card.
+    /// An extension cut inside its first block reads as no image instead
+    /// (<see cref="NotSupportedException"/>).
     /// </exception>
     public static FitsImageLayout ReadLayout(Stream stream)
     {
@@ -325,7 +335,9 @@ public static class FitsHeader
     /// their own data after the last unit).
     /// </returns>
     /// <exception cref="EndOfStreamException">
-    /// The stream ends inside the primary header, or inside any header after its first block.
+    /// The header's cards end before END: the stream ends inside the primary header, or inside
+    /// any header after its first block, or a card's keyword holds a byte that is not printable
+    /// ASCII.
     /// </exception>
     private static Dictionary<string, string>? ReadCards(Stream stream, bool primary)
     {
@@ -354,6 +366,16 @@ public static class FitsHeader
             first = false;
             for (int offset = 0; offset < BlockSize; offset += CardSize)
             {
+                // A keyword is printable ASCII; a byte outside it says the header is over and what
+                // follows is data, a header that lost its END. cfitsio stops there too, with "this
+                // may indicate a missing END keyword", and so binary data ends the read within its
+                // first block instead of the whole file being taken for cards (ADR 0073). Read on
+                // the bytes: Encoding.ASCII would turn one over 127 into a printable '?'.
+                if (!IsKeyword(block.AsSpan(offset, KeywordSize)))
+                {
+                    throw new EndOfStreamException(UiText.Current.FitsHeaderEndsEarly);
+                }
+
                 string card = Encoding.ASCII.GetString(block, offset, CardSize);
                 string key = card[..8].TrimEnd();
                 if (key == "END")
@@ -374,21 +396,60 @@ public static class FitsHeader
     }
 
     /// <summary>
+    /// Tells whether the keyword field of a card holds only printable ASCII, 32 to 126, as the
+    /// standard asks of every byte of a header; the value and the comment are not looked at,
+    /// as cfitsio does not look at them while it searches for END.
+    /// </summary>
+    /// <param name="keyword">The card's first <see cref="KeywordSize"/> bytes.</param>
+    /// <returns>True when every byte is printable ASCII.</returns>
+    private static bool IsKeyword(ReadOnlySpan<byte> keyword)
+    {
+        foreach (byte b in keyword)
+        {
+            if (b is < 32 or > 126)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Takes the value of a card without its comment. A string comes without its quotes and
-    /// without the spaces FITS pads it with; a slash inside the quotes is not a comment.
+    /// without the spaces FITS pads it with, and a quote written twice inside it is one quote,
+    /// as the standard writes one (<c>'O''HARA'</c> is <c>O'HARA</c>); a slash inside the quotes
+    /// is not a comment.
     /// </summary>
     /// <param name="field">
     /// The card from column 10 on, right after its <c>=</c>: the space the standard puts
     /// there, if the file has it, then the value, then any comment after a slash.
     /// </param>
-    /// <returns>The value, trimmed.</returns>
+    /// <returns>The value, trimmed; a string that is never closed runs to the card's end.</returns>
     private static string Value(string field)
     {
         string trimmed = field.TrimStart();
         if (trimmed.StartsWith('\''))
         {
-            int close = trimmed.IndexOf('\'', 1);
-            return (close > 0 ? trimmed[1..close] : trimmed[1..]).TrimEnd();
+            var text = new StringBuilder(trimmed.Length);
+            for (int i = 1; i < trimmed.Length; i++)
+            {
+                if (trimmed[i] == '\'')
+                {
+                    if (i + 1 < trimmed.Length && trimmed[i + 1] == '\'')
+                    {
+                        text.Append('\'');
+                        i++;
+                        continue;
+                    }
+
+                    break;
+                }
+
+                text.Append(trimmed[i]);
+            }
+
+            return text.ToString().TrimEnd();
         }
 
         int slash = field.IndexOf('/', StringComparison.Ordinal);

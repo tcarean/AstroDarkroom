@@ -28,6 +28,7 @@ public class ImageInfoTests
     [InlineData(8, ColorChannels.GrayAlpha, "8-bit gray + alpha")]
     [InlineData(4, ColorChannels.Indexed, "4-bit indexed")]
     [InlineData(8, ColorChannels.Unknown, "8-bit")]
+    [InlineData(16, ColorChannels.Rgb565, "5/6/5-bit RGB")]
     public void R011_FormatDescription_ReportsWhatWasLoaded(int bits, ColorChannels channels, string expected)
     {
         var info = new ImageInfo(@"C:\x.png", 10, 10, bits, channels);
@@ -45,6 +46,18 @@ public class ImageInfoTests
         var info = new ImageInfo(@"C:\x.fit", 10, 10, bits, channels, IsFloat: true, ValueRange: range);
 
         Assert.Equal(expected, info.FormatDescription);
+    }
+
+    // The review of 2026-11-13, its cleanup list: the canvas of a padded pair worded its size by
+    // a format of its own, the image's by another; both are DimensionsOf now.
+    [Fact]
+    public void DimensionsOf_IsTheWidthTimesTheHeight_ForAnImageAndForAPaddedCanvas()
+    {
+        var info = new ImageInfo("a.png", 5938, 3888, 16, ColorChannels.Rgb);
+
+        Assert.Equal("5938 × 3888", ImageInfo.DimensionsOf(5938, 3888));
+        Assert.Equal(ImageInfo.DimensionsOf(5938, 3888), info.Dimensions);
+        Assert.Equal(ImageInfo.DimensionsOf(5938, 3888), new PadPlan(5938, 3888, RequiresPadding: true).Dimensions);
     }
 
     [Fact]

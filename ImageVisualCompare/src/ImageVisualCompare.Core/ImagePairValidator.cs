@@ -34,7 +34,7 @@ namespace ImageVisualCompare.Core;
 /// </param>
 public readonly record struct PadPlan(int Width, int Height, bool RequiresPadding)
 {
-    public string Dimensions => $"{Width} × {Height}";
+    public string Dimensions => ImageInfo.DimensionsOf(Width, Height);
 }
 
 /// <summary>
@@ -58,9 +58,9 @@ public static class ImagePairValidator
     /// <summary>
     /// Works out the canvas the pair will be compared on.
     ///
-    /// Differing dimensions are not a refusal any more: the pair is padded with black to the
-    /// larger extent on each axis, which keeps every pixel of both images visible and lets
-    /// the two originals stay untouched. It is still not something to do behind the user's
+    /// A pair of differing dimensions is padded with black to the larger extent on each axis,
+    /// which keeps every pixel of both images visible and the two originals untouched. It is
+    /// still not something to do behind the user's
     /// back — half the point of a before/after slider is that the two halves line up — so
     /// <see cref="PadPlan.RequiresPadding"/> is what the caller asks about before committing
     /// to a decode.

@@ -35,9 +35,6 @@ public sealed class FitsImageLoader : IImageLoader
     /// <summary>The most header bytes <see cref="LogCards"/> reads, 1 MiB: 13 107 cards.</summary>
     private const int MaxHeaderBytes = 1024 * 1024;
 
-    /// <summary>The size of one FITS card, in bytes.</summary>
-    private const int CardBytes = 80;
-
     /// <summary>What the FITS reader made of a file, in the diagnostic log (R-121).</summary>
     private static readonly Logger Log = LogManager.GetLogger(Loggers.Fits);
 
@@ -72,7 +69,10 @@ public sealed class FitsImageLoader : IImageLoader
         }
     }
 
-    /// <summary>Decodes a FITS on a background thread, as <see cref="Load"/> does.</summary>
+    /// <summary>
+    /// Decodes a FITS on the decode thread, as <see cref="Load"/> does: the thread that writes
+    /// a bitmap must answer window messages (<see cref="DecodeThread"/>, R-082).
+    /// </summary>
     /// <param name="path">The file.</param>
     /// <param name="mode">How the samples become pixels; every mode is honoured.</param>
     /// <param name="cancellationToken">
@@ -84,7 +84,7 @@ public sealed class FitsImageLoader : IImageLoader
     /// </returns>
     public Task<LoadedImage> LoadAsync(
         string path, DisplayMode mode = DisplayMode.Linear, CancellationToken cancellationToken = default) =>
-        Task.Run(() => Load(path, mode, cancellationToken), cancellationToken);
+        DecodeThread.RunAsync(() => Load(path, mode, cancellationToken), cancellationToken);
 
     /// <summary>
     /// Decodes a FITS on the calling thread into a frozen Bgra32 bitmap, the values as stored
@@ -105,41 +105,14 @@ public sealed class FitsImageLoader : IImageLoader
         FitsImageLayout layout = FitsHeader.ReadLayout(stream);
         LogLayout("decoding", path, layout);
 
-        WriteableBitmap bitmap = CreateBitmap(layout);
+        WriteableBitmap bitmap = Bitmaps.Create(layout.Width, layout.Height, fits: true);
         var renderer = new DisplayRenderer(mode, layout.Width, layout.Planes);
-        double fullScale = FitsScale.FullScale(layout.BitPix);
         long samples = (long)layout.Width * layout.Height * layout.Planes;
-        string? valueRange = null;
 
-        // Whether a float file counts in 0 to 1 or in 0 to 65535 is known only once every
-        // sample has been seen. The rare file that turns out to be the second pays for a
-        // second pass; holding the floats to avoid it would cost every file 277 MB. A mode
-        // that equalises needs every sample before any pixel too, so it counts first and
-        // renders after, and the rescaled file counts twice.
-        long above;
-        if (renderer.NeedsCount)
-        {
-            above = Pass(layout, stream, renderer, fullScale, bitmap: null, cancellationToken);
-            if (FitsScale.IsRescaled(layout.BitPix, above, samples))
-            {
-                fullScale = FitsScale.FullScale(layout.BitPix, rescaled: true);
-                valueRange = FitsScale.SixteenBitRange;
-                renderer.ClearCounts();
-                Pass(layout, stream, renderer, fullScale, bitmap: null, cancellationToken);
-            }
-
-            renderer.Prepare();
-            Pass(layout, stream, renderer, fullScale, bitmap, cancellationToken);
-        }
-        else
-        {
-            above = Pass(layout, stream, renderer, fullScale, bitmap, cancellationToken);
-            if (FitsScale.IsRescaled(layout.BitPix, above, samples))
-            {
-                Pass(layout, stream, renderer, FitsScale.FullScale(layout.BitPix, rescaled: true), bitmap, cancellationToken);
-                valueRange = FitsScale.SixteenBitRange;
-            }
-        }
+        // The rescaled file pays for a second pass: holding its floats to avoid it would cost
+        // every file 277 MB (DecodePasses says which passes).
+        (long above, string? valueRange) = DecodePasses.Run(renderer, layout.BitPix, samples,
+            (fullScale, render) => Pass(layout, stream, renderer, fullScale, render ? bitmap : null, cancellationToken));
 
         // An integer file has no such decision to make: its range is its BITPIX's.
         if (layout.IsFloat)
@@ -191,10 +164,10 @@ public sealed class FitsImageLoader : IImageLoader
             byte[] bytes = new byte[(int)Math.Min(stream.Length, MaxHeaderBytes)];
             int read = stream.ReadAtLeast(bytes, bytes.Length, throwOnEndOfStream: false);
             int at = 0;
-            while (at + CardBytes <= read)
+            while (at + FitsHeader.CardSize <= read)
             {
-                ReadOnlySpan<byte> card = bytes.AsSpan(at, CardBytes);
-                if (card.Length - card.Count((byte)' ') - CountPrintable(card) > CardBytes / 2)
+                ReadOnlySpan<byte> card = bytes.AsSpan(at, FitsHeader.CardSize);
+                if (card.Length - card.Count((byte)' ') - CountPrintable(card) > FitsHeader.CardSize / 2)
                 {
                     return;
                 }
@@ -204,7 +177,7 @@ public sealed class FitsImageLoader : IImageLoader
                     Log.Trace("card " + Printable(card));
                 }
 
-                at += CardBytes;
+                at += FitsHeader.CardSize;
                 if (card[..8].SequenceEqual("END     "u8))
                 {
                     // The header ends with its 2880-byte block. The next header, an extension's,
@@ -248,7 +221,7 @@ public sealed class FitsImageLoader : IImageLoader
     /// <returns>The card's text.</returns>
     private static string Printable(ReadOnlySpan<byte> card)
     {
-        Span<char> text = stackalloc char[CardBytes];
+        Span<char> text = stackalloc char[FitsHeader.CardSize];
         for (int i = 0; i < card.Length; i++)
         {
             text[i] = card[i] is >= 0x20 and <= 0x7E ? (char)card[i] : '?';
@@ -256,15 +229,6 @@ public sealed class FitsImageLoader : IImageLoader
 
         return new string(text[..card.Length]).TrimEnd();
     }
-
-    /// <summary>
-    /// Creates the bitmap the rows are written into, through <see cref="Bitmaps.Create"/>: an
-    /// image too large for one is the FITS reader's too-large message.
-    /// </summary>
-    /// <param name="layout">The image whose size the bitmap takes.</param>
-    /// <returns>An empty Bgra32 bitmap of the image's size, at 96 dpi.</returns>
-    private static WriteableBitmap CreateBitmap(FitsImageLayout layout) =>
-        Bitmaps.Create(layout.Width, layout.Height, fits: true);
 
     /// <summary>
     /// One pass over every row, in the order of the file: each row read as sixteen-bit samples

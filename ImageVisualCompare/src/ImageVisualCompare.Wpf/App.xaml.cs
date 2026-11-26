@@ -48,6 +48,12 @@ public partial class App : Application
     /// </summary>
     private static string? _unknownLanguage;
 
+    /// <summary>
+    /// The arguments that begin with a dash and are neither an option this program has nor a
+    /// file, for the main window to report (R-103); empty when there is nothing to report.
+    /// </summary>
+    private static IReadOnlyList<string> _unknownOptions = [];
+
     /// <summary>Hands over the command line pair, once. Later opens go through the dialogs.</summary>
     /// <returns>
     /// The pair the command line named, the first time; null after that, and when the command
@@ -72,6 +78,18 @@ public partial class App : Application
         return value;
     }
 
+    /// <summary>Hands over the arguments that looked like an unknown option, once (R-103).</summary>
+    /// <returns>
+    /// The arguments as typed, in their order, the first time; empty after that, and when there
+    /// was none.
+    /// </returns>
+    public static IReadOnlyList<string> TakeUnknownOptions()
+    {
+        IReadOnlyList<string> options = _unknownOptions;
+        _unknownOptions = [];
+        return options;
+    }
+
     /// <summary>
     /// Reads the command line before the first window: <see cref="ApplyCommandLine"/>.
     /// </summary>
@@ -89,24 +107,36 @@ public partial class App : Application
 
     /// <summary>
     /// Sets the interface language from <c>--lang</c> (R-100), keeps a value it did not
-    /// understand for the main window to report (R-102), and keeps the first two of the other
-    /// arguments as the pair to open when both are existing files, by their full paths (R-002);
-    /// anything else leaves the choice to the dialogs. Each of the three is a line of the
-    /// diagnostic log (R-121).
+    /// understand (R-102) and the arguments that look like an option this program does not have
+    /// (R-103) for the main window to report, and keeps the first two of the other arguments as
+    /// the pair to open when both are existing files, by their full paths (R-002); anything else
+    /// leaves the choice to the dialogs. Each of these is a line of the diagnostic log (R-121).
     /// Separate from <see cref="OnStartup"/> so a test can run it without an application.
     /// </summary>
     /// <param name="args">The command line's arguments, as the process received them.</param>
     internal static void ApplyCommandLine(IReadOnlyList<string> args)
     {
-        StartupArguments arguments = StartupArguments.Parse(args);
+        // A call that names no pair leaves none: only a test calls this twice, and the pair of
+        // an earlier call is not this command line's.
+        _startupSelection = null;
+
+        // File.Exists tells a file whose name begins with a dash, a path, from a mistyped option.
+        StartupArguments arguments = StartupArguments.Parse(args, File.Exists);
         UiText.Current = UiText.For(arguments.Language);
         _unknownLanguage = arguments.UnknownLanguage;
+        _unknownOptions = arguments.UnknownOptions;
 
         Log.Info("language=" + (arguments.Language == UiLanguage.Romanian ? "ro" : "en"));
         if (arguments.UnknownLanguage is { } unknown)
         {
             Log.Warn((unknown.Length == 0 ? "--lang was given without a language" : "--lang " + LogText.Quoted(unknown) + " names no language this program has")
                 + ": the interface is English, and the window says so");
+        }
+
+        foreach (string option in arguments.UnknownOptions)
+        {
+            Log.Warn(LogText.Quoted(option) + " begins with a dash and is neither an option this program has nor a file:"
+                + " it is not taken for a path, and the window says so");
         }
 
         // Anything less than two existing files falls through to the dialogs rather than

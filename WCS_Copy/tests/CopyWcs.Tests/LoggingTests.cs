@@ -15,6 +15,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Diagnostics;
+using System.Globalization;
 using System.IO.Pipes;
 using System.Reflection;
 using System.Runtime.Versioning;
@@ -244,6 +246,22 @@ public class LoggingTests
         Assert.EndsWith("; pid=" + Environment.ProcessId, line, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// An argument holding a control character is written with it as <c>\xNN</c>, so the first
+    /// line stays one line (R-041; Cleanup 15 of the review of 2026-11-16: a line break in an
+    /// argument split it, the rest of the line without its time or level).
+    /// </summary>
+    [Fact]
+    public void R041_AnArgumentHoldingALineBreakStaysOnTheFirstLine()
+    {
+        string line = LogSetup.StartupLine("copywcs", ["a\nb.fit", "c\r\nd.fit", "e\tf.fit"],
+                                           @"D:\tools\log", false, LogLevel.Debug);
+
+        Assert.DoesNotContain('\n', line);
+        Assert.DoesNotContain('\r', line);
+        Assert.Contains(@"; args=[""a\x0Ab.fit"", ""c\x0D\x0Ad.fit"", ""e\x09f.fit""]; cwd=", line, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void R041_TheConfigurationHasOneFileTargetAndNoConsole()
     {
@@ -257,6 +275,86 @@ public class LoggingTests
         var rule = Assert.Single(config.LoggingRules);
         Assert.True(rule.IsLoggingEnabledForLevel(LogLevel.Debug));
         Assert.False(rule.IsLoggingEnabledForLevel(LogLevel.Trace));
+    }
+
+    /// <summary>
+    /// The lines of a process, of every level, through the process's logger and a run's, as the
+    /// code writes them: the first line, a run's Trace, Debug, Info, Warn and Error lines, the
+    /// process's Error and Fatal lines, the last line.
+    /// </summary>
+    private static readonly (string Logger, LogLevel Level, string Message)[] FramedLines =
+    [
+        (LogSetup.ProcessLogger, LogLevel.Info, "copywcs 1.0.0 starting; args=[\"a.fit\", \"b.fit\"]"),
+        ("FitsHeader", LogLevel.Trace, "a.fit card 1: SIMPLE  = T"),
+        ("WcsCopy", LogLevel.Debug, "selected 15 keys"),
+        ("WcsCopy", LogLevel.Info, "copy start source=a.fit dest=b.fit"),
+        ("WcsCopy", LogLevel.Warn, "dimensions differ: source 100x80, destination 200x80; not forced, nothing is written"),
+        ("WcsCopy", LogLevel.Error, "the write of b.fit failed"),
+        (LogSetup.ProcessLogger, LogLevel.Error, "a task failed and nobody awaited it"),
+        (LogSetup.ProcessLogger, LogLevel.Fatal, "unhandled exception, the process ends"),
+        (LogSetup.ProcessLogger, LogLevel.Info, "exit 1 after 0.1 s"),
+    ];
+
+    /// <summary>Writes <see cref="FramedLines"/> through the applications' configuration at <paramref name="minimum"/> and reads back each line's level, logger and message.</summary>
+    private static List<(string Logger, LogLevel Level, string Message)> WriteFramedLines(LogLevel minimum)
+    {
+        using var ws = new TempWorkspace();
+        string folder = ws.FilePath("log");
+        using (LogFactory factory = Factory(LogSetup.Build("copywcs", folder, minimum)))
+        {
+            foreach ((string logger, LogLevel level, string message) in FramedLines)
+            {
+                factory.GetLogger(logger).Log(level, message);
+            }
+
+            factory.Shutdown();
+        }
+
+        var line = new Regex(@"^\S+ \S+ (?<level>[A-Z]+) +\[\d+:\d+\] (?<logger>\S+) (?<message>.*)$");
+        return File.ReadAllLines(Path.Combine(folder, "copywcs.log"))
+                   .Select(l => line.Match(l))
+                   .Select(m => (m.Groups["logger"].Value, LogLevel.FromString(m.Groups["level"].Value), m.Groups["message"].Value))
+                   .ToList();
+    }
+
+    /// <summary>
+    /// Above Info, the process's first and last lines still frame its log, the only Info lines
+    /// written; every other line follows the level, the process's own Error line included (R-041,
+    /// R-044, ADR 0035; CR-024 of the review of 2026-11-16: at warn the log held a lone WARN line,
+    /// with no version and no exit).
+    /// </summary>
+    /// <param name="level">The level asked.</param>
+    /// <param name="expected">The indexes in <see cref="FramedLines"/> of the lines written, by hand.</param>
+    [Theory]
+    [InlineData("Warn", new[] { 0, 4, 5, 6, 7, 8 })]
+    [InlineData("Error", new[] { 0, 5, 6, 7, 8 })]
+    [InlineData("Fatal", new[] { 0, 7, 8 })]
+    public void R041_AboveInfoTheFirstAndLastLinesAreStillWritten(string level, int[] expected)
+    {
+        var written = WriteFramedLines(LogLevel.FromString(level));
+
+        Assert.Equal(expected.Select(i => FramedLines[i]).ToList(), written);
+        Assert.StartsWith("copywcs 1.0.0 starting", written[0].Message, StringComparison.Ordinal);
+        Assert.Equal("exit 1 after 0.1 s", written[^1].Message);
+    }
+
+    /// <summary>
+    /// At Info and below the level alone decides which lines are written, each once (R-041, R-044,
+    /// ADR 0035). A second rule for the process's lines would not double them, NLog writing an
+    /// event once into a target; that one rule is kept there is
+    /// <see cref="R041_TheConfigurationHasOneFileTargetAndNoConsole"/>'s to see.
+    /// </summary>
+    /// <param name="level">The level asked.</param>
+    /// <param name="expected">The indexes in <see cref="FramedLines"/> of the lines written, by hand.</param>
+    [Theory]
+    [InlineData("Info", new[] { 0, 3, 4, 5, 6, 7, 8 })]
+    [InlineData("Debug", new[] { 0, 2, 3, 4, 5, 6, 7, 8 })]
+    [InlineData("Trace", new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8 })]
+    public void R041_AtInfoAndBelowEveryLineOfTheLevelIsWrittenOnce(string level, int[] expected)
+    {
+        var written = WriteFramedLines(LogLevel.FromString(level));
+
+        Assert.Equal(expected.Select(i => FramedLines[i]).ToList(), written);
     }
 
     /// <summary>A crash the window's dispatcher sees and then the process sees again is written
@@ -287,6 +385,134 @@ public class LoggingTests
         Assert.Equal("12.9 s", LogText.Seconds(TimeSpan.FromMilliseconds(12900)));
         Assert.Equal("0.8 s", LogText.Seconds(TimeSpan.FromMilliseconds(800)));
         Assert.Equal("5 ms", LogText.Ms(5));
+    }
+
+    /// <summary>The console's executable as the build copies it beside the tests.</summary>
+    private static string ConsoleExe => Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "copywcs.exe" : "copywcs");
+
+    /// <summary>
+    /// Runs the real console, without a window, its level variable as given: removed for null,
+    /// whatever the developer's own environment says (ADR 0040). It runs in a working folder of its
+    /// own, which its first line names, and its lines are read while this test still holds its
+    /// handle, so no other process can be given its id meanwhile. Its output is read while the test
+    /// waits for its end, so a console that never ends fails the test after 30 s instead of holding
+    /// the gate (the review of the branch, 2026-11-23).
+    /// </summary>
+    /// <param name="level">The value of <c>COPYWCS_LOG</c>, or null for none.</param>
+    /// <param name="args">The console's arguments.</param>
+    /// <returns>The exit code, the whole lines the process wrote in the log, in order, and the
+    /// seconds from its start to its end as the test measured them.</returns>
+    private static async Task<(int Code, List<string> Lines, double Seconds)> RunTheConsole(string? level, params string[] args)
+    {
+        Assert.True(File.Exists(ConsoleExe), "the console's executable is not beside the tests: " + ConsoleExe);
+        using var cwd = new TempWorkspace();
+        ProcessStartInfo start = new(ConsoleExe) { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = cwd.Dir };
+        foreach (string a in args)
+        {
+            start.ArgumentList.Add(a);
+        }
+
+        start.Environment.Remove(LogSetup.LevelVariable);
+        if (level is not null)
+        {
+            start.Environment[LogSetup.LevelVariable] = level;
+        }
+
+        Stopwatch clock = Stopwatch.StartNew();
+        using Process p = Process.Start(start)!;
+        Task<string> output = p.StandardOutput.ReadToEndAsync();
+        if (!p.WaitForExit(30_000))
+        {
+            p.Kill();
+            p.WaitForExit(5_000); // the kill only starts the end; its working folder goes after it
+            Assert.Fail("copywcs did not end within 30 s");
+        }
+
+        double seconds = clock.Elapsed.TotalSeconds;
+        await output;
+        return (p.ExitCode, ConsoleLinesOf(p.Id, Path.GetFileName(cwd.Dir)), seconds);
+    }
+
+    /// <summary>
+    /// The lines one console process wrote, in the log beside the executable: those of its process
+    /// id from its first line on, the one that names its working folder; none when it wrote no
+    /// first line. The files are opened sharing every access, as another test's process may hold
+    /// them.
+    /// </summary>
+    /// <param name="pid">The process's id.</param>
+    /// <param name="folderName">The name of its working folder.</param>
+    /// <returns>The whole lines, in the files' order.</returns>
+    private static List<string> ConsoleLinesOf(int pid, string folderName)
+    {
+        string folder = Path.Combine(AppContext.BaseDirectory, LogSetup.FolderName);
+        List<string> lines = [];
+        if (!Directory.Exists(folder))
+        {
+            return lines;
+        }
+
+        string mark = " [" + pid.ToString(CultureInfo.InvariantCulture) + ":";
+        foreach (string f in FilesOf(folder, "copywcs"))
+        {
+            using FileStream s = new(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using StreamReader r = new(s);
+            for (string? l = r.ReadLine(); l is not null; l = r.ReadLine())
+            {
+                if (l.Contains(mark, StringComparison.Ordinal) && (lines.Count > 0
+                    || (l.Contains(" starting; ", StringComparison.Ordinal) && l.Contains(folderName, StringComparison.Ordinal))))
+                {
+                    lines.Add(l);
+                }
+            }
+        }
+
+        return lines;
+    }
+
+    /// <summary>
+    /// The real console's log begins with its first line and ends with its last, the exit code and
+    /// the seconds since the log was opened, at the default level and at <c>warn</c>, where those
+    /// two are all a help writes (R-041; CR-031 of the review of 2026-11-16: <c>LogSetup.Apply</c>
+    /// and <c>Close</c> ran in no test, only the entry points call them, ADR 0040). The seconds lie
+    /// between the time from the first line to the last, the clock having started before the first
+    /// line, and the time the test saw the process run, each give or take the rounding to a tenth;
+    /// a correct console may write <c>0.0 s</c> on a machine fast enough, so zero is allowed.
+    /// </summary>
+    /// <param name="level">The value of <c>COPYWCS_LOG</c>, or null for none.</param>
+    /// <param name="levelName">The level the first line names.</param>
+    /// <returns>Completes when the test has run.</returns>
+    [Theory]
+    [InlineData(null, "Debug")]
+    [InlineData("warn", "Warn")]
+    public async Task R041_TheRealConsoleBeginsAndEndsItsLogWithItsFirstAndLastLines(string? level, string levelName)
+    {
+        (int code, List<string> lines, double ran) = await RunTheConsole(level, "--help");
+
+        Assert.Equal(0, code);
+        Assert.True(lines.Count >= 2, "the console's lines:\n" + string.Join("\n", lines));
+        Assert.All(lines, l => Assert.Matches(LinePrefix, l));
+        string first = LinePrefix.Replace(lines[0], "", 1);
+        string last = LinePrefix.Replace(lines[^1], "", 1);
+        Assert.Contains(" INFO  ", lines[0], StringComparison.Ordinal);
+        Assert.Contains("] " + LogSetup.ProcessLogger + " ", lines[0], StringComparison.Ordinal);
+        Assert.StartsWith("copywcs " + VersionInfo.Value + " starting; ", first, StringComparison.Ordinal);
+        Assert.Contains("; args=[\"--help\"]; ", first, StringComparison.Ordinal);
+        Assert.Contains("; level=" + levelName + "; ", first, StringComparison.Ordinal);
+        Assert.Contains("] " + LogSetup.ProcessLogger + " ", lines[^1], StringComparison.Ordinal);
+        Assert.Matches(@"^exit 0 after \d+\.\d s$", last);
+        double written = double.Parse(last["exit 0 after ".Length..^" s".Length], CultureInfo.InvariantCulture);
+        DateTime At(string line) => DateTime.ParseExact(line[..24], "yyyy-MM-dd HH:mm:ss.ffff", CultureInfo.InvariantCulture);
+        double between = (At(lines[^1]) - At(lines[0])).TotalSeconds;
+        Assert.True(written >= between - 0.05 && written <= ran + 0.05,
+            $"the last line says {written} s; {between:F3} s from the first line to the last, {ran:F3} s of the process");
+        if (level is null)
+        {
+            Assert.Contains(lines, l => LinePrefix.Replace(l, "", 1) == "help shown (exit 0)");
+        }
+        else
+        {
+            Assert.Equal(2, lines.Count);
+        }
     }
 
     // ---------------------------------------------------------------- R-042: what a copy writes
@@ -679,6 +905,53 @@ public class LoggingTests
     }
 
     /// <summary>
+    /// A path holding a line break, a source, a destination or a new file, is written in every
+    /// line with it as <c>\x0A</c> or <c>\x0D\x0A</c>, so no line splits, the Trace lines of the
+    /// write included; only the exception's text runs over the lines under its line (R-042;
+    /// Cleanup 15 of the review of 2026-11-16, measured on 2026-11-25 with the Release console:
+    /// the start line, the request, the refusals, the write's lines and each of its Trace lines
+    /// split).
+    /// </summary>
+    [Fact]
+    public void R042_APathHoldingALineBreakSplitsNoLine()
+    {
+        using var ws = new TempWorkspace();
+        var (src, dst) = Pair(ws);
+        string output = Path.Combine(ws.Dir, "out\nx.fit");
+        using var capture = LogCapture.Start();
+
+        Assert.Equal(1, Cli(src + "\nx", dst, "--dry-run").Code);
+        Assert.Equal(1, Cli(src, dst + "\r\nx", "--dry-run").Code);
+        Assert.Equal(1, Cli(src, dst, "-o", output).Code);
+
+        Assert.DoesNotContain(capture.Messages, m => m.Contains('\n', StringComparison.Ordinal) || m.Contains('\r', StringComparison.Ordinal));
+        string escaped = output.Replace("\n", @"\x0A", StringComparison.Ordinal);
+        Assert.Contains("copy start source=" + src + @"\x0Ax dest=" + dst + " output=in place optical=yes force=no dryRun=yes", capture.Messages);
+        Assert.Contains("cannot read the source " + src + @"\x0Ax", capture.Messages);
+        Assert.Contains("cannot read the destination " + dst + @"\x0D\x0Ax", capture.Messages);
+        Assert.Contains(capture.Messages, m => m.StartsWith("write " + escaped + " through ", StringComparison.Ordinal));
+        Assert.Contains(capture.Messages, m => m.StartsWith(escaped + " card 1: SIMPLE", StringComparison.Ordinal));
+        Assert.Contains("the write of " + escaped + " failed", capture.Messages);
+    }
+
+    /// <summary>
+    /// A usage error's line and a refused <c>--lang</c> are written as the user was shown them,
+    /// save a control character, written <c>\xNN</c>, so an option or a value holding a line
+    /// break splits no line (R-042, R-046; Cleanup 15 of the review of 2026-11-16).
+    /// </summary>
+    [Fact]
+    public void R042_AnOptionOrALangValueHoldingALineBreakSplitsNoLine()
+    {
+        using var capture = LogCapture.Start();
+
+        Assert.Equal(2, Cli("--lang", "en", "a.fit", "b.fit", "--dry\nrun").Code);
+        Assert.Equal(1, Cli("--lang", "r\no").Code);
+
+        Assert.Contains(capture.Events, e => e.Logger == "Cli" && e.Message == @"usage error (exit 2): Unknown option: --dry\x0Arun");
+        Assert.Contains(capture.Events, e => e.Logger == "Cli" && e.Message == @"refused (exit 1): --lang expects en or ro, got 'r\x0Ao'");
+    }
+
+    /// <summary>
     /// A header read from a stream that cannot seek (a named pipe) has no length to tell: the
     /// read line says so instead of throwing, and the run goes on as it did before the log
     /// (R-041, R-042; the review of 2026-10-30 found <c>FileStream.Length</c> ending such a run
@@ -806,6 +1079,78 @@ public class LoggingTests
         Assert.DoesNotContain(capture.Text, c => c > 0x7F);
     }
 
+    /// <summary>
+    /// A backslash in a card is written <c>\x5C</c>, so every <c>\xNN</c> of a card line stands for
+    /// one byte: a card holding the text <c>\x00</c> does not read as a NUL, and the Trace lines
+    /// give a header back exactly (R-042; Cleanup 16 of the review of 2026-11-16; none of the
+    /// owner's 4,874 FITS headers held a backslash on 2026-11-25).
+    /// </summary>
+    [Fact]
+    public void R042_ABackslashInACardIsLoggedAsItsHexCode()
+    {
+        using var ws = new TempWorkspace();
+        List<string> cards = FitsTestData.PlateSolvedCards();
+        int obj = cards.FindIndex(c => c.StartsWith("OBJECT", StringComparison.Ordinal));
+        cards[obj] = FitsTestData.Card("OBJECT", "'M42'", @"a\x00b");
+        var (src, dst) = Pair(ws, source: cards);
+        using var capture = LogCapture.Start();
+
+        Assert.Equal(0, Cli(src, dst, "--dry-run").Code);
+
+        Assert.Contains(@"card OBJECT: OBJECT  = 'M42' / a\x5Cx00b | dest: OBJECT  = 'M42'", capture.Messages);
+    }
+
+    /// <summary>
+    /// A read line writes a key's value as the reader takes it, after the card's first <c>=</c>
+    /// wherever it stands: <c>NAXIS1  =100</c> and <c>NAXIS1    = 100</c>, which the reader reads
+    /// as 100, were logged <c>NAXIS1==100</c> and <c>NAXIS1== 100</c> (R-042; Cleanup 17 of the
+    /// review of 2026-11-16; none of the owner's 4,874 FITS headers held such a card on
+    /// 2026-11-25).
+    /// </summary>
+    /// <param name="card">The NAXIS1 card the source holds.</param>
+    [Theory]
+    [InlineData("NAXIS1  =100")]
+    [InlineData("NAXIS1    = 100")]
+    [InlineData("NAXIS1  =100 / the width")]
+    public void R042_AReadLineWritesAKeysValueAsTheReaderTakesIt(string card)
+    {
+        var (header, line) = ReadWithNaxis1(card);
+
+        Assert.Equal(100, header.GetInt("NAXIS1"));
+        Assert.Contains(" NAXIS1=100 NAXIS2=", line, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A card with no <c>=</c>, which the reader takes for one with no value, is written in a read
+    /// line with its text from column 9, as before 2026-11-25, so the log shows what the card holds
+    /// (R-042; the owner's answer of 2026-11-25 on Cleanup 17 of the review of 2026-11-16).
+    /// </summary>
+    [Fact]
+    public void R042_AReadLineWritesACardWithNoEqualsSignAsItsTextFromColumn9()
+    {
+        var (header, line) = ReadWithNaxis1("NAXIS1    100");
+
+        Assert.Equal(-1, header.GetInt("NAXIS1"));
+        Assert.Contains(" NAXIS1=100 NAXIS2=", line, StringComparison.Ordinal);
+    }
+
+    /// <summary>Reads a source whose NAXIS1 card is the one given, its read line captured.</summary>
+    /// <param name="card">The NAXIS1 card's text, which the helper pads to 80 characters.</param>
+    /// <returns>The header read and its read line.</returns>
+    private static (FitsHeader Header, string Line) ReadWithNaxis1(string card)
+    {
+        using var ws = new TempWorkspace();
+        List<string> cards = FitsTestData.PlateSolvedCards();
+        int naxis1 = cards.FindIndex(c => c.StartsWith("NAXIS1 ", StringComparison.Ordinal));
+        cards[naxis1] = FitsTestData.Pad(card);
+        string path = ws.WriteFile("source.fit", FitsTestData.MinimalFitsFile(cards, FitsTestData.DeterministicData(400)));
+        using var capture = LogCapture.Start();
+
+        FitsHeader header = FitsHeader.ReadPrimary(path);
+
+        return (header, Assert.Single(capture.Messages, m => m.StartsWith("read ", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public void R042_ARunThatEndsWithoutAnOutcomeSaysSoWithItsStages()
     {
@@ -819,6 +1164,22 @@ public class LoggingTests
 
         Assert.Equal("copy start source=a.fit dest=b.fit", capture.Messages[0]);
         Assert.Matches(@"^copy ended without an outcome after \d+ ms \(source \d+ ms\)$", capture.Messages[1]);
+    }
+
+    /// <summary>A run that ends without an outcome broke off, so its last line is a warning, shown at <c>warn</c> too (R-042, ADR 0035; CR-024 of the review of 2026-11-16).</summary>
+    [Fact]
+    public void R042_ARunThatEndsWithoutAnOutcomeIsAWarning()
+    {
+        Logger log = LogManager.GetLogger("RunClockTest");
+        using var capture = LogCapture.Start();
+
+        using (RunClock clock = RunClock.Start(log, "copy", "source=a.fit dest=b.fit"))
+        {
+            clock.Lap("source");
+        }
+
+        Assert.Equal([LogLevel.Info, LogLevel.Warn], capture.Events.Select(e => e.Level));
+        Assert.StartsWith("copy ended without an outcome after ", capture.Events[1].Message, StringComparison.Ordinal);
     }
 
     // ---------------------------------------------------------------- R-043: the console's own lines
@@ -950,8 +1311,13 @@ public class LoggingTests
         string wide = ws.WriteFile("wide.fit", FitsTestData.MinimalFitsFile(FitsTestData.ProcessedCards(naxis1: 200), data));
         string unsolved = ws.WriteFile("unsolved.fit", FitsTestData.MinimalFitsFile(FitsTestData.ProcessedCards(), data));
         string notFits = ws.WriteFile("notes.fit", Encoding.ASCII.GetBytes("not a FITS file, only some text"));
+        string oldSolve = ws.WriteFile("oldsolve.fit", FitsTestData.MinimalFitsFile(FitsTestData.OldSolveCards(), data));
+        string mirrored = ws.WriteFile("mirrored.fit", FitsTestData.MinimalFitsFile(FitsTestData.MirroredSolveCards(), data));
         return scenario switch
         {
+            "dropping" => [solved, oldSolve],
+            "mirrored" => [solved, mirrored],
+            "mirroredforced" => [solved, mirrored, "--force"],
             "copy" => [solved, processed],
             "preview" => [solved, processed, "--dry-run"],
             "newfile" => [solved, processed, "-o", ws.FilePath("out.fit")],
@@ -969,9 +1335,14 @@ public class LoggingTests
     /// <summary>
     /// The same run in English and in Romanian writes the same messages, the times aside: the
     /// log's words never go through the translation (R-046). The exception of a file that cannot
-    /// be read keeps its message as the user saw it, but under the line, not in the message.
+    /// be read keeps its message as the user saw it, but under the line, not in the message. The
+    /// destination's old plate solve dropped (R-016) and a mirrored one, refused and forced (R-017),
+    /// are among the runs (CR-031 of the review of 2026-11-16: none of their lines was).
     /// </summary>
     [Theory]
+    [InlineData("dropping")]
+    [InlineData("mirrored")]
+    [InlineData("mirroredforced")]
     [InlineData("copy")]
     [InlineData("preview")]
     [InlineData("newfile")]
@@ -1025,55 +1396,98 @@ public class LoggingTests
     /// <summary>A file's path as the assertions name it: relative to the repository, with forward slashes.</summary>
     private static string Rel(string f) => Path.GetRelativePath(TestData.FindRepoRoot(), f).Replace('\\', '/');
 
-    /// <summary>Only the two entry points configure the log for a user's run, and nothing but
-    /// LogSetup (for them) and LogCapture (for the tests) sets NLog's configuration at all; so a
-    /// library use logs into nothing and every test into the capture (ADR 0009).</summary>
+    /// <summary>
+    /// Only the two entry points configure the log for a user's run, and nothing but LogSetup (for
+    /// them) and LogCapture (for the tests) names a member of NLog's log manager other than
+    /// GetLogger, LogCapture its configuration alone; so a library use logs into nothing and every
+    /// test into the capture (ADR 0009; Cleanup 20 of the review of 2026-11-16: the check saw a
+    /// configuration set and Setup only, not a Shutdown, a Flush or a ThrowExceptions elsewhere).
+    /// It reads the class's name and the member after it, so another way into NLog's state, its
+    /// internal logger or an alias of the class, would pass unseen; none is used.
+    /// </summary>
     [Fact]
     public void OnlyTheTwoEntryPointsConfigureTheLog()
     {
         var callers = CsSources("src", "tests")
             .Where(f => Regex.IsMatch(File.ReadAllText(f), @"LogSetup\.(Apply|Close)\("))
             .Select(Rel).OrderBy(f => f, StringComparer.Ordinal).ToArray();
-        var configurers = CsSources("src", "tests")
-            .Where(f => Regex.IsMatch(File.ReadAllText(f), @"LogManager\.(Configuration\s*=[^=]|Setup\()"))
+        var touchers = CsSources("src", "tests")
+            .Where(f => ManagerMembers(File.ReadAllText(f)).Any(m => m != "GetLogger"))
             .Select(Rel).OrderBy(f => f, StringComparer.Ordinal).ToArray();
+        string capture = Path.Combine(TestData.FindRepoRoot(), "tests", "CopyWcs.Tests", "LogCapture.cs");
 
         Assert.Equal(["src/CopyWcs.Cli/Program.cs", "src/CopyWcs.Wpf/App.xaml.cs"], callers);
-        Assert.Equal(["src/CopyWcs.Core/Logging/LogSetup.cs", "tests/CopyWcs.Tests/LogCapture.cs"], configurers);
+        Assert.Equal(["src/CopyWcs.Core/Logging/LogSetup.cs", "tests/CopyWcs.Tests/LogCapture.cs"], touchers);
+        Assert.Equal(["Configuration"], ManagerMembers(File.ReadAllText(capture)).Where(m => m != "GetLogger").Distinct());
+    }
+
+    /// <summary>The members of NLog's log manager a C# source names, comments included, in order.</summary>
+    /// <param name="text">The source.</param>
+    /// <returns>Each name after <c>LogManager.</c>: <c>GetLogger</c>, <c>Configuration</c>, ...</returns>
+    private static IEnumerable<string> ManagerMembers(string text)
+        => Regex.Matches(text, @"\bLogManager\.(\w+)").Select(m => m.Groups[1].Value);
+
+    /// <summary>
+    /// A call whose text becomes a log line: a logger's, the run clock's start, its laps and its
+    /// done line, which <c>RunClock</c> writes for its caller, and <c>LogSetup.Fatal</c>'s.
+    /// </summary>
+    private static readonly Regex LogCall = new(@"\b\w*[Ll]og\.(Trace|Debug|Info|Warn|Error|Fatal)\(|\bRunClock\.Start\(|\.(Lap|Done)\(|\bLogSetup\.Fatal\(");
+
+    /// <summary>
+    /// The lines, counted from 1, where a call of <see cref="LogCall"/> composes its text through the
+    /// T(english, romanian) pair, however many lines the call spans (up to its <c>);</c>).
+    /// </summary>
+    /// <param name="text">A C# source.</param>
+    /// <returns>The line of each such call.</returns>
+    private static IEnumerable<int> TranslatedLogCalls(string text)
+    {
+        var callEnd = new Regex(@"\)\s*;");
+        foreach (Match m in LogCall.Matches(text))
+        {
+            Match end = callEnd.Match(text, m.Index);
+            string whole = end.Success ? text.Substring(m.Index, end.Index + end.Length - m.Index) : text[m.Index..];
+            if (Regex.IsMatch(whole, @"\bT\("))
+            {
+                yield return text.Take(m.Index).Count(c => c == '\n') + 1;
+            }
+        }
     }
 
     /// <summary>
     /// The log's own words are English whatever the language (R-046): no log call composes its
-    /// message through the T(english, romanian) pair, however many lines the call spans. And every
-    /// logger is declared the one way, a <c>Logger</c> field taken from <c>LogManager.GetLogger</c>
-    /// with <c>using NLog</c> (LogSetup's and App's fetched on use, on purpose), so the first check
-    /// sees every call.
+    /// message through the T(english, romanian) pair, however many lines the call spans, and no
+    /// text handed to the run clock does either (CR-031 of the review of 2026-11-16: the check saw
+    /// the loggers' calls alone). The check is first shown to see each kind. And every logger is
+    /// declared the one way, a <c>Logger</c> field or property named <c>Log</c> taken from
+    /// <c>LogManager.GetLogger</c> with <c>using NLog</c> (LogSetup's and App's fetched on use, on
+    /// purpose), and <c>GetCurrentClassLogger</c> is refused, so the first check sees the calls of
+    /// every logger made either way (the reviews of the branch, 2026-11-23 and 2026-11-24: any name,
+    /// and the other way, were taken).
     /// </summary>
     [Fact]
     public void NoLogLineGoesThroughTheTranslation()
     {
-        var call = new Regex(@"\b\w*[Ll]og\.(Trace|Debug|Info|Warn|Error|Fatal)\(");
-        var callEnd = new Regex(@"\)\s*;");
-        var declaration = new Regex(@"static readonly Logger \w+ = LogManager\.GetLogger\(|static Logger \w+ => LogManager\.GetLogger\(");
+        Assert.Equal([1], TranslatedLogCalls("Log.Info(T(\"a\", \"b\"));"));
+        Assert.Equal([2], TranslatedLogCalls("int x = 1;\nLog.Warn(\"x \"\n    + T(\"a\", \"b\"));"));
+        Assert.Equal([1], TranslatedLogCalls("using RunClock c = RunClock.Start(Log, T(\"a\", \"b\"), \"\");"));
+        Assert.Equal([1], TranslatedLogCalls("clock.Lap(T(\"a\", \"b\"));"));
+        Assert.Equal([1], TranslatedLogCalls("clock.Done(T(\"a\", \"b\"));"));
+        Assert.Equal([1], TranslatedLogCalls("LogSetup.Fatal(e, T(\"a\", \"b\"));"));
+        Assert.Empty(TranslatedLogCalls("clock.Done(\"refused\");\nreturn Refused(T(\"a\", \"b\"));"));
+
+        var declaration = new Regex(@"static readonly Logger Log = LogManager\.GetLogger\(|static Logger Log => LogManager\.GetLogger\(");
         var offenders = new List<string>();
         var declarations = new List<string>();
         foreach (string f in CsSources("src"))
         {
             string text = File.ReadAllText(f);
-            foreach (Match m in call.Matches(text))
-            {
-                Match end = callEnd.Match(text, m.Index);
-                string whole = end.Success ? text.Substring(m.Index, end.Index + end.Length - m.Index) : text[m.Index..];
-                if (Regex.IsMatch(whole, @"\bT\("))
-                {
-                    offenders.Add(Rel(f) + ":" + (text.Take(m.Index).Count(c => c == '\n') + 1));
-                }
-            }
+            offenders.AddRange(TranslatedLogCalls(text).Select(line => Rel(f) + ":" + line));
 
             string[] lines = File.ReadAllLines(f);
             for (int i = 0; i < lines.Length; i++)
             {
-                bool inline = lines[i].Contains("GetLogger(", StringComparison.Ordinal) && !declaration.IsMatch(lines[i]);
+                bool inline = (lines[i].Contains("GetLogger(", StringComparison.Ordinal) && !declaration.IsMatch(lines[i]))
+                              || lines[i].Contains("GetCurrentClassLogger(", StringComparison.Ordinal);
                 bool qualified = lines[i].Contains("NLog.Logger", StringComparison.Ordinal) || lines[i].Contains("NLog.LogManager", StringComparison.Ordinal);
                 if (inline || qualified)
                 {

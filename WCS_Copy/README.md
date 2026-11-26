@@ -82,6 +82,11 @@ copywcs <solved.fit> <destination.fit> [options]
 | `--lang en\|ro` | The language of the texts: `en` (English, the default) or `ro` (Romanian) |
 | `-h, --help` | Show the usage and the warranty notice |
 
+Write the options as the table shows them, in small letters, with a space before a value
+(`-o result.fit`); anything else that starts with a dash is refused as an unknown option, a file
+name too: a file named `-stack.fit` is given as `.\-stack.fit`. Only `--lang` also takes
+capitals and the form `--lang=ro`, which is how AstroDarkroom starts the tools.
+
 Every run begins with the version (`copywcs 1.0.0`) and the copyright line, so a pasted output
 says which version produced it. Exit codes: 0 on success or a dry run, 1 when the copy was
 refused (a file that cannot be read, the same file given twice, a file with no image size,
@@ -204,8 +209,9 @@ setx COPYWCS_LOG trace
 ```
 
 `debug`, the default, writes everything above; `trace` adds every card of every header read and
-written; `info`, `warn`, `error` and `fatal` write less and less; `off` writes nothing and
-creates no folder.
+written; `info`, `warn`, `error` and `fatal` write less and less, but always the first line and
+the last, so a short log still says which version wrote it and how it ended; `off` writes
+nothing and creates no folder.
 
 ## Building from the checkout
 

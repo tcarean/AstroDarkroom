@@ -21,7 +21,7 @@ using Microsoft.Win32;
 
 namespace ImageVisualCompare.Wpf.Services;
 
-/// <summary>Asks the user for the two files of a pair.</summary>
+/// <summary>Asks the user for the files of a pair: the two in turn, or one of them (R-065).</summary>
 public interface IFileDialogService
 {
     /// <summary>Asks for the two images in turn.</summary>

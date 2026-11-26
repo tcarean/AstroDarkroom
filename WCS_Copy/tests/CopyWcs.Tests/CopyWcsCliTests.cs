@@ -231,6 +231,26 @@ public class CopyWcsCliTests
         Assert.Equal(destBytesOriginal, File.ReadAllBytes(destPath));
     }
 
+    /// <summary>
+    /// A difference in `NAXIS2` alone, through the console: exit 1, both sizes named, the
+    /// destination untouched (R-005; CR-029 of the review of 2026-11-16).
+    /// </summary>
+    [Fact]
+    public void R005_Run_HeightMismatchAloneWithoutForce_ReturnsOneWritesNothing()
+    {
+        using var ws = new TempWorkspace();
+        var sourcePath = ws.WriteFile("source.fit",
+            FitsTestData.MinimalFitsFile(FitsTestData.PlateSolvedCards(naxis1: 100, naxis2: 80)));
+        var destBytesOriginal = FitsTestData.MinimalFitsFile(FitsTestData.ProcessedCards(naxis1: 100, naxis2: 60));
+        var destPath = ws.WriteFile("dest.fit", destBytesOriginal);
+
+        var result = Run(sourcePath, destPath);
+
+        Assert.Equal(1, result.ExitCode);
+        Assert.Contains("Dimensiuni diferite: sursa (100, 80) vs destinatie (100, 60).", result.Stderr);
+        Assert.Equal(destBytesOriginal, File.ReadAllBytes(destPath));
+    }
+
     [Fact]
     public void R005_Run_DimensionMismatchWithForce_WarnsButSucceeds()
     {
@@ -268,6 +288,59 @@ public class CopyWcsCliTests
         Assert.Equal(destBytesOriginal, File.ReadAllBytes(destPath));
         Assert.False(File.Exists("--dry-run"));
         Assert.False(File.Exists(Path.Combine(ws.Dir, "--dry-run")));
+    }
+
+    /// <summary>
+    /// `-o ""`, as cmd passes it (R-002, ADR 0036; CR-025 of the review of 2026-11-16): the usage
+    /// error and exit 2, where the copy ran and ended in a write error on an empty path; the
+    /// destination untouched.
+    /// </summary>
+    [Fact]
+    public void R002_Run_OutputFollowedByAnEmptyValue_IsAUsageErrorAndWritesNothing()
+    {
+        using var ws = new TempWorkspace();
+        using IDisposable _ = Ui.Use(UiLanguage.English);
+        var sourcePath = ws.WriteFile("source.fit", FitsTestData.MinimalFitsFile(FitsTestData.PlateSolvedCards()));
+        var destBytesOriginal = FitsTestData.MinimalFitsFile(FitsTestData.ProcessedCards());
+        var destPath = ws.WriteFile("dest.fit", destBytesOriginal);
+
+        var result = Run(sourcePath, destPath, "-o", "");
+
+        Assert.Equal(2, result.ExitCode);
+        Assert.Equal("--output needs a file name.", result.Stderr.Trim());
+        Assert.Contains("Options:", result.Stdout);
+        Assert.Equal(destBytesOriginal, File.ReadAllBytes(destPath));
+        Assert.Equal(["dest.fit", "source.fit"], Directory.GetFiles(ws.Dir).Select(f => Path.GetFileName(f)).Order());
+    }
+
+    /// <summary>
+    /// A source whose name starts with a dash, given as it is, is an unknown option: the line on
+    /// stderr, the usage, exit 2, nothing written; given with its folder in front, here the
+    /// workspace's whole path and `.\` (the test has no working folder of its own), it is
+    /// previewed (R-002, ADR 0037; CR-026 of the review of 2026-11-16). `.\-stack.fit` typed
+    /// relative is the parse's to see, in `OptionsTests`.
+    /// </summary>
+    [Fact]
+    public void R002_Run_APathThatStartsWithADash_IsAnUnknownOptionUnlessItsFolderComesFirst()
+    {
+        using var ws = new TempWorkspace();
+        using IDisposable _ = Ui.Use(UiLanguage.English);
+        ws.WriteFile("-stack.fit", FitsTestData.MinimalFitsFile(FitsTestData.PlateSolvedCards()));
+        var destBytesOriginal = FitsTestData.MinimalFitsFile(FitsTestData.ProcessedCards());
+        var destPath = ws.WriteFile("dest.fit", destBytesOriginal);
+
+        var refused = Run("-stack.fit", destPath, "--dry-run");
+
+        Assert.Equal(2, refused.ExitCode);
+        Assert.Equal("Unknown option: -stack.fit", refused.Stderr.Trim());
+        Assert.Contains("Options:", refused.Stdout);
+        Assert.Equal(destBytesOriginal, File.ReadAllBytes(destPath));
+
+        var previewed = Run(Path.Combine(ws.Dir, ".", "-stack.fit"), destPath, "--dry-run");
+
+        Assert.Equal(0, previewed.ExitCode);
+        Assert.Equal("", previewed.Stderr);
+        Assert.Contains("CTYPE1", previewed.Stdout);
     }
 
     /// <summary>A forced copy from a source with no NAXIS1 (R-060): the line on stderr, exit 1, the destination unchanged.</summary>
@@ -532,6 +605,41 @@ public class CopyWcsCliTests
         Assert.Equal(2, result.ExitCode);
         Assert.Contains("Sunt necesare exact doua fisiere", result.Stderr);
         Assert.Contains("copywcs <sursa.fit>", result.Stdout);
+    }
+
+    /// <summary>
+    /// The Romanian usage error for a count of paths other than two names the source and the
+    /// destination as the English one does (R-002, R-021, ADR 0047; Cleanup 10 of the review of
+    /// 2026-11-16: it read "sursa si destinatie").
+    /// </summary>
+    [Fact]
+    public void R002_TheRomanianTwoFilesErrorNamesTheSourceAndTheDestination()
+    {
+        var result = Run("only-one-arg");
+
+        Assert.Equal("Sunt necesare exact doua fisiere: sursa si destinatia.",
+            result.Stderr.Replace("\r\n", "\n").TrimEnd('\n'));
+    }
+
+    /// <summary>
+    /// `--help` is taken once the parser reaches it (R-003; CR-029 of the review of 2026-11-16):
+    /// an unknown option before it is still the usage error, exit 2, and one after it is never
+    /// read, the help shown with exit 0.
+    /// </summary>
+    [Fact]
+    public void R003_Run_AnUnknownOptionBeforeHelpIsAUsageError_OneAfterItIsNotRead()
+    {
+        using IDisposable _ = Ui.Use(UiLanguage.English);
+
+        var before = Run("--bogus", "--help");
+        var after = Run("--help", "--bogus");
+
+        Assert.Equal(2, before.ExitCode);
+        Assert.Equal("Unknown option: --bogus", before.Stderr.Trim());
+        Assert.Contains("Options:", before.Stdout);
+        Assert.Equal(0, after.ExitCode);
+        Assert.Equal("", after.Stderr);
+        Assert.Contains("Options:", after.Stdout);
     }
 
     [Fact]

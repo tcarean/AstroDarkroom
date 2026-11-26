@@ -110,8 +110,11 @@ public sealed class LoggingTests : IDisposable
         Assert.True(fellBack);
         Assert.Equal(Path.Combine(fallbackRoot, "ImageVisualCompare", "log"), folder);
         Assert.Empty(Directory.GetFileSystemEntries(folder));
+        // The same words when the folder could be written and the file the log would write next
+        // could not, read-only or locked (CR-028 of the review of 2026-11-13: the line named the
+        // folder alone).
         Assert.Contains(
-            "; log=" + folder + " (fallback: the folder beside the executable cannot be written); level=Debug",
+            "; log=" + folder + " (fallback: the log folder beside the executable, or the file it would write next, cannot be written); level=Debug",
             LogSetup.StartupLine(Exe, [], folder, fellBack: true, LogLevel.Debug));
     }
 
@@ -384,6 +387,29 @@ public sealed class LoggingTests : IDisposable
         Assert.Equal(
             $"probed {tiff}: decoder=TiffBitmapDecoder format=unnamed bpp=96 4x2 SampleFormat=3 BitsPerSample=32 SamplesPerPixel=3 profiles=0",
             Assert.Single(capture.MessagesOf(Loggers.Wic)));
+    }
+
+    // The review of 2026-11-13, its cleanup list: a quote inside a quoted text closed it early to
+    // the eye, and a carriage return alone, not followed by a line feed, broke the log's line.
+    // Both are reachable only by a crafted argument or message.
+    [Theory]
+    [InlineData("de", "\"de\"")]
+    [InlineData(" de ", "\" de \"")]
+    [InlineData("a\"b", "\"a\\\"b\"")]
+    [InlineData(@"C:\not-here.png", @"""C:\not-here.png""")]
+    public void R121_AQuotedText_WritesAQuoteInsideItEscaped(string text, string expected)
+    {
+        Assert.Equal(expected, LogText.Quoted(text));
+    }
+
+    [Theory]
+    [InlineData("one\r\ntwo", "one | two")]
+    [InlineData("one\ntwo", "one | two")]
+    [InlineData("one\rtwo", "one | two")]
+    [InlineData("one\r\n\rtwo", "one |  | two")]
+    public void R121_AMessageOfSeveralLines_IsWrittenOnOneLine(string text, string expected)
+    {
+        Assert.Equal(expected, LogText.OneLine(text));
     }
 
     [Fact]
@@ -926,6 +952,31 @@ public sealed class LanguageLoggingTests : IDisposable
             App.TakeStartupSelection();
             App.TakeUnknownLanguage();
             Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// The review of 2026-11-13, its cleanup list: a command line that named no pair left the
+    /// pair an earlier one had named in place, so a later call handed out the older pair. The
+    /// application calls it once; the tests call it many times, and took the pair back by hand.
+    /// </summary>
+    [Fact]
+    public void R002_ACommandLineThatNamesNoPair_LeavesNoPairFromAnEarlierOne()
+    {
+        string a = _images.WritePng("a.png", PixelFormats.Bgr24, 4, 4);
+        string b = _images.WritePng("b.png", PixelFormats.Bgr24, 4, 4);
+        UiText previous = UiText.Current;
+        try
+        {
+            App.ApplyCommandLine([a, b]);
+            App.ApplyCommandLine([]);
+
+            Assert.Null(App.TakeStartupSelection());
+        }
+        finally
+        {
+            UiText.Current = previous;
+            App.TakeStartupSelection();
         }
     }
 

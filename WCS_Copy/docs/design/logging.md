@@ -15,8 +15,13 @@ FlatCheck's `FlatCheck.Core/Logging/` with its names and shapes, so a fix carrie
 
 `LogSetup.Apply` is the first call of `Program.Main` and of `App`'s constructor, each in a `try`
 that swallows anything it throws, because the log never stops the tool; `LogSetup.Close` is the
-last of `Main` (in a `finally`) and of `App.OnExit`, guarded the same way. `Apply` runs once per
-process:
+last of `Main` (in a `finally`) and of `App.OnExit`, guarded the same way. The guard takes what
+`Apply` throws, not an NLog that cannot be loaded at all: the classes that log hold their
+`Logger` in a static field, and the first of them called fails. Measured on 2026-11-25 with a
+copy of the Release console's `bin` folder without `NLog.dll`: `copywcs --help` printed nothing
+and ended with `FileNotFoundException` for `NLog, Version=6.0.0.0` at `CopyWcsCli.Run`, exit
+0xE0434352. The single-file publish carries NLog inside `copywcs.exe` (no `.dll` beside it), so
+only a build folder can lose it; the window was not tried. `Apply` runs once per process:
 
 1. `Plan` decides the place without configuring anything: the level from `COPYWCS_LOG`
    (`LevelFrom`), the executable's name (`ExecutableName`: the process path's file name, the
@@ -26,8 +31,13 @@ process:
    NLog will write next when there is one (`NewestLog`: the highest-numbered `<name>_NN.log`,
    else `<name>.log`), with the share mode that lets another process of the same executable hold
    it open; when any of these fails it does the same under `%LOCALAPPDATA%\CopyWcs\log`.
-2. `Build` makes the configuration, one `AtomicFileTarget` and one rule from the level up, and
-   `Apply` sets it **before any logger exists**: `LogSetup`'s own logger and `App`'s are
+2. `Build` makes the configuration, one `AtomicFileTarget` and one rule from the level up,
+   with a second rule above Info, Info alone on the `Process` logger (`LogSetup.ProcessLogger`),
+   so that the first and last lines are written at `warn`, `error` and `fatal` too while every
+   other Info line is not (ADR 0035; at Info and below the one rule already takes them and no
+   second rule is added, though NLog 6.2.2 writes an event once into a target even when two
+   rules send it there, measured on 2026-11-23; the process's own Error line for a task nobody
+   awaited follows the level). `Apply` sets it **before any logger exists**: `LogSetup`'s own logger and `App`'s are
    properties fetched on use, not static fields, because a logger created first would make NLog
    load an `NLog.config` it finds beside the executable (FlatCheck measured a stray one killing
    the process before `Main`'s body). `Off`, or no folder, gives a configuration without targets,
@@ -39,14 +49,19 @@ process:
 4. The first line, `StartupLine`, at Info.
 
 `CopyWcsCli.Run` configures nothing, so the tests call it in process; the window's test fixture
-(`StaFixture`) builds a plain `Application`, not `App`, for the same reason. No test therefore
-runs `Program.Main`, `App`'s constructor (with its dispatcher hook), `OnStartup` and `OnExit`, or
-the dialogs' handlers of `MainWindow`; `ShowAbout` runs with the About window replaced, and so
-does `ShowHelp` with the browser replaced. The tests cover the text `App.StartLine` builds,
+(`StaFixture`) builds a plain `Application`, not `App`, for the same reason. `Program.Main` runs
+in the two tests that start `copywcs.exe`, built beside the tests, as a process of its own (ADR
+0040), and `LogSetup.Apply` and `Close` write their lines in one of them,
+`R041_TheRealConsoleBeginsAndEndsItsLogWithItsFirstAndLastLines`, which reads the lines from the
+log beside the executable by the process id. No test runs `App`'s constructor
+(with its dispatcher hook), `OnStartup` and `OnExit` (ADR 0041); `ShowAbout` runs with the About
+window replaced, `ShowHelp` with the browser
+replaced, and the dialogs' handlers of `MainWindow` with the dialog replaced (`ShowFileDialog`),
+their six lines read back. The tests cover the text `App.StartLine` builds,
 `LogSetup.Fatal` called directly, and `AboutWindow.OpenLink`'s catch through a raised navigation to
 a relative link (its `InvalidOperationException`). The runs by hand of 2026-10-30 (the plan's
 Outcome) wrote the process's first and last lines of both applications, `App`'s start line and
-`About opened`. The dialogs' lines, a refused `--lang` in the window, the window's dispatcher hook,
+`About opened`. A refused `--lang` in the window, the window's dispatcher hook,
 `LogSetup`'s "a task failed and nobody awaited it" and a link with no program to open it
 (`OpenLink`'s `Win32Exception`) have not run anywhere yet, nor has a link that opens.
 
@@ -107,19 +122,44 @@ padded to five, `[pid:thread]`, the logger's name, the message, and on the next 
 `Exception.ToString()` when there is one. Messages are composed from `LogText` and logged as plain
 strings, so NLog never parses them as message templates and a `{` in a path is harmless; a line
 whose message costs a loop is guarded by `IsDebugEnabled` or `IsTraceEnabled`. A card is written
-by `LogText.Card` as the header holds it: no trailing spaces, a control character and a byte
-above 0x7F each as `\xNN`, so a NUL in a malformed header never reaches the log and a byte the
+by `LogText.Card` as the header holds it: no trailing spaces, a control character, a backslash and a
+byte above 0x7F each as `\xNN`, so a NUL in a malformed header never reaches the log, a byte the
 standard forbids, which the copy keeps as it is (R-010, ADR 0010), is named by its code with the
-log itself staying ASCII (a card's characters are its bytes one to one, so the code is the byte's;
-`R042_AByteAboveAsciiInACardIsLoggedAsItsHexCode` reads `Orion \xC5`). The HISTORY card the tool
-builds is ASCII before it is logged (`AsciiText`, R-011). A value is written by `LogText.Value` (the text of a value card up to its comment, a quoted
-string whole). Neither feeds the copy, which stays the card as read (R-010).
+card's text staying ASCII (a card's characters are its bytes one to one, so the code is the byte's;
+`R042_AByteAboveAsciiInACardIsLoggedAsItsHexCode` reads `Orion \xC5`), and every `\xNN` of a card
+line stands for one byte, a card's own text `\x00` being `\x5Cx00`
+(`R042_ABackslashInACardIsLoggedAsItsHexCode`), so the Trace lines give a header back exactly. The
+HISTORY card the tool builds is ASCII before it is logged (`AsciiText`, R-011). A value is written
+by `LogText.Value`: a card with an `=` gives what follows its first one, wherever it stands, where
+the reader takes it, up to its comment, a quoted string whole; a card with no `=`, which the reader
+takes for one with no value, gives its text from column 9. `NAXIS1  =100` and `NAXIS1    = 100`,
+which `GetInt` reads as 100, are thus `NAXIS1=100`
+(`R042_AReadLineWritesAKeysValueAsTheReaderTakesIt`). Neither feeds the copy, which stays the card
+as read (R-010).
+
+A path, and a text the user gave (an argument of the first line, an option or a `--lang` value in
+the console's refusals, a box's path), is written by `LogText.Text`: as given, its backslashes and
+its letters included (the log is UTF-8), save each control character (`char.IsControl`: 0x00 to
+0x1F, 0x7F to 0x9F), written `\xNN`, so a line break in one, `\x0A`, never splits the line; U+2028
+and U+2029, the Unicode line and paragraph separators, are no control characters and stay as they
+are, though some editors show a break there. Every log line that names a path or such a text passes
+it through `Text`, those whose path is known to open (a file read, a dialog's pick) too, so the rule
+has no exception to remember; the exception's own text under a line keeps its line breaks. Measured
+on 2026-11-25 before the rule, with a line break in a source, a destination, a new file, an option
+and a `--lang` value: the first line, the request, the refusals, the write's Debug line, each of its
+Trace card lines, the failed write and both console refusals split;
+`R041_AnArgumentHoldingALineBreakStaysOnTheFirstLine`, `R042_APathHoldingALineBreakSplitsNoLine` and
+`R042_AnOptionOrALangValueHoldingALineBreakSplitsNoLine` pin them. A path in the window's lines
+cannot hold a CR or an LF: Windows documents 1 to 31 as characters no file name may hold, and each
+such path names a file the window looked at, which exists, or one a file dialog gave back; a refused
+`--lang` in the window runs in `App`, which no test starts (ADR 0041).
 
 Every logger is a `Logger` named `Log`, taken from `LogManager.GetLogger` with `using NLog`: a
 `private static readonly` field everywhere but `LogSetup` and `App`, whose are fetched on use
 (above). The names: `Process` (the first and last lines, the crashes), `FitsHeader`, `WcsCopy`,
 `Cli`, and the window's from `Loggers`: `App` (the start, the exit) and `Window` (the main window,
-the view-model, the About window).
+the view-model, the About window, and `DarkTitleBar`, `ScreenArea` and `ExternalLink`, which
+they call).
 
 ## A copy's lines
 
@@ -143,7 +183,7 @@ same two figures, `none` for a missing one: `same orientation: source det -9.302
 destination det -9.28E-8`, `orientation not compared: source det -9.3025E-8, destination det
 none`; a mirrored copy that slips through the check still leaves its figures. A run that
 throws leaves the clock without `Done`, and `Dispose` writes `copy ended without an outcome after
-N ms (<stages>)`. `LogSelection` runs before any card is dropped or set: the counts per list
+N ms (<stages>)` at Warn, the run having broken off (ADR 0035). `LogSelection` runs before any card is dropped or set: the counts per list
 (`WcsKeys`, `OpticalKeys`, the rest being SIP coefficients), then per key the source's cards and
 what the destination held (`none`, `same`, or its cards), a long string's cards joined by ` + `
 (`card OBJECT: OBJECT  = 'NGC 6960 &' + CONTINUE  'Veil' | dest: none`, R-010), counted into the done line's `(new,
@@ -162,16 +202,17 @@ a build that does not.
 
 | Seam | Level | What |
 | --- | --- | --- |
-| `LogSetup` | Info, Fatal, Error | the first line, the last line (`exit <code> after <s> s`); the unhandled exceptions; a task nobody awaited |
+| `LogSetup` | Info, Fatal, Error | the first line, the last line (`exit <code> after <s> s`), both at every level but `Off` (ADR 0035); the unhandled exceptions; a task nobody awaited |
 | `FitsHeader.ReadPrimary` | Info, Trace | `read <path> (<size>) bytes cards blocks dataOffset data` and the keys of `LogText.Keys` (`size unknown`, `bytes=none`, `data=none` when `FitsHeader.LengthOf` has no length: a stream that cannot seek, a named pipe, is not asked, and whatever a seekable file's query throws is taken as none); at Trace `<path> card <n>: <card>`, every card from 1 |
 | `FitsHeader.AddHistory` | Debug | `appended <card>` |
 | `FitsHeader.WriteWithDataFrom` | Debug, Trace, Info, Warn, Error | `write <target> through <target>.copywcs-<8 hex digits>.tmp, the data from byte <offset> of <source>` (the target's name shortened in the temporary one when it is too long for both) before the temporary file is created, every card to be written at Trace, `wrote <target> (<size>) bytes cards blocks data` after the rename; after a failed write `removed <temporary file>, the temporary file of the failed write` at Debug, or at Warn, with the exception, `the temporary file <path> of the failed write could not be removed`; at Warn, with the exception, `the backup <path> of the replaced file could not be removed` after a replace that succeeded; after a replace that failed halfway (ADR 0031) `the replace of <target> failed halfway; the old file was put back from <backup>` at Warn, or at Error `the old file could not be put back from <backup> to <target>` with the exception and `the replace of <target> failed halfway; the old file is kept as <backup> and the new one as <temporary file>` |
-| `WcsCopy.Run` | Info, Warn, Error, Debug | the start and done lines; `cannot read the source` / `the destination <path>` with the exception; the three warnings and the refusals without one (the three paths of R-019, no image size, the size, the mirror, no key); `the write of <target> failed` with the exception; at Debug `selected <n> keys: <w> WCS, <s> SIP, <o> optical`, `card <KEY>: <card> \| dest: <none, same or card>` (a long string's cards joined by ` + `) and `drop <KEY>: <card>` per card dropped, the destination's `CHECKSUM` included |
+| `WcsCopy.Run` | Info, Warn, Error, Debug | the start and done lines, or at Warn `copy ended without an outcome` (`RunClock.Dispose`); `cannot read the source` / `the destination <path>` with the exception; the three warnings and the refusals without one (the three paths of R-019, no image size, the size, the mirror, no key); `the write of <target> failed` with the exception; at Debug `selected <n> keys: <w> WCS, <s> SIP, <o> optical`, `card <KEY>: <card> \| dest: <none, same or card>` (a long string's cards joined by ` + `) and `drop <KEY>: <card>` per card dropped, the destination's `CHECKSUM` included |
 | `CopyWcsCli` | Warn, Info | `refused (exit 1): <the --lang message>`, `usage error (exit 2): <the line on stderr>`, `help shown (exit 0)` |
 | `App` | Info, Warn | `language=<en or ro> source from the command line: <path or none> dest: <path or none>` (`StartLine`), each path made whole (R-051); a `--lang` refused, before its message box |
 | `MainWindow` | Info, Debug, Warn | the file picked in each of the three dialogs, or the dialog closed without one; `About opened`; `Help opened: <address>`, for the Help button and F1 alike (R-039); `close asked while a run is in flight: the window closes when it ends`, once however many closes, and `the run ended: the window closes` after the run's done line (R-050); at Warn `the window closed while a run is in flight: Windows ended the session, the run is cut short`, when Windows closes the window during a run (a logoff, a shutdown) |
 | `MainViewModel.Facts` | Debug | no facts under a box: the header could not be read (with the exception), or has no `NAXIS1` or `NAXIS2`; written, as the reader's `read` line of an existing file, by the look at the box's file on a pool thread (R-052), before the start line of any run that follows; the looks again of R-054 write them after a run's done line and each time the window comes back to the front |
 | `AboutWindow.OpenLink` | Debug | a link that could not be opened, with the exception |
+| `DarkTitleBar.Apply` | Debug | `the title bar cannot be darkened on this system`, with the exception, when `dwmapi.dll` or its entry point is missing (R-037, R-043); a Windows that refuses the attribute writes nothing |
 | `ScreenArea.WorkAreaOf` | Debug | `the work area of the window's screen could not be read; the primary screen's is used`, with the exception when the call into Windows failed (R-055) |
 | `ExternalLink.Open` | Debug | `the link <address> is not a web address, so it was not opened`; `the link <address> could not be opened`, with the exception |
 
@@ -182,14 +223,17 @@ its done line the outcome, and a copy from the window writes what the console's 
 ## Reading a log
 
 A process begins at its `Process <name> <version> starting` line and ends at `Process exit <code>
-after <s> s`. A crash writes a `FATAL` line with its stack; what follows depends on the error mode
-the process inherits from what started it (measured by the second review of 2026-10-30 with a
-probe): started from cmd, PowerShell or Explorer, Windows Error Reporting takes the crash and the
-log ends at the `FATAL` line; started from Git Bash, whose children inherit the crash dialog
-turned off, Windows unwinds the stack, the console's `finally` blocks run, and the `FATAL` line is
-followed by the run's `ended without an outcome` line when the crash happened inside a copy run,
-then by `exit -532462766`, the code the crashed process gets (`Program.CrashExitCode`, never the
-refusal's 1). Two processes writing at once interleave,
+after <s> s`, at every level but `off`. A crash of the console writes a `FATAL` line with its
+stack; what follows depends on the error mode the process inherits from what started it (measured
+by the second review of 2026-10-30 with a probe of the console): started from cmd, PowerShell or
+Explorer, Windows Error Reporting takes the crash and the log ends at the `FATAL` line; started
+from Git Bash, whose children inherit the crash dialog turned off, Windows unwinds the stack, the
+console's `finally` blocks run, and the `FATAL` line is followed by the run's `ended without an
+outcome` line when the crash happened inside a copy run, then by `exit -532462766`, the code the
+crashed process gets (`Program.CrashExitCode`, never the refusal's 1). The window's crash has not
+been run: its dispatcher hook is among the lines no run has written yet ("How the parts fit"), so
+which lines a crashed window leaves, and in which order, is not known (ADR 0048). Two processes
+writing at once interleave,
 and the `[pid:thread]` field separates them. A run is found from `copy start` to `copy done`,
 whose stage times say where the time went, or to `ended without an outcome` when it threw; a wrong
 WCS from the `card` lines and the two `read` lines (`ROWORDER`, `NAXIS`, the solve's `CTYPE`); an

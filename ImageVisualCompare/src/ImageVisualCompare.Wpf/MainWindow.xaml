@@ -5,9 +5,14 @@
         WindowState="Maximized"
         Height="820"
         Width="1320"
+        MinWidth="1180"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource ChromeBrush}">
 
+    <!-- MinWidth counts the window's 16 DIP frame. Measured on 2026-11-23 with a long name, the
+         pair label at its floor, both Change buttons whole, beside the tools on the right needs
+         a window of 1097 in English and 1169 in Romanian; 1180 leaves 11 to spare in Romanian.
+         Below it the toolbar cut Change B… away (R-065, ADR 0072). -->
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -121,8 +126,13 @@
                 </DockPanel>
 
                 <!-- After the four above, so it gets only the room they leave, and before the
-                     hint, which gets what the memory leaves. -->
-                <TextBlock x:Name="StatusMemory" DockPanel.Dock="Left" Style="{StaticResource StatusText}" />
+                     hint, which gets what the memory leaves. Trimmed with an ellipsis when that
+                     room is short, as the hint and the pair line are, rather than cut mid-word
+                     (ADR 0079). -->
+                <TextBlock x:Name="StatusMemory"
+                           DockPanel.Dock="Left"
+                           Style="{StaticResource StatusText}"
+                           TextTrimming="CharacterEllipsis" />
 
                 <!-- Last child, so it takes whatever width is left over and trims with an
                      ellipsis instead of being cut off mid-word. Of everything on this bar

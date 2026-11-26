@@ -44,7 +44,6 @@ public class WcsCopyTests
         Assert.StartsWith("Nu pot citi sursa", outcome.Error, StringComparison.Ordinal);
         Assert.Empty(outcome.Warnings);
         Assert.Empty(outcome.Cards);
-        Assert.Null(outcome.Target);
         Assert.Empty(outcome.Notes);
     }
 
@@ -77,8 +76,34 @@ public class WcsCopyTests
         Assert.Equal(WcsCopyKind.Copied, outcome.Kind);
         var warning = Assert.Single(outcome.Warnings);
         Assert.StartsWith("ATENTIE: Dimensiuni diferite", warning, StringComparison.Ordinal);
-        Assert.Equal(dest, outcome.Target);
+        Assert.EndsWith($" in {dest}.", outcome.Notes[0], StringComparison.Ordinal);
         Assert.True(FitsHeader.ReadPrimary(dest).Contains("CTYPE1"));
+    }
+
+    /// <summary>
+    /// A difference in `NAXIS2` alone is a mismatch as one in `NAXIS1` is: refused, the destination
+    /// untouched, and forced, the warning (R-005; CR-029 of the review of 2026-11-16: every
+    /// mismatch test differed in `NAXIS1`, so a run that compared `NAXIS1` alone passed them all).
+    /// </summary>
+    [Fact]
+    public void R005_Run_AHeightMismatchAlone_IsRefusedAndForcedWarns()
+    {
+        using var ws = new TempWorkspace();
+        var source = ws.WriteFile("source.fit", FitsTestData.MinimalFitsFile(FitsTestData.PlateSolvedCards(100, 80)));
+        var destBytes = FitsTestData.MinimalFitsFile(FitsTestData.ProcessedCards(100, 60));
+        var dest = ws.WriteFile("dest.fit", destBytes);
+
+        var refused = WcsCopy.Run(Request(source, dest));
+
+        Assert.Equal(WcsCopyKind.Refused, refused.Kind);
+        Assert.Contains("(100, 80)", refused.Error, StringComparison.Ordinal);
+        Assert.Contains("(100, 60)", refused.Error, StringComparison.Ordinal);
+        Assert.Equal(destBytes, File.ReadAllBytes(dest));
+
+        var forced = WcsCopy.Run(Request(source, dest, force: true));
+
+        Assert.Equal(WcsCopyKind.Copied, forced.Kind);
+        Assert.StartsWith("ATENTIE: Dimensiuni diferite", Assert.Single(forced.Warnings), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -110,7 +135,6 @@ public class WcsCopyTests
 
         Assert.Equal(WcsCopyKind.Previewed, outcome.Kind);
         Assert.Null(outcome.Error);
-        Assert.Null(outcome.Target);
         Assert.NotEmpty(outcome.Cards);
         Assert.All(outcome.Cards, c => Assert.Equal(80, c.Length));
         Assert.Contains(expected.GetCard("CTYPE1"), outcome.Cards);
@@ -149,6 +173,33 @@ public class WcsCopyTests
         Assert.Equal(destBytes, File.ReadAllBytes(dest));
     }
 
+    /// <summary>
+    /// A copy in place into a destination whose header spans three blocks, as the real stacks'
+    /// headers do (three and four in the two fixtures), keeps the destination's data whole right
+    /// after the new header of three blocks (R-012, R-013; CR-028 of the review of 2026-11-16).
+    /// </summary>
+    [Fact]
+    public void R013_Run_InPlaceIntoAHeaderOfThreeBlocks_KeepsTheDataWholeAfterTheNewHeader()
+    {
+        using var ws = new TempWorkspace();
+        var data = FitsTestData.DeterministicData(1000);
+        var destCards = FitsTestData.ProcessedCards();
+        destCards.AddRange(Enumerable.Range(0, 74).Select(i => FitsTestData.Card($"NOTE{i:00}", i.ToString())));
+        var source = ws.WriteFile("source.fit", FitsTestData.MinimalFitsFile(FitsTestData.PlateSolvedCards()));
+        var dest = ws.WriteFile("dest.fit", FitsTestData.MinimalFitsFile(destCards, data));
+        Assert.Equal(3 * 2880 + data.Length, new FileInfo(dest).Length);
+
+        var outcome = WcsCopy.Run(Request(source, dest));
+
+        Assert.Equal(WcsCopyKind.Copied, outcome.Kind);
+        var bytes = File.ReadAllBytes(dest);
+        // 80 cards, 14 new ones (OBJECT, the 15th, replaced where it stands) and HISTORY: 95 and
+        // END, still three blocks.
+        Assert.Equal(3 * 2880 + data.Length, bytes.Length);
+        Assert.Equal(data, bytes[(3 * 2880)..]);
+        Assert.Equal(80 + 14 + 1, FitsTestData.HeaderCards(bytes).Count);
+    }
+
     [Fact]
     public void R012_Run_Copy_WritesTheTargetAndEndsWithTheCountAndTheReminder()
     {
@@ -163,7 +214,6 @@ public class WcsCopyTests
         Assert.Equal(WcsCopyKind.Copied, outcome.Kind);
         Assert.Null(outcome.Error);
         Assert.Empty(outcome.Warnings);
-        Assert.Equal(output, outcome.Target);
         Assert.Equal(2, outcome.Notes.Count);
         Assert.Equal($"Copiate {outcome.Cards.Count} chei in {output}.", outcome.Notes[0]);
         Assert.Contains("Verifica vizual", outcome.Notes[1], StringComparison.Ordinal);
@@ -722,6 +772,83 @@ public class WcsCopyTests
     /// <summary>The cards without the one of a keyword: a header that lacks it.</summary>
     private static List<string> Without(List<string> cards, string keyword)
         => cards.Where(c => !c.StartsWith(keyword.PadRight(8), StringComparison.Ordinal)).ToList();
+
+    /// <summary>
+    /// A destination whose NAXIS1 card holds more than spaces beside its digits, or whose keyword
+    /// has spaces in front instead of starting in column 1, is refused as one with no image size
+    /// (R-060, ADR 0043), where it passed as 100 wide and was
+    /// copied; the destination keeps every byte. Siril 1.4.4, measured on 2026-11-24, refuses two of
+    /// the cases (a tab after the digits, spaces in front of the keyword) and reads the other two as
+    /// 100 (a tab right before the digits, a NUL after them): there the rule is stricter than Siril,
+    /// the owner's choice of that day.
+    /// </summary>
+    /// <param name="naxis1Case">Which card stands for NAXIS1 (<see cref="Naxis1Card"/>).</param>
+    [Theory]
+    [InlineData("a tab right before the digits")]
+    [InlineData("a tab after the digits")]
+    [InlineData("a NUL after the digits")]
+    [InlineData("spaces in front of the keyword")]
+    public void R060_Run_ANAXIS1WithMoreThanSpacesBesideItsDigitsOrSpacesBeforeItsKeyword_IsRefused(string naxis1Case)
+    {
+        using var ws = new TempWorkspace();
+        using IDisposable _ = Ui.Use(UiLanguage.English);
+        var source = ws.WriteFile("source.fit", FitsTestData.MinimalFitsFile(FitsTestData.PlateSolvedCards(100, 80)));
+        var cards = Without(FitsTestData.ProcessedCards(100, 80), "NAXIS1");
+        cards.Insert(3, Naxis1Card(naxis1Case));
+        var destBytes = FitsTestData.MinimalFitsFile(cards);
+        var dest = ws.WriteFile("dest.fit", destBytes);
+
+        var outcome = WcsCopy.Run(Request(source, dest));
+
+        Assert.Equal(WcsCopyKind.Refused, outcome.Kind);
+        Assert.Equal(
+            "The destination has no image size in its main header (NAXIS1 or NAXIS2 is missing): its image may be in an extension, which this tool does not read.",
+            outcome.Error);
+        Assert.Equal(destBytes, File.ReadAllBytes(dest));
+    }
+
+    /// <summary>A NAXIS1 card of 100 that ADR 0043's rule does not read as NAXIS1 = 100.</summary>
+    /// <param name="naxis1Case">The case's name, as the theory gives it.</param>
+    /// <returns>The 80-character card.</returns>
+    private static string Naxis1Card(string naxis1Case) => naxis1Case switch
+    {
+        "a tab right before the digits" => FitsTestData.Pad("NAXIS1  = " + (char)0x09 + "100"),
+        "a tab after the digits" => FitsTestData.Pad("NAXIS1  =                  100" + (char)0x09),
+        "a NUL after the digits" => FitsTestData.Pad("NAXIS1  =                  100" + (char)0),
+        "spaces in front of the keyword" => FitsTestData.Pad("  NAXIS1=                  100"),
+        _ => throw new ArgumentOutOfRangeException(nameof(naxis1Case), naxis1Case, null),
+    };
+
+    /// <summary>
+    /// A destination whose NAXIS1 or NAXIS2 is a whole number below 0 or above 2,147,483,647 has
+    /// no image size either (R-060): it is refused with R-060's line, with the option to force too,
+    /// and not compared as a size (R-005); the destination keeps every byte.
+    /// </summary>
+    /// <param name="keyword">The size card that holds the value, NAXIS1 or NAXIS2.</param>
+    /// <param name="value">Its value as the card writes it.</param>
+    [Theory]
+    [InlineData("NAXIS1", "-100")]
+    [InlineData("NAXIS1", "2147483648")]
+    [InlineData("NAXIS2", "-80")]
+    [InlineData("NAXIS2", "2147483648")]
+    public void R060_Run_ASizeBelowZeroOrAbove2147483647_IsRefusedWithForceToo(string keyword, string value)
+    {
+        using var ws = new TempWorkspace();
+        using IDisposable _ = Ui.Use(UiLanguage.English);
+        var source = ws.WriteFile("source.fit", FitsTestData.MinimalFitsFile(FitsTestData.PlateSolvedCards(100, 80)));
+        var cards = Without(FitsTestData.ProcessedCards(100, 80), keyword);
+        cards.Insert(keyword == "NAXIS1" ? 3 : 4, FitsTestData.Card(keyword, value));
+        var destBytes = FitsTestData.MinimalFitsFile(cards);
+        var dest = ws.WriteFile("dest.fit", destBytes);
+
+        var outcome = WcsCopy.Run(Request(source, dest, force: true));
+
+        Assert.Equal(WcsCopyKind.Refused, outcome.Kind);
+        Assert.Equal(
+            "The destination has no image size in its main header (NAXIS1 or NAXIS2 is missing): its image may be in an extension, which this tool does not read.",
+            outcome.Error);
+        Assert.Equal(destBytes, File.ReadAllBytes(dest));
+    }
 
     /// <summary>
     /// A source with no image size in its primary header (R-060) is refused with its own line,
@@ -1354,6 +1481,40 @@ public class WcsCopyTests
         Assert.Equal(FitsTestData.Card("TELESCOP", "'My Scope'"), written[tel]);
         Assert.StartsWith("SITELAT", written[tel + 1], StringComparison.Ordinal);
         Assert.DoesNotContain(written, c => c.StartsWith("CONTINUE", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A card with spaces in front of its keyword is not that keyword in a run either (R-010, ADR
+    /// 0043): the source's <c> A_1_1</c> is not copied as a SIP coefficient, and the destination's
+    /// <c>  CD1_1</c> and <c> CTYPE1</c> are neither dropped as an old plate solve (R-016) nor
+    /// replaced, each kept byte for byte, the source's <c>CTYPE1</c> appended beside them. Siril
+    /// 1.4.4 does not read such a card as its keyword either: given CD cards written so beside
+    /// CDELT and PC cards, it saved the scale of the CDELT and PC cards, and left the spaced cards
+    /// out (measured on 2026-11-25).
+    /// </summary>
+    [Fact]
+    public void R010_Run_AKeywordWithSpacesInFront_IsNeitherCopiedNorReplacedNorDropped()
+    {
+        using var ws = new TempWorkspace();
+        var sourceCards = FitsTestData.PlateSolvedCards();
+        sourceCards.Add(FitsTestData.Card(" A_1_1", "2.5e-07"));
+        var source = ws.WriteFile("source.fit", FitsTestData.MinimalFitsFile(sourceCards));
+        var spacedCd = FitsTestData.Card("  CD1_1", "-0.000264");
+        var spacedCtype = FitsTestData.Card(" CTYPE1", "'RA---TAN'");
+        var destCards = FitsTestData.ProcessedCards();
+        destCards.Add(spacedCd);
+        destCards.Add(spacedCtype);
+        var dest = ws.WriteFile("dest.fit", FitsTestData.MinimalFitsFile(destCards));
+
+        var outcome = WcsCopy.Run(Request(source, dest));
+
+        Assert.Equal(WcsCopyKind.Copied, outcome.Kind);
+        Assert.Null(outcome.Dropped);
+        List<string> written = FitsTestData.HeaderCards(File.ReadAllBytes(dest));
+        Assert.Single(written, c => c == spacedCd);
+        Assert.Single(written, c => c == spacedCtype);
+        Assert.Single(written, c => c == sourceCards.Single(s => s.StartsWith("CTYPE1 ", StringComparison.Ordinal)));
+        Assert.DoesNotContain(written, c => c.StartsWith(" A_1_1", StringComparison.Ordinal));
     }
 
     /// <summary>

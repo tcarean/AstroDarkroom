@@ -72,6 +72,9 @@ internal static class LogSetup
     /// <summary>The level when <see cref="LevelVariable"/> is unset or names no level.</summary>
     internal static readonly LogLevel DefaultLevel = LogLevel.Debug;
 
+    /// <summary>The name of the logger of the process's own lines: the first, the last, the crashes.</summary>
+    internal const string ProcessLogger = "Process";
+
     /// <summary>
     /// One line per event: local time to the tenth of a millisecond, the level padded to five,
     /// the process and thread ids, the logger, the message; an exception follows on the next
@@ -98,7 +101,7 @@ internal static class LogSetup
     /// (FlatCheck measured it on 2026-10-27, its ADR 0072). NLog caches the logger, so this costs
     /// a lookup.
     /// </summary>
-    private static Logger Log => LogManager.GetLogger("Process");
+    private static Logger Log => LogManager.GetLogger(ProcessLogger);
 
     /// <summary>
     /// Configures the process's log, writes its first line and hooks the unhandled exceptions.
@@ -106,7 +109,7 @@ internal static class LogSetup
     /// nothing. With <see cref="LevelVariable"/> at <c>off</c> nothing is created.
     /// </summary>
     /// <param name="entryName">The executable's name as built (<c>copywcs</c>, <c>CopyWcs.Wpf</c>), used when the process path names a host instead (<c>dotnet</c>).</param>
-    /// <param name="args">The command line without the executable, logged verbatim; not null.</param>
+    /// <param name="args">The command line without the executable, logged verbatim save a control character, written <c>\xNN</c>; not null.</param>
     internal static void Apply(string entryName, IReadOnlyList<string> args)
     {
         if (Interlocked.CompareExchange(ref _clock, Stopwatch.StartNew(), null) != null)
@@ -206,7 +209,8 @@ internal static class LogSetup
 
     /// <summary>
     /// The configuration of one executable's log: one atomic-append file target, every logger
-    /// from <paramref name="minimum"/> up; no console target, ever (stdout and stderr are the
+    /// from <paramref name="minimum"/> up, and the Info lines of <see cref="ProcessLogger"/>, the
+    /// process's first and last, at any level; no console target, ever (stdout and stderr are the
     /// console's contract, R-001 and R-041). <c>Off</c>, or no folder, gives a configuration
     /// without targets.
     /// </summary>
@@ -240,6 +244,18 @@ internal static class LogSetup
             AutoFlush = true,
             CreateDirs = true,
         };
+        // The process's first and last lines frame every log, whatever its level but Off: above
+        // Info they get a rule of their own, Info alone on the process's logger, so a log at warn
+        // still says which version wrote it and how the process ended (R-041, ADR 0035; CR-024 of
+        // the review of 2026-11-16). At Info and below the one rule already takes them, so the
+        // second is added only where it adds lines; NLog 6.2.2 writes an event once into a target
+        // even when two rules send it there (measured on 2026-11-23), so no line would be doubled,
+        // but the configuration stays one rule there, as before.
+        if (minimum > LogLevel.Info)
+        {
+            config.AddRule(LogLevel.Info, LogLevel.Info, file, ProcessLogger);
+        }
+
         config.AddRule(minimum, LogLevel.Fatal, file, "*");
         return config;
     }
@@ -313,7 +329,7 @@ internal static class LogSetup
     /// <param name="folder">The log folder; must exist.</param>
     /// <param name="executableName">The start of the files' names.</param>
     /// <returns>The file's path, or null when the executable has no file there yet.</returns>
-    internal static string? NewestLog(string folder, string executableName)
+    private static string? NewestLog(string folder, string executableName)
     {
         string? best = null;
         int bestNumber = -1;
@@ -376,7 +392,8 @@ internal static class LogSetup
     /// <summary>
     /// The process's first line: the executable and its version, the path, the arguments
     /// verbatim, the working folder, the log folder, the level, the machine (OS, processors,
-    /// memory), the runtime, the culture, the time zone and the process id (R-041).
+    /// memory), the runtime, the culture, the time zone and the process id (R-041); the paths and
+    /// the arguments through <see cref="LogText.Text"/>, a control character as <c>\xNN</c>.
     /// </summary>
     /// <param name="executableName">The executable's name.</param>
     /// <param name="args">The command line without the executable; not null.</param>
@@ -390,10 +407,10 @@ internal static class LogSetup
         TimeSpan offset = TimeZoneInfo.Local.GetUtcOffset(DateTime.Now);
         var sb = new StringBuilder();
         sb.Append(executableName).Append(' ').Append(VersionInfo.Value).Append(" starting");
-        sb.Append("; exe=").Append(Environment.ProcessPath ?? "?");
-        sb.Append("; args=[").Append(string.Join(", ", args.Select(a => "\"" + a + "\""))).Append(']');
-        sb.Append("; cwd=").Append(CurrentDirectory());
-        sb.Append("; log=").Append(folder);
+        sb.Append("; exe=").Append(LogText.Text(Environment.ProcessPath ?? "?"));
+        sb.Append("; args=[").Append(string.Join(", ", args.Select(a => "\"" + LogText.Text(a) + "\""))).Append(']');
+        sb.Append("; cwd=").Append(LogText.Text(CurrentDirectory()));
+        sb.Append("; log=").Append(LogText.Text(folder));
         if (fellBack)
         {
             sb.Append(" (fallback: the folder beside the executable cannot be written)");

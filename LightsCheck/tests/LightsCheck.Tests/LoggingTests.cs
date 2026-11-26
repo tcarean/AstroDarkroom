@@ -244,9 +244,9 @@ public partial class LoggingTests
     /// folder, which other tests' processes share.
     /// </summary>
     [Fact]
-    public void R071_TheRealConsoleWritesItsFirstAndItsLastLine()
+    public async Task R071_TheRealConsoleWritesItsFirstAndItsLastLine()
     {
-        (int pid, int code, List<string> lines) = RunTheConsole(null, "--help", "--lang", "en");
+        (int pid, int code, List<string> lines) = await RunTheConsole(null, "--help", "--lang", "en");
 
         Assert.Equal(0, code);
         Assert.True(lines.Count >= 3, "the console wrote " + lines.Count.ToString(CultureInfo.InvariantCulture) + " lines");
@@ -714,10 +714,10 @@ public partial class LoggingTests
     /// says so in the first line (the review of 2026-10-30).
     /// </summary>
     [Fact]
-    public void R072_TheRealConsoleTakesItsLevelFromLIGHTSCHECK_LOG()
+    public async Task R072_TheRealConsoleTakesItsLevelFromLIGHTSCHECK_LOG()
     {
-        (_, int offCode, List<string> off) = RunTheConsole("off", "--help");
-        (_, int traceCode, List<string> trace) = RunTheConsole("trace", "--help");
+        (_, int offCode, List<string> off) = await RunTheConsole("off", "--help");
+        (_, int traceCode, List<string> trace) = await RunTheConsole("trace", "--help");
 
         Assert.Equal(0, offCode);
         Assert.Equal(0, traceCode);
@@ -920,9 +920,10 @@ public partial class LoggingTests
     /// whatever the developer's own environment says. It runs in a working folder of its own, which
     /// its first line names, and its lines are read while this test still holds its handle, so no
     /// other process can be given its id meanwhile and an older process's lines under the same id
-    /// stay out (the second review of 2026-10-30).
+    /// stay out (the second review of 2026-10-30). Its output is read while the test waits for its
+    /// end, so a console that never ends fails the test after 30 s instead of holding the gate.
     /// </summary>
-    private static (int Pid, int Code, List<string> Lines) RunTheConsole(string? level, params string[] args)
+    private static async Task<(int Pid, int Code, List<string> Lines)> RunTheConsole(string? level, params string[] args)
     {
         using TempWorkspace cwd = new();
         ProcessStartInfo start = new(ConsoleExe) { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = cwd.Dir };
@@ -938,8 +939,15 @@ public partial class LoggingTests
         }
 
         using Process p = Process.Start(start)!;
-        p.StandardOutput.ReadToEnd();
-        Assert.True(p.WaitForExit(30_000), "lightscheck did not end within 30 s");
+        Task<string> output = p.StandardOutput.ReadToEndAsync();
+        if (!p.WaitForExit(30_000))
+        {
+            p.Kill();
+            p.WaitForExit(5_000); // the kill only starts the end; its working folder goes after it
+            Assert.Fail("lightscheck did not end within 30 s");
+        }
+
+        await output;
         return (p.Id, p.ExitCode, ConsoleLinesOf(p.Id, Path.GetFileName(cwd.Dir)));
     }
 

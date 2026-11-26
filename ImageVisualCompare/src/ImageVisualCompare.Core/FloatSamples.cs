@@ -78,37 +78,4 @@ public static class FloatSamples
         return above;
     }
 
-    /// <summary>
-    /// Converts one row of float samples to Bgra32 in the linear display: each channel at the
-    /// high byte of the sample <see cref="ToSixteenBit"/> gives it on the full scale, and alpha
-    /// 255.
-    /// The loaders go through <see cref="ToSixteenBit"/> and a <see cref="DisplayRenderer"/>
-    /// of their own; this is the one-call form the R-091 tests pin the levels through, and it
-    /// allocates a row and a renderer per call.
-    /// </summary>
-    /// <param name="samples">
-    /// The row: one float a pixel when <paramref name="gray"/>, otherwise four, red, green, blue
-    /// and a fourth that is not read (WIC's alpha or padding).
-    /// </param>
-    /// <param name="gray">True for one sample a pixel, shown on all three channels.</param>
-    /// <param name="bgra">
-    /// Receives four bytes a pixel, blue, green, red and alpha, for every pixel of the row.
-    /// </param>
-    /// <param name="fullScale">
-    /// The value shown as white, above 0: 1, or 65535 for an image read as 0 to 65535
-    /// (<see cref="FitsScale.FullScale"/>).
-    /// </param>
-    /// <returns>
-    /// How many of the row's red, green and blue samples, or gray ones, count towards the
-    /// rescale (<see cref="FitsScale.IsAboveThreshold"/>).
-    /// </returns>
-    public static long ToBgra32(ReadOnlySpan<float> samples, bool gray, Span<byte> bgra, double fullScale)
-    {
-        int width = gray ? samples.Length : samples.Length / 4;
-        int planes = gray ? 1 : 3;
-        var planesRow = new ushort[width * planes];
-        long above = ToSixteenBit(samples, gray, planesRow, fullScale);
-        new DisplayRenderer(DisplayMode.Linear, width, planes).Render(planesRow, bgra);
-        return above;
-    }
 }

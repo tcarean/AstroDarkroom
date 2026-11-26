@@ -28,7 +28,10 @@ namespace CopyWcs;
 /// <c>copy start ...</c>, then <c>copy done copied 15 keys ... in 60 ms (source 1 ms, dest 1 ms,
 /// select 0 ms, write 58 ms)</c> (R-042). Held in a <c>using</c>: a run that leaves without
 /// <see cref="Done"/>, because it threw, writes <c>ended without an outcome after N ms</c> with
-/// the stages it reached; its caller logs the exception.
+/// the stages it reached, once its stack unwinds. The exception is not logged here: neither
+/// caller of <see cref="WcsCopy.Run"/>, the console's or the window's, catches it, and the
+/// process's hooks write it at Fatal (<see cref="LogSetup.Fatal"/>; the order of the lines in
+/// <c>logging.md</c>, "Reading a log").
 /// </summary>
 internal sealed class RunClock : IDisposable
 {
@@ -87,8 +90,8 @@ internal sealed class RunClock : IDisposable
         _log.Info(_run + " done " + outcome + " in " + LogText.Ms(_total.ElapsedMilliseconds) + Stages());
     }
 
-    /// <summary>Writes the last line of a run that left without an outcome, at <c>Info</c>, with
-    /// the stages it reached; nothing after <see cref="Done"/>.</summary>
+    /// <summary>Writes the last line of a run that left without an outcome, at <c>Warn</c>, since
+    /// the run broke off, with the stages it reached; nothing after <see cref="Done"/>.</summary>
     public void Dispose()
     {
         if (_ended)
@@ -96,8 +99,10 @@ internal sealed class RunClock : IDisposable
             return;
         }
 
+        // A warning, not an Info line: the run broke off, and a log asked at warn must show it
+        // (R-042, ADR 0035; CR-024 of the review of 2026-11-16).
         _ended = true;
-        _log.Info(_run + " ended without an outcome after " + LogText.Ms(_total.ElapsedMilliseconds) + Stages());
+        _log.Warn(_run + " ended without an outcome after " + LogText.Ms(_total.ElapsedMilliseconds) + Stages());
     }
 
     /// <summary>The stages timed, in parentheses; nothing when none was.</summary>

@@ -106,14 +106,14 @@ original and proposal side by side.
 | CR-021 | 4 | crafted | shown | A keyword ending in a line feed passes for a SIP coefficient and splits a log line | fixed 8b67f05d |
 | CR-022 | 4 | rare | shown | Control characters reach the HISTORY card | fixed fc24bc0d |
 | CR-023 | 4 | common | shown | The usage block is written with LF line ends inside CRLF output | fixed f965fa3d |
-| CR-024 | 4 | rare | confirmed | At `COPYWCS_LOG=warn` or higher the process's first and last lines are not written | open |
-| CR-025 | 4 | slip | confirmed | `Copy` is enabled with two quote characters as the new file's path | open |
-| CR-026 | 4 | slip | owner | A path that starts with a dash cannot be given; flags are case-sensitive, `--lang` is not | open |
-| CR-027 | 4 | some setups | to measure | `ApplicationHighDpiMode` does nothing in a WPF project | open |
-| CR-028 | 4 | - | confirmed | Weak tests of the header engine: the data offset, the padding, `Distinct` | open |
-| CR-029 | 4 | - | confirmed | Weak tests of the run and the console | open |
-| CR-030 | 4 | - | confirmed | Weak and missing tests of the window | open |
-| CR-031 | 4 | - | confirmed | Weak tests of the log | open |
+| CR-024 | 4 | rare | confirmed | At `COPYWCS_LOG=warn` or higher the process's first and last lines are not written | fixed 1bc0d3a9 |
+| CR-025 | 4 | slip | confirmed | `Copy` is enabled with two quote characters as the new file's path | fixed bba9615e |
+| CR-026 | 4 | slip | owner | A path that starts with a dash cannot be given; flags are case-sensitive, `--lang` is not | fixed 929b7548 |
+| CR-027 | 4 | some setups | to measure | `ApplicationHighDpiMode` does nothing in a WPF project | fixed 8d4e3de4 |
+| CR-028 | 4 | - | confirmed | Weak tests of the header engine: the data offset, the padding, `Distinct` | fixed 8e8e8ce5 |
+| CR-029 | 4 | - | confirmed | Weak tests of the run and the console | fixed 530e022a |
+| CR-030 | 4 | - | confirmed | Weak and missing tests of the window | fixed bfa7e0c3 |
+| CR-031 | 4 | - | confirmed | Weak tests of the log | fixed 77d5556d |
 
 6 of severity 1, 2 of severity 2, 9 of severity 3, 14 of severity 4; 4 `to measure`, 5 `owner`.
 
@@ -535,6 +535,7 @@ write through a temporary file.
 - **Should:** the two lines written at every level but `off`, or R-041 and the README say
   they are Info lines.
 - **Evidence:** confirmed.
+- **Status:** fixed 1bc0d3a9 (the first and last lines are written at every level but `off`, through a second rule above Info, Info alone on the `Process` logger, so no other Info line comes back, and at Info and below the one rule keeps taking them; `copy ended without an outcome` is written at Warn, the run having broken off; the owner's answer of 2026-11-23, the recommended option. Shown red before the fix through the applications' configuration at `warn`, `error` and `fatal`; with the branch's Release console on 2026-11-23, a copy refused for different dimensions at `COPYWCS_LOG=warn` left three lines, the first line, the Warn line and `exit 1 after 0.3 s`; R-041, R-042, R-044, ADR 0035).
 
 ### CR-025 `Copy` is enabled with two quote characters as the new file's path
 
@@ -542,6 +543,7 @@ write through a temporary file.
 - **The case:** `""` in the third box: Copy is enabled, and the run is refused with a write
   error from an empty path. Nothing is written.
 - **Evidence:** confirmed.
+- **Status:** fixed bba9615e (`CanCopy` tests the new file's path as the run takes it, without its whitespace and its pair of quotes, so `""` and `"  "` leave Copy off; the console's `-o ""`, which cmd passes as an empty argument and which ended in the same write error with exit 1, and any blank value after `-o`, are R-002's usage error `--output needs a file name.` with exit 2, the owner's answer of 2026-11-23 to take the console too; run by hand from cmd that day with the branch's Release console: exit 2 and that line; R-002, R-030, ADR 0036).
 
 ### CR-026 A path that starts with a dash cannot be given
 
@@ -550,6 +552,7 @@ write through a temporary file.
   `--` to end the options. `--DRY-RUN` and `--output=x.fit` are unknown, while `--LANG RO` and
   `--lang=ro` are accepted. All fail safely with exit 2.
 - **Evidence:** owner.
+- **Status:** fixed 929b7548 (the owner chose on 2026-11-23, the recommended option, to keep the parse and write it down: the options are written exactly as the usage shows them, in small letters and with a space before a value, any other argument that starts with a dash is an unknown option, a path included, and such a file is given as `.\-stack.fit`, as ADR 0030 said for `-o`; `--lang` alone keeps any case and the `=` form, which AstroDarkroom's launcher passes (`--lang=ro`). No code changed; tests pin the four cases, and from cmd that day `-solved.fit` gave exit 2 with `Unknown option: -solved.fit` and `.\-solved.fit` was previewed; R-002, README, ADR 0037).
 
 ### CR-027 `ApplicationHighDpiMode` does nothing in a WPF project
 
@@ -558,6 +561,7 @@ write through a temporary file.
   installed SDK), so the window is not per-monitor aware as the line suggests: dragged to a
   second monitor with another scale, Windows stretches it as a picture.
 - **Evidence:** to measure, on two monitors of different scale.
+- **Status:** fixed 8d4e3de4 (measured on 2026-11-23: SDK 9.0.321 reads the property only in `System.Windows.Forms.Analyzers.props`, under `UseWindowsForms`; the window built in Release with `--no-incremental`, with the line and without it, gave the same 12 files, byte for byte by SHA-256; the built `CopyWcs.Wpf.exe`, started minimised and asked by `GetProcessDpiAwareness`, is system DPI aware (1). The line goes and `window.md` says the window is system DPI aware, as its siblings, the owner's answer of that day, the recommended option; per-monitor awareness is left to the whole suite. The second monitor of another scale was not measured, the PC's three screens being all at 100 %; ADR 0038).
 
 ### CR-028 Weak tests of the header engine
 
@@ -576,6 +580,7 @@ write through a temporary file.
   (`WcsMetadataKeysTests.cs:108-118`) cannot fail: the lists and the pattern never overlap,
   and a SIP keyword twice in the source is in no test.
 - **Evidence:** confirmed by reading.
+- **Status:** fixed 8e8e8ce5 (tests only: a file whose header spans two blocks is written with its data right after the new header and its length exactly the header and the data, `FitsHeaderTests.R013_WriteWithDataFrom_AHeaderOfTwoBlocks_IsFollowedByItsDataAlone`, and an in-place copy into a destination of three header blocks keeps its data whole, `WcsCopyTests.R013_Run_InPlaceIntoAHeaderOfThreeBlocks_KeepsTheDataWholeAfterTheNewHeader`; `END` and the rest of its block are read as bytes and must be spaces, `R013_WriteWithDataFrom_EndAndTheRestOfItsBlockAreSpaces`; the in-place test also checks the length; `R007_SelectKeysToCopy_ResultHasNoDuplicates` holds a SIP coefficient twice, so it can fail. Shown with mutations on 2026-11-23, each run against the whole core suite and taken out: the data offset fixed at 2880 passed the whole suite before (393 and 100 tests), and after it is red in the two new data tests alone; a fill of zeros is red in the padding test alone; data copied from the file's start is red in seven, the in-place test now among them; `Distinct` removed is red in the duplicates test alone; `END` padded otherwise was already red in 37).
 
 ### CR-029 Weak tests of the run and the console
 
@@ -591,6 +596,7 @@ write through a temporary file.
 - `VersionTests.TheBannerIsTheNameAndTheVersion` restates the implementation's expression.
 - **Evidence:** confirmed by reading; the copyright test and the `-o` test were opened, the
   others taken from the reviewer.
+- **Status:** fixed 530e022a (tests only: a mismatch in `NAXIS2` alone, refused and forced, in the core and through the console, `WcsCopyTests.R005_Run_AHeightMismatchAlone_IsRefusedAndForcedWarns` and `CopyWcsCliTests.R005_Run_HeightMismatchAloneWithoutForce_ReturnsOneWritesNothing`; `TheCopyrightComesFromTheBuildProps` compares the assembly's `AssemblyCopyrightAttribute` itself with the props; `LanguageTests.R021_WithoutLangTheRealConsoleSpeaksEnglish` runs `copywcs.exe --help`, built beside the tests, as a process of its own, whose `Ui.Default` no test has set (ADR 0040, as LightsCheck's R-060 test); `R003_Run_AnUnknownOptionBeforeHelpIsAUsageError_OneAfterItIsNotRead`; the banner compared with `copywcs ` and the props' `<Version>`. The `--output needs a file name.` point was already closed by CR-025's fix, bba9615e, whose two console tests assert the line exactly. Shown with mutations on 2026-11-23, each taken out: `NAXIS1` compared alone red in the two new size tests alone; `GenerateAssemblyCopyrightAttribute` false in the core's project red in the copyright test alone, on the attribute's line, the fallback still matching; `Ui.Default` starting in Romanian red in the real-console test alone; `--help` found before the parser reaches it red in the new R-003 test alone. The banner test got no mutation of its own: what it now sees and the old one let pass, a wrong `VersionInfo.Value`, `TheVersionComesFromTheBuildProps` already caught. The review of the branch, 1c361a60: the real-console test reads the output while it waits, so a console that never ends fails it after 30 s).
 
 ### CR-030 Weak and missing tests of the window
 
@@ -603,6 +609,7 @@ write through a temporary file.
   narrower.
 - Not covered: the two `async void` handlers, the three Browse handlers, `App.OnStartup`.
 - **Evidence:** confirmed by the reviewer's reading; spot-checked, not opened one by one.
+- **Status:** fixed bfa7e0c3 (the main window and the About window, shown off screen and never activated, read DWM's attribute 20 back as on, `R037_BothWindowsAskForTheDarkTitleBar`, measured working on this PC's Windows 10 19045; About's one button is `IsDefault` and `IsCancel` and its click closes the window; `R037_TheBindingErrorCatcherSeesABrokenBinding`; `R036_EveryLabelInTheXamlHasBothWordings` reads every `{l:T}` of `src/CopyWcs.Wpf` for a non-empty `En` and `Ro`, the check shown first on a label with one wording and on an empty one; `Render` draws by default at the window's content at its minimum, 704 x 641, measured on a shown window and pinned by `R055_TheRendersAreDrawnAtTheWindowsContentAtItsMinimum`, and every layout test passed there; Preview and Copy clicked through their `async void` handlers, `R031_PreviewAndCopyClickedRunTheCore`; the three Browse handlers clicked with the dialog replaced through the new seam `MainWindow.ShowFileDialog`, once picking a file and once not, the boxes and their six log lines read, `R043_EachBrowseButtonPutsThePickedFileInItsBoxAndLogsIt`. `App.OnStartup` runs in no test: a test process has one `Application`, `StaFixture`'s, and each part it calls is tested; the owner's answer of 2026-11-23, the recommended option, ADR 0041. Shown with mutations on 2026-11-23, run together and taken out, each red in its own test alone: `DarkTitleBar.Apply` returning at once, About's button not `IsCancel`, Preview's handler running a copy, a picked destination logged at Debug. The review of the branch, 1c361a60: the Preview and Copy test reads the two buttons' enabled state, off without the files, on with them, off during the run, a raised click running a disabled button's handler too; the title-bar test reads attribute 19 where Windows cannot read 20).
 
 ### CR-031 Weak tests of the log
 
@@ -614,6 +621,7 @@ write through a temporary file.
   `RunClock.Start(...)`, which become log lines too.
 - `R046_TheLogIsTheSameInBothLanguages` has no scenario of R-016 or R-017.
 - **Evidence:** confirmed; the first two were opened.
+- **Status:** fixed 77d5556d (tests only: `R041_TheRealConsoleBeginsAndEndsItsLogWithItsFirstAndLastLines` runs `copywcs.exe --help`, built beside the tests, as a process of its own, with `COPYWCS_LOG` unset and at `warn`, and reads its lines from the log beside it by the process id: the first is `copywcs <version> starting; ...` naming its arguments and level, the last `exit 0 after <n.n> s`, and at `warn` those two alone (ADR 0040); `NoLogLineGoesThroughTheTranslation` looks at the texts handed to `RunClock.Start`, `Lap` and `Done` too, the check shown first on each kind; `R046_TheLogIsTheSameInBothLanguages` runs a destination whose old plate solve is dropped (R-016) and a mirrored one, refused and forced (R-017). Shown with mutations on 2026-11-23, taken out: `Main` without `LogSetup.Close` red in the real-console test at both levels; the drop line and the refused mirror's Warn line composed through `T(...)` red in the three new R-046 scenarios, the ten others green; a `clock.Done(T(...))` alone red in the static check, naming `src/CopyWcs.Core/WcsCopy.cs:138`. The review of the branch, 1c361a60: the last line's seconds lie between the time from the first line to the last and the time the test saw the process run (a time ten times too large is red); `LogSetup.Fatal` is among the calls the static check reads; every logger must be a field or property named `Log` taken from `LogManager.GetLogger`, `GetCurrentClassLogger` refused since the second review, so the check sees its calls). The second review of the branch: a correct console may write `0.0 s` on a machine fast enough (it measured 0.1 to 0.2 s in 60 runs from C: on this PC), so the test no longer asks for more than zero, and a `Close` that always wrote `0.0 s`, red while it did, passes again (three runs on 2026-11-24).
 
 ## The copied pieces
 
@@ -624,11 +632,34 @@ list by that name, as far as this review looked.
   template's comment says a long label breaks into two lines; a string `Content`, which this
   window passes, gets a `TextBlock` that does not wrap and would be cut. Area 3 measured 17 px
   to spare at the minimum width at 100 %, so nothing is cut today.
+  **Status:** fixed 6626252d, with LightsCheck's 838b5c46, DarksCheck's 0a7e68ab and FlatCheck's
+  ec51cdb8 (the template's presenter holds a `TextBlock` style based on the theme's text style,
+  which a nearer style would otherwise replace, with `TextWrapping` `Wrap`; the same lines in the
+  four copies, each with its gate, the owner's answers of 2026-11-23, FlatCheck's added on
+  2026-11-24 once the review of the branch found LightsCheck's theme to be FlatCheck's; R-030, ADR
+  0039. Seen red first: a check box of the theme 200 px wide laid its label out `NoWrap`. The
+  screens of CopyWcs's window tests (15) and of FlatCheck's (38, then all 53 by the second review)
+  compared pixel for pixel before and after: the same, but for the tests' random temporary folder
+  names in the paths, which also move a centred card on FlatCheck's opening screen. LightsCheck
+  and DarksCheck show no check box; FlatCheck's three were unchanged).
 - **CP-2** `src/CopyWcs.Wpf/Theme/Dark.xaml:83-84` (from LightsCheck): the Hyperlink's hover
   trigger sets `Foreground` to the value it already has.
+  **Status:** fixed 6626252d, with LightsCheck's 838b5c46, DarksCheck's 0a7e68ab and FlatCheck's
+  ec51cdb8 (the setter goes, the underline stays; no test, nothing on screen changing; ADR
+  0039).
 - **CP-3** `src/CopyWcs.Wpf/Presentation/DarkTitleBar.cs:69-71` (from AstroDarkroom): an empty
   catch with no comment, and neither catch writes a log line, where ADR 0009 says the window's
   quiet catches got one.
+  **Status:** fixed c5f0ac15 (AstroDarkroom, the copy's source, had already fixed it: its lines
+  copied, one filtered catch of the two exceptions writing `the title bar cannot be darkened on
+  this system` at Debug with the exception, on the `Window` logger, as LightsCheck's, DarksCheck's,
+  FlatCheck's and AstroPhotoAnalyzer's copies; R-043 lists the line, `logging.md` has its row. No
+  test: the line needs `dwmapi.dll` missing or without the entry point, which a resolver set
+  before the first call arranges: in the window tests' shared process such a test would depend on
+  their order, the first window a test shows binding the call; a test project of its own could
+  arrange it without a seam (found on 2026-11-25), and the owner kept no test that day (ADR
+  0045); and a seam would make this copy differ from its siblings', none of which tests it; ADR
+  0007).
 
 ## Cleanup
 
@@ -638,58 +669,198 @@ that next touches the file.
 - `FitsHeader.cs:237-241`: `GetInt`'s comment says "trimmed of spaces only", but
   `int.TryParse` accepts 0x09 to 0x0D around the digits, and it parses with the current
   culture where `GetDouble` names the invariant one.
+  **Status:** fixed d8ba5f1e and 8abbdb08 (an integer is an optional sign and digits with spaces
+  alone around them, no other white space and no NUL, read invariant; `GetDouble` the same, its
+  summary saying it reads like `GetInt`; the owner's answers of 2026-11-24. Measured that day with
+  Siril 1.4.4: it refuses a tab right after NAXIS1's digits, or a tab then spaces before them,
+  and reads a tab, a line feed or a carriage return right before them, a NUL after them and
+  anything after a space after them as 100, so the rule is stricter than Siril there, which the
+  owner chose after the Opus review of the branch found that the first "tab before" file had
+  spaces between the tab and the digits; astropy 8.0.1 reads a tab before or after as 100; none of
+  the owner's 4,856 FITS headers under `E:\Photografie` holds 0x09 to 0x0D or a NUL in a value.
+  Such a NAXIS1 is now R-060's refusal, where it passed as 100 and was copied; R-060's line says
+  "is missing" for a card present but unreadable, as it did for `NAXIS1 = 'abc'`: the owner kept
+  the line; R-060, ADR 0043).
 - `FitsHeader.cs:201-202`: `Trim(' ')` trims both ends, so a keyword with spaces in front
   passes for the left-justified one; the comment describes padding, which is `TrimEnd`.
+  **Status:** fixed c2e6b147 (`TrimEnd(' ')`: the keyword starts in column 1, the owner's answer
+  of 2026-11-24. Measured that day: Siril 1.4.4 reads `  NAXIS1=` as a blank keyword and refuses
+  the file, astropy 8.0.1 reads NAXIS1; none of the owner's 4,856 FITS headers has a keyword field
+  that begins with a space. Such a card is now neither copied, replaced nor dropped, ` SIMPLE` is
+  not FITS and `  END` ends nothing; R-010, ADR 0043, which supersedes ADR 0010's trim at both
+  ends).
 - `FitsHeader.cs:341-350`: `RemoveCards` walks the list twice, and only tests read what it
   returns.
+  **Status:** fixed d7b6eb18 (the double walk had already gone with CR-005's fix, 2ed7ac1b;
+  `RemoveCards` now returns nothing, the owner's answer of 2026-11-24, and its three R016 tests
+  read the header after the removal, rewritten for the signature with the same facts and shown
+  able to fail by two mutations; ADR 0044).
 - `FitsHeader.cs:413`: `Pad(card)` in the write loop is redundant; for the same reason the
   `card.Length < 8` branch of `KeywordOf` cannot be reached.
+  **Status:** fixed c787e64e (both gone, the owner's answer of 2026-11-24; the card list's comment
+  says every card is 80 characters and which three places keep it so. Measured with mutations
+  that day: `AddHistory` without its `Pad` was red in 4 tests while the write padded, in 40
+  without it; `SetValueCards` without its `Pad` in the same 2 before and after, so
+  `R013_WriteWithDataFrom_ACardSetShortOrLong_IsWrittenAs80Bytes` was added, red under it; ADR
+  0044).
 - `WcsMetadataKeys.cs:98`: the `cd` array is made on every call, and `Determinant` runs four
   times per copy.
+  **Status:** rejected: the code stays as it is, the owner's answer of 2026-11-25. Measured that
+  day by a scratch console on the two fixture headers (96 and 118 cards), three rounds of a
+  million calls: `Determinant` takes 16.1 to 34.8 µs and allocates 43,800 or 73,624 bytes a call,
+  of which the array is 56; the same body with a static array allocated 56 bytes less and took as
+  long, within the rounds' spread. The bytes are `FitsHeader.IndexOf`'s, which cuts every card's
+  keyword as a new string, 18 walks of the header a call for the source, 10 for the destination,
+  which holds the `CDi_j` cards. The four calls take about 0.1 ms of a copy, against 1.557 ms for
+  a forced dry run of the two header-only fixtures, both reads included, and seconds for a real
+  copy, which writes the whole file; ADR 0046.
 - `WcsCopy.cs:55`, `66`: the comments of `Refused` and `Cards` say "before writing" and
   "before the selection"; a write error comes after both.
+  **Status:** fixed 4bc53bd6 (comments only: `Refused` says the run stopped before it wrote the
+  target or its write failed, R-014; `Cards` is empty when the run was refused, whatever stage it
+  reached, a failed write included, as the outcome always was; no test, nothing the code does
+  changing).
 - `WcsCopy.cs:75`: `WcsCopyOutcome.Target` is read by no application.
+  **Status:** fixed c30714f3 (`Target` gone from the record, the owner's answer of 2026-11-25; the
+  copy's closing line names the file written, which `run-and-console.md`'s table now says. The
+  tests rewritten for the signature with the same facts: the asserts that a refusal and a preview
+  have no target went, the kind, the empty notes and the untouched destination saying it; the
+  forced in-place copy asserts that its closing line ends in ` in <dest>.`; the window's R055 test
+  replaces the request's target in the notes. Shown with a mutation that day, taken out: the run
+  ignoring `-o` was red in 22 core tests, none reading `Target`; ADR 0046).
 - `WcsCopy.cs:160`, `218`: `source.Contains("CTYPE1")` twice.
+  **Status:** fixed db59e4e5 (one local, `solved`, read by the R-006 warning and by the R-016
+  drop, with a comment that ties the two. Shown with two mutations that day, each taken out: the
+  warning never raised was red in 5 core tests, both R006 run tests among them; the drop made for
+  any source, red in 4, `R016_Run_SourceWithoutCtype1_DropsNothing` among them).
 - `LanguageArgument.cs:31`: `Given` has no reader in `src/`.
+  **Status:** fixed 3aa0cdcd (`Given` gone, the owner's answer of 2026-11-25, and with it the local
+  `given`, which only guarded `BadValue`, where the value of the last `--lang` is null exactly when
+  there was none; the two `LanguageTests` asserts of `Given` went, the language, `BadValue` and the
+  rest asserted beside them stay. CopyWcs's copy departs from FlatCheck's API (ADR 0004, that part
+  superseded by ADR 0046) by that member, as LightsCheck's already did; FlatCheck's and
+  DarksCheck's keep theirs. Shown with a mutation that day, taken out: `BadValue` as the value
+  alone was red in 20 core tests, `R020_Extract_SpacedAndEqualsForms_InAnyCase_NameRomanian` among
+  them; ADR 0046).
 - `Options.cs:137-139`, `156-157`: the same two closing lines in both language branches.
-  (Done with CR-023's fix, f965fa3d: the two branches are one, which picks the language's text.)
+  **Status:** fixed f965fa3d (with CR-023's fix: `PrintUsage` picks `RomanianUsage` or
+  `EnglishUsage` in one line, then writes the blank line and the warranty once; checked in the
+  code on 2026-11-25).
 - `Options.cs:129`, `102`: Romanian wording, the owner's: "in loc sa modifice destinatia in
   loc" uses "in loc" for both "instead" and "in place"; "sursa si destinatie" against "the
   source and the destination".
+  **Status:** fixed 21f14b33 (the owner's wordings of 2026-11-25: the `-o` line reads `Scrie
+  intr-un fisier nou, fara sa modifice destinatia`, the usage error `Sunt necesare exact doua
+  fisiere: sursa si destinatia.`; R-021 names the two; seen red first,
+  `R021_TheRomanianUsageSaysOnceWhatDashOWrites` and
+  `R002_TheRomanianTwoFilesErrorNamesTheSourceAndTheDestination`; the Release console's `--help
+  --lang ro` read by eye, its columns aligned; ADR 0047).
 - `LicenseInfo.cs:20-22`: "Hardcode nothing here" above a file whose line 78 holds the
   copyright as a fallback: a year roll has that second place to change.
+  **Status:** fixed 5cd2404d and 225919a3 (the fallback, there since d3ccd6c6 of 2026-09-01, stays,
+  as in the seven other projects of the `photo` repository that hold it, the owner's answer of
+  2026-11-25; the file's comments and `Directory.Build.props`'s say it is a second copy, and
+  `TheCopyrightFallbackIsTheBuildPropsCopyright` compares it with `<Copyright>`, so a year roll is
+  red until it follows: shown that day with the fallback's year set to 2027, red in that test alone.
+  ADR 0047, which supersedes ADR 0003's "hardcode nothing" and "in this one place").
 - `VersionInfo.cs:41`: the `<returns>` says `or "0.0.0"`; with the attribute missing the first
   fallback gives the four-part `1.0.0.0`.
+  **Status:** fixed 869be2bc, 225919a3 and 55f8c1de (comments only, the code as the siblings', the
+  owner's answer of 2026-11-25: `Value` and `Read` say the informational version, else the assembly
+  version, `1.0.0.0`, or `0.0.0.0` for an assembly built without one too, and `0.0.0` for a blank
+  informational version or a name with no version, which no build here makes. Measured that day: the
+  console built with `GenerateAssemblyInformationalVersionAttribute` false printed `copywcs
+  1.0.0.0`, built again normally `copywcs 1.0.0`; ADR 0047).
 - `VersionInfo.cs:24`, `tests/CopyWcs.Tests/VersionTests.cs:24`: "bumps it by hand" is stale
   beside ADR 0003.
+  **Status:** fixed 9b27a790 (comments only: the version changes only at the owner's word, by
+  hand or through `scripts/release.ps1 -Version X.Y.Z`, which writes it; ADR 0003, the kit's ADR
+  0029).
 - `Program.cs:44-45`: the comment promises that "a broken NLog on this machine" is survived;
   only a failure inside `Apply` is. An NLog that cannot load fails the type initialisers of
   the six classes with a static `Logger`. Not reachable in the single-file publish.
+  **Status:** fixed 5388428f (comments only: `Main`'s comment and `logging.md` say the guard
+  takes what `Apply` throws, not an NLog that cannot be loaded. Measured on 2026-11-25: a copy of
+  the Release console's `bin` folder without `NLog.dll` printed nothing at `--help` and ended
+  with `FileNotFoundException` for `NLog, Version=6.0.0.0` at `CopyWcsCli.Run`, exit
+  0xE0434352; the single-file publish with `kit.json`'s arguments is one `copywcs.exe` of
+  68,602,851 bytes with no `.dll` beside it, whose `--help` exits 0. No code to survive a
+  missing NLog, R-041 unchanged).
 - `LogSetup.cs:394`, `LogText.cs:167-169`: arguments and paths are logged unescaped; an
   argument that holds a line break splits the start line.
+  **Status:** fixed b85dd69c (the owner's answer of 2026-11-25: every path and every text given to
+  the tool goes into a log line through `LogText.Text`, as given save each control character,
+  written `\xNN`, a line feed `\x0A`, its backslashes and letters as they are. Measured that day
+  with the Release console and a line break in a source, a destination, a new file, an option and a
+  `--lang` value: the first line, the request, the two read refusals, the write's Debug line, each
+  of its 114 Trace card lines, the failed write and both console refusals split; the same runs after
+  the fix split none. Seen red first: `R041_AnArgumentHoldingALineBreakStaysOnTheFirstLine`,
+  `R042_APathHoldingALineBreakSplitsNoLine` and
+  `R042_AnOptionOrALangValueHoldingALineBreakSplitsNoLine`; R-041, R-042, R-046, ADR 0048).
 - `LogText.cs:178-204`: `Escape` does not escape the backslash, so a card holding the text
   `\x00` reads as an escaped NUL.
+  **Status:** fixed bd256bfc (the owner's answer of 2026-11-25: a backslash in a card is written
+  `\x5C`, so a card's own text `\x00` is logged `\x5Cx00`; seen red first,
+  `R042_ABackslashInACardIsLoggedAsItsHexCode`. None of the 4,874 FITS primary headers under
+  `E:\Photografie` held a backslash that day; R-042, ADR 0048).
 - `LogText.cs:127-130`: a card with `=` in column 9 and no space after it is logged as
   `NAXIS1==100`.
+  **Status:** fixed bd256bfc (the owner's answer of 2026-11-25: a read line writes a key's value
+  where the reader takes it, after the card's first `=`, so `NAXIS1  =100` and `NAXIS1    = 100`,
+  which `GetInt` reads as 100, are `NAXIS1=100`; a card with no `=` keeps its text from column 9.
+  Seen red first, `R042_AReadLineWritesAKeysValueAsTheReaderTakesIt`; the case with no `=`, green
+  before and after, is `R042_AReadLineWritesACardWithNoEqualsSignAsItsTextFromColumn9`. None of the
+  4,874 headers held such a card; R-042, ADR 0048).
 - `LogSetup.cs:316`: `NewestLog` is `internal`, used by `CanWrite` alone.
+  **Status:** fixed 67f6c0d8 (`NewestLog` private; no test, the R-040 tests green).
 - `RunClock.cs:30-31`: "its caller logs the exception"; no caller of `WcsCopy.Run` does.
+  **Status:** fixed 77f2191b (comment only: neither the clock nor a caller of `WcsCopy.Run` logs a
+  run's exception, no caller catching it, and the process's hooks write it at Fatal; no test).
 - `tests/CopyWcs.Tests/LoggingTests.cs:900`: the configurer check does not see
   `LogManager.Shutdown()` or `LogManager.ThrowExceptions =` outside `LogSetup`.
+  **Status:** fixed dfb75fd8 (`OnlyTheTwoEntryPointsConfigureTheLog` wants no source but `LogSetup`
+  and `LogCapture` to name a member of the log manager other than `GetLogger`, and `LogCapture` to
+  name its configuration alone, which covers `Shutdown`, `Flush`, `ThrowExceptions` and any other.
+  Shown able to fail that day, each taken out after: a `Shutdown` named in `VersionTests.cs`, a
+  `Flush` named in `LogCapture.cs`).
 - `tests/CopyWcs.Tests/FitsHeaderTests.cs:152-159`:
   `GetInt_CardWithNoEqualsSign_ReturnsNegativeOne` gives -1 with or without the branch it
   names.
+  **Status:** fixed 5a619e75 (the test reads a card whose keyword is digits, `2880`, which FITS
+  allows, so without the branch the whole card parses as 2880; its comment says the reader looks for
+  the card's first `=`, not at column 9. Shown on 2026-11-25: red with the branch taken out for one
+  run, where the HISTORY card it read before gave -1).
 - `docs/design/logging.md:158`: "the two warnings and the two refusals"; since R-017 there are
   three of each. Lines 171-184 describe the console's crash order alone.
+  **Status:** fixed d1178b79 and 60a2b22c (d1178b79, CR-001's fix, had rewritten the first sentence:
+  "the three warnings and the refusals without one"; the crash paragraph now says it is the
+  console's, measured on 2026-10-30, and that the window's crash has not been run, which the owner
+  chose on 2026-11-25 to leave unmeasured; ADR 0048).
 - `MainViewModel.cs:237`: `Request`'s summary says "without their surrounding whitespace";
   `Clean` takes the quotes off too. Lines 51 and 167: two pragma blocks for one reason.
   (The summary was rewritten by CR-006's fix, 9dc2a351, and no longer says it; the two pragma
   blocks stay.)
+  **Status:** fixed 9dc2a351 and 23fff945 (9dc2a351, CR-006's fix, had rewritten the summary;
+  `RefusedHeading` now sits under the one CA1822 block with `Banner` and `Copyright`, its comment
+  naming the three; no test).
 - `MainWindow.xaml.cs:123`, `166`: `Path.GetDirectoryName` gets the raw box text, so a quoted
   path proposes no folder; the Save dialog ignores the output box's own path, against
   `docs/design/window.md:41-42`.
+  **Status:** fixed e390d76f (the owner's answer of 2026-11-25: the three handlers pass the
+  view-model's whole paths, `SourcePath`, `DestPath` and `OutputPath`, so a quoted path proposes its
+  folder; the new file's dialog starts in the folder of the new file's path, made whole against the
+  destination's folder as a run takes it, with its name typed, and beside the destination when its
+  box is empty or its folder does not exist. Seen red first,
+  `R051_EachDialogStartsWhereItsBoxPoints`; R-051, ADR 0048).
 - `App.xaml.cs:138`: `string.IsNullOrWhiteSpace(a) ||` is redundant before `File.Exists(a)`.
+  **Status:** fixed acd277d1 (`File.Exists(a)` alone; no new test:
+  `R034_TheFirstTwoExistingFilesAreTheSourceAndTheDestination` passes `""` and `"  "`, green, and
+  was red on 2026-11-25 with the file check taken out for one run).
 - `Views/AboutWindow.xaml.cs:31-34`: the summary lists the About window's parts without the
   third-party card.
+  **Status:** fixed a1a1a750 (the summary names the third-party list; DarksCheck's copy already did,
+  so the fix is CopyWcs's alone; no test).
 - `README.md:98-99`: "after a copy the destination reads `already plate-solved`" holds for an
-  in-place copy alone (R-032 says so). (Done with CR-010's fix, 277cc6bd: the README says "after
-  an in-place copy".)
+  in-place copy alone (R-032 says so).
+  **Status:** fixed 277cc6bd (with CR-010's fix: `README.md:137-138` says "after an in-place copy
+  the destination reads `already plate-solved`"; checked on 2026-11-25).

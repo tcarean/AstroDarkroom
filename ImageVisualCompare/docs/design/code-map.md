@@ -37,6 +37,8 @@
     `RainbowTable.cs` — the display modes (ADR 0040): the renderer that turns 16-bit rows into
     Bgra32 rows, linear or through Siril's histogram equalisation (one 65 536-bin histogram per
     layer, the inclusive CDF as a lookup) and its rainbow colour map. See `imaging.md`.
+  - `DecodePasses.cs` — which passes a FITS or float TIFF decode makes over its rows, counting
+    or rendering, on which scale: the one sequence both loaders run. See `imaging.md`.
   - `ImagePairValidator.cs` — `PadPlan`: the canvas the pair is compared on, which is the
     larger extent on each axis, plus whether that meant padding and the question to put to
     the user if it did.
@@ -45,7 +47,9 @@
   - `ImageSide.cs` — `A` or `B`: which image a dialog asks for and a change replaces.
   - `PairLabelLayout.cs` — the widths of the two file names in the toolbar's pair label, so the
     names are trimmed before a change button is lost. See `shell.md`.
-  - `StartupArguments.cs` — the command line: `--lang` and the candidates for the pair.
+  - `StartupArguments.cs` — the command line: `--lang`, the candidates for the pair, and the
+    arguments that begin with a dash and name no file, set aside as unknown options (R-103).
+    See `language.md`, ADR 0068.
   - `Manual.cs` — where Help and F1 send the browser: the window's page of the wiki and the
     section of what is on screen (R-066). See `shell.md`, ADR 0056.
   - `PointD.cs`, `Geometry.cs` — `PointD`, `SizeD`, `RectD` and `AspectFit`, declared here
@@ -69,7 +73,8 @@
   - `Imaging/WicImageLoader.cs` — decodes via WIC. `Probe` reads the header only;
     `Load` realises the pixels and converts to Bgra32. `Classify` maps a WIC pixel format to
     words for the status bar, and falls through to raw bits-per-pixel rather than rejecting
-    anything it does not recognise. See ADR 0022. Float samples are found by
+    anything it does not recognise; `Bgr565`, whose channels differ in depth, is the layout
+    `ColorChannels.Rgb565`, which `UiText.Format` words by itself (ADR 0074). See ADR 0022. Float samples are found by
     `FloatSamplesOf` and shown as stored (ADR 0035); WIC's own failures become the message
     types (ADR 0031).
   - `Imaging/FitsImageLoader.cs` — decodes FITS with the reader in Core, row by row into a
@@ -78,6 +83,8 @@
     See ADR 0029.
   - `Imaging/Bitmaps.cs` — the Bgra32 bitmap the two loaders above write rows into, and the
     too-large refusal both say, once. See `imaging.md`.
+  - `Imaging/DecodeThread.cs` — the one thread every decode of the two loaders runs on, which
+    processes window messages between decodes. See ADR 0070, `imaging.md`.
   - `Imaging/RoutingImageLoader.cs` — the loader the application constructs: FITS, by the
     file's first bytes, to `FitsImageLoader`, everything else to `WicImageLoader`.
   - `Imaging/ImagePairLoader.cs` — probes **both** headers and settles the canvas before
@@ -112,8 +119,8 @@
     tool's colours: the icon, the name, the version and the copyright, the licence card, the card
     of the components written by others, `Close`. See `shell.md`, ADR 0045.
   - `App.xaml.cs` — the interface language, set from `--lang` before the first window; the
-    command line pair, handed over once via `TakeStartupSelection`, and a `--lang` not
-    understood, via `TakeUnknownLanguage`.
+    command line pair, handed over once via `TakeStartupSelection`, a `--lang` not
+    understood, via `TakeUnknownLanguage`, and the unknown options, via `TakeUnknownOptions`.
   - `Program.cs` — the entry point, the csproj's `StartupObject`: starts the diagnostic log,
     runs the `App` as WPF's generated `Main` would, ends the log with the exit code. See
     `logging.md`, ADR 0043.

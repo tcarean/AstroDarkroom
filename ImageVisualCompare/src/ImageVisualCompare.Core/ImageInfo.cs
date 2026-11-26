@@ -22,10 +22,21 @@ public enum ColorChannels
 {
     Unknown,
     Gray,
+
+    /// <summary>
+    /// Gray and alpha, two samples a pixel: a PNG or TIFF that WIC widens to RGBA, told by the
+    /// file's own header (ADR 0077).
+    /// </summary>
     GrayAlpha,
     Rgb,
     Rgba,
     Indexed,
+
+    /// <summary>
+    /// Red, green and blue in one 16-bit word, 5, 6 and 5 bits: no one depth names its
+    /// channels, so the depth is worded by the layout and the bits are the whole pixel's.
+    /// </summary>
+    Rgb565,
 }
 
 /// <summary>
@@ -38,7 +49,8 @@ public enum ColorChannels
 /// <param name="PixelHeight">The image's height in the file, in pixels.</param>
 /// <param name="BitsPerChannel">
 /// Bits of one channel as stored, from 1 to 64; for a WIC format this program does not
-/// recognise, the bits of a whole pixel.
+/// recognise, and for <see cref="ColorChannels.Rgb565"/>, whose channels differ, the bits of a
+/// whole pixel.
 /// </param>
 /// <param name="Channels">
 /// The channel layout as stored; <see cref="ColorChannels.Unknown"/> for a format this program
@@ -70,7 +82,16 @@ public sealed record ImageInfo(
 {
     public string FileName => System.IO.Path.GetFileName(Path);
 
-    public string Dimensions => $"{PixelWidth} × {PixelHeight}";
+    public string Dimensions => DimensionsOf(PixelWidth, PixelHeight);
+
+    /// <summary>
+    /// Words a size in pixels, the same in both languages: the image's, and the canvas of a
+    /// padded pair (<see cref="PadPlan.Dimensions"/>).
+    /// </summary>
+    /// <param name="width">The width, in pixels.</param>
+    /// <param name="height">The height, in pixels.</param>
+    /// <returns>The size, <c>5938 × 3888</c>.</returns>
+    public static string DimensionsOf(int width, int height) => $"{width} × {height}";
 
     /// <summary>
     /// The source format in words, in the interface's language (<see cref="UiText.Format"/>), for

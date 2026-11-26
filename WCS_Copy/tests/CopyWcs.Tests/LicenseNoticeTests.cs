@@ -15,6 +15,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 
@@ -42,8 +43,10 @@ public class LicenseNoticeTests
     private static string SecondLine(params string[] args) => Lines(args)[1];
 
     /// <summary>
-    /// Checks the plumbing Directory.Build.props -> assembly -> LicenseInfo. If someone removes
-    /// &lt;Copyright&gt;, the fallback in the code is what remains, and it shows here.
+    /// Checks the plumbing Directory.Build.props -> assembly -> LicenseInfo. The assembly's
+    /// attribute itself is compared with the props: LicenseInfo's fallback for an assembly without
+    /// it holds the same text, so LicenseInfo alone could not tell a lost attribute (CR-029 of the
+    /// review of 2026-11-16).
     /// </summary>
     [Fact]
     public void TheCopyrightComesFromTheBuildProps()
@@ -53,7 +56,28 @@ public class LicenseNoticeTests
         var m = Regex.Match(props, @"<Copyright>([^<]+)</Copyright>");
 
         Assert.True(m.Success, "Directory.Build.props has no <Copyright>");
+        Assert.Equal(m.Groups[1].Value.Trim(), typeof(LicenseInfo).Assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright);
         Assert.Equal(m.Groups[1].Value.Trim(), LicenseInfo.Copyright);
+    }
+
+    /// <summary>
+    /// LicenseInfo's fallback, the one literal it holds for an assembly built without the
+    /// attribute, is the props' copyright: a year roll in Directory.Build.props is red here until
+    /// the fallback follows (ADR 0047; Cleanup 11 of the review of 2026-11-16: the file said "one
+    /// place to change" and held this second one).
+    /// </summary>
+    [Fact]
+    public void TheCopyrightFallbackIsTheBuildPropsCopyright()
+    {
+        var props = File.ReadAllText(Path.Combine(RepoDir(), "Directory.Build.props"));
+        var source = File.ReadAllText(Path.Combine(RepoDir(), "src", "CopyWcs.Core", "LicenseInfo.cs"));
+
+        var copyright = Regex.Match(props, @"<Copyright>([^<]+)</Copyright>");
+        var literals = Regex.Matches(source, "\"(Copyright \\(C\\)[^\"]*)\"");
+
+        Assert.True(copyright.Success, "Directory.Build.props has no <Copyright>");
+        var fallback = Assert.Single(literals);
+        Assert.Equal(copyright.Groups[1].Value.Trim(), fallback.Groups[1].Value);
     }
 
     [Fact]

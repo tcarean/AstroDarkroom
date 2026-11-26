@@ -76,24 +76,21 @@ public partial class MinimapView : UserControl
         Refresh();
     }
 
-    /// <summary>Hides the minimap and lets go of its thumbnail and its viewport.</summary>
-    public void Hide()
-    {
-        _viewport = null;
-        Thumbnail.Source = null;
-        Visibility = Visibility.Collapsed;
-    }
-
-    /// <summary>Redraws the viewport rectangle after a zoom or pan.</summary>
+    /// <summary>
+    /// Redraws the viewport rectangle after a zoom or pan, and hides it while the thumbnail has
+    /// no width or no height (R-041).
+    /// </summary>
     public void Refresh()
     {
-        if (_viewport is not { HasContent: true } viewport || Overlay.ActualWidth <= 0)
+        if (_viewport is not { HasContent: true } viewport)
         {
             return;
         }
 
         // The thumbnail sits inside the border, and so does the overlay the rectangle is drawn
-        // on: the rectangle is laid out in the overlay's size, not the minimap's.
+        // on: the rectangle is laid out in the overlay's size, not the minimap's. An overlay with
+        // no area, before the first layout or on a canvas so long that the border takes the whole
+        // minimap across, gets the hidden layout, not the rectangle of the pair before.
         MinimapLayout layout = MinimapGeometry.Layout(viewport, Overlay.ActualWidth, Overlay.ActualHeight);
 
         Canvas.SetLeft(ViewportRect, layout.ViewportRect.X);
@@ -161,7 +158,7 @@ public partial class MinimapView : UserControl
     /// <summary>
     /// Raises <see cref="CentreRequested"/> with the image point a position on the minimap
     /// stands for, measured on the thumbnail inside the border; does nothing without a viewport
-    /// that has content, or before the minimap has a size.
+    /// that has content, or while the thumbnail has no width or no height (R-042).
     /// </summary>
     /// <param name="position">
     /// The pointer, in device-independent pixels from the minimap's own top-left corner, as its
@@ -169,7 +166,9 @@ public partial class MinimapView : UserControl
     /// </param>
     internal void RequestCentre(Point position)
     {
-        if (_viewport is not { HasContent: true } viewport || Overlay.ActualWidth <= 0)
+        // A thumbnail with no area has no point to stand for: MinimapGeometry.ContentPointAt
+        // would answer the image's origin, and the view would jump there.
+        if (_viewport is not { HasContent: true } viewport || Overlay.ActualWidth <= 0 || Overlay.ActualHeight <= 0)
         {
             return;
         }

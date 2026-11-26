@@ -21,7 +21,9 @@ swallows anything it throws; then it builds the `App`, hooks its `DispatcherUnha
 and runs it as WPF's generated `Main` would (`InitializeComponent`, `Run`); in a `finally` it calls
 `LogSetup.Close`, guarded the same way, with the exit code `Run` returned, or with none when `Run`
 never returned, which `ExitLine` writes as `ended by an unhandled exception`. `App` never touches
-the log's configuration. `Apply` runs once per process:
+the log's configuration. `Apply` composes the first line before it configures the log and hooks
+the exceptions, so a throw there leaves the process without a log, not with a log that lacks
+its first line. `Apply` runs once per process:
 
 1. It sets an empty configuration first, before any logger exists, so that NLog never goes looking
    for an `NLog.config` beside the executable, even when what follows throws.
@@ -70,7 +72,9 @@ NLog never parses them as templates and a `{` in a path is harmless. A line whos
 something to build is guarded by `IsDebugEnabled` or `IsTraceEnabled`. What a probe found is
 `LogText.Image`, the log's own words for `ImageInfo`, never `FormatDescription`, which is the
 interface's. A message the user was shown goes through `LogText.OneLine`, which writes its line
-breaks as ` | `.
+breaks as ` | `, a lone carriage return too. A text that may hold spaces at its ends, an argument
+or a path, goes between quotes through `LogText.Quoted`, which writes a quote inside it as `\"`
+and leaves a backslash as it is, since most of them are paths.
 
 ## A load's lines
 
@@ -81,7 +85,7 @@ while the padding is asked, `decode A`, `decode B`), and `Done` writes `load don
 changes=A|B mode=<asked>`, the stages of the one side probed and decoded, `decode` of the other
 side only when the kept file is decoded again, which a line `the kept A|B was rendered in <m>, so
 it is decoded again in <m>` announces, and `replace done` with the same outcomes as a load. The
-outcomes, for a load and a replace alike: `mode=<m> padded=yes|no canvas=WxH buffers=<MiB>`, `declined`,
+outcomes, for a load and a replace alike: `mode=<m> padded=yes|no canvas=WxH buffers=<MiB>`, `declined: the padding was answered no`,
 `refused: the sizes differ` (no one to ask), `failed on <path>` after the `Error` line with the
 exception, `cancelled during <path>` without a stack. A load that throws past the catches, a defect,
 leaves `load ended without an outcome after N ms (<stages>)` from `Dispose`, and the crash hook
@@ -94,10 +98,11 @@ and `decoded A:` and `decoded B:` with the range the values were read in and the
 | Seam | Logger | Level | What |
 | --- | --- | --- | --- |
 | `LogSetup` | `Process` | Info, Error, Fatal | the first line; the last line, `ExitLine`; the unhandled exceptions, an unobserved task |
-| `App.ApplyCommandLine` | `App` | Info, Warn | `language=en\|ro`; a `--lang` refused; the pair the command line names, or the arguments that are not one, each missing file marked |
-| `MainWindow` | `Window` | Info, Debug | `render tier <0-2> of 2, process render mode <m>` when the window is built (Debug); `open asked by the start\|the Open button\|Ctrl+O`, one asked while another runs (Debug); `change of A\|B asked by the Change A\|B button`, one asked while a pair is being opened or with no pair shown (Debug); what the dialogs chose, or that they were cancelled and what follows; a failed open, change or switch, the message being shown; a declined padding; `mode switch <from> -> <to>`, a refused one with why (Debug); `shown A=<file> B=<file> mode=<m> view=fit\|kept`; `memory:` managed and process, and what the process held before the outgoing pair was released (Debug); `memory: what the failed load decoded is released; the process held <MiB>, now <MiB>` after the message of a load that failed once a decode had begun (Debug, R-005); About; `Help opened: <address>`; `M: the minimap and the zoom badge are hidden\|shown`. A repeat of a held `H`, `F`, `M` or `F1` does nothing (`OnModeKeyAsync`, `OnOverlaysKey`, `OnHelpKey`, ADR 0044), and a repeat of `Ctrl+O` while a pair is being opened is not passed on, so neither writes a line |
+| `App.ApplyCommandLine` | `App` | Info, Warn | `language=en\|ro`; a `--lang` refused; each unknown option (R-103); the pair the command line names, or the arguments that are not one, each missing file marked |
+| `MainWindow` | `Window` | Info, Debug | `render tier <0-2> of 2, process render mode <m>` when the window is built (Debug); `open asked by the start\|the Open button\|Ctrl+O`, one asked while another runs (Debug); `change of A\|B asked by the Change A\|B button`, one asked while a pair is being opened or with no pair shown (Debug); what the dialogs chose, or that they were cancelled and what follows; a failed open, change or switch, the message being shown; a declined padding; `mode switch <from> -> <to>`, a refused one with why (Debug); `shown A=<file> B=<file> mode=<m> view=fit\|kept`; `memory:` managed and process, and what the process held before the outgoing pair was released (Debug); `memory: what the failed load decoded is released; the process held <MiB>, now <MiB>` after the message of a load that failed once a decode had begun (Debug, R-005); About, and `About asked while a pair is being opened: ignored` (Debug, R-072); `Help opened: <address>`; `M: the minimap and the zoom badge are hidden\|shown`. A repeat of a held `H`, `F`, `M` or `F1` does nothing (`OnModeKeyAsync`, `OnOverlaysKey`, `OnHelpKey`, ADR 0044), and a repeat of `Ctrl+O` while a pair is being opened is not passed on, so neither writes a line |
 | `CompareView` | `Surface` | Debug | `pair set` and `pair replaced, the view kept` with the canvas, the view in physical pixels, the display scale and the zoom; `zoom in\|out\|to fit\|to 100% -> <zoom>`, for a held key its first step only (`_keyRepeat`), then, when it is released, `zoom after the held key -> <zoom>` (`OnKeyUp`); a change of display scale |
 | `ImagePairLoader` | `Load` | Info, Debug, Error | the load's lines above |
+| `DecodeThread` | `Load` | Debug | `the decode thread started; every decode runs on it, one at a time`, once per run, written by the thread itself, which takes no caller's context, so the line belongs to no load (R-082) |
 | `WicImageLoader` | `Wic` | Debug | `probed` and `decoding <path>: decoder=<type> format=<WPF's name, or unnamed> bpp=<n> WxH`, for a TIFF its `SampleFormat`, `BitsPerSample` and `SamplesPerPixel`, then `profiles=<n>`, the colour profiles it carries; a float TIFF's range decision (`LogText.FloatRange`). A tag or a profile the codec cannot give is written as such, never thrown |
 | `FitsImageLoader` | `Fits` | Debug, Trace | `probed` and `decoding <path>: WxH planes bitpix bzero bscale data at <offset>`, BZERO and BSCALE with `Exact`; a float file's range decision; at Trace, from `Probe`'s `finally`, every card of the headers |
 | `DarkTitleBar` | `Chrome` | Debug | the build, the attribute set and the HRESULTs of the dark caption and, on Windows 11, of the caption and border colours |
@@ -119,7 +124,9 @@ lines above (which loader a file went to is the logger column, `Wic` or `Fits`).
 
 A process begins at its `<name> <version> starting` line and ends at `exit <code> after <s>`; a
 crash ends instead at a `FATAL` line with the stack under it, followed by `ended by an unhandled
-exception after <s>` when the runtime still ran `Main`'s `finally`. Two windows writing at once
+exception after <s>`: the .NET 8 runtime runs `Main`'s `finally` after the unhandled-exception
+event, measured on 2026-11-24 with `Main`'s shape and the project's `LogSetup` (the review of
+2026-11-13 thought the line probably never written). Two windows writing at once
 interleave, and the `[pid:thread]` field separates them. An open is found by `open asked by`, its
 load by `load start` and `load done`, whose stage times say where the time went; a failure by
 `ERROR` and the stack under it, with the message the user read on the same line.

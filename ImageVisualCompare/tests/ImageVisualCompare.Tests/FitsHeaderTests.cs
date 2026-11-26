@@ -16,6 +16,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using System.IO;
+using System.Text;
 using ImageVisualCompare.Core;
 
 namespace ImageVisualCompare.Tests;
@@ -137,6 +138,27 @@ public class FitsHeaderTests
         Assert.Equal("2 × 2", rgb.Describe(@"C:\a.fit").Dimensions);
     }
 
+    // The review of 2026-11-13, its cleanup list: a string value ended at its first quote, so a
+    // quote written twice, as FITS writes one inside a string ('O''HARA' is O'HARA), cut it there.
+    // The one string the reader compares is XTENSION's: 'IMAGE'' ' is the extension IMAGE', which
+    // is not an image, and was read as IMAGE.
+    [Fact]
+    public void R014_AStringValue_KeepsAQuoteWrittenTwice_AsOneQuote()
+    {
+        byte[] emptyPrimary = FitsFixture.Header(
+            [FitsFixture.Card("SIMPLE", "T"), FitsFixture.Card("BITPIX", 8), FitsFixture.Card("NAXIS", 0)]);
+        byte[] file =
+        [
+            .. emptyPrimary,
+            .. FitsFixture.Header([FitsFixture.Text("XTENSION", "IMAGE''"), .. FitsFixture.ImageCards(16, 4, 2, 1)]),
+            .. FitsFixture.Data(16, new double[8]),
+        ];
+
+        var ex = Assert.Throws<NotSupportedException>(() => Read(file));
+
+        Assert.Equal("FITS: no image found in the file.", ex.Message);
+    }
+
     [Fact]
     public void R019_AFileWithNoImage_IsRefusedWithItsOwnMessage()
     {
@@ -205,6 +227,78 @@ public class FitsHeaderTests
         var ex = Assert.Throws<EndOfStreamException>(() => Read(file));
 
         Assert.Equal("FITS: the header ends before its END card.", ex.Message);
+    }
+
+    // A cleanup item of the review of 2026-11-13: a header with no END card was read card by card
+    // to the end of the file, its data taken for cards, before the message; a 277 MB FITS was
+    // read whole. As cfitsio does, a card whose keyword is not printable ASCII ends the header.
+    [Fact]
+    public void R019_AHeaderWithNoEnd_IsRefusedWithinTheFirstBlockOfItsData()
+    {
+        byte[] header = Encoding.ASCII.GetBytes((FitsFixture.Card("SIMPLE", "T") + string.Concat(FitsFixture.ImageCards(16, 100, 100, 1))).PadRight(2880));
+        byte[] file = [.. header, .. new byte[100 * 2880]];
+        using var stream = new MemoryStream(file);
+
+        var ex = Assert.Throws<EndOfStreamException>(() => FitsHeader.ReadLayout(stream));
+
+        Assert.Equal("FITS: the header ends before its END card.", ex.Message);
+        Assert.InRange(stream.Position, 2880, 2 * 2880);
+    }
+
+    [Theory]
+    [InlineData(0x00)]
+    [InlineData(0x1F)]
+    [InlineData(0x7F)]
+    [InlineData(0x80)]
+    [InlineData(0xB0)]
+    [InlineData(0xFF)]
+    public void R019_AKeywordWithAByteOutsidePrintableAscii_EndsTheHeader(byte bad)
+    {
+        byte[] file = FitsFixture.Image(8, 2, 2, 1, new double[4], FitsFixture.Card("OBJECT", 1));
+        file[CardAt(file, "OBJECT") + 7] = bad;
+
+        var ex = Assert.Throws<EndOfStreamException>(() => Read(file));
+
+        Assert.Equal("FITS: the header ends before its END card.", ex.Message);
+    }
+
+    [Theory]
+    [InlineData(0x20)]
+    [InlineData(0x7E)]
+    public void R019_AKeywordOfPrintableAscii_IsRead(byte edge)
+    {
+        byte[] file = FitsFixture.Image(8, 2, 2, 1, new double[4], FitsFixture.Card("OBJECT", 1));
+        file[CardAt(file, "OBJECT") + 7] = edge;
+
+        Assert.Equal(2, Read(file).Width);
+    }
+
+    [Fact]
+    public void R019_AByteOutsidePrintableAsciiInAComment_IsRead()
+    {
+        // A degree sign in Latin-1 after the slash, as some writers put in a comment: only the
+        // keyword is checked, as cfitsio checks it.
+        byte[] file = FitsFixture.Image(8, 2, 2, 1, new double[4], FitsFixture.Card("CCD-TEMP", 5));
+        int card = CardAt(file, "CCD-TEMP");
+        Encoding.ASCII.GetBytes(" / in ").CopyTo(file, card + 40);
+        file[card + 46] = 0xB0;
+        file[card + 47] = (byte)'C';
+
+        Assert.Equal(2, Read(file).Width);
+    }
+
+    /// <summary>Where the card of a keyword starts in a file's first header.</summary>
+    private static int CardAt(byte[] file, string key)
+    {
+        for (int offset = 0; offset < 2880; offset += 80)
+        {
+            if (Encoding.ASCII.GetString(file, offset, 8) == key.PadRight(8))
+            {
+                return offset;
+            }
+        }
+
+        throw new InvalidOperationException(key + " is not in the first block.");
     }
 
     [Fact]
@@ -410,6 +504,33 @@ public class FitsHeaderTests
 
         Assert.IsType<NotSupportedException>(ex);
         Assert.Equal($"FITS: an image of {width} × {height} is too large to show.", ex.Message);
+    }
+
+    /// <summary>
+    /// CR-027: 268 435 449 to 268 435 455 doubles a row fit an int's count of bytes but not one
+    /// array, so the limit passed them and the decoder's row allocation failed. The header is
+    /// refused at once now, where before it reached the check of the data's length.
+    /// </summary>
+    [Theory]
+    [InlineData(268435449)]
+    [InlineData(268435455)]
+    public void R019_AWidthWhoseRowOfDoublesIsLargerThanAnArray_IsTooLarge(int width)
+    {
+        byte[] file = FitsFixture.Header([FitsFixture.Card("SIMPLE", "T"), .. FitsFixture.ImageCards(-64, width, 1, 1)]);
+
+        Exception? ex = Failure(file);
+
+        Assert.IsType<NotSupportedException>(ex);
+        Assert.Equal($"FITS: an image of {width} × 1 is too large to show.", ex.Message);
+    }
+
+    [Fact]
+    public void R019_TheWidestRowThatFitsAnArray_IsNotTooLarge()
+    {
+        // 268 435 448 x 8 = 2 147 483 584, under Array.MaxLength: only the missing data refuses it.
+        byte[] file = FitsFixture.Header([FitsFixture.Card("SIMPLE", "T"), .. FitsFixture.ImageCards(-64, 268435448, 1, 1)]);
+
+        Assert.Equal("FITS: the file ends before the image data does.", Failure(file)?.Message);
     }
 
     [Fact]

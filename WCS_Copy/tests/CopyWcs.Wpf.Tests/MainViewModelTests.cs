@@ -112,6 +112,28 @@ public class MainViewModelTests
         Assert.False(vm.CanCopy);
     }
 
+    /// <summary>
+    /// The new file's path is tested as the run takes it, without its whitespace and its pair of
+    /// quotes (R-030, ADR 0036; CR-025 of the review of 2026-11-16): `""` turned Copy on, and the
+    /// run ended in a write error on an empty path.
+    /// </summary>
+    [Fact]
+    public async Task R030_ANewFilesPathOfQuotesAloneLeavesCopyOff()
+    {
+        using WindowFixture f = new();
+        MainViewModel vm = Open(f);
+        await vm.FactsRead;
+        vm.WriteInPlace = false;
+
+        vm.Output = "\"\"";
+        Assert.False(vm.CanCopy);
+        vm.Output = " \"  \" ";
+        Assert.False(vm.CanCopy);
+        vm.Output = "\"" + f.FilePath("out.fit") + "\"";
+        Assert.True(vm.CanCopy);
+        Assert.True(vm.CanPreview);
+    }
+
     /// <summary>The run goes off the window's thread, and both commands are off until it ends (R-030).</summary>
     [Fact]
     public async Task R030_TheCommandsAreOffWhileARunIsInFlight()
@@ -436,6 +458,10 @@ public class MainViewModelTests
         Assert.Equal("Nicio cheie relevanta gasita in sursa. Nimic de copiat.", vm.Error);
         Assert.False(vm.HasHeading);
         Assert.False(vm.HasCards);
+
+        // The first look at the fixture's source, overtaken by the missing file's, is one no run
+        // waits for: wait for every look, so none holds a file when the fixture's folder goes.
+        await vm.FactsRead;
     }
 
     /// <summary>
@@ -581,6 +607,9 @@ public class MainViewModelTests
         await preview;
         Assert.True(vm.HasCards);
         Assert.Equal("Destinatia: 100 x 80", vm.DestFacts);
+
+        // The overtaken look, which the run did not wait for, ends before `release` is disposed.
+        await vm.FactsRead;
     }
 
     /// <summary>
@@ -699,6 +728,11 @@ public class MainViewModelTests
         Assert.False(vm.HasNotes);
         Assert.False(vm.HasError);
         Assert.False(vm.HasWarnings);
+
+        // A new source or destination starts a look that reads its file off the window's thread:
+        // wait for it, or deleting the fixture's folder fails on the open file, the error is
+        // swallowed and the folder stays in %TEMP%.
+        await vm.FactsRead;
     }
 
     /// <summary>A value set to what it already is changes nothing a run would do, and keeps the card (R-053).</summary>

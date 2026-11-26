@@ -1,7 +1,7 @@
 # 0059. A key hides the minimap and the zoom badge
 
 Date: 2026-11-20
-Status: accepted 2026-11-20
+Status: accepted 2026-11-20; `MinimapView.Hide` staying on the cleanup list superseded by 0076
 
 ## Context
 

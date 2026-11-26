@@ -61,6 +61,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Changed
 
+- A published build no longer carries the two documentation files, `ImageVisualCompare.Core.xml`
+  and `ImageVisualCompare.Wpf.xml`, which nothing reads at run time, as FlatCheck's and
+  AstroPhotoAnalyzer's do not (ADR 0080).
 - A FITS that Windows does not have in its file cache, as at the first open after a restart,
   loads faster from a hard disk: each plane is read in bands of 4 MiB, not a row at a time from
   three places in turn. Measured on a 277 MB file of three float planes: 2.3 to 2.4 s where it
@@ -87,6 +90,48 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The window can no longer be made so narrow that the toolbar cuts `Change B…` away, as it did
+  below about 1100 DIPs in English and 1170 in Romanian (at half of a 1920 screen the button was
+  gone): it is at least 1180 wide, which keeps both `Change` buttons and every tool whole in both
+  languages; it no longer snaps to half of a 1920 screen (R-065, ADR 0072).
+- A FITS whose header has lost its `END` card is refused, with the same message, within the
+  first block of binary data after it, instead of being read to the end of the file first: a
+  card whose keyword is not printable ASCII ends the header, as cfitsio stops there. A header
+  padded with zeros before its `END`, which the standard does not allow, was read and is now
+  refused the same way (R-019, ADR 0073).
+- A 16-bit BMP whose green has 6 bits, red and blue 5, is reported as `5/6/5-bit RGB`
+  (`RGB pe 5/6/5 biți`), not `5-bit RGB` (R-011, ADR 0074).
+- A PNG or TIFF of gray and alpha is reported as `8-bit gray + alpha` or `16-bit gray + alpha`
+  (`gri + alfa pe 8 biți`), not as the RGBA WIC decodes it to (R-011, ADR 0077).
+- `Ctrl+0` and `Ctrl+1` on the image fit and go to 100 % with Ctrl alone, as `Ctrl+O` opens a
+  pair: `Ctrl+Shift+0`, and `AltGr+1`, which Windows gives as Ctrl and Alt, no longer zoom
+  (R-063, ADR 0078).
+- On a window that leaves the status bar's memory only part of its room, the memory ends in `…`,
+  as the hint and the pair line do, instead of being cut mid-word (R-054, ADR 0079).
+- The zoom badge stands clear of the vertical scrollbar, whose thumb at its top covered the
+  badge's right edge by 2 DIPs.
+- A FITS string with a quote written twice inside it, as the standard writes one, keeps it as one
+  quote instead of ending there: `XTENSION= 'IMAGE'' '` is no longer taken for an image
+  extension (R-014).
+- In the log, a quote inside a quoted text is written `\"`, and a carriage return alone ends no
+  line of a message (R-121).
+- `Ctrl+O` opens a pair only with Ctrl alone: `Ctrl+Shift+O` and `AltGr+O`, which types a
+  character on some keyboard layouts, opened the file dialogs too (R-063, ADR 0075).
+- On an image so long and thin that its minimap is a line under 2 pixels across, a click on
+  the minimap no longer jumps the view to the image's top-left corner, and the rectangle of the
+  pair shown before no longer stays on it (R-041, R-042).
+- Decoding a FITS or a float TIFF no longer leaves a hidden window on a thread that never
+  answers: for about 20 s after each such decode, a program announcing a changed setting to
+  every window could wait for it. Every decode now runs on one thread of its own, which answers
+  between decodes; a FITS and a float TIFF decode there as fast as before, and the real pairs
+  load in the times and memory they did (R-082, ADR 0070).
+- `About`, reached with Tab and Space while a pair was loading, opened over the load, which
+  then ended inside it: a failure's message and the file dialogs stacked on it, and cancelling
+  them could close the window under it. Now it does nothing during a load, as `Open…` does
+  (R-072, ADR 0069).
+- An option typed almost right on the command line, such as `-lang=ro` with one dash, or a
+  dash a document turned into `–`, is no longer taken for image A's path in silence: an
+  `Unknown option` message names it, and the two images after it open (R-103, ADR 0068).
 - A message too long for its dialog scrolls behind the dark thin bar of the image, not behind
   Windows' light one with an arrow at each end. The scrollbars over the image are 9 pixels
   across, as they were meant to be: Windows' own minimum made them 17, which hid 8 more pixels
@@ -220,6 +265,18 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 - A defect a window or a control shows without being shown is now tested: the test project runs
   them on one STA thread of its own (`WpfThread`), `MainWindow` and `MinimapView` first (ADR 0032,
   superseding ADR 0026 in part).
+- Code only the tests called left Core: the members the review of 2026-11-13 found the
+  application never runs became the test project's `CoreReferences`, but for `RectD.Right` and
+  `Bottom`, deleted; and three with no caller at all, `UiText.ChangeImage`, `MinimapView.Hide`
+  and the linear placeholder lookup, are gone (ADR 0076).
+- What the code wrote twice is written once (the review of 2026-11-13, its cleanup list): the
+  passes a FITS and a float TIFF decode make over their rows (`DecodePasses`, in Core and
+  tested), the FITS card size, a size in pixels, the zoom's percentage and the divider handle's
+  corner radius. A TIFF whose sample tags cannot be read takes WIC's own path instead of being
+  refused, as the log already assumed.
+- The main window's tests that press `F1` and `M` read the PC's real keyboard, so a Shift, Ctrl,
+  Alt or Windows key held anywhere on the PC while they ran would fail them. The window now reads
+  the modifier keys through a seam the tests set (ADR 0081).
 
 ## [1.1.1] - 2026-09-09
 

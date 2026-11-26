@@ -33,6 +33,12 @@ and takes the process down during text layout. It was set in `Directory.Build.pr
 phases and only crashed once a Consolas run appeared in the status bar. No unit test catches
 this — the app has to be launched. See ADR 0017.
 
+**The documentation XML stays out of a publish.** `GenerateDocumentationFile` is on so that the
+build checks the comments and runs `IDE0005` (ADR 0003); nothing reads the two `.xml` files at
+run time, and `PublishDocumentationFiles` false keeps them from beside the executable of a
+publish: 248 files where there were 250, measured on 2026-11-24 with the release's arguments
+(ADR 0080).
+
 **No `MessageBox`, and every window opts into a dark caption.** `MessageBox.Show` opens a
 Win32 window that cannot be themed at all — white background, black text — and on a tool for
 judging dark images that is a bright rectangle over the picture being compared, not a
@@ -59,7 +65,10 @@ field `_opening`, set for the length of a call, makes a second call return at on
 ADR 0036).
 Both ways in, `OnPreviewKeyDown` and the button's `Click`, go through it. `MainWindowTests`
 clicks the button twice on the WPF test thread, with dialogs and a loader of its own given
-through the internal constructor (ADR 0032).
+through the internal constructor (ADR 0032). The change of one image and the switch of mode
+check the same field, and so does `About`'s click (`OpenAbout`, ADR 0069), the one other
+action whose window would stay over the load: About's modal loop would see the load end, a
+failure's message and the file dialogs open over it.
 
 A failed open, change or switch shows its message through `ShowFailure`, which then, when the
 load had begun to decode (`ImagePairLoadResult.FailedAfterDecoding`), calls
@@ -130,14 +139,19 @@ the panel's whole width and measures again only to trim: WPF re-measures a child
 changed with its last constraint, and asks the panel only when the child's desired size changed,
 so a name last measured at its own width could never grow, and the names, empty when the
 toolbar is first laid out, stayed invisible (`PairLabelPanelTests` sets the text after the
-first layout). The buttons leave the clip only at the floor, where both names are at 48 DIPs.
+first layout). The buttons leave the clip only at the floor, where both names are at 48 DIPs,
+and the window's `MinWidth`, 1180 with its 16-DIP frame, keeps that floor beside the tools in
+both languages (ADR 0072, where the widths measured are). `MainWindowWidthTests` lays the window
+out, never shown, at `MinWidth` less the frame, in English and in Romanian, and reads how much of
+each `Change` button, `Navigation` and `About` the layout clips leave.
 
 ## The status bar on a narrow window
 
 `BottomBar` holds a `DockPanel` whose children get their room in the order they are written:
 `StatusLegal`, docked right, first, so the version and the copyright are never trimmed; then an
 inner `DockPanel`, docked left, with the pair line and the three read-outs; then `StatusMemory`,
-docked left; and `HintText` last, which fills what is left and trims itself. Inside the inner
+docked left, which trims itself with an ellipsis when its room is short (ADR 0079); and
+`HintText` last, which fills what is left and trims itself. Inside the inner
 panel the order of writing is the order of keeping: `StatusAfter`, `StatusBefore` and
 `StatusCursor`, each docked right, then `StatusPair`, which fills and trims with an ellipsis.
 Docked right in that order, the three stand as coordinates, A, B from the left, after the pair
@@ -145,8 +159,9 @@ line, so the order on screen is the one a row would give; and since the inner pa
 for the width of its four texts, on a window wide enough nothing differs from a row. On a
 narrow one the hint is the first to lose its room, then the memory, then the pair line, and
 only then the coordinates, A and B (R-054, ADR 0060, where the widths measured are).
-`MainWindowTests` lays the window out, never shown, at four client widths and reads each
-text's place, its width and how much of it the layout clips leave.
+`MainWindowTests` lays the window out, never shown, at several client widths, one of them leaving
+the memory half its text, and reads each text's place, its width and how much of it the layout
+clips leave.
 
 ## The focus after a toolbar click
 
@@ -203,12 +218,15 @@ cancelled, and, after the load, that a message is shown or that the padding was 
 on screen staying.
 `OnPreviewKeyDown` hands `H` and `F` to `OnModeKeyAsync` with `KeyEventArgs.IsRepeat`, and a repeat
 does nothing there, so a held key switches once (R-114, ADR 0044); it does not pass on a repeat of
-`Ctrl+O` while a pair is being opened, which the open would ignore and log for each. `F1` goes to
-`OnHelpKey` the same way, so a held F1 opens the manual once, and `ShowHelp` writes
-`Help opened: <address>`. `M` goes to `OnOverlaysKey`, which has the surface hide or show its
-minimap and zoom badge (`CompareView.ToggleOverlays`, R-067, described in `rendering.md`) and
-writes `M: the minimap and the zoom badge are hidden|shown`; a repeat of the held key does
-nothing. `ShowPair`
+`Ctrl+O` while a pair is being opened, which the open would ignore and log for each. It takes
+`Ctrl+O` only with Ctrl alone, as `H`, `F`, `M` and `F1` take no modifier, through `IsOpenChord`
+(R-063, ADR 0075), which `MainWindowTests` calls directly with six sets of modifiers. The handler
+reads the modifiers once, from `ReadModifiers`, the keyboard's `Keyboard.Modifiers` unless a test
+replaced it (ADR 0081). `F1` goes to `OnHelpKey` the same way, so a held F1 opens the manual once,
+and `ShowHelp` writes `Help opened: <address>`. `M` goes to `OnOverlaysKey`, which has the surface
+hide or show its minimap and zoom badge (`CompareView.ToggleOverlays`, R-067, described in
+`rendering.md`) and writes `M: the minimap and the zoom badge are hidden|shown`; a repeat of the
+held key does nothing. `ShowPair`
 writes the pair on screen and the memory, reading the process's memory once more before the outgoing
 pair is released.
 `DarkTitleBar` writes the HRESULTs of the DWM calls it does not act on, for a report of a white
@@ -265,7 +283,8 @@ return, and a refusal writes one `Debug` line with the address. Any other text, 
 above all, is only logged (`IsWebAddress`): the shell would resolve it against the working folder
 and the PATH. `ExternalLinkTests` holds every address the two windows open to that test. The
 constructor applies the dark caption, as every window does. `MainWindow` writes `About opened` and
-shows it modal over itself.
+shows it modal over itself, through its `ShowAbout` delegate, which a test replaces; while a pair
+is being opened, changed or switched the click does nothing (R-072, ADR 0069).
 
 ## The icon
 

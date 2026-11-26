@@ -50,8 +50,8 @@ internal sealed class Options
     /// <param name="args">The arguments, without <c>--lang</c> and its value; not null.</param>
     /// <returns>The options.</returns>
     /// <exception cref="ArgumentException">An unknown option, <c>-o</c> without a value or
-    /// followed by one that starts with a dash, or not exactly two paths; the message is one
-    /// line in the run's language.</exception>
+    /// followed by one that is empty, blank or starts with a dash, or not exactly two paths; the
+    /// message is one line in the run's language.</exception>
     public static Options Parse(string[] args)
     {
         ArgumentNullException.ThrowIfNull(args);
@@ -71,8 +71,9 @@ internal sealed class Options
                 case "--output":
                     // A value that starts with a dash is a forgotten file name, not a file:
                     // `-o --dry-run` would otherwise copy into a file named --dry-run (R-002, ADR
-                    // 0030). A name that does start with one is written .\-x.fit.
-                    if (++i >= args.Length || args[i].StartsWith('-'))
+                    // 0030). A name that does start with one is written .\-x.fit. An empty or
+                    // blank value, as cmd passes `-o ""`, names no file either (ADR 0036).
+                    if (++i >= args.Length || string.IsNullOrWhiteSpace(args[i]) || args[i].StartsWith('-'))
                     {
                         throw new ArgumentException(T("--output needs a file name.", "--output cere un nume de fisier."));
                     }
@@ -103,7 +104,7 @@ internal sealed class Options
         {
             throw new ArgumentException(T(
                 "Exactly two files are needed: the source and the destination.",
-                "Sunt necesare exact doua fisiere: sursa si destinatie."));
+                "Sunt necesare exact doua fisiere: sursa si destinatia."));
         }
 
         o.Source = positional[0];
@@ -133,7 +134,7 @@ internal sealed class Options
           copywcs <sursa.fit> <destinatie.fit> [optiuni]
 
         Optiuni:
-          -o, --output <fisier>  Scrie intr-un fisier nou in loc sa modifice destinatia in loc
+          -o, --output <fisier>  Scrie intr-un fisier nou, fara sa modifice destinatia
               --dry-run          Arata ce s-ar copia, fara sa scrie nimic
               --force            Continua chiar daca dimensiunile difera sau imaginea e oglindita
               --no-optical       Copiaza doar cheile WCS, fara metadatele optice

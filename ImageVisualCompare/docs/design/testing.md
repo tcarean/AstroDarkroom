@@ -10,6 +10,7 @@
 > `tests/ImageVisualCompare.Tests/WpfThread.cs`,
 > `tests/ImageVisualCompare.Tests/WpfThreadTests.cs`,
 > `tests/ImageVisualCompare.Tests/MainWindowTests.cs`,
+> `tests/ImageVisualCompare.Tests/MainWindowWidthTests.cs`,
 > `tests/ImageVisualCompare.Tests/PairLabelLayoutTests.cs`,
 > `tests/ImageVisualCompare.Tests/PairLabelPanelTests.cs`,
 > `tests/ImageVisualCompare.Tests/DisplayRendererTests.cs`,
@@ -19,6 +20,8 @@
 > `tests/ImageVisualCompare.Tests/CompareViewTests.cs`,
 > `tests/ImageVisualCompare.Tests/AboutWindowTests.cs`,
 > `tests/ImageVisualCompare.Tests/Win32Resources.cs`,
+> `tests/ImageVisualCompare.Tests/DecodeThreadTests.cs`,
+> `tests/ImageVisualCompare.Tests/CoreReferences.cs`,
 > and the WPF files it names, `src/ImageVisualCompare.Wpf/MainWindow.xaml.cs`,
 > `src/ImageVisualCompare.Wpf/MessageDialog.xaml.cs`,
 > `src/ImageVisualCompare.Wpf/Interop/DarkTitleBar.cs`,
@@ -39,7 +42,13 @@ by byte (`TempImages.WriteFloatTiff`), laid out as libtiff writes the 32-bit exp
 and GraXpert, since WPF's own encoder writes float sources as 16-bit integers. FITS files are
 built in memory, card by card, by `FitsFixture` (`tests/ImageVisualCompare.Tests/FitsFixture.cs`):
 the Core tests read them from a `MemoryStream`, and `FitsImageLoaderTests` writes them to disk
-with `TempImages.WriteBytes`, whole or cut short. `ImagePairLoaderTests` covers valid,
+with `TempImages.WriteBytes`, whole or cut short; `WicImageLoaderTests` writes a 16-bit BMP the
+same way, byte by byte, with the masks that make WIC decode it as `Bgr565` or `Bgr555`, and a
+PNG and a TIFF of gray and alpha (`TempImages.WriteGrayAlphaPng`, `WriteGrayAlphaTiff`), which
+WPF's encoders cannot write.
+The one-call forms the tests compare against, a value's level, a float row in the linear
+display, a false colour, a FITS row as Bgra32, are `CoreReferences`, built on the members the
+application calls; Core keeps none of its own for them (ADR 0076). `ImagePairLoaderTests` covers valid,
 mismatched, missing and corrupt inputs, the two failures WIC reports with types of its own (ADR
 0031: a PNG whose header claims 40000 x 30000, from `TempImages.WritePngWithHeaderSize`, and a
 WebP with a garbage bitstream, from `WriteDamagedWebP`), progress reporting (recorded on the
@@ -98,7 +107,9 @@ image. `FitsImageLoaderTests` and `WicImageLoaderTests` then load fixtures in ea
 compare bytes, and `ImagePairLoaderTests` checks the fallback to linear for a pair one file of
 which is not shown as stored. `MinimapViewTests` lays the minimap out with `Measure`, `Arrange` and
 `UpdateLayout` at the size it gives itself, then checks a click on the thumbnail's corner and
-the rectangle at the far edge against the thumbnail inside the border. `CompareViewTests` lays
+the rectangle at the far edge against the thumbnail inside the border, and the two canvases so
+long that the thumbnail has no height (9600 × 100: no click) or no width (100 × 7600: no
+rectangle, after a pair that had one), shown again on the same minimap as a new pair is. `CompareViewTests` lays
 the comparison surface out the same way at 764 × 450, shows a pair whose every pixel carries its
 coordinates in its colour, renders the surface with `RenderTargetBitmap`, and compares, on one
 row and one column of screen pixels, the image pixel drawn with the one `ReportPointer` reports
@@ -122,24 +133,33 @@ by calling `OnDpiChanged` itself. `UiTextTests` builds the
 main window in Romanian there and reads its toolbar and hint; it and the other Romanian tests run
 alone, in a collection with parallelisation off (`language.md`). `MessageDialogTests` builds the dialog
 through its private constructor, never shown, and lays its content out to read the bar of a long
-message (R-062); `MainWindowTests` replaces the window's `ShowMessage` and `ReleaseImageBuffers`
-delegates, since a window never shown can own no dialog, and reads that a failed open, change or
-switch releases after its message (R-005). `DarkTitleBar`, `FileDialogService` and
-`MemoryHousekeeping.ReleaseImageBuffers` itself have no test, nor has the main
-window's message about an unknown `--lang` (a modal dialog, checked by launching); the start-up
-that sets the language and keeps that value, `App.ApplyCommandLine`, has one. Of the diagnostic
+message (R-062); `MainWindowTests` replaces the window's `ShowMessage`, `ShowAbout` and
+`ReleaseImageBuffers` delegates, since a window never shown can own no dialog, and reads that a
+failed open, change or switch releases after its message (R-005) and that `About` does nothing
+while a pair loads (R-072). `DarkTitleBar`, `FileDialogService` and
+`MemoryHousekeeping.ReleaseImageBuffers` itself have no test. The start-up, `App.ApplyCommandLine`,
+has its tests in `UiTextTests`, which also reads the window's messages about the command line
+through `ShowMessage` (`ReportCommandLine`, R-102, R-103); the dialog itself is seen by launching.
+`DecodeThreadTests` asks the decode thread its own Win32 thread id through `RunAsync`, then lists
+that thread's top-level windows with `EnumThreadWindows` and sends each a `WM_NULL` with
+`SendMessageTimeout`: a decode that ran elsewhere leaves the list empty, which is how the test
+failed before the loaders used the thread (R-082). Of the diagnostic
 log, `Program.Main`, `LogSetup.Apply` and `LogSetup.Close` with their real file and their hooks,
 the lines a window writes around a modal dialog (a failed open, a declined padding, About), and the
 repeats of `Ctrl+O` and of the zoom keys are checked by launching (`logging.md`); a test cannot make
 a `KeyEventArgs` a repeat but through WPF's internal `SetRepeat`, so `MainWindowTests` gives a held
 `H` to `OnModeKeyAsync`, which takes the repeat as an argument (R-114, ADR 0044), and presses a
-held `F1` through that member (R-066). `AboutWindowTests` reads the About window's view
-model against `VersionInfo`, `UiText` and `ThirdParty`, and builds the window on the WPF test
-thread, never shown, then lays its content out at the client width, which builds the card's rows
-from their template: the body that builds it returns before its bindings take their values, in
-the dispatcher's data-binding pass, and so do the rows' after the layout, so later bodies read
-the title, the logo, Close's Enter and Esc, the links and the row's text, as `MainWindowTests`
-waits for a pair (ADR 0045). `Win32Resources`
+held `F1` through that member (R-066). Every press of `F1` and `M` goes through `Press`, which sets
+the window's `ReadModifiers` to the keys the test holds, none unless it names some; a key held on
+the PC is simulated by marking it down, and every other modifier up, in the test thread's own key
+state with `SetKeyboardState`, which `Keyboard.Modifiers` reads (ADR 0081). `KeyDown`, which presses
+the surface's `Up`, `Down` and `Tab`, bubbles and never reaches the window's handler.
+`AboutWindowTests` reads the About window's view model against `VersionInfo`, `UiText` and
+`ThirdParty`, and builds the window on the WPF test thread, never shown, then lays its content out
+at the client width, which builds the card's rows from their template: the body that builds it
+returns before its bindings take their values, in the dispatcher's data-binding pass, and so do the
+rows' after the layout, so later bodies read the title, the logo, Close's Enter and Esc, the links
+and the row's text, as `MainWindowTests` waits for a pair (ADR 0045). `Win32Resources`
 reads one resource of a type out of a built file, loaded as data, for `AppIconTests` (the icon
 group) and `AppManifestTests` (the manifest).
 

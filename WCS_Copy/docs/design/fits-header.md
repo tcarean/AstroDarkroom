@@ -14,7 +14,11 @@ destination's old plate-solve cards is ADR 0011.
 A FITS header is ASCII: cards of 80 characters, 36 to a 2880-byte block, the keyword in
 columns 1 to 8, `= ` in columns 9 and 10 for a value card, an optional `/ comment`, and an
 `END` card followed by spaces to the end of its block. `FitsHeader` keeps the primary header
-as a `List<string>` of raw 80-character cards, in order, END excluded, and remembers
+as a `List<string>` of raw 80-character cards, in order, END excluded: every card is exactly 80
+characters, since `ReadFrom` cuts them so from the blocks and `SetValueCards` and `AddHistory`,
+the only other places a card enters, pass each through `Pad`, so the write and `KeywordOf` pad
+nothing again (ADR 0044; until 2026-11-24 the write padded every card a second time and
+`KeywordOf` had a branch for a card shorter than 8). It remembers
 `_dataOffset`: the number of header bytes consumed, which is where the data area begins.
 
 - `ReadFrom(Stream)` reads whole blocks with `ReadFully` (a `Stream.Read` may return fewer
@@ -27,19 +31,37 @@ as a `List<string>` of raw 80-character cards, in order, END excluded, and remem
   exactly 36 cards with no END or one shorter than a card, is "truncated or not FITS", and so
   is a header with no END in its first `MaxHeaderBlocks` (1,000) blocks, where the reading
   stops: the owner's 5,200 FITS files of 2026-11-18 took 1 to 4 blocks. Only the primary HDU is
-  read; extensions, if any, are part of what is copied as data.
-- `KeywordOf` is the first eight characters trimmed of spaces only (`Trim(' ')`, as `GetInt`
-  trims a value: with Latin-1 the bytes 0x85 and 0xA0 read as white space that `Trim()` would
-  strip, as it stripped the control characters 0x09 to 0x0D, while FITS pads with the space
-  alone; `OBJECT` plus two 0xA0 bytes must not pass for `OBJECT`, nor `END` plus one for `END`;
-  `R010_ReadFrom_TheByte0xA0InAKeywordOrAValue_IsNotWhiteSpace`); `Keywords` lists the
-  non-blank ones, so
-  `COMMENT` and `HISTORY` count as keywords and blank cards do not.
-- `GetInt` takes the text after `=` up to a `/`, trimmed, and returns -1 when the card is
-  missing, has no `=` or is not an integer. The run takes a -1 for `NAXIS1` or `NAXIS2` as a
-  file with no image size and refuses it before comparing (R-060), so two files that both lack
-  the keys no longer pass as equal sizes. `GetDouble` reads the same text (`ValueText`, shared by both) as a finite
-  double, invariant, the FITS exponent letter `D` taken as `E`, and gives null for a missing
+  read; extensions, if any, are part of what is copied as data. `FitsHeaderTests` and
+  `WcsCopyTests` write files whose headers span two and three blocks with data after them, and
+  read the bytes after `END` as bytes, so a data offset taken as one block, a fill of zeros or
+  data read from the file's start fails them; on 2026-11-23 the first two passed every test
+  before them (CR-028).
+- `KeywordOf` is the first eight characters without their trailing spaces (`TrimEnd(' ')`): the
+  keyword starts in column 1, so a space in front is part of it, as Siril 1.4.4 reads it, which
+  refuses a file whose `NAXIS1` has two spaces in front (ADR 0043; until 2026-11-24 `Trim(' ')`
+  took `  NAXIS1` for `NAXIS1` and `  END` for `END`,
+  `R010_ReadFrom_AKeywordWithSpacesInFront_IsNotThatKeyword`). Only the space pads it, as only
+  the space pads a value: with Latin-1 the bytes 0x85 and 0xA0 read as white space that `Trim()`
+  would strip, as it stripped the control characters 0x09 to 0x0D, while FITS pads with the
+  space alone; `OBJECT` plus two 0xA0 bytes must not pass for `OBJECT`, nor `END` plus one for
+  `END`; `R010_ReadFrom_TheByte0xA0InAKeywordOrAValue_IsNotWhiteSpace`. `Keywords` lists the
+  non-blank ones, so `COMMENT` and `HISTORY` count as keywords and blank cards do not.
+- `GetInt` takes the text after `=` up to a `/`, trimmed of its spaces at both ends (`ValueText`),
+  none when it holds a NUL (`NumberText`, since .NET's parse ignores NULs at the end of its text
+  whatever the styles), reads it as an optional sign and digits and nothing else, in the
+  invariant culture (`IntegerStyle`), and returns -1 when the card is missing, has no `=` or is not
+  an integer from -2,147,483,648 to 2,147,483,647. A character 0x09 to 0x0D beside the digits, or
+  a NUL anywhere in the value, makes it none: only the space pads a number (ADR 0043; until
+  2026-11-24 `int.TryParse` with .NET's default styles and the current culture read
+  `NAXIS1  = <tab>100` as 100). That is stricter than Siril 1.4.4, measured that day: it reads a
+  tab, a line feed or a carriage return right before the digits, a NUL after them, and anything
+  after a space after them (`100 abc`), as 100, and refuses a tab right after the digits. The run
+  takes a negative `NAXIS1` or `NAXIS2`, the -1 of a value missing, unreadable or above
+  2,147,483,647 or a negative the card holds, as a file with no image size and refuses it before
+  comparing (R-060), so two files that both lack the keys no longer pass as equal sizes.
+  `GetDouble` reads the same text (`NumberText`, shared by both) as a finite double, invariant,
+  with no white space and no NUL either (`NumberStyle`, `NumberStyles.Float` without its two
+  white-space styles), the FITS exponent letter `D` taken as `E`, and gives null for a missing
   card, a string, a logical or nothing: the numbers of R-017's check. `GetString` reads a quoted
   value from the card itself, not through `ValueText`, so a '/' inside the quotes stays text; a
   doubled quote is one, the trailing spaces go, and a value with no closing quote on the card is
@@ -57,9 +79,10 @@ as a `List<string>` of raw 80-character cards, in order, END excluded, and remem
   replaced by a short one loses its old `CONTINUE` cards with it. A second card of the same
   keyword, which a header may hold though the standard says it should not, is left as it is.
 - `CardsOf(key)` lists every card of a keyword, each with its `CONTINUE` cards, in the header's
-  order; `RemoveCards(key)` takes them all out, the other cards keeping their order, and returns
-  them (R-016, R-018). The run logs a dropped key's cards through `CardsOf` before anything
-  changes, and drops them through `RemoveCards` before the first `SetValueCards`.
+  order; `RemoveCards(key)` takes them all out in one walk, the other cards keeping their order,
+  and returns nothing (R-016, R-018; it returned them until 2026-11-24, which no caller but the
+  tests read, ADR 0044). The run logs a dropped key's cards through `CardsOf` before anything
+  changes, a dry run too, and drops them through `RemoveCards` before the first `SetValueCards`.
 - `MoveAbove(key, below)` moves a keyword's value cards, its `CONTINUE` cards with it, right
   above the first card whose keyword the predicate accepts, when that card stands above them,
   the other cards keeping their order; a predicate that accepts the moved keyword itself leaves

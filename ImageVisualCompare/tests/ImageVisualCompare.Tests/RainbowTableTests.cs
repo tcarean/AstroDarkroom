@@ -35,7 +35,7 @@ public class RainbowTableTests
     [InlineData(255, 255, 0, 0)]
     public void R112_TheTableIsSirils(byte level, byte r, byte g, byte b)
     {
-        Assert.Equal((r, g, b), RainbowTable.Colour(level));
+        Assert.Equal((r, g, b), CoreReferences.Colour(level));
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public class RainbowTableTests
     {
         for (int level = 0; level < 256; level++)
         {
-            (byte r, byte g, byte b) = RainbowTable.Colour((byte)level);
+            (byte r, byte g, byte b) = CoreReferences.Colour((byte)level);
             Assert.Equal((byte)level, RainbowTable.LevelOf(r, g, b));
         }
     }

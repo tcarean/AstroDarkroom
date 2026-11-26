@@ -57,6 +57,21 @@ public partial class MainWindow : Window
     /// </summary>
     internal Action<Window> OpenAbout { get; set; } = owner => new AboutWindow { Owner = owner }.ShowDialog();
 
+    /// <summary>
+    /// Shows a file dialog of a Browse button, modal, over the window given, and gives its answer:
+    /// true when a file was picked, its path then in the dialog's <c>FileName</c>. A test replaces
+    /// it so that no modal dialog blocks it (ADR 0041).
+    /// </summary>
+    internal Func<CommonDialog, Window, bool?> ShowFileDialog { get; set; } = (dialog, owner) => dialog.ShowDialog(owner);
+
+    /// <summary>
+    /// Gives the modifier keys held now, which F1 is read with (<see cref="IsHelpKey"/>): by
+    /// default the keyboard's, <see cref="Keyboard.Modifiers"/>, which follows the PC's real
+    /// keyboard even on a thread whose window is not shown. A test replaces it, so that no test
+    /// reads the keys held on the PC (ADR 0049).
+    /// </summary>
+    internal Func<ModifierKeys> ReadModifiers { get; set; } = () => Keyboard.Modifiers;
+
     /// <summary>The window over a new view-model.</summary>
     public MainWindow() : this(new MainViewModel())
     {
@@ -193,10 +208,10 @@ public partial class MainWindow : Window
     /// <param name="e">The click.</param>
     private void BrowseSource(object sender, RoutedEventArgs e)
     {
-        OpenFileDialog dlg = OpenDialog(T("Plate-solved source (FITS)", "Sursa plate-solved (FITS)"), _vm.Source);
-        if (dlg.ShowDialog(this) == true)
+        OpenFileDialog dlg = OpenDialog(T("Plate-solved source (FITS)", "Sursa plate-solved (FITS)"), _vm.SourcePath);
+        if (ShowFileDialog(dlg, this) == true)
         {
-            Log.Info("source picked in the dialog: " + dlg.FileName);
+            Log.Info("source picked in the dialog: " + LogText.Text(dlg.FileName));
             _vm.PickSource(dlg.FileName);
         }
         else
@@ -210,10 +225,10 @@ public partial class MainWindow : Window
     /// <param name="e">The click.</param>
     private void BrowseDest(object sender, RoutedEventArgs e)
     {
-        OpenFileDialog dlg = OpenDialog(T("Destination (FITS)", "Destinatia (FITS)"), _vm.Dest);
-        if (dlg.ShowDialog(this) == true)
+        OpenFileDialog dlg = OpenDialog(T("Destination (FITS)", "Destinatia (FITS)"), _vm.DestPath);
+        if (ShowFileDialog(dlg, this) == true)
         {
-            Log.Info("destination picked in the dialog: " + dlg.FileName);
+            Log.Info("destination picked in the dialog: " + LogText.Text(dlg.FileName));
             _vm.PickDest(dlg.FileName);
         }
         else
@@ -222,15 +237,15 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>The new file's Browse button: asks where to write, starting beside the destination.</summary>
+    /// <summary>The new file's Browse button: asks where to write, starting at the new file's path, or beside the destination (R-051).</summary>
     /// <param name="sender">The button.</param>
     /// <param name="e">The click.</param>
     private void BrowseOutput(object sender, RoutedEventArgs e)
     {
-        SaveFileDialog dlg = SaveDialog(_vm.Dest);
-        if (dlg.ShowDialog(this) == true)
+        SaveFileDialog dlg = SaveDialog(_vm.DestPath, _vm.OutputPath);
+        if (ShowFileDialog(dlg, this) == true)
         {
-            Log.Info("new file picked in the dialog: " + dlg.FileName);
+            Log.Info("new file picked in the dialog: " + LogText.Text(dlg.FileName));
             _vm.Output = dlg.FileName;
         }
         else
@@ -273,7 +288,7 @@ public partial class MainWindow : Window
     /// <param name="e">The key; marked handled when it is F1 alone (<see cref="IsHelpKey"/>).</param>
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (IsHelpKey(e.Key, Keyboard.Modifiers))
+        if (IsHelpKey(e.Key, ReadModifiers()))
         {
             e.Handled = true;
             if (!e.IsRepeat)
@@ -285,7 +300,7 @@ public partial class MainWindow : Window
 
     /// <summary>Whether a key pressed with these modifiers is Help's: F1 alone (R-039).</summary>
     /// <param name="key">The key pressed.</param>
-    /// <param name="modifiers">The modifier keys held with it, as <see cref="Keyboard.Modifiers"/> reads them.</param>
+    /// <param name="modifiers">The modifier keys held with it, as <see cref="ReadModifiers"/> gives them.</param>
     /// <returns>True for F1 with no modifier; false for any other key and for F1 with Shift, Ctrl, Alt or Windows.</returns>
     internal static bool IsHelpKey(Key key, ModifierKeys modifiers) => key == Key.F1 && modifiers == ModifierKeys.None;
 
@@ -307,7 +322,7 @@ public partial class MainWindow : Window
     /// (R-051).
     /// </summary>
     /// <param name="title">The dialog's title, in the run's language.</param>
-    /// <param name="current">The path in the box, whose folder is proposed when it exists; may be empty.</param>
+    /// <param name="current">The box's whole path (<see cref="MainViewModel.SourcePath"/>, <see cref="MainViewModel.DestPath"/>), whose folder is proposed when it exists; may be empty.</param>
     /// <returns>The dialog, not yet shown.</returns>
     internal static OpenFileDialog OpenDialog(string title, string current)
     {
@@ -322,12 +337,15 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The save dialog of the new file, for FITS files, asking before it overwrites one, starting
-    /// beside the destination, that puts the working folder back as it closes (R-051).
+    /// The save dialog of the new file, for FITS files, asking before it overwrites one, that puts
+    /// the working folder back as it closes (R-051): it starts in the folder of the new file's
+    /// path with its name typed, or beside the destination when the path is empty (no name) or
+    /// its folder does not exist (the name typed).
     /// </summary>
-    /// <param name="dest">The destination's box, whose folder is proposed when it exists; may be empty.</param>
+    /// <param name="dest">The destination's whole path, whose folder is proposed when the new file's is not; may be empty.</param>
+    /// <param name="output">The new file's whole path, as a run would be given it (<see cref="MainViewModel.OutputPath"/>); may be empty.</param>
     /// <returns>The dialog, not yet shown.</returns>
-    internal static SaveFileDialog SaveDialog(string dest)
+    internal static SaveFileDialog SaveDialog(string dest, string output)
     {
         SaveFileDialog dlg = new()
         {
@@ -338,10 +356,20 @@ public partial class MainWindow : Window
             OverwritePrompt = true,
             RestoreDirectory = true,
         };
-        string? beside = Path.GetDirectoryName(dest);
-        if (!string.IsNullOrEmpty(beside) && Directory.Exists(beside))
+        string? folder = output.Length > 0 ? Path.GetDirectoryName(output) : null;
+        if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
         {
-            dlg.InitialDirectory = beside;
+            folder = Path.GetDirectoryName(dest);
+        }
+
+        if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder))
+        {
+            dlg.InitialDirectory = folder;
+        }
+
+        if (output.Length > 0)
+        {
+            dlg.FileName = Path.GetFileName(output);
         }
 
         return dlg;

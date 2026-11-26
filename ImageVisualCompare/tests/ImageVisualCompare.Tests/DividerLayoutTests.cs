@@ -62,7 +62,7 @@ public class DividerLayoutTests
 
         // Just outside the handle horizontally, and far enough down the line to be clear of
         // the line tolerance as well.
-        Assert.False(divider.HitTest(layout.Handle.Right + 1, layout.Handle.Bottom + 40, Width, Height));
+        Assert.False(divider.HitTest(layout.Handle.X + layout.Handle.Width + 1, layout.Handle.Y + layout.Handle.Height + 40, Width, Height));
     }
 
     [Theory]

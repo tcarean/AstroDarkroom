@@ -96,18 +96,19 @@ numbers are those of 2026-11-13; a task finds its lines again by the names the e
 | CR-020 | 4 | common | confirmed | A divider drag jumps the line to the pointer on the first move | fixed 4081ff6a, 664609d3, 03613ee5 |
 | CR-021 | 4 | common | owner | The folder of image A is forgotten when B's dialog is cancelled | fixed 8ed652d9, 664609d3 |
 | CR-022 | 4 | slip | to measure | An image decoded before the load failed is not released | fixed d326beaf, 664609d3 |
-| CR-023 | 4 | slip | owner | An option typed almost right is taken for a path, in silence | open |
-| CR-024 | 4 | rare | to measure | `About` is the one action not held back during a load | open |
-| CR-025 | 4 | common | to measure | A FITS or float TIFF decode writes a `WriteableBitmap` on a pool thread | open |
-| CR-026 | 4 | crafted | confirmed | A canvas so long that its minimap has no height: a click jumps to the top-left | open |
-| CR-027 | 4 | crafted | to measure | `MaxWidth` lets through seven widths whose row is larger than .NET's largest array | open |
-| CR-028 | 4 | - | confirmed | Notes, requirements and comments that describe code that is gone | open |
-| CR-029 | 3 | some setups | confirmed | On a narrow window the toolbar cuts `Change B…` away | open |
+| CR-023 | 4 | slip | owner | An option typed almost right is taken for a path, in silence | fixed c3e1eb65 |
+| CR-024 | 4 | rare | to measure | `About` is the one action not held back during a load | fixed a7e64530 |
+| CR-025 | 4 | common | to measure | A FITS or float TIFF decode writes a `WriteableBitmap` on a pool thread | fixed 6f6ba766; measured |
+| CR-026 | 4 | crafted | confirmed | A canvas so long that its minimap has no height: a click jumps to the top-left | fixed fb8590f4 |
+| CR-027 | 4 | crafted | to measure | `MaxWidth` lets through seven widths whose row is larger than .NET's largest array | fixed 2d186c86; measured, the application already refused them |
+| CR-028 | 4 | - | confirmed | Notes, requirements and comments that describe code that is gone | fixed b238490d |
+| CR-029 | 3 | some setups | confirmed | On a narrow window the toolbar cuts `Change B…` away | fixed 23ef64b4, befc51fb, e4fd88df |
 
 9 entries of severity 1, 1 of severity 2, 9 of severity 3 and 9 of severity 4; 9 are
 `confirmed`, 14 `to measure` and 5 `owner`. The cleanup list after the entries holds what is not
 a defect: dead code, duplicates, small inaccuracies. CR-029 is not in these counts: it was added
-on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
+on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render. Since
+2026-11-24 every entry and every cleanup bullet is closed: nothing in this list is open.
 
 ## Severity 1: the comparison lies
 
@@ -793,7 +794,18 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
 
 ### CR-023. An option typed almost right is taken for a path, in silence
 
-- **Severity 4, slip, owner.** Status: open.
+- **Severity 4, slip, owner.** Status: fixed c3e1eb65, by the owner's choice of 2026-11-23, of
+  three (such an argument reported as R-102 reports a language; the same, and a path that does
+  not exist reported too; left as specified): an argument whose first character is `-`, one of
+  the dashes U+2010 to U+2015 or the minus sign U+2212, that is not `--lang` or its value and
+  names no existing file is an unknown option (R-103, ADR 0068). `StartupArguments.Parse` sets it
+  aside, given `File.Exists` by `App.ApplyCommandLine` so that Core reads no file, and the rest of
+  the line works as without it: the case of the entry opens A and B, in English. The main window
+  says it in the dialog `Unknown option`, one line per argument, after R-102's message when there
+  is one (`MainWindow.ReportCommandLine`, through `ShowMessage`), in the interface's language,
+  since a correct `--lang` may stand beside the option misspelt; the log has one `Warn` line for
+  each. Not done, as the owner chose: `/lang:ro` stays a path and falls through in silence (a
+  path may begin with `/`).
 - **Where:** `src/ImageVisualCompare.Core/StartupArguments.cs:55-67`;
   `src/ImageVisualCompare.Wpf/App.xaml.cs:113-124`.
 - **The case.** `ImageVisualCompare.Wpf.exe -lang=ro A.png B.png` (or `--language=ro`,
@@ -807,7 +819,15 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
 
 ### CR-024. `About` is the one action not held back during a load
 
-- **Severity 4, rare, to measure.** Status: open.
+- **Severity 4, rare, to measure.** Status: fixed a7e64530, as the entry's direction says:
+  while `_opening` is set, `About` does nothing and writes `About asked while a pair is being
+  opened: ignored` at `Debug` (R-072, ADR 0069). Help and F1 stay allowed during a load, as
+  R-066 wants: they leave no window of this program over the load. The click goes through a
+  new delegate, `MainWindow.ShowAbout`, as `ShowMessage` and `OpenAddress` do, so a test reaches
+  it without a modal window. Measured only by reading, as the entry says: the overlay covers the
+  whole window, so only the keyboard reaches `About` during a load, by the mechanism ADR 0036
+  found for `Open…`; the test shows the click opening About during a load before the fix. Not
+  done: the case run on screen with real keys, which needs the owner's keyboard.
 - **Where:** `src/ImageVisualCompare.Wpf/MainWindow.xaml.cs:106-110` (no check of `_opening`).
 - **The case to run.** During a load, Tab to `About` and Space (the overlay stops only the
   mouse). The load then ends inside About's modal loop: on success the pair appears behind it;
@@ -819,7 +839,43 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
 
 ### CR-025. A FITS or float TIFF decode writes a `WriteableBitmap` on a pool thread
 
-- **Severity 4, common, to measure.** Status: open.
+- **Severity 4, common, to measure.** Status: fixed 6f6ba766, by the owner's choice of
+  2026-11-23, of three (one decode thread that processes messages; no `WriteableBitmap`, the
+  bitmap made once from a buffer; a note only). Measured that day with the real loaders, as the
+  entry asks: after a FITS or a float TIFF decode the pool thread that ran it held a hidden
+  top-level window of class `HwndWrapper[...;.NET TP Worker;...]`; a 16-bit PNG decode left
+  none. A `WM_NULL` sent to that window got no answer for 18.6 s, until the pool ended its idle
+  thread (its 20 s timeout) and the window went with it; 100 loads in a row left 2 windows on
+  each of the 2 decoding threads. On one STA thread running a WPF dispatcher the same window and
+  an `IME` window answered in 0 to 4 ms, at the same decode speed (FITS 132 MiB: 335-392 ms
+  against 346-350 ms on the pool; float TIFF 264 MiB: 543-556 ms against 527-547 ms, 5 warm runs
+  each). `DecodeThread` is that thread, started at the first decode and kept for the run; both
+  loaders' `LoadAsync` decode on it, the probes stay on the pool (R-082, ADR 0070). Not done: no
+  real broadcast (a changed setting) was sent to show another program waiting; the sent
+  `WM_NULL` stands for it. After the fixes: `/validate`'s six cases passed three times on the
+  branch, and twice with the two loaders put back on `Task.Run` (uncommitted, restored): V-005
+  measured 229.9 to 237.8 MB on both, against 204.9 recorded, V-006 195.8 to 214.2 against 179.2,
+  inside the 60 MB tolerance and alike on both paths, so a drift of the machine and not of the
+  decode thread. The cases' decode times, in seconds, branch (three runs) against `Task.Run`
+  (two runs), files on the hard disk E:: V-001 5.99, 2.80, 3.07 against 5.41, 2.76; V-002 3.93,
+  2.67, 2.11 against 3.37, 1.88; V-003 2.24, 1.42, 1.18 against 2.38, 1.46; V-004 2.82, 2.17,
+  2.03 against 2.24, 1.96; V-005 4.64, 4.31, 2.94 against 4.66, 2.71; V-006 3.73, 1.92, 2.39
+  against 2.94, 2.13: the ranges overlap in every case. The real window, off the desktop and never activated, on the real pairs:
+  `-lang=ro` with the PNG and TIFF pair showed the `Unknown option` message and opened the pair;
+  `About` raised while the FITS pair loaded did nothing, and once loaded opened; after the FITS
+  decode the process had 8 top-level windows, none on a pool thread, each answering; the log had
+  the decode thread's start once, both `load done` lines and `exit 0`, and no `ERROR`. The
+  branch's review, by a subagent with a clean context, found no code defect but one: through
+  the decode thread a cancellation came back as a new `TaskCanceledException` without the
+  load's token (measured), so `DecodeThread.RunAsync` now gives the work's own exception back,
+  as `Task.Run` did, with two tests; and four doc findings (R-121, `logging.md` and `code-map.md`
+  without the new lines; the CHANGELOG's "up to 20 s" and "same speed"); applied in 8e9c0251.
+  A second review, of that commit alone, found no defect but that its tests passed without the
+  inner catch (the outer one gave the token too), that a cancellation before the start was a
+  plain `OperationCanceledException` where `Task.Run` gives a `TaskCanceledException`, and that
+  the CHANGELOG's load times had no figure here; the tests now check the work's own instance,
+  also for an `OperationCanceledException` thrown with the load going on (seen failing with the
+  inner catch taken out), and the type is `Task.Run`'s.
 - **Where:** `src/ImageVisualCompare.Wpf/Imaging/FitsImageLoader.cs:87`, `:316`;
   `src/ImageVisualCompare.Wpf/Imaging/WicImageLoader.cs:76`, `:364`;
   `src/ImageVisualCompare.Wpf/Imaging/Bitmaps.cs`.
@@ -835,7 +891,13 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
 
 ### CR-026. A canvas so long that its minimap has no height: a click jumps to the top-left
 
-- **Severity 4, crafted, confirmed.** Status: open.
+- **Severity 4, crafted, confirmed.** Status: fixed fb8590f4, as the entry's direction says:
+  `MinimapView.RequestCentre` returns when the overlay has no width or no height, and `Refresh`
+  no longer returns on a zero width but applies `MinimapGeometry.Layout`'s hidden answer, so the
+  previous pair's rectangle does not stay (R-041, R-042). The two cases of the entry are the
+  tests, red before the fix: 9600 × 100 gave a click at the origin, (0, 0); 100 × 7600 kept the
+  rectangle visible, on a thumbnail measured 0 × 148. `ContentPointAt` keeps its answer of the
+  origin for an area with no size, as its summary says; its callers no longer ask it then.
 - **Where:** `src/ImageVisualCompare.Core/MinimapGeometry.cs:59-62`, `:110-113`;
   `src/ImageVisualCompare.Wpf/Controls/MinimapView.xaml.cs:90`, `:172` (both guards look at the
   overlay's width only).
@@ -849,7 +911,15 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
 
 ### CR-027. `MaxWidth` lets through seven widths whose row is larger than .NET's largest array
 
-- **Severity 4, crafted, to measure.** Status: open.
+- **Severity 4, crafted, to measure.** Status: fixed 2d186c86, by the owner's choice of
+  2026-11-23, of two (the limit from `Array.MaxLength`; the entry rejected and the comment
+  corrected). Measured that day, as the entry asks: `Bitmaps.Create` of 268 435 449 × 1 refuses
+  first, WPF's `OverflowException` said as `FITS: an image of 268435449 × 1 is too large to
+  show.`, so the application already gave R-019's message; `new byte[2147483592]` throws
+  `OutOfMemoryException` ("Array dimensions exceeded supported range."), which only
+  `FitsRowDecoder` used without the bitmap would have met. `FitsHeader.MaxWidth` is now
+  `Array.MaxLength / 8`, 268 435 448, and the seven widths are refused at the probe (R-019,
+  ADR 0071).
 - **Where:** `src/ImageVisualCompare.Core/FitsHeader.cs:99-100` (`MaxWidth = int.MaxValue / 8`,
   commented "still fit one array"); `src/ImageVisualCompare.Core/FitsRowDecoder.cs:33`.
 - **The case.** `BITPIX` -64, `NAXIS1` from 268,435,449 to 268,435,455, with the data present (a
@@ -863,7 +933,11 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
 
 ### CR-028. Notes, requirements and comments that describe code that is gone
 
-- **Severity 4, confirmed.** Status: open. One task for the group; an ADR's own text is not
+- **Severity 4, confirmed.** Status: fixed b238490d, every item below, on 2026-11-23: the notes,
+  R-015, R-120 and the rule of `CLAUDE.md` say what the code does; the scrollbar flag went, with
+  a test that the surface's own setting of its bars raises no `Scroll`; `PairLabelLayout.For`
+  refuses every NaN, with a test; the log's fallback words name the folder and its next file.
+  One task for the group; an ADR's own text is not
   edited (the kit's ADR 0024), so where an ADR is stale the note that covers the code says what
   is true now.
 - `docs/design/imaging.md:167` names a method `Decode` of `WicImageLoader`; the work is in
@@ -907,7 +981,10 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
 
 ### CR-029. On a narrow window the toolbar cuts `Change B…` away
 
-- **Severity 3, some setups, confirmed.** Status: open. Added on 2026-11-21 by the task that
+- **Severity 3, some setups, confirmed.** Status: fixed 23ef64b4 (the two reviews' corrections
+  of its documents in befc51fb and e4fd88df), by the owner's choice of
+  2026-11-23, of three: the window's `MinWidth` is 1180, its frame included (ADR 0072), where the
+  toolbar needs 1097 in English and 1169 in Romanian, measured that day. Added on 2026-11-21 by the task that
   fixed CR-013 to CR-017: seen in the render of the real window 960 wide, not found by the
   review.
 - **Where:** `src/ImageVisualCompare.Wpf/MainWindow.xaml` (the toolbar's two columns: the pair
@@ -930,64 +1007,102 @@ on 2026-11-21 by the task that fixed CR-013 to CR-017, which saw it in a render.
 
 ## Cleanup
 
-Not defects; a task may take several together.
+Not defects; a task may take several together. Every bullet is closed since 2026-11-24, each
+with its commit or why it was rejected (`docs/plans/2026-11-24-fix-the-review-cleanup-items.md`).
 
 **Called by tests only, or by nothing:**
 - `FitsScale.ToByte`, `FitsScale.Level`; `FitsRowDecoder.ReadFileRow(int, Span<byte>)` with its
   two fields; `FloatSamples.ToBgra32`; `LevelLookup.Level`; `RainbowTable.Colour`;
   `SampleHistogram.Count(ushort)`; `Viewport.ContentToScreen`; `RectD.Right` and `Bottom`.
-- `UiText.ChangeImage(ImageSide)` (`UiText.cs:65-68`).
-- `MinimapView.Hide()` (`MinimapView.xaml.cs:79-85`).
+  (Fixed 009d207c, by the owner's choice of 2026-11-24, of three: moved into the test project
+  as `CoreReferences`, ADR 0076.)
+- `UiText.ChangeImage(ImageSide)` (`UiText.cs:65-68`). (Fixed 009d207c: deleted.)
+- `MinimapView.Hide()` (`MinimapView.xaml.cs:79-85`). (Fixed 009d207c: deleted, ADR 0076.)
 - `ColorChannels.GrayAlpha` (`ImageInfo.cs:25`, worded at `UiText.cs:321`, `:330`): no loader
-  produces it.
-- `LevelLookup.Linear`: a placeholder before `Prepare` and the subject of one test.
+  produces it. (Fixed 7ddb78a5, by the owner's choice of 2026-11-24, of two: measured that day,
+  WIC decodes a gray and alpha PNG or TIFF to RGBA, so the status bar said `8-bit RGBA`; such a
+  file is now told by its own header and reported `gray + alpha`, ADR 0077; the header is read
+  before WIC is given the file since 92c9e75f.)
+- `LevelLookup.Linear`: a placeholder before `Prepare` and the subject of one test. (Fixed
+  009d207c: deleted; an equalising renderer has no lookup until `Prepare`, and its test is now
+  the linear `DisplayRenderer`'s.)
 
 **Written twice:**
 - `FitsImageLoader.cs:119-142` and `WicImageLoader.cs:190-213`: the same count, rescale, prepare
-  and render sequence.
-- `FitsImageLoader.cs:39` (`CardBytes`) repeats `FitsHeader.CardSize`.
+  and render sequence. (Fixed c3b2a012: `DecodePasses.Run` in Core, tested.)
+- `FitsImageLoader.cs:39` (`CardBytes`) repeats `FitsHeader.CardSize`. (Fixed c3b2a012:
+  `FitsHeader.CardSize` is public and the one constant.)
 - `PadPlan.Dimensions` (`ImagePairValidator.cs:37`) repeats the format of `ImageInfo.Dimensions`.
+  (Fixed c3b2a012: both are `ImageInfo.DimensionsOf`.)
 - The zoom percentage is formatted in `CompareView.xaml.cs:728` and `MainWindow.xaml.cs:575`.
+  (Fixed c3b2a012: both are `UiText.ZoomPercent`; R-053 has its test.)
 - `CompareView.xaml:66`: `CornerRadius="13"` repeats half of `DividerModel.HandleWidth` by hand.
+  (Fixed c3b2a012: `DividerModel.HandleCornerRadius`, set from code; the handle drawn tested in
+  92c9e75f.)
 - `WicImageLoader.cs:267-269` against `:459-467`: the log's catch guards the same three tag
-  queries `FloatSamplesOf` makes unguarded just before.
+  queries `FloatSamplesOf` makes unguarded just before. (Fixed c3b2a012: `FloatSamplesOf`
+  guards them too, and a TIFF whose tags cannot be read takes WIC's path; no file is known that
+  makes the query throw, so no test reproduces it.)
 
 **Small inaccuracies and leftovers:**
 - `FitsHeader.cs:379-386`: `Value` ends a string at the first quote, so a doubled quote
-  (`'O''HARA'`) is cut. No keyword the reader uses is affected.
+  (`'O''HARA'`) is cut. No keyword the reader uses is affected. (Fixed ed44c6dd: a quote written
+  twice is one quote. One keyword was affected after all: `XTENSION= 'IMAGE'' '`, the
+  extension `IMAGE'`, was read as an image; R-014.)
 - `FitsHeader.cs:329-368`: `ReadCards` has no limit on a header's length; a file that starts
-  `SIMPLE  =` and has no `END` card is read to its end before the message.
-- `WicImageLoader.cs:516`: `Bgr565` is reported as 5 bits a channel; green has 6.
+  `SIMPLE  =` and has no `END` card is read to its end before the message. (Fixed e264f7ca, its
+  documents in befc51fb: a keyword outside printable ASCII ends the header, as cfitsio, ADR 0073.)
+- `WicImageLoader.cs:516`: `Bgr565` is reported as 5 bits a channel; green has 6. (Fixed
+  77c80c52, its comments and R-121 in befc51fb: `5/6/5-bit RGB`, ADR 0074.)
 - `Version.cs:78-84`: the assembly-version fall-back gives four parts against R-070's three; not
-  reached in an SDK build.
+  reached in an SDK build. (Fixed ed44c6dd: `VersionInfo.Shorten` gives three, tested on its own.)
 - `MainWindow.xaml.cs:159`: `Ctrl+O` matches any chord with Ctrl (Ctrl+Shift+O, AltGr+O), while
-  `H` and `F` ask for no modifier at all.
+  `H` and `F` ask for no modifier at all. (Fixed 3fdc7ac4, R-063's
+  wording in befc51fb and e4fd88df: Ctrl alone, ADR 0075; the surface's
+  `Ctrl+0` and `Ctrl+1` keep any chord with Ctrl. Those two fixed 4e27c73e, by the owner's
+  choice of 2026-11-24: Ctrl alone too, ADR 0078.)
 - `Program.cs:59-61` with `LogSetup.cs:201-203`: the "ended by an unhandled exception" line is
   probably never written, since an exception nobody catches ends the process without running
-  `Main`'s `finally`; the note already hedges it.
+  `Main`'s `finally`; the note already hedges it. (Rejected, measured on 2026-11-24: with
+  `Main`'s shape and the project's `LogSetup`, the .NET 8 runtime runs the `finally` after the
+  unhandled-exception event and the log ends `ended by an unhandled exception after 0.6 s`. The
+  hedges in `Program.cs`, `LogSetup.Close` and `logging.md` now state it, ed44c6dd.)
 - `App.xaml.cs:113-128`: `_startupSelection` is not cleared when a later call names no pair;
-  harmless in the application, and why `LoggingTests` takes it back by hand.
+  harmless in the application, and why `LoggingTests` takes it back by hand. (Fixed ed44c6dd:
+  each call starts with no pair. The tests' takes in their `finally` stay, for a test that fails
+  between the call and its own take.)
 - `LogSetup.cs:141-147`: the hooks are installed before the first line is composed; a throw
-  there leaves a hooked log without its first line.
+  there leaves a hooked log without its first line. (Fixed ed44c6dd: the line is composed before
+  the log is configured and hooked; nothing in it is known to throw, so no test reproduces it.)
 - `LogText.cs:146`, `:155`: `Quoted` does not escape a quote inside the text, and `OneLine`
-  leaves a lone carriage return; reachable only by a crafted argument.
+  leaves a lone carriage return; reachable only by a crafted argument. (Fixed ed44c6dd: `\"`
+  inside a quoted text, and a lone `\r` is a line break like the others.)
 - `MemoryHousekeeping.cs:74`: `process.Refresh()` on a `Process` made the line before does
-  nothing.
+  nothing. (Fixed ed44c6dd: removed.)
 - `CompareView.xaml.cs:164-165`: the two `Visibility = Visible` lines change nothing now that
   nothing collapses the backdrops. `:735`: a new `RectangleGeometry` at every `Sync`.
-  `:649-657`: `OnKeyUp` sits far from `OnKeyDown`.
+  `:649-657`: `OnKeyUp` sits far from `OnKeyDown`. (Fixed ed44c6dd: the two lines removed, one
+  geometry whose rectangle moves, `OnKeyUp` beside `OnKeyDown`.)
 - `CompareView.xaml:8-9`, `:33`, `:52`: `SnapsToDevicePixels="False"` and
   `UseLayoutRounding="False"` restate the defaults with no comment saying why (it matters for
-  CR-002).
+  CR-002). (Fixed ed44c6dd: a comment says they keep a rounded ancestor's value from being
+  inherited, ADR 0053.)
 - `CompareView.xaml:56-59`, `:81-86`: the vertical thumb at its top overlaps the zoom badge's
-  right edge by 2 DIPs.
+  right edge by 2 DIPs. (Fixed ed44c6dd: the badge stands 16 from the right edge, tested; seen
+  clear of the bar in a render of the real window at 1180 on 2026-11-24.)
 - `WicImageLoader.cs:380-381` (`TooLarge`) and `FitsImageLoader.cs:266-267` (`CreateBitmap`):
-  wrappers of one line, each used once.
+  wrappers of one line, each used once. (Fixed c3b2a012: inlined.)
 - `AssemblyInfo.cs:20-27`: the template's `ThemeInfo` with the template's comments; the project
-  has no `generic.xaml`.
-- `ThirdParty.cs:67`: a stray blank line before the class's closing brace.
+  has no `generic.xaml`. (Fixed ed44c6dd: the file, which held nothing else, is deleted.)
+- `ThirdParty.cs:67`: a stray blank line before the class's closing brace. (Fixed ed44c6dd.)
 - `FitsHeader.cs:436`, `FitsScale.cs:82`, `FitsImageLoader.cs:323-324`: a `//` comment above the
   `///` block of the member it explains. (The first went with CR-009, a21d59ab, the last with
-  CR-010, 54f7807a; `FitsScale.cs` is not done.)
+  CR-010, 54f7807a; `FitsScale.cs` fixed ed44c6dd.)
 - `Directory.Build.props:31`: `GenerateDocumentationFile` puts the two `.xml` documentation
-  files beside the executable of a publish; no ADR or note says that is accepted.
+  files beside the executable of a publish; no ADR or note says that is accepted. (Fixed
+  e2e6f422: `PublishDocumentationFiles` false, as FlatCheck and AstroPhotoAnalyzer have it; a
+  publish has 248 files where it had 250, ADR 0080.)
+- Added on 2026-11-24, found by the review of the task that fixed CR-029: at the window's
+  smallest width the status bar's memory, which gives up its room after the hint, was cut at
+  the edge mid-word. (Fixed e8f33795, by the owner's choice of 2026-11-24: trimmed with an
+  ellipsis as the hint is, ADR 0079.)

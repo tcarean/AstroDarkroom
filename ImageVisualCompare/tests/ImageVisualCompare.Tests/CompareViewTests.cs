@@ -18,6 +18,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using ImageVisualCompare.Core;
@@ -375,6 +376,126 @@ public class CompareViewTests
         Assert.Equal(SurfaceWidth - 3, vertical.Right, 3);
         Assert.Equal(SurfaceHeight - 3, horizontal.Bottom, 3);
         Assert.False(vertical.IntersectsWith(horizontal), $"{vertical} and {horizontal} overlap");
+    }
+
+    /// <summary>
+    /// The review of 2026-11-13, its cleanup list: the handle's corner radius was 13 in the XAML,
+    /// half of <see cref="DividerModel.HandleWidth"/> written by hand. The handle drawn has the
+    /// model's width and height, and round ends.
+    /// </summary>
+    [Fact]
+    public async Task R032_TheHandleDrawn_IsTheModelsSize_WithRoundEnds()
+    {
+        (double Width, double Height, CornerRadius Radius) handle = default;
+
+        await WpfThread.RunAsync(() =>
+        {
+            var view = new CompareView();
+            view.Measure(new Size(SurfaceWidth, SurfaceHeight));
+            view.Arrange(new Rect(0, 0, SurfaceWidth, SurfaceHeight));
+            view.UpdateLayout();
+            view.SetPair(CodedPair(1854, 800));
+            view.UpdateLayout();
+            handle = (view.DividerHandle.ActualWidth, view.DividerHandle.ActualHeight, view.DividerHandle.CornerRadius);
+        });
+
+        Assert.Equal(DividerModel.HandleWidth, handle.Width, 3);
+        Assert.Equal(DividerModel.HandleHeight, handle.Height, 3);
+        Assert.Equal(new CornerRadius(DividerModel.HandleWidth / 2), handle.Radius);
+    }
+
+    /// <summary>
+    /// The review of 2026-11-13, its cleanup list: the zoom badge stood 10 DIPs from the right
+    /// edge and the vertical bar, 9 across, 3 from it, so the bar's thumb at its top covered the
+    /// badge's right 2 DIPs.
+    /// </summary>
+    [Fact]
+    public async Task R053_TheZoomBadge_ClearsTheVerticalBar()
+    {
+        Rect badge = default;
+        Rect vertical = default;
+
+        await WpfThread.RunAsync(() =>
+        {
+            var view = new CompareView();
+            view.Measure(new Size(SurfaceWidth, SurfaceHeight));
+            view.Arrange(new Rect(0, 0, SurfaceWidth, SurfaceHeight));
+            view.UpdateLayout();
+            view.SetPair(CodedPair(1854, 800));
+            view.ZoomToActualSize();
+            view.UpdateLayout();
+
+            Rect Box(FrameworkElement element) =>
+                new(element.TranslatePoint(new Point(0, 0), view), new Size(element.ActualWidth, element.ActualHeight));
+            badge = Box(view.ZoomBadge);
+            vertical = Box(view.VerticalBar);
+        });
+
+        Assert.True(badge.Width > 0, "the badge has no width");
+        Assert.True(badge.Right <= vertical.Left, $"the badge {badge} reaches into the bar {vertical}");
+    }
+
+    /// <summary>
+    /// The review of 2026-11-13, its cleanup list: after Ctrl+O took Ctrl alone (ADR 0075), the
+    /// surface's Ctrl+0 and Ctrl+1 still took any chord that held Ctrl, Ctrl+Shift+0 and AltGr+1
+    /// too. The surface reads <c>Keyboard.Modifiers</c> and hands it to these checks, which are
+    /// called here with each set of modifiers directly (ADR 0078, ADR 0081).
+    /// </summary>
+    [Theory]
+    [InlineData(Key.D0, ModifierKeys.Control, true, false)]
+    [InlineData(Key.NumPad0, ModifierKeys.Control, true, false)]
+    [InlineData(Key.D1, ModifierKeys.Control, false, true)]
+    [InlineData(Key.NumPad1, ModifierKeys.Control, false, true)]
+    [InlineData(Key.D0, ModifierKeys.Control | ModifierKeys.Shift, false, false)]
+    [InlineData(Key.D1, ModifierKeys.Control | ModifierKeys.Alt, false, false)]
+    [InlineData(Key.NumPad0, ModifierKeys.Control | ModifierKeys.Windows, false, false)]
+    [InlineData(Key.D0, ModifierKeys.None, false, false)]
+    [InlineData(Key.D1, ModifierKeys.Shift, false, false)]
+    [InlineData(Key.D2, ModifierKeys.Control, false, false)]
+    public void R063_Ctrl0AndCtrl1_ZoomWithCtrlAlone(Key key, ModifierKeys modifiers, bool fits, bool actualSize)
+    {
+        Assert.Equal(fits, CompareView.IsFitChord(key, modifiers));
+        Assert.Equal(actualSize, CompareView.IsActualSizeChord(key, modifiers));
+    }
+
+    /// <summary>
+    /// CR-028 of the review of 2026-11-13: the surface sets its bars' range, thumb and value from
+    /// the viewport, and a flag kept the pan a bar's <c>Scroll</c> starts from running meanwhile,
+    /// while the comment said WPF raises <c>Scroll</c> only for the user's scrolling. The flag went;
+    /// this pins the fact it stood for: zooming, which moves both bars' range, thumb and value,
+    /// and a fit, which empties their range, raise no <c>Scroll</c>, and the bars end on the
+    /// viewport's offset.
+    /// </summary>
+    [Fact]
+    public async Task R043_TheSurfaceSettingItsBars_RaisesNoScrollEvent()
+    {
+        var scrolls = new List<string>();
+        (double Bar, double Offset) horizontal = default;
+        (double Bar, double Offset) vertical = default;
+
+        await WpfThread.RunAsync(() =>
+        {
+            var view = new CompareView();
+            view.Measure(new Size(SurfaceWidth, SurfaceHeight));
+            view.Arrange(new Rect(0, 0, SurfaceWidth, SurfaceHeight));
+            view.UpdateLayout();
+            view.VerticalBar.Scroll += (_, e) => scrolls.Add($"vertical {e.ScrollEventType}");
+            view.HorizontalBar.Scroll += (_, e) => scrolls.Add($"horizontal {e.ScrollEventType}");
+
+            view.SetPair(CodedPair(1854, 800));
+            view.ZoomToActualSize();
+            view.ZoomIn();
+            view.ZoomIn();
+            view.ZoomOut();
+            horizontal = (view.HorizontalBar.Value, view.Viewport.OffsetX);
+            vertical = (view.VerticalBar.Value, view.Viewport.OffsetY);
+            view.ZoomToFit();
+        });
+
+        Assert.Empty(scrolls);
+        Assert.True(horizontal.Offset > 0 && vertical.Offset > 0, $"{horizontal}, {vertical}");
+        Assert.Equal(horizontal.Offset, horizontal.Bar, 6);
+        Assert.Equal(vertical.Offset, vertical.Bar, 6);
     }
 
     /// <summary>

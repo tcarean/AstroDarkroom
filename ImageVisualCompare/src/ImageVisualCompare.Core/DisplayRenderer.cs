@@ -29,7 +29,7 @@ public sealed class DisplayRenderer
     private readonly int _width;
     private readonly int _planes;
     private readonly SampleHistogram[] _histograms;
-    private readonly LevelLookup[] _lookups;
+    private readonly LevelLookup?[] _lookups;
     private readonly ushort[] _layer;
 
     /// <summary>Builds a renderer for images of one size and plane count.</summary>
@@ -48,7 +48,9 @@ public sealed class DisplayRenderer
         _planes = planes;
 
         // The histogram mode counts each plane; the false colours count one layer, the mean of
-        // the planes; the linear mode counts nothing and looks every plane up the same way.
+        // the planes; the linear mode counts nothing and has no lookup: it shifts each sample to
+        // its high byte (RenderLinear). An equalising mode's lookups exist once Prepare has
+        // built them from the counts.
         int layers = mode == DisplayMode.Histogram ? planes : 1;
         _histograms = new SampleHistogram[mode == DisplayMode.Linear ? 0 : layers];
         for (int i = 0; i < _histograms.Length; i++)
@@ -56,8 +58,7 @@ public sealed class DisplayRenderer
             _histograms[i] = new SampleHistogram();
         }
 
-        _lookups = new LevelLookup[layers];
-        Array.Fill(_lookups, LevelLookup.Linear);
+        _lookups = new LevelLookup?[_histograms.Length];
         _layer = mode == DisplayMode.FalseColours && planes == 3 ? new ushort[width] : [];
     }
 
@@ -111,11 +112,21 @@ public sealed class DisplayRenderer
         }
     }
 
+    /// <summary>Gives the lookup table of one layer of an equalising mode.</summary>
+    /// <param name="layer">The layer: the plane in the histogram mode, 0 in the false colours.</param>
+    /// <returns>The layer's level of each sixteen-bit value.</returns>
+    /// <exception cref="InvalidOperationException"><see cref="Prepare"/> has not run.</exception>
+    private byte[] Table(int layer) => _lookups[layer]?.Table
+        ?? throw new InvalidOperationException("An equalising mode renders after Prepare has built its lookups.");
+
     /// <summary>Renders one row.</summary>
     /// <param name="row">The row's planes one after another, <c>planes × width</c> samples.</param>
     /// <param name="bgra">
     /// Receives the row: <c>width</c> pixels of blue, green, red and alpha, with alpha 255.
     /// </param>
+    /// <exception cref="InvalidOperationException">
+    /// An equalising mode whose <see cref="Prepare"/> has not run.
+    /// </exception>
     public void Render(ReadOnlySpan<ushort> row, Span<byte> bgra)
     {
         int width = _width;
@@ -123,7 +134,7 @@ public sealed class DisplayRenderer
         if (Mode == DisplayMode.FalseColours)
         {
             ReadOnlySpan<ushort> layer = Layer(row);
-            byte[] table = _lookups[0].Table;
+            byte[] table = Table(0);
             for (int x = 0; x < width; x++)
             {
                 RainbowTable.WriteBgra(table[layer[x]], bgra.Slice(x * 4, 4));
@@ -140,7 +151,7 @@ public sealed class DisplayRenderer
 
         if (_planes == 1)
         {
-            byte[] table = _lookups[0].Table;
+            byte[] table = Table(0);
             for (int x = 0; x < width; x++)
             {
                 byte level = table[row[x]];
@@ -156,7 +167,7 @@ public sealed class DisplayRenderer
         for (int plane = 0; plane < 3; plane++)
         {
             // Red, green, blue in the row; blue, green, red in the bitmap.
-            byte[] table = _lookups[plane].Table;
+            byte[] table = Table(plane);
             ReadOnlySpan<ushort> samples = row.Slice(plane * width, width);
             int channel = 2 - plane;
             for (int x = 0; x < width; x++)
@@ -172,9 +183,8 @@ public sealed class DisplayRenderer
     }
 
     /// <summary>
-    /// The linear mode's row: the high byte of each sample, which is what
-    /// <see cref="LevelLookup.Linear"/> holds, taken by a shift rather than through the table.
-    /// The 64 KB table does not fit the first-level cache, and on a 23 megapixel file the
+    /// The linear mode's row: the high byte of each sample, taken by a shift rather than through
+    /// a 64 KB table, which does not fit the first-level cache; on a 23 megapixel file the
     /// difference between the two was measured (ADR 0040).
     /// </summary>
     /// <param name="row">The row's planes one after another.</param>

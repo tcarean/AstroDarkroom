@@ -59,6 +59,38 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The window's Browse dialogs start where the boxes point: a path in quotes proposes its folder,
+  and the new file's dialog opens in the folder of the new file's path with its name typed,
+  beside the destination only when that box is empty or its folder does not exist (R-051,
+  ADR 0048; the Cleanup section of the review of 2026-11-16).
+- A line break in an argument, an option, a `--lang` value or a path no longer splits a line of
+  the log in two: every path and every text given to the tool is written with each control
+  character as `\xNN`, a line feed as `\x0A`, its backslashes and letters as they are (R-041,
+  R-042, R-046, ADR 0048; the Cleanup section of the review of 2026-11-16).
+- The log writes a backslash in a card as `\x5C`, so a card's own text `\x00` no longer reads as
+  a NUL, and a key's value in a read line as the tool reads it: `NAXIS1  =100` is `NAXIS1=100`,
+  no longer `NAXIS1==100` (R-042, ADR 0048; the Cleanup section of the review of 2026-11-16).
+- Two Romanian texts read plainly: the usage's `-o` line is `Scrie intr-un fisier nou, fara sa
+  modifice destinatia`, where `in loc` stood for both "instead" and "in place", and the usage
+  error for a count of paths other than two ends `sursa si destinatia.`, as the English names
+  the source and the destination (R-021, ADR 0047; the Cleanup section of the review of
+  2026-11-16).
+- A whole number or a number is read with spaces alone around it: a tab or another character 0x09
+  to 0x0D beside its digits, or a NUL after them, makes it none, and a card with a space in front
+  of its keyword is not that keyword. A `NAXIS1` written so is refused as a file with no image
+  size, where it passed as its digits and the copy went into it; Siril 1.4.4 refuses such a file
+  when the tab follows the digits or the keyword has spaces in front, and reads a tab right before
+  the digits or a NUL after them. A `CD`, `CDELT` or `PC` value with such a character beside it
+  leaves the mirror check out, where it was read as its number and compared. An integer's sign is
+  read the same in any culture (R-010, R-017, R-060, ADR 0043; the Cleanup section of the review
+  of 2026-11-16).
+- The window's Copy stays off while the new file's box holds only `""`, and `copywcs ... -o ""`
+  is the usage error `--output needs a file name.`, where both ran the copy into an empty path
+  and ended in a write error (R-002, R-030, ADR 0036; CR-025 of the review of 2026-11-16).
+- At `COPYWCS_LOG=warn`, `error` or `fatal` the log still begins with its first line (the
+  version, the command line, the folders) and ends with `exit <code> after <s> s`, where it left
+  both out; a copy that broke off with an error writes `copy ended without an outcome` as a
+  warning, so it shows there too (R-041, R-042, ADR 0035; CR-024 of the review of 2026-11-16).
 - `copywcs --help`, and the usage after a wrong command line, end every line in CR LF on
   Windows, as the rest of the console's output, where the usage's own lines ended in a bare LF
   (R-003; CR-023 of the review of 2026-11-16).
@@ -88,9 +120,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   is a usage error (`--output needs a file name.`, exit 2), where it copied into a file named
   `--dry-run` without the dry run (ADR 0030).
 - The window fits into its screen when it opens: on a small screen, a 1080p laptop at 150 %, it
-  no longer runs under the taskbar. Its minimum height is 680 instead of 620, so the result
-  keeps four cards in view with two warnings and the closing lines on screen, where it kept one
-  (ADR 0029).
+  no longer runs under the taskbar. Its minimum height is 680 instead of 620, so with two
+  warnings and the closing lines on screen the result keeps four cards in view, where it kept one;
+  with real image sizes, a long path or many keys dropped it can be three (ADR 0029, ADR 0042).
 - A file with no image size in its main header (`NAXIS1` or `NAXIS2` missing, the image in an
   extension) is refused with a line that says so, even with `--force`, where it was reported as
   the size (-1, -1) with the advice to force, and two such files were copied (ADR 0028).
@@ -155,6 +187,12 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Internal
 
+- The window's tests that press F1 no longer read the PC's real keyboard: a Shift, Ctrl, Alt or
+  Windows key held anywhere on the PC while they ran failed them now and then. The window reads
+  the modifier keys through a seam the tests set (ADR 0049).
+- The window's project file no longer names `ApplicationHighDpiMode`, which only Windows Forms
+  reads: the window was and stays system DPI aware, as its siblings, and builds the same, byte
+  for byte (ADR 0038; CR-027 of the review of 2026-11-16).
 - NLog 6.2.2 and NLog.Targets.AtomicFile 6.2.2, the tool's first package, at FlatCheck's
   versions (the Astro Darkroom suite's folder holds one of each); `Logging/` adapted from
   FlatCheck's, and every test runs its log lines into a capture.

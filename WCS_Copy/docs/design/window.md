@@ -2,17 +2,21 @@
 
 **Covers:** `src/CopyWcs.Wpf/`, `tests/CopyWcs.Wpf.Tests/`, `Icon/make_icon.py`.
 
-The behaviour is R-030 to R-039 and R-050 to R-054; the reasons are ADR 0007, ADR 0008, for
-the About window's third-party card and the window's log lines ADR 0009, for Help and F1 ADR
-0016, for a close during a run ADR 0019, for the paths made whole ADR 0023, for the files
-looked at off the window's thread ADR 0025, for the card emptied on a change and during a run
-ADR 0026, and for the files looked at again ADR 0027. The pieces
-copied from the siblings (`Presentation/DarkTitleBar.cs`, `Presentation/TExtension.cs`,
-`Presentation/Mvvm.cs`, `Presentation/AppIcon.cs`, `Theme/Dark.xaml`, `Views/AboutWindow.*`,
-the band at the top of `MainWindow.xaml`, the test fixture `StaFixture`) are marked as such in
-their headers and are the siblings' to improve first; `App`, `MainViewModel`, the rest of
-`MainWindow`, `AboutViewModel`, `Presentation/Manual.cs` and `Presentation/ExternalLink.cs`
-(after ImageVisualCompare's) are this project's own.
+The behaviour is R-030 to R-039 and R-050 to R-055; the reasons are ADR 0007, ADR 0008, for the
+About window's third-party card and the window's log lines ADR 0009, for Help and F1 ADR 0016,
+for a close during a run ADR 0019, for the paths made whole ADR 0023, for the files looked at
+off the window's thread ADR 0025, for the card emptied on a change and during a run ADR 0026,
+for the files looked at again ADR 0027, for the window's size and its fit into the screen ADR
+0029, for a new file's path that is blank once cleaned ADR 0036, for the DPI awareness ADR 0038,
+for a check box's label that wraps ADR 0039, for the dialogs shown through a seam and the start
+no test runs ADR 0041, for the case the minimum's four cards are measured for ADR 0042, and
+for the modifier keys read through a seam ADR 0049. The pieces copied from the siblings
+(`Presentation/DarkTitleBar.cs`, `Presentation/TExtension.cs`, `Presentation/Mvvm.cs`,
+`Presentation/AppIcon.cs`, `Theme/Dark.xaml`, `Views/AboutWindow.*`, the band at the top of
+`MainWindow.xaml`, the test fixture `StaFixture`) are marked as such in their headers and are the
+siblings' to improve first; `App`, `MainViewModel`, the rest of `MainWindow`, `AboutViewModel`,
+`Presentation/Manual.cs` and `Presentation/ExternalLink.cs` (after ImageVisualCompare's) are this
+project's own.
 
 ## The shape
 
@@ -31,10 +35,19 @@ band 70 px (measured on 2026-11-16 in both languages, ADR 0016). The band made t
 outcome card keeps its room. The minimum became 680 on 2026-11-18 (R-055, ADR 0029): at 620 a
 forced copy with two warnings, the drop line and the two closing lines left the cards list
 29 px, one card; at 680 it is 89 px, four cards, measured by
-`R055_AtItsMinimumHeightTheCardsListShowsFourCards` (three cards at 675). Once the window has
-its handle, `FitInto` caps its height and its minimum at the work area of its screen and keeps
-its top inside it (`ScreenArea.WorkAreaOf` and `WindowFit.Top`, both copied from AstroDarkroom,
-ADR 0007); the window stays resizable and its maximum is left alone.
+`R055_AtItsMinimumHeightTheCardsListShowsFourCards` (three cards at 675), in the case ADR 0042
+names, the first closing line given the case's path through `RunCore`: the warnings, the drop line
+and that line then take one line each, and one that takes a second leaves three cards. Once the
+window has its handle, `FitInto` caps its height and its minimum at the work area of its screen
+and keeps its top inside it (`ScreenArea.WorkAreaOf` and `WindowFit.Top`, both copied from
+AstroDarkroom, ADR 0007); the window stays resizable and its maximum is left alone.
+
+The process is system DPI aware, as WPF makes an application whose manifest says nothing of
+DPI, and as its siblings are: it is drawn at the system's scale, which Windows gives it, and on a
+second screen of another scale Windows scales the window as a bitmap (not seen here, the PC's
+three screens being all at 100 %). The project file names no DPI mode: `ApplicationHighDpiMode`, which it held until
+2026-11-23, is read by the Windows Forms build alone, and the window built without it was the
+same, byte for byte (ADR 0038, which has the measurement).
 
 The second row is the form, one column with the margin `20,16`: the three file rows (a label,
 a `TextBox` bound to the path with `UpdateSourceTrigger=PropertyChanged`, a Browse button, and
@@ -52,15 +65,22 @@ and the closing notes. The built-in `BooleanToVisibilityConverter` does every vi
 there is no converter of the project's own. Every label is `{l:T En='...', Ro='...'}`,
 resolved by `TExtension` when the element is made (its header says why a binding and not a
 string). About's click opens `AboutWindow` modally, made anew at every open. Help's click and F1
-open the manual: the window reads F1 without a modifier (`IsHelpKey`) in its `PreviewKeyDown`,
-before any control sees it, and takes it, a repeat of a held key included, which then does
-nothing; the window binds no command, so `ApplicationCommands.Help`, whose gesture F1 is,
-reaches nothing.
+open the manual: the window reads F1 without a modifier (`IsHelpKey`, over the modifiers
+`ReadModifiers` gives, the keyboard's `Keyboard.Modifiers` unless a test replaced it) in its
+`PreviewKeyDown`, before any control sees it, and takes it, a repeat of a held key included,
+which then does nothing; the window binds no command, so `ApplicationCommands.Help`, whose
+gesture F1 is, reaches nothing.
 
 `MainWindow.xaml.cs` owns what needs a window: the two `OpenFileDialog`s and the
 `SaveFileDialog`, made by `OpenDialog` and `SaveDialog` (the FITS filter first, every file
-second, the folder of the current path proposed, and `RestoreDirectory`, so that no dialog moves
-the working folder a path typed relative is taken from, R-051), the About window (`ShowAbout`, About's click, through `OpenAbout`, which a test
+second, and `RestoreDirectory`, so that no dialog moves the working folder a path typed relative
+is taken from, R-051), each started where its box points, from the whole paths the view-model
+made (`SourcePath`, `DestPath`, `OutputPath`, so a quoted path counts as its path): an open
+dialog at its box's folder, the save dialog at the folder of the new file's path with its name
+typed, or beside the destination when that box is empty or its folder does not exist
+(`R051_EachDialogStartsWhereItsBoxPoints`; until 2026-11-25 they took the boxes' text as typed,
+and the save dialog always started beside the destination), and shown through
+`ShowFileDialog`, which a test replaces (ADR 0041), the About window (`ShowAbout`, About's click, through `OpenAbout`, which a test
 replaces), the manual (`ShowHelp`, behind
 `HelpClick` and `OnPreviewKeyDown`: `Manual.SectionFor` over the view-model's `HasOutcome`,
 `HasError` and `HasWarnings`, `Manual.Url`, the log line, then `OpenAddress`, which is
@@ -103,10 +123,12 @@ window's `Activated`, calls `LookAgain` (R-054).
   the core runs in a `Task.Run` (an in-place copy streams the whole data area through a
   temp file, seconds on a large stack, and the window must stay live), and the outcome is shown
   back on the caller's thread; the window's two handlers are `async void` over them. The core
-  is reached through `RunCore`, `WcsCopy.Run` unless a test puts a run there that waits for
-  it, and `IsRunning` is raised as a run starts and again after its outcome is shown, for the
-  window's close (R-050). `CanPreview` is "both paths name existing files and no run is in flight",
-  `CanCopy` adds "the output path is not blank when a new file is chosen"; both are raised
+  is reached through `RunCore`, `WcsCopy.Run` unless a test puts another run there, one that
+  waits, sees the run start or gives its outcome another path, and `IsRunning` is raised as a
+  run starts and again after its outcome is shown, for the window's close (R-050).
+  `CanPreview` is "both paths name existing files and no run is in flight",
+  `CanCopy` adds "the output path is not blank when a new file is chosen", the path as the
+  run gets it, through `Clean`, so a box holding `""` leaves Copy off (ADR 0036); both are raised
   whenever a path, the choice, the running state or a look's result changes, and the buttons
   bind them, so a second click during a run finds the buttons off. The view-model never guards
   the commands itself: a run on a missing file is the core's refusal, in the core's words.
@@ -192,7 +214,9 @@ run, which the core logs itself.
 amber and `BadBr` red for the two outcome colours), the text styles, the card, the tooltip,
 the Help icon (`HelpIcon`, FlatCheck's drawing as AstroDarkroom's `App.xaml` holds it: a disc
 of `AccentBr` and a question mark stroked and dotted in `WindowBg`, on 16 units), the button,
-the text field, the check box, the radio button (this project's, drawn after the
+the text field, the check box (its label in the grid's "*" column, and a string label's text
+block made to wrap by a style in the presenter's resources based on the theme's text style,
+which it would otherwise replace; ADR 0039), the radio button (this project's, drawn after the
 check box), the list and the scroll bar, and DarksCheck's `ComponentRowTemplate` (a component's
 name and role, its licence and copyright under them in the wrapping `Faint` style, its link),
 which the About window's third-party card lists `AboutViewModel.Components` with; the link's
@@ -207,7 +231,9 @@ outcome, the window's otherwise: before any run, after a box or an option change
 run goes, when the card holds no outcome (R-053). `Presentation/ExternalLink.cs` hands the shell (`UseShellExecute`) only an absolute
 http or https address (`IsWebAddress`), disposes the process it may get back, and logs at Debug
 an address it refused or could not open; the About window keeps its own `OpenLink`, a copied
-piece. `DarkTitleBar.Apply` is called on `SourceInitialized` of each window.
+piece. `DarkTitleBar.Apply` is called on `SourceInitialized` of each window; a call into
+`dwmapi.dll` that cannot be made, the library or its entry point missing, leaves the bar light
+and writes a Debug line, as AstroDarkroom's copy does (CP-3 of the review).
 `AppIcon.Largest` decodes the 256 px frame of `Icon/copywcs.ico` for the About window's logo;
 both windows take the same resource through `Icon=`, both executables through
 `ApplicationIcon`.
@@ -223,6 +249,16 @@ across the square and one bold arrow. Pillow is needed only to run it; the `.ico
 and `TestData` from `tests/CopyWcs.Tests`; `WindowFixture` writes a solved source and a
 processed destination of a given width into a temp folder; `RomanianByDefault` sets the
 assembly's language as the console's tests do; `AssemblyInfo` turns parallel collections off.
+
+No window test ends with a look in flight. One that started a look no run waited for awaits
+`FactsRead` before it ends: it set the source or the destination, or asked for a look again, after
+its last run or with no run at all, or it overtook a look with a newer text or a look again, since a
+run waits only for each box's latest look. A look still reading when `WindowFixture` deletes its
+folder would make the delete fail, `TempWorkspace` would swallow the error and the folder would stay
+in `%TEMP%`; a held look that outlived its test would wait on an event the test has disposed. To
+read a fact line or `CanPreview` while it holds a look, a test polls with `WaitFor`, since
+`FactsRead` would wait for the held look too.
+
 `MainViewModelTests` run the console in process (`CopyWcsCli.Run`, through the console's
 `InternalsVisibleTo`) and compare: the preview's cards with the dry run's lines, the copy's
 bytes with the console's on a second fixture, the refusal line with the console's stderr. A
@@ -244,7 +280,9 @@ and ask a look again during a held run, which starts no look before the run ends
 `WindowLoggingTests.R054_AClosedWindowLooksAtNoFile` closes a window over a held run and finds
 no read line after the window's last;
 `WindowSmokeTests` raise WPF's own `OnActivated` by reflection, a test window being never shown.
-`WindowSmokeTests` lay out and render both windows to a bitmap on the `StaFixture` thread
+`WindowSmokeTests` lay out and render both windows to a bitmap on the `StaFixture` thread,
+the main window by default at its content's size at its minimum, 704 x 641, which
+`R055_TheRendersAreDrawnAtTheWindowsContentAtItsMinimum` pins on a shown window
 (the window's background drawn first, or the labels on transparency come out dim in a PNG; the
 About window at its content's height, measured over two layout passes since the third-party
 card's items exist only after the first, as the real window sizes to its content),
@@ -266,8 +304,21 @@ and during a held run, when the card holds no outcome (R-053),
 with `OpenAddress` replaced so no browser starts; a held F1 opens once, F1 with a modifier is
 not the Help key, About's click opens About once while F1 does not open it, and
 `ExternalLink` refuses a relative, `file:` or `mailto:` address with a Debug line.
-`IsHelpKey` is tested on its own; that the key handler hands it the keyboard's modifiers is
-not, since a test's key event reads the real keyboard's state.
+`IsHelpKey` is tested on its own, and through the key handler with Shift, Ctrl, Alt and Windows
+held in turn (`R039_F1WithAModifierHeldIsNotTheHelpKey`). Every press of F1 in the tests goes
+through `HelpTests.PressF1`, which sets the window's `ReadModifiers` to the keys the test holds,
+none unless it names some; the default, the PC's keyboard, runs in no test (ADR 0049).
+The window's handlers are run by a `Click` raised on the button, which runs a handler whether
+the button is enabled or not: Preview and Copy, their enabled state read apart (off without the
+files, on with them, off during the run), the core's request recorded through `RunCore`, the test
+waiting for `IsRunning` to fall;
+the three Browse buttons with `ShowFileDialog` replaced, once picking a file and once closing
+the dialog, the boxes and the window's log lines read after. Two windows shown off screen and
+never activated read DWM's attribute 20 back, or 19 where Windows cannot read 20 (R-037);
+About's one button is its default and its cancel; `BindingErrors` is shown to fill on a broken
+binding; and every `{l:T ...}` label in the XAML is read for both wordings, the check shown first
+on a label with one. `App.OnStartup` runs in no test: a test process has one `Application`,
+`StaFixture`'s (ADR 0041).
 `AboutTests` bind the About view-model to `VersionInfo` and `LicenseInfo`, check the console
 prints the same five warranty lines and that the card lists `ThirdParty.Components`, in both
 languages;

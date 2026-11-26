@@ -21,8 +21,7 @@ place, optical keys or not, force, dry run. The outcome is a record of lines alr
 | `Error` | the one line of a refusal, else null | stderr |
 | `Warnings` | the `WARNING:` lines, in order; forced mismatch, missing `CTYPE1`, forced mirror | stdout, before anything else |
 | `Cards` | the raw 80-character cards selected, in the source's order, a long string's `CONTINUE` cards under the card they continue (R-010), so there may be more cards than keys | the preview, indented, trailing spaces trimmed (a 0xA0 stays); a byte above 0x7F shows as the character of its Latin-1 code, which the log alone escapes (ADR 0010) |
-| `Target` | the file written, else null | nothing; the window reads the destination's facts again after a copy |
-| `Notes` | the preview's heading, or the count copied and the flip reminder | stdout: a preview's heading first, above its cards; a copy's lines last |
+| `Notes` | the preview's heading, or the count copied, naming the file written, and the flip reminder | stdout: a preview's heading first, above its cards; a copy's lines last |
 | `Dropped` | the one line naming the destination's old plate-solve keys dropped, or a preview would drop (R-016), else null | stdout: a preview's after its cards, a copy's before its notes, so the count and the reminder stay the last two lines (R-012) |
 
 The sequence: read the source, read the destination (each read failure is a refusal naming
@@ -30,7 +29,8 @@ which file and why, R-004; the reader's own messages of R-015 travel in it); ref
 name one file twice (`PathClash`, R-019, ADR 0018: the source as the destination, then a new file
 that is the source, then one that is the destination, the destination's own spelling included),
 before anything else so that even a dry run never gets that far; refuse a file whose
-`NAXIS1` or `NAXIS2` is missing (`GetInt` gives -1), the source checked first, force or not
+`NAXIS1` or `NAXIS2` is missing or not a whole number from 0 to 2,147,483,647 (`GetInt`
+gives a negative: -1, or the negative the card holds), the source checked first, force or not
 (R-060, ADR 0028); compare `NAXIS1`/`NAXIS2` (a refusal, or a warning under force, R-005); warn on a missing `CTYPE1`
 (R-006); ask `WcsMetadataKeys.Mirrored` whether the destination's own plate solve is the mirror
 image of the source's (true is a refusal, or a warning under force, R-017, ADR 0012; force passes
@@ -69,8 +69,9 @@ the spellings, two files, a missing file, an empty path, a folder and a file hel
 `Program.Main` is a shim: it opens the diagnostic log, calls `CopyWcsCli.Run(args, stdout,
 stderr)` once, which the tests drive with string writers, and closes the log (`logging.md`). `Run` prints the banner and the copyright first (R-001), then takes
 `--lang` out of the arguments (below), then parses `Options`: two positional paths, the flags
-in any position, `-h` stopping the parse at once, the value after `-o` refused when it starts
-with a dash as a path is (ADR 0030); a parse error is one line on stderr, the
+in any position, each matched exactly (ordinal, no `=` form), any other argument that starts with
+a dash an unknown option, a path included (ADR 0037), `-h` stopping the parse at once, the value after `-o` refused when it starts
+with a dash as a path is (ADR 0030), or is empty or blank, as cmd passes `-o ""` (ADR 0036); a parse error is one line on stderr, the
 usage on stdout and exit 2 (R-002); `--help` is the usage and exit 0 (R-003). The usage is
 written whole per language because its columns are aligned by hand, one raw string each
 (`EnglishUsage`, `RomanianUsage`), its line ends, LF in the repository, replaced by the
@@ -92,7 +93,9 @@ counting, and returns the language, a bad value if any, and the rest; the consol
 bad value in English with exit 1 (R-022) and runs the rest inside `Ui.Use(chosen)` when one
 was given (R-020, R-021). The test assembly sets `Ui.Default` to Romanian once
 (`RomanianByDefault`), so the tests written before the English interface assert the Romanian
-wordings unchanged, and `LanguageTests` opens English scopes or passes `--lang en`.
+wordings unchanged, and `LanguageTests` opens English scopes or passes `--lang en`; the
+language with no `--lang` at all is seen on `copywcs.exe`, built beside the tests, run as a
+process of its own (ADR 0040).
 `Ui.RoCount(n)` writes a count the way Romanian puts it before a noun, with "de" from 20 on
 unless the last two digits are 01 to 19; the copy's closing line and the drop line use it, each
 choosing its own singular for one key (ADR 0013).
@@ -100,11 +103,14 @@ choosing its own singular for one key (ADR 0013).
 ## The banner, the copyright and the warranty (`VersionInfo`, `LicenseInfo`)
 
 `<Version>` and `<Copyright>` in `Directory.Build.props` (ADR 0003) become
-`AssemblyInformationalVersion` and `AssemblyCopyright`; `VersionInfo.Value` reads the first,
-cuts any `+commit` suffix and yields `1.0.0`, and `Banner` is `copywcs ` plus it;
-`LicenseInfo.Copyright` reads the second, with a literal fallback for an assembly built
-without the attribute. `VersionTests` and `LicenseNoticeTests` bind the file and the
-assembly, and check lines 1 and 2 of every run, failed runs included.
+`AssemblyInformationalVersion` and `AssemblyCopyright`; `VersionInfo.Value` reads the first, cuts
+any `+commit` suffix and yields `1.0.0` (an assembly built without it gives its assembly version,
+`1.0.0.0`, or `0.0.0.0` built without that too; `0.0.0` when the informational version is blank or
+the name has no version; no build here makes any of them; ADR 0047), and `Banner` is `copywcs ` plus
+it; `LicenseInfo.Copyright` reads the second, with a literal fallback for an assembly built without
+the attribute, the same text, which `TheCopyrightFallbackIsTheBuildPropsCopyright` holds to the
+props, so a year roll changes both (ADR 0047). `VersionTests` and `LicenseNoticeTests` bind the file
+and the assembly, and check lines 1 and 2 of every run, failed runs included.
 
 The warranty paragraph of GPLv3 section 5(d) is `LicenseInfo.WarrantyLines`: the five lines
 of each language, wrapped by hand, picked by `Ui.Current`; `Options.PrintUsage` writes them

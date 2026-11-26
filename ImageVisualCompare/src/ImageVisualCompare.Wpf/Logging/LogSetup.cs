@@ -39,7 +39,8 @@ namespace ImageVisualCompare.Wpf.Logging;
 /// <param name="ExecutableName">The start of every file's name.</param>
 /// <param name="Folder">The folder of the files; null when the level is <c>off</c>.</param>
 /// <param name="FellBack">
-/// True when the folder beside the executable could not be written and the fallback was taken.
+/// True when the folder beside the executable, or the file the log would write next there, could
+/// not be written and the fallback was taken.
 /// </param>
 /// <param name="Level">The lowest level written.</param>
 internal sealed record LogPlace(string ExecutableName, string? Folder, bool FellBack, LogLevel Level);
@@ -132,11 +133,17 @@ internal static class LogSetup
 
         LogPlace place = Plan(entryName, Environment.ProcessPath, AppContext.BaseDirectory, fallbackRoot,
             Environment.GetEnvironmentVariable(LevelVariable));
-        LogManager.Configuration = Build(place.ExecutableName, place.Folder, place.Level);
         if (place.Folder is null)
         {
+            LogManager.Configuration = Build(place.ExecutableName, place.Folder, place.Level);
             return;
         }
+
+        // Composed before the log is configured and hooked: should composing it throw, the
+        // process runs with the empty configuration above, without a log, rather than with a
+        // hooked log that lacks its first line.
+        string firstLine = StartupLine(place.ExecutableName, args, place.Folder, place.FellBack, place.Level);
+        LogManager.Configuration = Build(place.ExecutableName, place.Folder, place.Level);
 
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             Fatal(e.ExceptionObject as Exception, "unhandled exception, the process ends"
@@ -144,7 +151,7 @@ internal static class LogSetup
         TaskScheduler.UnobservedTaskException += (_, e) =>
             Log.Error(e.Exception, "a task failed and nobody awaited it");
 
-        Log.Info(StartupLine(place.ExecutableName, args, place.Folder, place.FellBack, place.Level));
+        Log.Info(firstLine);
     }
 
     /// <summary>
@@ -177,7 +184,8 @@ internal static class LogSetup
     /// </summary>
     /// <param name="exitCode">
     /// The process's exit code; null when the application did not return one, because an
-    /// exception nobody handled ended it and the runtime still ran the caller's <c>finally</c>.
+    /// exception nobody handled ended it: the runtime runs the caller's <c>finally</c> after the
+    /// unhandled-exception event (measured on 2026-11-24).
     /// </param>
     internal static void Close(int? exitCode)
     {
@@ -410,7 +418,9 @@ internal static class LogSetup
         line.Append("; log=").Append(folder);
         if (fellBack)
         {
-            line.Append(" (fallback: the folder beside the executable cannot be written)");
+            // ResolveFolder falls back for the folder and for the file NLog would write next, a
+            // read-only or locked one, alike: the words name both.
+            line.Append(" (fallback: the log folder beside the executable, or the file it would write next, cannot be written)");
         }
 
         line.Append("; level=").Append(level.Name);

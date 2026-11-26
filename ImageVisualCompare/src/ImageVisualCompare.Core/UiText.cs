@@ -15,6 +15,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Globalization;
+
 namespace ImageVisualCompare.Core;
 
 /// <summary>
@@ -48,6 +50,12 @@ public sealed class UiText
     /// </summary>
     public static string UnknownLanguageTitle => "Unknown language";
 
+    /// <summary>
+    /// The title of the message about an argument that looks like an option this program does
+    /// not have (R-103), in the interface's language: the language was chosen, or not, apart.
+    /// </summary>
+    public string UnknownOptionTitle => Pick("Unknown option", "Opțiune necunoscută");
+
     // The toolbar, right of the pair's names (R-060).
     public string Navigation => Pick("Navigation", "Navigare");
 
@@ -68,11 +76,6 @@ public sealed class UiText
     public string ChangeA => Pick("Change A…", "Schimbă A…");
 
     public string ChangeB => Pick("Change B…", "Schimbă B…");
-
-    /// <summary>Names the button that changes one image alone (R-065).</summary>
-    /// <param name="side">The image the button changes.</param>
-    /// <returns><see cref="ChangeA"/> or <see cref="ChangeB"/>.</returns>
-    public string ChangeImage(ImageSide side) => side == ImageSide.A ? ChangeA : ChangeB;
 
     /// <summary>Titles the open dialog of one image (R-001, R-065).</summary>
     /// <param name="side">The image the dialog asks for.</param>
@@ -100,7 +103,8 @@ public sealed class UiText
         _ => null,
     };
 
-    // The status bar's hint (R-054): what each gesture does, shortest first to go when trimmed.
+    // The status bar's hint (R-054): what each gesture does, in one line the status bar trims
+    // from its end with an ellipsis when the window is too narrow for it.
     public string Hint => Pick(
         "wheel to zoom · drag the line to move it · drag to pan · ←/→ nudge · Ctrl+O open · H histogram · F false colours · M minimap · F1 help",
         "rotița: zoom · trage linia: o muți · trage în afara liniei: pan · ←/→: mută linia fin · Ctrl+O: deschide · H: histogramă · F: culori false · M: minimap · F1: ajutor");
@@ -226,6 +230,28 @@ public sealed class UiText
             "Use --lang=en for English or --lang=ro for Romanian.");
     }
 
+    /// <summary>
+    /// Words the message about the arguments of the command line that begin with a dash and are
+    /// neither an option this program has nor a file (R-103): one line for each, then the one
+    /// option there is.
+    /// </summary>
+    /// <param name="arguments">The arguments, as typed, in their order; at least one.</param>
+    /// <returns>The lines, a blank line, and the line that names <c>--lang</c>.</returns>
+    public string UnknownOptions(IReadOnlyList<string> arguments)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+
+        IEnumerable<string> lines = arguments.Select(argument => Pick(
+            $"\"{argument}\" is not an option this program has, so it was ignored.",
+            $"„{argument}” nu este o opțiune a acestui program, așa că a fost ignorată."));
+
+        return string.Join(
+            Environment.NewLine,
+            lines.Append(string.Empty).Append(Pick(
+                "The one option is --lang: --lang=en for English, --lang=ro for Romanian.",
+                "Singura opțiune este --lang: --lang=en pentru engleză, --lang=ro pentru română.")));
+    }
+
     /// <summary>Words the overlay's line while one image decodes (R-006).</summary>
     /// <param name="fileName">The file being decoded, without its folder.</param>
     /// <returns>The line, ending with an ellipsis.</returns>
@@ -328,17 +354,33 @@ public sealed class UiText
         $"FITS: BITPIX {bitPix} nu e suportat.");
 
     /// <summary>
+    /// Words the zoom, the same in both languages, for the toolbar's readout and the surface's
+    /// badge (R-053).
+    /// </summary>
+    /// <param name="scale">The zoom: 1 for one image pixel per physical pixel.</param>
+    /// <returns>The percentage, whole: <c>100%</c>, <c>152%</c>.</returns>
+    public static string ZoomPercent(double scale) =>
+        (scale * 100).ToString("F0", CultureInfo.InvariantCulture) + "%";
+
+    /// <summary>
     /// Words a file's format, without the range of R-016 (R-011, R-018, R-090): the depth, float
     /// or not, and the channels.
     /// </summary>
     /// <param name="bits">
     /// Bits of one channel; for a format the table does not know, the bits of a whole pixel.
+    /// Not read for <see cref="ColorChannels.Rgb565"/>, whose layout names its depths.
     /// </param>
     /// <param name="isFloat">True when the samples are floating point.</param>
     /// <param name="channels">The channel layout; Unknown words the depth alone.</param>
     /// <returns>For example "16-bit RGB" or "RGB pe 16 biți".</returns>
     public string Format(int bits, bool isFloat, ColorChannels channels)
     {
+        // Red and blue on 5 bits, green on 6: one depth would be wrong for one or the other.
+        if (channels == ColorChannels.Rgb565)
+        {
+            return Pick("5/6/5-bit RGB", "RGB pe 5/6/5 biți");
+        }
+
         string? englishChannels = channels switch
         {
             ColorChannels.Gray => "gray",

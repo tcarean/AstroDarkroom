@@ -64,5 +64,4 @@ internal static class ThirdParty
             Url: "https://nlog-project.org/",
             Packages: ["NLog", "NLog.Targets.AtomicFile"]),
     ];
-
 }

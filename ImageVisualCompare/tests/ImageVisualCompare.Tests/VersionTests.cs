@@ -54,6 +54,21 @@ public class VersionTests
         Assert.Equal(m.Groups[1].Value.Trim(), VersionInfo.Value);
     }
 
+    // The review of 2026-11-13, its cleanup list: with no informational version, the fall-back
+    // to the assembly version gave its four parts, against R-070's three. An SDK build always
+    // writes the informational version, so the fall-back is tested through Shorten itself.
+    [Theory]
+    [InlineData(null, "1.2.3.4", "1.2.3")]
+    [InlineData(null, "1.2", "1.2.0")]
+    [InlineData("1.1.1+9a8b7c6", "1.0.0.0", "1.1.1")]
+    [InlineData("1.1.1", null, "1.1.1")]
+    [InlineData(null, null, "0.0.0")]
+    [InlineData(" ", null, "0.0.0")]
+    public void R070_TheVersion_IsThreePartsWhicheverAttributeGivesIt(string? informational, string? assembly, string expected)
+    {
+        Assert.Equal(expected, VersionInfo.Shorten(informational, assembly is null ? null : Version.Parse(assembly)));
+    }
+
     /// <summary>Neither "1.0.0.0" nor "1.0.0+abc123" from the assembly may remain.</summary>
     [Fact]
     public void R070_TheVersionIsNotTheFourPartOrSourceTaggedForm()

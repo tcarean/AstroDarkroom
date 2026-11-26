@@ -53,7 +53,10 @@ internal enum WcsCopyKind
     /// <summary>A dry run: the cards were selected and nothing was written.</summary>
     Previewed,
 
-    /// <summary>The run stopped before writing; <see cref="WcsCopyOutcome.Error"/> says why.</summary>
+    /// <summary>
+    /// The run stopped before it wrote the target, or its write failed (R-014);
+    /// <see cref="WcsCopyOutcome.Error"/> says why.
+    /// </summary>
     Refused,
 }
 
@@ -64,16 +67,14 @@ internal enum WcsCopyKind
 /// <param name="Kind">How the run ended.</param>
 /// <param name="Error">The one line that says why the run was refused; null unless <paramref name="Kind"/> is <see cref="WcsCopyKind.Refused"/>.</param>
 /// <param name="Warnings">The warning lines, in the order they arose, each starting with the warning word; empty when there was none.</param>
-/// <param name="Cards">The raw 80-character cards selected for the copy, in the source's order, a long string's CONTINUE cards under the card they continue (R-010), so there may be more cards than keys; empty when the run was refused before the selection.</param>
-/// <param name="Target">The path of the file written; null unless <paramref name="Kind"/> is <see cref="WcsCopyKind.Copied"/>.</param>
-/// <param name="Notes">The closing lines: the heading of a preview, or the count copied and the reminder to check the annotation; empty when the run was refused.</param>
+/// <param name="Cards">The raw 80-character cards selected for the copy, in the source's order, a long string's CONTINUE cards under the card they continue (R-010), so there may be more cards than keys; empty when the run was refused, whatever stage it reached, a failed write included.</param>
+/// <param name="Notes">The closing lines: the heading of a preview, or the count copied, naming the file written, and the reminder to check the annotation; empty when the run was refused.</param>
 /// <param name="Dropped">The one line naming the destination's old plate-solve keys the run drops, or would drop in a preview (R-016); null when there is none to drop or the run was refused.</param>
 internal sealed record WcsCopyOutcome(
     WcsCopyKind Kind,
     string? Error,
     IReadOnlyList<string> Warnings,
     IReadOnlyList<string> Cards,
-    string? Target,
     IReadOnlyList<string> Notes,
     string? Dropped);
 
@@ -117,7 +118,7 @@ internal static class WcsCopy
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
         {
-            Log.Warn(ex, "cannot read the source " + request.Source);
+            Log.Warn(ex, "cannot read the source " + LogText.Text(request.Source));
             clock.Lap("source");
             clock.Done("refused: cannot read the source");
             return Refused(T($"Cannot read the source '{request.Source}': {ex.Message}",
@@ -133,7 +134,7 @@ internal static class WcsCopy
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
         {
-            Log.Warn(ex, "cannot read the destination " + request.Dest);
+            Log.Warn(ex, "cannot read the destination " + LogText.Text(request.Dest));
             clock.Lap("dest");
             clock.Done("refused: cannot read the destination");
             return Refused(T($"Cannot read the destination '{request.Dest}': {ex.Message}",
@@ -198,7 +199,10 @@ internal static class WcsCopy
             warnings.Add(T($"WARNING: {msg} Continuing anyway (--force).", $"ATENTIE: {msg} Continui oricum (--force)."));
         }
 
-        if (!source.Contains("CTYPE1"))
+        // A source without CTYPE1 holds no plate solve as the run sees it: the copy warns (R-006)
+        // and drops none of the destination's old plate-solve keys (R-016).
+        bool solved = source.Contains("CTYPE1");
+        if (!solved)
         {
             Log.Warn("the source has no CTYPE1, it does not look plate-solved; the copy goes on");
             warnings.Add(T("WARNING: the source does not look plate-solved (CTYPE1 is missing).",
@@ -259,7 +263,7 @@ internal static class WcsCopy
         // A plate solve replaces the destination's own whole (R-016): a card of the old one that
         // the source lacks would stay beside the copied ones, and Siril 1.4.4 reads a CD matrix
         // over PC and CDELT (ADR 0011). Only a source with a plate solve has one to give.
-        List<string> drop = source.Contains("CTYPE1") ? WcsMetadataKeys.SelectKeysToDrop(source, dest) : [];
+        List<string> drop = solved ? WcsMetadataKeys.SelectKeysToDrop(source, dest) : [];
         string counts = LogSelection(present, values, dest, request.IncludeOptical, drop);
         clock.Lap("select");
 
@@ -267,7 +271,7 @@ internal static class WcsCopy
         if (request.DryRun)
         {
             clock.Done("previewed " + LogText.Int(present.Count) + " keys " + counts);
-            return new WcsCopyOutcome(WcsCopyKind.Previewed, null, warnings, cards, null,
+            return new WcsCopyOutcome(WcsCopyKind.Previewed, null, warnings, cards,
                 [T($"Keys that would be copied ({present.Count}):", $"Chei care ar fi copiate ({present.Count}):")],
                 dropped);
         }
@@ -312,7 +316,7 @@ internal static class WcsCopy
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            Log.Error(ex, "the write of " + target + " failed");
+            Log.Error(ex, "the write of " + LogText.Text(target) + " failed");
             clock.Lap("write");
             clock.Done("refused: the write failed");
 
@@ -322,9 +326,9 @@ internal static class WcsCopy
         }
 
         clock.Lap("write");
-        clock.Done("copied " + LogText.Int(present.Count) + " keys into " + target + " " + counts);
+        clock.Done("copied " + LogText.Int(present.Count) + " keys into " + LogText.Text(target) + " " + counts);
         // The count follows each language's grammar, as the drop line's (R-012, ADR 0013).
-        return new WcsCopyOutcome(WcsCopyKind.Copied, null, warnings, cards, target,
+        return new WcsCopyOutcome(WcsCopyKind.Copied, null, warnings, cards,
         [
             present.Count == 1
                 ? T($"Copied 1 key into {target}.", $"Copiata 1 cheie in {target}.")
@@ -351,7 +355,7 @@ internal static class WcsCopy
         {
             return (T("The source and the destination are the same file. Nothing to copy.",
                     "Sursa si destinatia sunt acelasi fisier. Nimic de copiat."),
-                "the source " + request.Source + " and the destination " + request.Dest + " are the same file",
+                "the source " + LogText.Text(request.Source) + " and the destination " + LogText.Text(request.Dest) + " are the same file",
                 "the source and the destination are the same file");
         }
 
@@ -366,7 +370,7 @@ internal static class WcsCopy
                       + "Choose another name for the new file.",
                     $"Fisierul nou '{output}' este chiar sursa: scrierea lui ar suprascrie sursa plate-solved. "
                     + "Alege alt nume pentru fisierul nou."),
-                "the new file " + output + " is the source " + request.Source,
+                "the new file " + LogText.Text(output) + " is the source " + LogText.Text(request.Source),
                 "the new file is the source");
         }
 
@@ -375,7 +379,7 @@ internal static class WcsCopy
             return (T($"The new file '{output}' is the destination itself. Write into the destination instead, "
                       + "or choose another name for the new file.",
                     $"Fisierul nou '{output}' este chiar destinatia. Scrie in destinatie sau alege alt nume pentru fisierul nou."),
-                "the new file " + output + " is the destination " + request.Dest,
+                "the new file " + LogText.Text(output) + " is the destination " + LogText.Text(request.Dest),
                 "the new file is the destination");
         }
 
@@ -487,7 +491,7 @@ internal static class WcsCopy
     /// <summary>A refused outcome: the error line and the warnings raised before it.</summary>
     /// <param name="error">The one line that says why.</param>
     /// <param name="warnings">The warnings raised so far; the outcome keeps them.</param>
-    /// <returns>The outcome, with no cards, no target, no notes and nothing dropped.</returns>
+    /// <returns>The outcome, with no cards, no notes and nothing dropped.</returns>
     private static WcsCopyOutcome Refused(string error, List<string> warnings)
-        => new(WcsCopyKind.Refused, error, warnings, [], null, [], null);
+        => new(WcsCopyKind.Refused, error, warnings, [], [], null);
 }

@@ -69,6 +69,7 @@ public partial class MainWindow : Window
         _dialogs = dialogs;
         _loader = loader;
         ShowMessage = (title, message) => MessageDialog.Show(this, title, message);
+        ShowAbout = () => new AboutWindow { Owner = this }.ShowDialog();
 
         InitializeComponent();
 
@@ -110,11 +111,7 @@ public partial class MainWindow : Window
         ChangeBeforeButton.Click += async (_, _) => await ChangeImageAsync(ImageSide.A, "the Change A button");
         ChangeAfterButton.Click += async (_, _) => await ChangeImageAsync(ImageSide.B, "the Change B button");
         HelpButton.Click += (_, _) => ShowHelp();
-        AboutButton.Click += (_, _) =>
-        {
-            Log.Info("About opened");
-            new AboutWindow { Owner = this }.ShowDialog();
-        };
+        AboutButton.Click += (_, _) => OpenAbout();
 
         // Every button is focusable, so a click leaves the keyboard focus on it and the
         // surface's shortcuts would go nowhere until the image is clicked again. One handler on
@@ -134,7 +131,7 @@ public partial class MainWindow : Window
 
         Loaded += async (_, _) =>
         {
-            ReportUnknownLanguage();
+            ReportCommandLine();
             await OpenPairAsync("the start");
         };
         PreviewKeyDown += OnPreviewKeyDown;
@@ -156,15 +153,22 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Says, before anything is asked, that the <c>--lang</c> of the command line named no
-    /// language this program has, and that the interface is English (R-102); does nothing when
-    /// there is nothing to say.
+    /// Says, before anything is asked, what the command line held that the program did not
+    /// take, in the dialog of <see cref="ShowMessage"/>: first a <c>--lang</c> that named no
+    /// language this program has, with the interface now English (R-102), then the arguments
+    /// that begin with a dash and are neither an option nor a file (R-103), each once; does
+    /// nothing when there is nothing to say.
     /// </summary>
-    private void ReportUnknownLanguage()
+    internal void ReportCommandLine()
     {
         if (App.TakeUnknownLanguage() is { } value)
         {
-            MessageDialog.Show(this, UiText.UnknownLanguageTitle, UiText.UnknownLanguage(value));
+            ShowMessage(UiText.UnknownLanguageTitle, UiText.UnknownLanguage(value));
+        }
+
+        if (App.TakeUnknownOptions() is { Count: > 0 } options)
+        {
+            ShowMessage(UiText.Current.UnknownOptionTitle, UiText.Current.UnknownOptions(options));
         }
     }
 
@@ -180,7 +184,8 @@ public partial class MainWindow : Window
     /// <param name="e">The key; marked handled when it is one of the five.</param>
     private async void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.O && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+        ModifierKeys modifiers = ReadModifiers();
+        if (IsOpenChord(e.Key, modifiers))
         {
             e.Handled = true;
 
@@ -191,22 +196,33 @@ public partial class MainWindow : Window
                 await OpenPairAsync("Ctrl+O");
             }
         }
-        else if (e.Key is Key.H or Key.F && Keyboard.Modifiers == ModifierKeys.None)
+        else if (e.Key is Key.H or Key.F && modifiers == ModifierKeys.None)
         {
             e.Handled = true;
             await OnModeKeyAsync(e.Key == Key.H ? DisplayMode.Histogram : DisplayMode.FalseColours, e.IsRepeat);
         }
-        else if (e.Key == Key.M && Keyboard.Modifiers == ModifierKeys.None)
+        else if (e.Key == Key.M && modifiers == ModifierKeys.None)
         {
             e.Handled = true;
             OnOverlaysKey(e.IsRepeat);
         }
-        else if (e.Key == Key.F1 && Keyboard.Modifiers == ModifierKeys.None)
+        else if (e.Key == Key.F1 && modifiers == ModifierKeys.None)
         {
             e.Handled = true;
             OnHelpKey(e.IsRepeat);
         }
     }
+
+    /// <summary>
+    /// Tells whether a key with the modifiers held is the chord that opens a pair: O with Ctrl
+    /// and nothing else, as H and F want no modifier at all. AltGr comes as Ctrl and Alt, so
+    /// AltGr+O, a letter on some layouts, opens nothing; nor does Ctrl+Shift+O (R-063, ADR 0075).
+    /// </summary>
+    /// <param name="key">The key pressed.</param>
+    /// <param name="modifiers">The modifiers held, as <see cref="ReadModifiers"/> gives them.</param>
+    /// <returns>True for O with Ctrl alone.</returns>
+    internal static bool IsOpenChord(Key key, ModifierKeys modifiers) =>
+        key == Key.O && modifiers == ModifierKeys.Control;
 
     /// <summary>
     /// Takes a press of M (R-067): the first hides the minimap and the zoom badge, or shows them
@@ -233,11 +249,45 @@ public partial class MainWindow : Window
     internal Action<string> OpenAddress { get; set; } = ExternalLink.Open;
 
     /// <summary>
+    /// Gives the modifier keys held now, which <see cref="OnPreviewKeyDown"/> reads Ctrl+O, H, F,
+    /// M and F1 with: by default the keyboard's, <see cref="Keyboard.Modifiers"/>, which follows
+    /// the PC's real keyboard even on a thread whose window is not shown. A test replaces it, so
+    /// that no press through the tests' <c>Press</c> reads the keys held on the PC (ADR 0081).
+    /// </summary>
+    internal Func<ModifierKeys> ReadModifiers { get; set; } = () => Keyboard.Modifiers;
+
+    /// <summary>
     /// Says something in the application's dialog over this window and waits for it to be closed:
     /// <see cref="MessageDialog.Show"/>, given the title and the text, which a test replaces,
     /// since a window never shown can own no dialog. The failures of a load go through it.
     /// </summary>
     internal Action<string, string> ShowMessage { get; set; }
+
+    /// <summary>
+    /// Shows the About window, modal over this window, and waits for it to be closed: a new
+    /// <see cref="AboutWindow"/>, which a test replaces, since a window never shown can own no
+    /// dialog.
+    /// </summary>
+    internal Action ShowAbout { get; set; }
+
+    /// <summary>
+    /// The About button (R-072): the About window, through <see cref="ShowAbout"/>; nothing
+    /// while a pair is being opened, changed or switched (ADR 0069).
+    /// </summary>
+    private void OpenAbout()
+    {
+        // The loading overlay stops only the mouse, so Space on a focused About gets here during
+        // a load. The load would then end inside About's modal loop: a failure's message and the
+        // file dialogs over it, and a cancel with no pair shown closing this window under it.
+        if (_opening)
+        {
+            Log.Debug("About asked while a pair is being opened: ignored");
+            return;
+        }
+
+        Log.Info("About opened");
+        ShowAbout();
+    }
 
     /// <summary>
     /// Gives back the memory of the images nothing holds any more:
@@ -397,7 +447,7 @@ public partial class MainWindow : Window
     /// no pair is shown closes the window; with a pair shown, that pair stays as it was. A call
     /// made while another is still opening a pair returns at once and asks for nothing.
     /// </summary>
-    /// <param name="from">What asked for the open, in English, for the diagnostic log: <c>the start</c>, <c>Ctrl+O</c>.</param>
+    /// <param name="from">What asked for the open, in English, for the diagnostic log: <c>the start</c>, <c>the Open button</c>, <c>Ctrl+O</c>.</param>
     private async Task OpenPairAsync(string from)
     {
         // The loading overlay stops only the mouse: Ctrl+O, or Space on the focused Open
@@ -706,7 +756,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Shows the current zoom in the toolbar, as a whole percentage.</summary>
-    private void UpdateZoomReadout() => ZoomLabel.Text = $"{Compare.Viewport.Scale * 100:F0}%";
+    private void UpdateZoomReadout() => ZoomLabel.Text = UiText.ZoomPercent(Compare.Viewport.Scale);
 
     /// <summary>
     /// Shows the pixel under the cursor from both images at once. On a pair of finished astro

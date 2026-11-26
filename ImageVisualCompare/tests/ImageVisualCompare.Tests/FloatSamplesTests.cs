@@ -32,12 +32,12 @@ public class FloatSamplesTests
         float[] row = [0.5f, 0.25f, 1.0f, 0.9f, float.NaN, -1f, 2f, 0f];
         byte[] bgra = new byte[8];
 
-        FloatSamples.ToBgra32(row, gray: false, bgra, fullScale: 1);
+        CoreReferences.ToBgra32(row, gray: false, bgra, fullScale: 1);
 
         Assert.Equal(
             new byte[]
             {
-                FitsScale.ToByte(1.0, 1), FitsScale.ToByte(0.25, 1), FitsScale.ToByte(0.5, 1), 255,
+                CoreReferences.ToByte(1.0, 1), CoreReferences.ToByte(0.25, 1), CoreReferences.ToByte(0.5, 1), 255,
                 255, 0, 0, 255,
             },
             bgra);
@@ -50,7 +50,7 @@ public class FloatSamplesTests
         float[] row = [0.5f, 0f];
         byte[] bgra = new byte[8];
 
-        FloatSamples.ToBgra32(row, gray: true, bgra, fullScale: 1);
+        CoreReferences.ToBgra32(row, gray: true, bgra, fullScale: 1);
 
         Assert.Equal(new byte[] { 128, 128, 128, 255, 0, 0, 0, 255 }, bgra);
     }
@@ -62,7 +62,7 @@ public class FloatSamplesTests
         // not a channel; in the second an infinity and NaN, which say nothing of the scale.
         float[] row = [3f, 3f, 3f, 100f, float.PositiveInfinity, float.NaN, 2.5f, 0f];
 
-        long above = FloatSamples.ToBgra32(row, gray: false, new byte[8], fullScale: 1);
+        long above = CoreReferences.ToBgra32(row, gray: false, new byte[8], fullScale: 1);
 
         Assert.Equal(4, above);
     }
@@ -89,7 +89,7 @@ public class FloatSamplesTests
         float[] row = [41200f];
         byte[] bgra = new byte[4];
 
-        FloatSamples.ToBgra32(row, gray: true, bgra, fullScale: 65535);
+        CoreReferences.ToBgra32(row, gray: true, bgra, fullScale: 65535);
 
         Assert.Equal(160, bgra[0]);
     }

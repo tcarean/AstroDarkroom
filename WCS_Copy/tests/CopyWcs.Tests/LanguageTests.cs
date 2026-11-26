@@ -15,6 +15,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 
 namespace CopyWcs.Tests;
@@ -48,7 +49,6 @@ public class LanguageTests
         var lang = LanguageArgument.Extract(args);
 
         Assert.Equal(UiLanguage.Romanian, lang.Language);
-        Assert.True(lang.Given);
         Assert.Null(lang.BadValue);
         Assert.Equal(["a.fit", "b.fit"], lang.Rest);
     }
@@ -74,7 +74,6 @@ public class LanguageTests
         var lang = LanguageArgument.Extract(["src.fit", "dest.fit", "--dry-run"]);
 
         Assert.Null(lang.Language);
-        Assert.False(lang.Given);
         Assert.Null(lang.BadValue);
         Assert.Equal(["src.fit", "dest.fit", "--dry-run"], lang.Rest);
     }
@@ -97,6 +96,48 @@ public class LanguageTests
         }
     }
 
+    /// <summary>
+    /// The real console, with no `--lang`, speaks English (R-021; CR-029 of the review of
+    /// 2026-11-16): the test above runs inside an English scope, and this assembly sets
+    /// <c>Ui.Default</c> to Romanian before any test, so neither could see a wrong initial
+    /// <c>Ui.Default</c>. The executable built beside the tests is a process of its own, whose
+    /// language no test has touched (ADR 0040, as LightsCheck's R-060 test). Its output is read
+    /// while the test waits for its end, so a console that never ends fails the test after 30 s
+    /// instead of holding the gate (the review of the branch, 2026-11-23).
+    /// </summary>
+    /// <returns>Completes when the test has run.</returns>
+    [Fact]
+    public async Task R021_WithoutLangTheRealConsoleSpeaksEnglish()
+    {
+        string exe = Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "copywcs.exe" : "copywcs");
+        Assert.True(File.Exists(exe), "the console's executable is not beside the tests: " + exe);
+        using var ws = new TempWorkspace();
+        ProcessStartInfo start = new(exe, "--help")
+        {
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            WorkingDirectory = ws.Dir,
+        };
+        start.Environment[LogSetup.LevelVariable] = "off";
+
+        using Process p = Process.Start(start)!;
+        Task<string> output = p.StandardOutput.ReadToEndAsync();
+        if (!p.WaitForExit(30_000))
+        {
+            p.Kill();
+            p.WaitForExit(5_000); // the kill only starts the end; its working folder goes after it
+            Assert.Fail("copywcs.exe --help did not end within 30 s");
+        }
+
+        string stdout = await output;
+
+        Assert.Equal(0, p.ExitCode);
+        Assert.Contains("copywcs <source.fit> <destination.fit> [options]", stdout, StringComparison.Ordinal);
+        Assert.Contains("ABSOLUTELY NO WARRANTY", stdout, StringComparison.Ordinal);
+        Assert.DoesNotContain("optiuni", stdout, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void R021_LangRo_GivesTheRomanianUsageWithItsLangLine()
     {
@@ -108,6 +149,23 @@ public class LanguageTests
             Assert.Contains("copywcs <sursa.fit> <destinatie.fit> [optiuni]", help.Stdout, StringComparison.Ordinal);
             Assert.Contains("--lang en|ro       Limba textelor", help.Stdout, StringComparison.Ordinal);
             Assert.Contains("FARA NICIO GARANTIE", help.Stdout, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    /// The Romanian usage's <c>-o</c> line says once what the option does (R-021, ADR 0047;
+    /// Cleanup 10 of the review of 2026-11-16: it read "in loc ... in loc", one phrase for both
+    /// "instead" and "in place").
+    /// </summary>
+    [Fact]
+    public void R021_TheRomanianUsageSaysOnceWhatDashOWrites()
+    {
+        using (Ui.Use(UiLanguage.English))
+        {
+            var help = Run("--help", "--lang", "ro");
+
+            var lines = help.Stdout.Replace("\r\n", "\n").Split('\n');
+            Assert.Contains("  -o, --output <fisier>  Scrie intr-un fisier nou, fara sa modifice destinatia", lines);
         }
     }
 

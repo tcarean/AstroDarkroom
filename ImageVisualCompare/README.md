@@ -163,7 +163,10 @@ single path, or a path that does not exist, it starts normally and asks through 
 third path is ignored. The two paths are used once: `Ctrl+O` and `Open…` always go through the
 dialogs.
 
-The window starts maximised, so the first fit is worked out on the whole screen. While a pair
+The window starts maximised, so the first fit is worked out on the whole screen; it can be made
+no narrower than 1180 pixels (at a display scale of 100 %), which keeps both `Change` buttons
+and every tool of the toolbar whole in both languages, so it does not snap to half of a 1920
+screen. While a pair
 loads, an overlay shows the progress (`Opening…`, `Decoding <file name>…`, `Almost there…`); the
 two files are decoded one after the other. Every new pair appears at fit, with the line in the
 middle.
@@ -179,7 +182,11 @@ ImageVisualCompare.Wpf.exe --lang=ro "A.png" "B.png"
 `--lang ro`, with a space, works too, and the option can stand anywhere among the arguments, in
 capitals or not. Without `--lang` the interface is English. A language the application does not
 have (`--lang=de`), or none (`--lang=`), shows a message first; then the interface starts in
-English. Opened from the Astro Darkroom launcher, the tool starts in the launcher's language.
+English. `--lang` is the one option: an argument that begins with a dash and is not a file, such
+as `-lang=ro` with one dash, is named in an `Unknown option` message and ignored, and the rest of
+the line is read as if it were not there. `-lang=ro A.png B.png` still opens the two images;
+`-lang ro A.png B.png` takes `ro` for image A, and the dialogs ask for the pair. Opened from the
+Astro Darkroom launcher, the tool starts in the launcher's language.
 
 Every text is translated: the buttons, the titles, the status bar, the messages and the
 questions, the titles and the file types of the open dialogs. Numbers read the same in both
@@ -197,13 +204,13 @@ the one the Romanian interface shows.
 | zoom | the mouse wheel, 15 % a notch, anchored at the cursor; `Ctrl` + wheel does the same |
 | pan sideways | `Shift` + wheel |
 | zoom by steps | the `+` and `-` keys, on the main keyboard or the keypad, or the toolbar's `+` and `−`; about the centre of the view |
-| fit the whole image | `Ctrl+0`, or the `Fit` button (`Încadrează`) |
-| actual size | `Ctrl+1`, or the `100%` button; about the centre of the view |
+| fit the whole image | `Ctrl+0` (Ctrl alone), or the `Fit` button (`Încadrează`) |
+| actual size | `Ctrl+1` (Ctrl alone), or the `100%` button; about the centre of the view |
 | jump to another area | click or drag in the minimap, bottom left |
 | see the corner under the minimap | `M` hides the minimap and the zoom badge, `M` again shows them; held down, the key acts once |
 | histogram (FITS, float TIFF) | `H`, or the `Histogram` button (`Histogramă`); once more goes back to linear; held down, the key switches once |
 | false colours (FITS, float TIFF) | `F`, or the `False colours` button (`Culori false`); once more goes back to linear; held down, the key switches once |
-| open another pair | `Ctrl+O`, or the `Open…` button (`Deschide…`); not while a pair is opening |
+| open another pair | `Ctrl+O` (Ctrl alone: not with Shift or AltGr), or the `Open…` button (`Deschide…`); not while a pair is opening |
 | open the manual | `F1`, or the `Help` button (`Ajutor`), at the section of the view on screen: the window, Histogram or False colours, or opening a pair while one loads; held down, the key opens it once |
 | change one image, keep the other | the `Change A…` button (`Schimbă A…`) after image A's name, or `Change B…` (`Schimbă B…`) after image B's; the view stays where it was when the size does not change; not while a pair is opening |
 
@@ -285,7 +292,7 @@ read every 2 seconds. After them comes a hint,
 `wheel to zoom · drag the line to move it · drag to pan · ←/→ nudge · Ctrl+O open · H histogram · F false colours · M minimap · F1 help`, cut short
 when the window narrows; on the right, always, the version and the copyright (there is no
 `--version` option). On a window too narrow for the whole bar the hint goes first, then the
-memory, then the pair's line is shortened with `…`; the coordinates and the two values stay
+memory, then the pair's line, each shortened with `…`; the coordinates and the two values stay
 whole. `About` opens a window with the version, the licence notice and the
 components written by others.
 

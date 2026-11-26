@@ -123,10 +123,12 @@ public sealed class Viewport
     /// <see cref="ZoomToFit"/>.
     /// </summary>
     /// <param name="width">
-    /// The canvas width, in image pixels, 0 when nothing is shown; not negative.
+    /// The canvas width, in image pixels; not negative. The surface gives a pair's canvas,
+    /// so the content is 0 only before the first call.
     /// </param>
     /// <param name="height">
-    /// The canvas height, in image pixels, 0 when nothing is shown; not negative.
+    /// The canvas height, in image pixels; not negative. The surface gives a pair's canvas,
+    /// so the content is 0 only before the first call.
     /// </param>
     public void SetContentSize(double width, double height)
     {
@@ -178,19 +180,6 @@ public sealed class Viewport
     /// <returns>The point, in image pixels; it may lie off the image.</returns>
     public PointD ScreenToContent(double screenX, double screenY) =>
         new(screenX / _scale + OffsetX, screenY / _scale + OffsetY);
-
-    /// <summary>
-    /// Converts an image point to the viewport position the pan puts it at; at a whole scale it
-    /// is drawn up to half a physical pixel from there (<see cref="DrawnOffsetX"/>).
-    /// </summary>
-    /// <param name="contentX">The point, in image pixels from the image's left edge.</param>
-    /// <param name="contentY">The point, in image pixels from the image's top edge.</param>
-    /// <returns>
-    /// The position, in physical pixels from the viewport's top-left corner; it may lie outside
-    /// the viewport.
-    /// </returns>
-    public PointD ContentToScreen(double contentX, double contentY) =>
-        new((contentX - OffsetX) * _scale, (contentY - OffsetY) * _scale);
 
     /// <summary>
     /// Finds the image pixel drawn on the physical screen pixel the pointer is on (R-028).

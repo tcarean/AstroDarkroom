@@ -15,17 +15,24 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Documents;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CopyWcs.Tests;
+using Microsoft.Win32;
+using NLog;
 
 namespace CopyWcs.Wpf.Tests;
 
@@ -222,7 +229,29 @@ public partial class WindowSmokeTests
         return (int)Math.Ceiling(content.DesiredSize.Height);
     }
 
-    internal static void Render(FrameworkElement el, int w = 720, int h = 560, string? name = null)
+    /// <summary>
+    /// The window's content at its minimum size, 720 x 680, less the frame (8 px a side) and the
+    /// title bar: the room the window lays out in at worst, and the size <see cref="Render"/> draws
+    /// by default. Measured on a shown window at 96 dpi on Windows 10 on 2026-11-23, this PC's
+    /// screens, whose frame and title bar take 16 by 39 px; at another scale they take another
+    /// room, and the test that pins the figures fails there. Pinned by
+    /// <see cref="R055_TheRendersAreDrawnAtTheWindowsContentAtItsMinimum"/> (CR-030 of the review
+    /// of 2026-11-16: the renders were drawn 720 x 560, 16 px wider than the window can be).
+    /// </summary>
+    private const int MinimumContentWidth = 704;
+
+    /// <summary>The height of <see cref="MinimumContentWidth"/>'s content.</summary>
+    private const int MinimumContentHeight = 641;
+
+    /// <summary>
+    /// Lays an element out at a size, renders it over the window's background and, with
+    /// COPYWCS_DUMP_SCREENS set, saves the render as a PNG.
+    /// </summary>
+    /// <param name="el">The element; a window's content, or one control.</param>
+    /// <param name="w">The width, the window's content at its minimum by default.</param>
+    /// <param name="h">The height, the window's content at its minimum by default.</param>
+    /// <param name="name">The PNG's name without its extension; null saves nothing.</param>
+    internal static void Render(FrameworkElement el, int w = MinimumContentWidth, int h = MinimumContentHeight, string? name = null)
     {
         el.Measure(new Size(w, h));
         el.Arrange(new Rect(0, 0, w, h));
@@ -359,6 +388,49 @@ public partial class WindowSmokeTests
         });
 
     /// <summary>
+    /// A check box whose label, a plain string as the window gives it, is longer than its column
+    /// breaks the label onto a second line instead of cutting it (R-030; CP-1 of the review of
+    /// 2026-11-16): the theme's template, LightsCheck's, said so in a comment while the text block
+    /// WPF makes for a string did not wrap. The window's own labels fit on one line at its minimum
+    /// width, in both languages (its content 704 px wide, measured on 2026-11-23), so the test
+    /// draws one check box of the theme alone, narrower than its label.
+    /// </summary>
+    [Fact]
+    public void R030_ALongCheckBoxLabelBreaksOntoASecondLine()
+        => _sta.Invoke(() =>
+        {
+            foreach (UiLanguage language in new[] { UiLanguage.English, UiLanguage.Romanian })
+            {
+                using IDisposable _ = Ui.Use(language);
+                FrameworkElement window = (FrameworkElement)new MainWindow().Content;
+                Render(window);
+                double[] heights = Descendants(window).OfType<CheckBox>()
+                    .Select(c => Assert.Single(Descendants(c).OfType<TextBlock>()).ActualHeight).ToArray();
+                Assert.Equal(2, heights.Length);
+                Assert.True(heights.All(h => h < 20), $"{language}: the labels are {string.Join(" and ", heights)} px high");
+            }
+
+            CheckBox box = new() { Content = "Continue even when the dimensions differ or the image is mirrored" };
+            double HeightAt(double width)
+            {
+                box.Measure(new Size(width, double.PositiveInfinity));
+                box.Arrange(new Rect(0, 0, width, box.DesiredSize.Height));
+                box.UpdateLayout();
+                return box.ActualHeight;
+            }
+
+            double wide = HeightAt(2000);
+            double narrow = HeightAt(200);
+
+            // the theme's template, not WPF's: its drawn box is there
+            Assert.Contains(Descendants(box).OfType<Border>(), b => b.Name == "box");
+            TextBlock label = Assert.Single(Descendants(box).OfType<TextBlock>());
+            Assert.Equal(TextWrapping.Wrap, label.TextWrapping);
+            Assert.True(narrow > wide, $"{narrow} px high at 200 px wide, {wide} px at 2000");
+            Assert.True(Box(label, box).Right <= 200, $"the label ends at {Box(label, box).Right} px in a check box 200 px wide");
+        });
+
+    /// <summary>
     /// The files from the command line fill the boxes, either one alone too (R-034); their looks
     /// end back on this thread (R-052), which the test lets them reach by awaiting.
     /// </summary>
@@ -419,8 +491,62 @@ public partial class WindowSmokeTests
     {
         Assert.True(MainWindow.OpenDialog("source", "").RestoreDirectory);
         Assert.True(MainWindow.OpenDialog("destination", @"C:\Windows\win.ini").RestoreDirectory);
-        Assert.True(MainWindow.SaveDialog(@"C:\Windows\win.ini").RestoreDirectory);
+        Assert.True(MainWindow.SaveDialog(@"C:\Windows\win.ini", "").RestoreDirectory);
     }
+
+    /// <summary>
+    /// Each Browse dialog starts in the folder of the path its box makes whole, a quoted one
+    /// included, the source and the destination each in a folder of its own; the new file's starts
+    /// in the folder of the new file's path, made whole against the destination's folder as a run
+    /// takes it, with its name typed, and beside the destination when its folder does not exist
+    /// (the name typed) or its box is empty (no name) (R-051; Cleanup 24 of the review of
+    /// 2026-11-16: the dialogs got the boxes' text as typed, so a quoted path proposed no folder,
+    /// and the new file's always started beside the destination).
+    /// </summary>
+    [Fact]
+    public Task R051_EachDialogStartsWhereItsBoxPoints()
+        => _sta.InvokeAsync(async () =>
+        {
+            using WindowFixture f = new();
+            string other = Directory.CreateDirectory(Path.Combine(f.Dir, "other")).FullName;
+            string beside = Path.GetDirectoryName(f.Dest)!;
+            string solved = Directory.CreateDirectory(Path.Combine(f.Dir, "solved")).FullName;
+            string source = Path.Combine(solved, "source.fit");
+            File.Copy(f.Source, source);
+            MainViewModel vm = new() { Source = "\"" + source + "\"", Dest = "\"" + f.Dest + "\"", WriteInPlace = false };
+            MainWindow w = new(vm);
+            List<(string Folder, string Name)> shown = [];
+            w.ShowFileDialog = (dialog, owner) =>
+            {
+                FileDialog file = Assert.IsAssignableFrom<FileDialog>(dialog);
+                shown.Add((file.InitialDirectory, file.FileName));
+                return false;
+            };
+            FrameworkElement window = (FrameworkElement)w.Content;
+            Render(window);
+            Button[] browse = Descendants(window).OfType<Button>().Where(b => Equals(b.Content, "Alege...")).ToArray();
+            Assert.Equal(3, browse.Length);
+
+            browse[0].RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            browse[1].RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            foreach (string output in new[] { "\"" + Path.Combine(other, "new.fit") + "\"", "bare.fit", Path.Combine(f.Dir, "missing", "gone.fit"), "" })
+            {
+                vm.Output = output;
+                browse[2].RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            }
+
+            await vm.FactsRead;
+
+            Assert.Equal(
+            [
+                (solved, ""),
+                (beside, ""),
+                (other, "new.fit"),
+                (beside, "bare.fit"),
+                (beside, "gone.fit"),
+                (beside, ""),
+            ], shown);
+        });
 
     /// <summary>
     /// The About window: its own XAML, the icon through a decoder and a link bound to a
@@ -517,11 +643,15 @@ public partial class WindowSmokeTests
             Assert.Equal(1040 - height, tall.Top);
         });
 
+    /// <summary>The 80-character path of the file written in R-055's case (ADR 0042).</summary>
+    private const string MeasuredPath = @"D:\Astrophotography\MySessionFolder\process\result_stacked_and_cropped_final.fit";
+
     /// <summary>
-    /// At its minimum height the window keeps four cards in view in the worst case the core
-    /// gives (R-055): a forced copy with two warnings (different sizes, a mirrored plate solve),
-    /// the drop line and the two closing lines, in both languages. Measured on 2026-11-18 at the
-    /// old minimum of 620: the list had 29 px, one card.
+    /// At its minimum height the window keeps four cards in view in the case R-055 measures (ADR
+    /// 0042), in both languages: a forced copy of 15 keys with two warnings (sizes (100, 80)
+    /// against (200, 80), a mirrored plate solve), the drop line naming the 4 CD keys, and the two
+    /// closing lines, the first naming the file written by the case's path. Measured on 2026-11-18
+    /// at the old minimum of 620: the list had 29 px, one card.
     /// </summary>
     /// <param name="romanian">The language of the window.</param>
     [Theory]
@@ -533,6 +663,20 @@ public partial class WindowSmokeTests
             using IDisposable _ = Ui.Use(romanian ? UiLanguage.Romanian : UiLanguage.English);
             using WindowFixture f = new(destCards: FitsTestData.MirroredSolveCards(200, 80));
             MainViewModel vm = new() { Source = f.Source, Dest = f.Dest, Force = true };
+
+            // The first closing line names the file written, here in this PC's temporary folder,
+            // whose path's length varies: it gets the case's 80-character path instead (ADR 0042),
+            // and the assertions after the copy pin the rest of the case.
+            Assert.Equal(80, MeasuredPath.Length);
+            vm.RunCore = request =>
+            {
+                WcsCopyOutcome run = WcsCopy.Run(request);
+                string target = request.Output ?? request.Dest;
+                return run with
+                {
+                    Notes = [.. run.Notes.Select(n => n.Replace(target, MeasuredPath, StringComparison.Ordinal))],
+                };
+            };
             await vm.FactsRead;
             MainWindow w = new(vm) { Left = -20000, Top = -20000, ShowActivated = false, Width = 720 };
             w.Height = w.MinHeight;
@@ -542,7 +686,13 @@ public partial class WindowSmokeTests
                 await vm.Copy();
                 w.UpdateLayout();
                 Assert.Equal(2, vm.Warnings.Count);
+                Assert.Contains("(100, 80)", vm.Warnings[0], StringComparison.Ordinal);
+                Assert.Contains("(200, 80)", vm.Warnings[0], StringComparison.Ordinal);
+                // 15 keys: the fixture's source has no CONTINUE card, so one card a key
+                Assert.Equal(15, vm.Cards.Count);
                 Assert.Equal(3, vm.Notes.Count);
+                Assert.EndsWith(": CD1_1, CD1_2, CD2_1, CD2_2.", vm.Notes[0], StringComparison.Ordinal);
+                Assert.Contains(MeasuredPath, vm.Notes[1], StringComparison.Ordinal);
                 Render((FrameworkElement)w.Content, (int)((FrameworkElement)w.Content).ActualWidth,
                     (int)((FrameworkElement)w.Content).ActualHeight, romanian ? "window-minimum-ro" : "window-minimum-en");
 
@@ -625,5 +775,303 @@ public partial class WindowSmokeTests
             {
                 w.Close();
             }
+        });
+
+    /// <summary>
+    /// The renders are drawn at the room the window has at its minimum size (R-055; CR-030 of the
+    /// review of 2026-11-16): a window shown at its minimum lays its content out at
+    /// <see cref="MinimumContentWidth"/> by <see cref="MinimumContentHeight"/>.
+    /// </summary>
+    [Fact]
+    public void R055_TheRendersAreDrawnAtTheWindowsContentAtItsMinimum()
+        => _sta.Invoke(() =>
+        {
+            MainWindow w = new() { WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = -20000, ShowActivated = false };
+            w.Width = w.MinWidth;
+            w.Height = w.MinHeight;
+            w.Show();
+            try
+            {
+                w.UpdateLayout();
+                FrameworkElement content = (FrameworkElement)w.Content;
+                Assert.Equal(720, w.ActualWidth);
+                Assert.Equal(680, w.ActualHeight);
+                Assert.Equal(MinimumContentWidth, content.ActualWidth);
+                Assert.Equal(MinimumContentHeight, content.ActualHeight);
+            }
+            finally
+            {
+                w.Close();
+            }
+        });
+
+    /// <summary>Reads one attribute of a window's frame back from DWM.</summary>
+    /// <param name="hwnd">The window's handle.</param>
+    /// <param name="attribute">The attribute's number (DWMWINDOWATTRIBUTE).</param>
+    /// <param name="value">The attribute's value.</param>
+    /// <param name="size">The size of the value in bytes.</param>
+    /// <returns>An HRESULT: 0 when the attribute was read.</returns>
+    [DllImport("dwmapi.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);
+
+    /// <summary>
+    /// The window and the About window ask for the dark title bar once they have a handle (R-037;
+    /// CR-030 of the review of 2026-11-16: no test ran <c>DarkTitleBar.Apply</c>): each, shown off
+    /// screen and never activated, reads DWM's attribute 20, the dark title bar of Windows 10
+    /// 20H1 and later, back as on, or attribute 19, the one before, where Windows cannot read 20.
+    /// </summary>
+    [Fact]
+    public void R037_BothWindowsAskForTheDarkTitleBar()
+        => _sta.Invoke(() =>
+        {
+            foreach (Window w in new Window[] { new MainWindow(), new AboutWindow() })
+            {
+                w.WindowStartupLocation = WindowStartupLocation.Manual;
+                w.Left = -20000;
+                w.Top = -20000;
+                w.ShowActivated = false;
+                w.Show();
+                try
+                {
+                    IntPtr hwnd = new WindowInteropHelper(w).Handle;
+                    if (DwmGetWindowAttribute(hwnd, 20, out int dark, sizeof(int)) != 0)
+                    {
+                        Assert.Equal(0, DwmGetWindowAttribute(hwnd, 19, out dark, sizeof(int)));
+                    }
+
+                    Assert.Equal(1, dark);
+                }
+                finally
+                {
+                    w.Close();
+                }
+            }
+        });
+
+    /// <summary>
+    /// The binding error catcher the window tests trust sees a broken binding (R-037; CR-030 of the
+    /// review of 2026-11-16: five tests asserted its text empty, and none showed that it fills).
+    /// </summary>
+    [Fact]
+    public void R037_TheBindingErrorCatcherSeesABrokenBinding()
+        => _sta.Invoke(() =>
+        {
+            using BindingErrors errors = new();
+            TextBlock text = new() { DataContext = new MainViewModel() };
+            text.SetBinding(TextBlock.TextProperty, new Binding("NoSuchProperty"));
+            Render(text, 100, 20);
+
+            Assert.Contains("NoSuchProperty", errors.Text, StringComparison.Ordinal);
+        });
+
+    /// <summary>
+    /// The About window's one button is its default and its cancel button, so Enter and Esc close
+    /// the window as the button does, and its click closes it (R-035; CR-030 of the review of
+    /// 2026-11-16: nothing asserted either).
+    /// </summary>
+    [Fact]
+    public void R035_TheAboutWindowsCloseButtonIsItsDefaultAndCancelAndCloses()
+        => _sta.Invoke(() =>
+        {
+            AboutWindow about = new();
+            FrameworkElement content = (FrameworkElement)about.Content;
+            Render(content, 560, AboutHeight(about));
+            Button close = Assert.Single(Descendants(content).OfType<Button>());
+            Assert.Equal("Inchide", close.Content);
+            Assert.True(close.IsDefault);
+            Assert.True(close.IsCancel);
+
+            int closed = 0;
+            about.Closed += (_, _) => closed++;
+            close.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+
+            Assert.Equal(1, closed);
+        });
+
+    /// <summary>A <c>{l:T ...}</c> label of a XAML text.</summary>
+    [GeneratedRegex(@"\{l:T\b[^}]*\}")]
+    private static partial Regex TLabel();
+
+    /// <summary>The <c>{l:T ...}</c> labels of a XAML text that lack a non-empty <c>En</c> or <c>Ro</c>.</summary>
+    /// <param name="xaml">The text of a XAML file.</param>
+    /// <returns>Each such label, as written.</returns>
+    private static IEnumerable<string> HalfLabels(string xaml)
+        => TLabel().Matches(xaml).Select(m => m.Value)
+            .Where(l => !Regex.IsMatch(l, @"\bEn='[^']+'") || !Regex.IsMatch(l, @"\bRo='[^']+'"));
+
+    /// <summary>
+    /// Every <c>{l:T ...}</c> label in the window's XAML has both wordings, the English and the
+    /// Romanian (R-036; CR-030 of the review of 2026-11-16: a missing <c>Ro</c> shows an empty
+    /// label in Romanian, and only a Romanian render of that very element would see it). The
+    /// check is first shown to see a label with one wording, or an empty one.
+    /// </summary>
+    [Fact]
+    public void R036_EveryLabelInTheXamlHasBothWordings()
+    {
+        Assert.Single(HalfLabels("<Button Content=\"{l:T En='Copy'}\" />"));
+        Assert.Single(HalfLabels("<Button Content=\"{l:T En='Copy', Ro=''}\" />"));
+        Assert.Empty(HalfLabels("<Button Content=\"{l:T En='Copy', Ro='Copiaza'}\" />"));
+
+        string folder = Path.Combine(TestData.FindRepoRoot(), "src", "CopyWcs.Wpf");
+        List<string> labels = [];
+        List<string> half = [];
+        foreach (string f in Directory.EnumerateFiles(folder, "*.xaml", SearchOption.AllDirectories))
+        {
+            string rel = Path.GetRelativePath(folder, f);
+            if (rel.StartsWith("bin", StringComparison.Ordinal) || rel.StartsWith("obj", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            string text = File.ReadAllText(f);
+            labels.AddRange(TLabel().Matches(text).Select(m => m.Value));
+            half.AddRange(HalfLabels(text).Select(l => rel + ": " + l));
+        }
+
+        Assert.NotEmpty(labels);
+        Assert.True(half.Count == 0, "labels without both wordings:\n" + string.Join("\n", half));
+    }
+
+    /// <summary>
+    /// Ends once the view-model's run in flight has ended, its outcome shown, and the looks at the
+    /// files it starts after it have ended too.
+    /// </summary>
+    /// <param name="vm">The view-model; a run is in flight.</param>
+    private static async Task RunEnded(MainViewModel vm)
+    {
+        TaskCompletionSource ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Changed(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(MainViewModel.IsRunning) && !vm.IsRunning)
+            {
+                ended.TrySetResult();
+            }
+        }
+
+        vm.PropertyChanged += Changed;
+        try
+        {
+            await ended.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        }
+        finally
+        {
+            vm.PropertyChanged -= Changed;
+        }
+
+        await vm.FactsRead;
+    }
+
+    /// <summary>
+    /// Preview and Copy, clicked, run the core through the window's two handlers (R-031, R-032;
+    /// CR-030 of the review of 2026-11-16: the two <c>async void</c> handlers ran in no test): a
+    /// dry run, then the copy, each outcome on the card. A raised click runs a handler whether its
+    /// button is enabled or not, so the buttons' enabled state is read apart: off without the
+    /// files, on with them, off while a run is in flight (R-030).
+    /// </summary>
+    [Fact]
+    public Task R031_PreviewAndCopyClickedRunTheCore()
+        => _sta.InvokeAsync(async () =>
+        {
+            using WindowFixture f = new();
+            FrameworkElement empty = (FrameworkElement)new MainWindow().Content;
+            Render(empty);
+            Button[] offWithoutFiles = Descendants(empty).OfType<Button>().Where(b => Equals(b.Content, "Previzualizare") || Equals(b.Content, "Copiaza")).ToArray();
+            Assert.Equal(2, offWithoutFiles.Length);
+            Assert.All(offWithoutFiles, b => Assert.False(b.IsEnabled));
+            List<bool> dryRuns = [];
+            MainViewModel vm = new() { Source = f.Source, Dest = f.Dest };
+            vm.RunCore = request =>
+            {
+                lock (dryRuns)
+                {
+                    dryRuns.Add(request.DryRun);
+                }
+
+                return WcsCopy.Run(request);
+            };
+            await vm.FactsRead;
+            FrameworkElement window = (FrameworkElement)new MainWindow(vm).Content;
+            Render(window);
+            Button preview = Assert.Single(Descendants(window).OfType<Button>(), b => Equals(b.Content, "Previzualizare"));
+            Button copy = Assert.Single(Descendants(window).OfType<Button>(), b => Equals(b.Content, "Copiaza"));
+            Assert.True(preview.IsEnabled && copy.IsEnabled);
+
+            preview.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert.True(vm.IsRunning);
+            Assert.False(preview.IsEnabled || copy.IsEnabled);
+            await RunEnded(vm);
+            Assert.True(preview.IsEnabled && copy.IsEnabled);
+            Assert.True(vm.HasCards);
+            Assert.False(vm.HasNotes);
+
+            copy.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert.True(vm.IsRunning);
+            await RunEnded(vm);
+            Assert.True(vm.HasNotes);
+
+            Assert.Equal([true, false], dryRuns);
+        });
+
+    /// <summary>
+    /// Each Browse button shows its dialog over the window, its title in the run's language, and
+    /// puts the file picked in its box with an Info line in the log, or, the dialog closed without
+    /// a file, leaves the box as it was with a Debug line (R-043; CR-030 of the review of
+    /// 2026-11-16: the three handlers ran in no test). The dialog is the window's seam's, which
+    /// the test replaces, as no modal dialog can be shown in a test (ADR 0041).
+    /// </summary>
+    [Fact]
+    public Task R043_EachBrowseButtonPutsThePickedFileInItsBoxAndLogsIt()
+        => _sta.InvokeAsync(async () =>
+        {
+            using WindowFixture f = new();
+            string output = f.FilePath("out.fit");
+            MainViewModel vm = new() { WriteInPlace = false };
+            MainWindow w = new(vm);
+            Queue<string?> answers = new([f.Source, f.Dest, output, null, null, null]);
+            List<string> titles = [];
+            w.ShowFileDialog = (dialog, owner) =>
+            {
+                Assert.Same(w, owner);
+                FileDialog file = Assert.IsAssignableFrom<FileDialog>(dialog);
+                titles.Add(file.Title);
+                string? answer = answers.Dequeue();
+                if (answer is null)
+                {
+                    return false;
+                }
+
+                file.FileName = answer;
+                return true;
+            };
+            FrameworkElement window = (FrameworkElement)w.Content;
+            Render(window);
+            Button[] browse = Descendants(window).OfType<Button>().Where(b => Equals(b.Content, "Alege...")).ToArray();
+            Assert.Equal(3, browse.Length);
+            using LogCapture capture = LogCapture.Start();
+
+            foreach (Button b in browse.Concat(browse))
+            {
+                b.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            }
+
+            await vm.FactsRead;
+
+            Assert.Empty(answers);
+            Assert.Equal(["Sursa plate-solved (FITS)", "Destinatia (FITS)", "Scrie un fisier nou"], titles.Take(3));
+            Assert.Equal(titles.Take(3), titles.Skip(3));
+            Assert.Equal(f.Source, vm.Source);
+            Assert.Equal(f.Dest, vm.Dest);
+            Assert.Equal(output, vm.Output);
+            List<(LogLevel Level, string Message)> lines = capture.Events.Where(e => e.Logger == Loggers.Window).Select(e => (e.Level, e.Message)).ToList();
+            Assert.Equal(
+            [
+                (LogLevel.Info, "source picked in the dialog: " + f.Source),
+                (LogLevel.Info, "destination picked in the dialog: " + f.Dest),
+                (LogLevel.Info, "new file picked in the dialog: " + output),
+                (LogLevel.Debug, "source dialog closed without a file"),
+                (LogLevel.Debug, "destination dialog closed without a file"),
+                (LogLevel.Debug, "new file dialog closed without a file"),
+            ], lines);
         });
 }

@@ -35,6 +35,19 @@ public sealed class UiTextTests : IDisposable
 
     public void Dispose() => _images.Dispose();
 
+    // The review of 2026-11-13, its cleanup list: the toolbar's readout and the surface's badge
+    // formatted the zoom each on its own.
+    [Theory]
+    [InlineData(1.0, "100%")]
+    [InlineData(1.52, "152%")]
+    [InlineData(0.5, "50%")]
+    [InlineData(16.0, "1600%")]
+    [InlineData(0.0333, "3%")]
+    public void R053_TheZoom_IsAWholePercentage_TheSameInBothLanguages(double scale, string expected)
+    {
+        Assert.Equal(expected, UiText.ZoomPercent(scale));
+    }
+
     [Fact]
     public void TheHint_NamesTheKeyThatHidesTheMinimap_InBothLanguages()
     {
@@ -130,6 +143,7 @@ ot-here.png"]);
     [InlineData(64, true, ColorChannels.Rgb, null, "RGB float pe 64 de biți")]
     [InlineData(96, false, ColorChannels.Unknown, null, "96 de biți")]
     [InlineData(1, false, ColorChannels.Unknown, null, "1 bit")]
+    [InlineData(16, false, ColorChannels.Rgb565, null, "RGB pe 5/6/5 biți")]
     public void R101_TheFormat_InRomanian(int bits, bool isFloat, ColorChannels channels, string? range, string expected)
     {
         var info = new ImageInfo(@"C:\a.fit", 2, 2, bits, channels, isFloat, range);
@@ -239,7 +253,6 @@ ot-here.png"]);
         Assert.Equal("Alege imaginea B  —  afișată în dreapta liniei", ro.SelectImageB);
         Assert.Equal((ro.SelectImageA, ro.SelectImageB), (ro.SelectImage(ImageSide.A), ro.SelectImage(ImageSide.B)));
         Assert.Equal(("Schimbă A…", "Schimbă B…"), (ro.ChangeA, ro.ChangeB));
-        Assert.Equal((ro.ChangeA, ro.ChangeB), (ro.ChangeImage(ImageSide.A), ro.ChangeImage(ImageSide.B)));
         Assert.StartsWith("Imagini (*.png;*.tif;*.tiff;*.fit;*.fits;*.fts)|", ro.FileFilter);
         Assert.EndsWith("|Toate fișierele (*.*)|*.*", ro.FileFilter);
         Assert.Equal("Fișierele nu pot fi comparate", ro.CannotCompareTitle);
@@ -301,6 +314,89 @@ ot-here.png"]);
                 Assert.True(english != romanian, $"{text.Name} is the same in both languages: {english}");
             }
         }
+    }
+
+    [Fact]
+    public void R103_TheMessage_NamesEachArgument_AndTheOneOption_InBothLanguages()
+    {
+        Assert.Equal("Unknown option", UiText.English.UnknownOptionTitle);
+        Assert.Equal("Opțiune necunoscută", UiText.Romanian.UnknownOptionTitle);
+        Assert.Equal(
+            string.Join(
+                Environment.NewLine,
+                "\"-lang=ro\" is not an option this program has, so it was ignored.",
+                "\"—x\" is not an option this program has, so it was ignored.",
+                string.Empty,
+                "The one option is --lang: --lang=en for English, --lang=ro for Romanian."),
+            UiText.English.UnknownOptions(["-lang=ro", "—x"]));
+        Assert.Equal(
+            string.Join(
+                Environment.NewLine,
+                "„–x” nu este o opțiune a acestui program, așa că a fost ignorată.",
+                string.Empty,
+                "Singura opțiune este --lang: --lang=en pentru engleză, --lang=ro pentru română."),
+            UiText.Romanian.UnknownOptions(["–x"]));
+    }
+
+    [Fact]
+    public void R103_TheStartUp_SetsAnUnknownOptionAside_AndKeepsThePairAfterIt()
+    {
+        string before = _images.PathFor("a.png");
+        string after = _images.PathFor("b.png");
+        File.WriteAllBytes(before, [0]);
+        File.WriteAllBytes(after, [0]);
+        UiText previous = UiText.Current;
+        try
+        {
+            App.ApplyCommandLine(["-lang=ro", before, after]);
+
+            Assert.Same(UiText.English, UiText.Current);
+            Assert.Null(App.TakeUnknownLanguage());
+            Assert.Equal(new[] { "-lang=ro" }, App.TakeUnknownOptions());
+            Assert.Empty(App.TakeUnknownOptions());
+            Assert.Equal(new ImagePairSelection(before, after), App.TakeStartupSelection());
+        }
+        finally
+        {
+            UiText.Current = previous;
+            App.TakeUnknownOptions();
+            App.TakeStartupSelection();
+        }
+    }
+
+    [Fact]
+    public async Task R103_TheWindow_SaysTheUnknownLanguage_ThenTheUnknownOptions()
+    {
+        var shown = new List<string>();
+        UiText previous = UiText.Current;
+        try
+        {
+            App.ApplyCommandLine(["--lang=de", "-x", @"C:\not-here.png"]);
+
+            await WpfThread.RunAsync(() =>
+            {
+                var window = new MainWindow(new NoDialogs(), new ImagePairLoader(new WicImageLoader()))
+                {
+                    ShowMessage = (title, text) => shown.Add(title + ": " + text),
+                };
+                window.ReportCommandLine();
+                window.ReportCommandLine();
+            });
+        }
+        finally
+        {
+            UiText.Current = previous;
+            App.TakeUnknownLanguage();
+            App.TakeUnknownOptions();
+        }
+
+        Assert.Equal(
+            new[]
+            {
+                "Unknown language: " + UiText.UnknownLanguage("de"),
+                "Unknown option: " + UiText.English.UnknownOptions(["-x"]),
+            },
+            shown);
     }
 
     /// <summary>Never asked: the window is only built.</summary>
