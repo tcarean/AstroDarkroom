@@ -409,9 +409,11 @@ internal static class DarkSeriesAnalyzer
     /// <param name="threads">How many threads the loops take; below 1 counts as 1.</param>
     /// <param name="progress">Told (done, total) after each frame's figures; null for
     /// none.</param>
+    /// <param name="cancel">Stops the measuring at the next frame, plane, row or step (R-128);
+    /// the call then throws <see cref="OperationCanceledException"/>.</param>
     /// <returns>Everything measured.</returns>
     /// <exception cref="InvalidOperationException">No dark decoded.</exception>
-    internal static DarkSeriesAnalysis Analyze(FrameStack stack, int threads, IProgress<(int Done, int Total)>? progress = null)
+    internal static DarkSeriesAnalysis Analyze(FrameStack stack, int threads, IProgress<(int Done, int Total)>? progress = null, CancellationToken cancel = default)
     {
         ArgumentNullException.ThrowIfNull(stack);
         IReadOnlyList<StackFrame> decoded = stack.Decoded;
@@ -423,7 +425,7 @@ internal static class DarkSeriesAnalyzer
         int w = stack.Width, h = stack.Height, n = decoded.Count;
         double black = stack.Black, norm = stack.Norm;
         int refPlane = stack.ReferencePlane;
-        ParallelOptions po = new() { MaxDegreeOfParallelism = Math.Max(1, threads) };
+        ParallelOptions po = new() { MaxDegreeOfParallelism = Math.Max(1, threads), CancellationToken = cancel };
 
         // quantisation: the values the first frame takes near black
         (int quantStep, int unique) = Quantisation(Planes.Extract(decoded[0].Pixels!, w, h, refPlane), black);
@@ -488,7 +490,10 @@ internal static class DarkSeriesAnalyzer
             progress?.Report((Interlocked.Increment(ref done), stack.Frames.Count));
         });
 
+        // the steps left run on one thread: the stop is looked at before the two long ones (R-128)
+        cancel.ThrowIfCancellationRequested();
         NoiseVsN noise = NoiseCurve(decoded, excess, w, h, refPlane, hotT, frames);
+        cancel.ThrowIfCancellationRequested();
 
         // the hot pixels of the master and their stability over the frames; the RTS limit is
         // set by the typical frame noise of the reference plane, as the prototype did
@@ -540,9 +545,11 @@ internal static class DarkSeriesAnalyzer
     /// <param name="stack">The partner's decoded darks; not null; at least one must have
     /// decoded.</param>
     /// <param name="threads">How many threads; below 1 counts as 1.</param>
+    /// <param name="cancel">Stops the work at the next row (R-128); the call then throws
+    /// <see cref="OperationCanceledException"/>.</param>
     /// <returns>The median master, row-major, in raw ADU, the black included.</returns>
     /// <exception cref="InvalidOperationException">No dark decoded.</exception>
-    internal static float[] MedianMaster(FrameStack stack, int threads)
+    internal static float[] MedianMaster(FrameStack stack, int threads, CancellationToken cancel = default)
     {
         ArgumentNullException.ThrowIfNull(stack);
         IReadOnlyList<StackFrame> decoded = stack.Decoded;
@@ -552,7 +559,7 @@ internal static class DarkSeriesAnalyzer
         }
 
         float[] median = new float[stack.Width * stack.Height];
-        Masters(decoded, stack.Width, stack.Height, median, new float[median.Length], new float[median.Length], new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, threads) });
+        Masters(decoded, stack.Width, stack.Height, median, new float[median.Length], new float[median.Length], new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, threads), CancellationToken = cancel });
         return median;
     }
 
@@ -565,7 +572,7 @@ internal static class DarkSeriesAnalyzer
     /// <param name="median">Filled with the median master, w x h.</param>
     /// <param name="mean">Filled with the mean master, w x h.</param>
     /// <param name="tstd">Filled with the temporal standard deviation, w x h.</param>
-    /// <param name="po">The parallelism, over rows.</param>
+    /// <param name="po">The parallelism, over rows, and the stop, looked at before each row.</param>
     private static void Masters(IReadOnlyList<StackFrame> decoded, int w, int h, float[] median, float[] mean, float[] tstd, ParallelOptions po)
     {
         int n = decoded.Count;

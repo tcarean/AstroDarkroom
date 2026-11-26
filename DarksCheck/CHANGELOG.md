@@ -366,6 +366,40 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The charts' horizontal lines stand at round values, and each label says its line's value.
+  The lines used to stand at equal parts of the axis and their labels were rounded, so a line
+  labelled `1.1` stood above the guide drawn at 1.1, and evenly spaced lines read `1`, `3`,
+  `4`, `6`. The lights chart now has `0.0`, `0.5`, `1.0`, `1.5` (R-131; CR-025 of the code
+  review).
+
+- The frames table of the `Frames` tab shows every column. On a window 1360 wide the last
+  column, `>20`, was cut off, and the reason of a frame that was skipped or could not be read
+  did not show at all; at the smallest window width `light` and `side` were lost too. The
+  `file` column is now 130 px (a longer name is cut with `…`, whole under the mouse), the table
+  gets the width its columns need, the charts beside it taking the rest, and the reason of a
+  frame and the table's note stand on lines of their own (R-130, ADR 0074; CR-024 of the code
+  review).
+
+- The `Match with lights` tab scrolls. It had no scroll bar, so on a window that is not
+  maximised the lower rows of check 2, the verdict among them, and the whole lights table
+  could not be reached: at 1360 x 820 the check 2 card alone needs more height than the tab
+  has. The tab now scrolls as one page, like `Summary`, and the lights table shows all its
+  rows (R-129, ADR 0073; CR-023 of the code review).
+
+- `Stop` in the window stops the analysis whatever it is doing, and says so at once. Pressed
+  while the darks were being measured it used to change nothing on screen: the count stood
+  still, the analysis went on to its end (11.5 s on a library of 30 darks, measured) and only
+  then `The analysis was stopped.` appeared. Now the wait screen reads `Stopping... The frames
+  being worked on now are finished first.`, both Stop buttons go grey, and the analysis ends
+  with the frames in work (R-128, ADR 0072; CR-022 of the code review).
+
+- The window could close, with the result on screen, at a click on `Write the files...`: the
+  dialog was told to open in the session folder as it had been typed, and Windows' folder
+  dialog fails on a folder it cannot open that way. It happened with the window started as
+  `DarksCheck.Wpf.exe .` or with a folder written with `/`, and with a session on a card or a
+  network share that was gone since the run. The three folder dialogs now propose a folder only
+  when it exists, by its full path (R-127, ADR 0071; CR-021 of the code review).
+
 - The files of `--out`, and of the window's `Write the files...`, could still be written among
   the frames in two rare cases. When a subfolder `lights\`, `darks\`, `biases\` or `flats\`
   of the session, of the partner or of the chosen lights' folder is itself a link to a folder

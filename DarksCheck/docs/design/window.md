@@ -2,16 +2,19 @@
 
 **Covers:** `src/DarksCheck.Wpf/`, `tests/DarksCheck.Wpf.Tests/`, `Icon/make_icon.py`.
 
-The behaviour is R-070 to R-079, R-120, R-121 and R-125; the reasons are ADR 0009 and, for
-About, ADR 0027, for Help, ADR 0061. The pieces copied from LightsCheck (`Theme/Dark.xaml`,
-`Presentation/*.cs` but five,
-`Views/AboutWindow.*`, `ViewModels/AboutViewModel.cs`, the test fixture `StaFixture`) are marked
+The behaviour is R-070 to R-079, R-120, R-121, R-125 and R-127 to R-131; the reasons are ADR 0009 and, for
+About, ADR 0027, for Help, ADR 0061, for the dialogs' start folder, ADR 0071, for Stop, ADR 0072,
+for the Lights tab's scroll, ADR 0073, for the frames table's widths, ADR 0074. The pieces copied from LightsCheck (`Theme/Dark.xaml`,
+`Presentation/*.cs` but six,
+`Views/AboutWindow.*`, `ViewModels/AboutViewModel.cs`, the test fixture `StaFixture` and the
+tests' `QueuedContext`) are marked
 as such in their headers and are LightsCheck's to improve first; `Presentation/ScreenArea.cs` and
-About's fit to its screen came with LightsCheck's ADR 0031 (here ADR 0027). Of the five,
+About's fit to its screen came with LightsCheck's ADR 0031 (here ADR 0027). Of the six,
 `Presentation/AccessibleTabControl.cs` was taken from AstroPhotoAnalyzer with the theme's tab
 style it reads, as LightsCheck took both (ADR 0024), `Presentation/TExtension.cs` from FlatCheck
 (ADR 0021), and `Presentation/Emphasis.cs` is DarksCheck's own, as are `Presentation/Manual.cs`
-and `Presentation/ExternalLink.cs` (FlatCheck's Help, rewritten for this window), `Theme/Rows.xaml`
+and `Presentation/ExternalLink.cs` (FlatCheck's Help, rewritten for this window),
+`Presentation/DialogFolder.cs` (R-127), `Theme/Rows.xaml`
 (DarksCheck's templates, merging the theme), `MainViewModel`, the views and `WindowTexts`.
 
 ## The shape
@@ -105,7 +108,18 @@ exception types the core throws for a bad folder, and the `AggregateException` a
 inside a parallel loop arrives wrapped in (flattened to its distinct messages, as the console
 does), become `ProblemText`; anything else is a bug and propagates. A superseded run's
 progress callbacks are dropped once its token is cancelled, so they never write over the new
-run's bar. `RerunAsync` opens the same folder again, with the settings and the partner as
+run's bar.
+
+The Stop buttons call `Stop()`, which cancels the token, as `CancelPending` does for a replaced
+run and a closing window, and also says so (R-128, ADR 0072): the core lets the frames in work
+finish, so `Stop()` sets `BusyMessage` to `WindowTexts.Stopping` and a flag that takes `CanStop`
+false, which both buttons bind as `IsEnabled`. The drop of a cancelled run's reports, above, is
+also what keeps the frames still finishing from writing a count over that line or moving the
+bar. `OpenAsync` clears the flag when a run starts and when the current run has returned. A
+current run that fails with its token cancelled sets no `ProblemText`: it is a stopped run,
+`Status` says so, and the failure is an Info line of the log.
+
+`RerunAsync` opens the same folder again, with the settings and the partner as
 they are now. `ChoosePartnerAsync` and `ChooseLightsFromAsync` set the choice (null clears it)
 and call it, so every choice the window hands them, the same folder again and a clear
 included, runs at once, with no button and no status line (ADR 0048); without a folder open
@@ -158,13 +172,14 @@ they only set it. The `Partner` and `LightsFrom` setters alone run nothing.
   `RowVm`, the `ReportRow` template) and `ScaleParagraphs` (`ScaleReport.Paragraphs`, one
   wrapped `TextBlock` each) under `ScaleTitle`, the core's title;
 - the two tables take `DarkReport.FrameRows` and `LightRows` as `FrameRowVm` / `LightRowVm`,
-  the console's cells as they are, with the unit note of the table header (`[pixelii verzi G1; ...]`, `[G1; ...]` for the lights) as
-  the last column's header, and the hints of `zgomot` and `>20` set from the core with it
+  the console's cells as they are, with the unit note of the table header (`[pixelii verzi G1; ...]`, `[G1; ...]` for the lights) on
+  a wrapped line under the frames table's title and as the lights table's last column's header, and the hints of `zgomot` and `>20` set from the core with it
   (`NoiseHeaderTip`, `HotHeaderTip`), since they name the series' pixels; a dark row's `Off` is set when the core gave it a `Note` (a frame
   off the end of the series, R-023), and `FramesView` then tints the row (`FrameRowGrid`, the note as
   its tooltip), colours the `sfarsit` cell bold (`EndCell`) and shows the note on a second
   row of the row's grid, under the cells and spanning them, all in the attention colour of
-  `VerdictPalette.Warn` as local brushes;
+  `VerdictPalette.Warn` as local brushes; a third row of that grid holds `Skipped` or `Error`,
+  why a frame was left out or could not be read, wrapped across the columns (R-130);
 - the Harti tab takes the three `BinnedMap`s of the reference plane through
   `DarkOutputs.MapRaster` and `RasterBitmaps.Grey`, each with its check-3 row (`master dark`,
   `master bias`, `dark - bias`) as its note under the titles `MASTER DARK`, `MASTER BIAS` and
@@ -214,9 +229,30 @@ core as `DarkOptions.LightsFrom` through `Options`. Neither it nor the partner i
 opened differs from the one open (`SameFolder`: full paths, case ignored) and one was open, so
 a rerun, the problem card's run and the first open after the choice keep them. The
 card's buttons go through `LightsView`'s code-behind to `MainWindow.ChooseLightsFromView`
-(the `OpenFolderDialog` titled `ChooseLightsTitle`, starting in the current choice when it
-exists) and `ClearLightsFromView`, both ending in `ChooseLightsFromAsync`; the lead is
-`WindowTexts.LightsFromLead`.
+(the `OpenFolderDialog` titled `ChooseLightsTitle`) and `ClearLightsFromView`, both ending in
+`ChooseLightsFromAsync`; the lead is `WindowTexts.LightsFromLead`.
+
+`FramesView` is two columns, the table's card and the charts, `3*` and `2*`, each with a
+minimum width; the sums behind the two minimums are ADR 0074's (R-130). The table's twelve
+columns are fixed, the same widths in the header's grid and in each row's. No column is a `*`:
+a star column would be resolved against the rows' viewer, which is narrower than the header by
+its scroll bar when the bar shows, and the cells would leave their headers. The lights table has the tab's whole
+width and keeps its eleventh, `*` column for a light's error.
+
+`LightsView` is one `ScrollViewer` around its three rows (R-129, ADR 0073), as `SummaryView`
+and `IndexView` are: the card above, check 2 beside its chart, and the lights table each take
+the height they need, and the tab scrolls as a page. The table's rows are a plain
+`ItemsControl`, with no viewer of their own: a viewer inside a scrolling page is measured
+without a height limit, so it would never scroll, and one of a fixed height would take the
+wheel from the page.
+
+The three dialogs that propose a folder (the export's the open folder, the partner's the
+current partner, the lights' the current choice) set `InitialDirectory` only from
+`DialogFolder.StartIn` (R-127, ADR 0071): WPF's dialog throws, out of the click handler, for a
+start folder it cannot open as written, and `App` only logs such an exception. `StartIn` makes
+the folder a full path and gives it back when it exists and has no `\\?\` or `\\.\` prefix;
+null leaves the dialog without a start folder. `Choose`, the dialog of the folder to open,
+proposes none.
 
 ## The settings (`UserSettings`)
 
@@ -233,10 +269,29 @@ restored on dispose.
 ## Drawing (`Charts.cs`)
 
 `SeriesChart` is LightsCheck's: a `FrameworkElement` that draws in `OnRender`, a line with
-dots or bars over x, five y ticks, guide lines with labels on a dark backing, a `Minimum`, and
-one owned `ToolTip` opened on hover over the point whose slot holds the cursor (`PointAt`).
-DarksCheck adds `Reference`, a second series drawn first as a dashed line without dots; the
-axes span both series.
+dots or bars over x, gridlines at round values, guide lines with labels on a dark backing, a
+`Minimum`, and one owned `ToolTip` opened on hover over the point whose slot holds the cursor
+(`PointAt`). DarksCheck adds `Reference`, a second series drawn first as a dashed line without
+dots; the axes span both series.
+
+The value axis runs from the smallest value or guide to the largest, with 8 % of that length
+added above and, for a line chart without a set minimum, below, so its ends are not round. Its
+gridlines are therefore not parts of the axis but the round values that lie on it (R-131,
+LightsCheck's R-096): `ChartElement.Ticks(min, max)` tries the steps 1, 2 and 5 times a power
+of ten in ascending order, from two powers of ten under the axis's length, and takes the first
+that leaves at most six multiples of itself between the ends. A step under 1 is written as a
+division by a power of ten, and so is each line's value, so that the line at 0.0102 is the
+double nearest it. `ChartElement.Num` then writes a label with the decimals of the step's first
+digit, which is every digit a multiple of that step has: the label read back is the line's
+value. An end that is itself a multiple keeps its line though the division that places it is
+rounded: the ends are given room, counted in steps, that grows with the axis's distance from
+zero and stops at a thousandth of a step. An axis without a finite length, shorter than 1e-300
+(its steps would come out as zero), with an end that is not finite, or a thousand million times
+shorter than its distance from zero gets no line; `OnRender` widens a flat series to a length
+of 1 before it asks. `SeriesChart.Gridlines` keeps the lines of the last drawing, value, label
+and place, for the tests: what the chart drew, not what `Ticks` would give. The code is
+LightsCheck's as it stood on 2026-11-21; only `Num` differs, which writes a number as this file
+always did where LightsCheck's goes through its report's formatter.
 
 ## Language
 

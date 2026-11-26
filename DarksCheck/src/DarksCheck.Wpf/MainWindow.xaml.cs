@@ -74,13 +74,16 @@ public partial class MainWindow : Window
     /// <param name="e">The click.</param>
     private void ChooseFolder(object sender, RoutedEventArgs e) => Choose();
 
-    /// <summary>The stop buttons (top bar, wait screen): cancels the run in flight.</summary>
+    /// <summary>
+    /// The stop buttons (top bar, wait screen): stops the run in flight, if any, and has the wait
+    /// screen say so at once (R-128).
+    /// </summary>
     /// <param name="sender">The button.</param>
     /// <param name="e">The click.</param>
     private void Stop(object sender, RoutedEventArgs e)
     {
         Log.Info("stop pressed");
-        _vm.CancelPending();
+        _vm.Stop();
     }
 
     // The Index tab's buttons reach these: the dialogs and the clipboard belong to the window.
@@ -100,16 +103,16 @@ public partial class MainWindow : Window
     internal void ClearLightsFromView() => _ = _vm.ChooseLightsFromAsync(null);
 
     /// <summary>
-    /// Asks for the folder of lights (R-055, R-122), starting in the current choice when it still
-    /// exists, and hands it to the view-model, which runs the folder again with it (ADR 0048); a
+    /// Asks for the folder of lights (R-055, R-122), starting in the current choice when the dialog
+    /// can open there (R-127), and hands it to the view-model, which runs the folder again with it (ADR 0048); a
     /// cancelled dialog changes nothing.
     /// </summary>
     private void ChooseLights()
     {
         Microsoft.Win32.OpenFolderDialog dlg = new() { Title = WindowTexts.ChooseLightsTitle, Multiselect = false };
-        if (_vm.LightsFrom is string l && Directory.Exists(l))
+        if (DialogFolder.StartIn(_vm.LightsFrom) is string start)
         {
-            dlg.InitialDirectory = l;
+            dlg.InitialDirectory = start;
         }
 
         if (dlg.ShowDialog(this) != true)
@@ -164,16 +167,16 @@ public partial class MainWindow : Window
     private void ChoosePartner(object sender, RoutedEventArgs e) => ChoosePartner();
 
     /// <summary>
-    /// Asks for the partner folder, starting in the current partner when it still exists, and hands
-    /// it to the view-model, which runs the folder again with it, the same one again included (ADR
+    /// Asks for the partner folder, starting in the current partner when the dialog can open there
+    /// (R-127), and hands it to the view-model, which runs the folder again with it, the same one again included (ADR
     /// 0048); a cancelled dialog changes nothing.
     /// </summary>
     private void ChoosePartner()
     {
         Microsoft.Win32.OpenFolderDialog dlg = new() { Title = WindowTexts.ChoosePartnerTitle, Multiselect = false };
-        if (_vm.Partner is string p && Directory.Exists(p))
+        if (DialogFolder.StartIn(_vm.Partner) is string start)
         {
-            dlg.InitialDirectory = p;
+            dlg.InitialDirectory = start;
         }
 
         if (dlg.ShowDialog(this) != true)
@@ -218,17 +221,18 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The export folder is asked for, the opened folder proposed (ADR 0002: beside the frames,
-    /// never among them); the view-model writes the files and reports where.
+    /// The export folder is asked for, the opened folder proposed when the dialog can open there
+    /// (R-127; ADR 0002: beside the frames, never among them); the view-model writes the files and
+    /// reports where.
     /// </summary>
     /// <param name="sender">The button.</param>
     /// <param name="e">The click.</param>
     private void ExportFiles(object sender, RoutedEventArgs e)
     {
         Microsoft.Win32.OpenFolderDialog dlg = new() { Title = WindowTexts.ExportTitle, Multiselect = false };
-        if (_vm.HasFolder)
+        if (DialogFolder.StartIn(_vm.Folder) is string start)
         {
-            dlg.InitialDirectory = _vm.Folder;
+            dlg.InitialDirectory = start;
         }
 
         if (dlg.ShowDialog(this) == true)

@@ -56,6 +56,15 @@ internal sealed class LogCapture : IDisposable
     /// <summary>Every rendered line, exception included, joined by newlines.</summary>
     internal string Text => string.Join("\n", _events.Select(e => e.Line));
 
+    /// <summary>
+    /// Called with each event of this call tree as it is written, on the thread that writes it,
+    /// after it was kept: lets a test act at a point of a run that only a log line marks (a stop
+    /// asked between two steps, R-128). Null for none. It runs inside the log's own write, which
+    /// every test of the process shares and which swallows what a target throws: it must not
+    /// assert, throw, or wait for another thread that writes to the log.
+    /// </summary>
+    internal Action<Captured>? Seen { get; set; }
+
     /// <summary>Configures the test assembly's log before any test runs.</summary>
     [ModuleInitializer]
     internal static void Install()
@@ -105,7 +114,12 @@ internal sealed class LogCapture : IDisposable
         protected override void Write(LogEventInfo logEvent)
         {
             string line = RenderLogEvent(Layout, logEvent);
-            Current.Value?._events.Enqueue(new Captured(logEvent.Level, logEvent.LoggerName ?? "", logEvent.FormattedMessage ?? "", line, logEvent.Exception));
+            if (Current.Value is LogCapture capture)
+            {
+                Captured seen = new(logEvent.Level, logEvent.LoggerName ?? "", logEvent.FormattedMessage ?? "", line, logEvent.Exception);
+                capture._events.Enqueue(seen);
+                capture.Seen?.Invoke(seen);
+            }
         }
     }
 }

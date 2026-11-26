@@ -18,7 +18,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 -->
 
 <!-- LightsView: check 2, the lights against the dark: the report's rows, the lights-over-dark
-     ratio per light with the five verdict bounds as guide lines, and the lights table. -->
+     ratio per light with the five verdict bounds as guide lines, and the lights table. The tab
+     scrolls as one page, so every row of check 2 and of the table can be reached at any window
+     size; the table shows all its rows and has no scroll bar of its own (R-129, ADR 0073). -->
 
 <UserControl x:Class="DarksCheck.Wpf.LightsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -75,11 +77,12 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
     </DataTemplate>
   </UserControl.Resources>
 
-  <Grid Margin="20,18">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,18">
+  <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <!-- The lights of another folder (R-055, R-122): chosen for the open folder only, not kept. -->
@@ -125,7 +128,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
-          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <TextBlock Grid.Row="0" Style="{StaticResource Heading}" Text="{l:T En='LIGHTS TABLE', Ro='TABEL PE LIGHTS'}" />
         <Grid Grid.Row="1" Margin="4,0,0,6">
@@ -154,10 +157,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
           <TextBlock Grid.Column="9" Style="{StaticResource Head}" Text="{l:T En='high', Ro='sus'}" ToolTip="{l:T En='half of the hot pixels of the master are, in this light, between low and high (against the master, 1 = the same)', Ro='jumatate din pixelii fierbinti ai masterului sunt, in acest light, intre jos si sus (fata de master, 1 = la fel)'}" />
           <TextBlock Grid.Column="10" Style="{StaticResource LeftHead}" Text="{Binding LightTableNote}" TextTrimming="CharacterEllipsis" ToolTip="{Binding LightTableNote}" />
         </Grid>
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-          <ItemsControl ItemsSource="{Binding Lights}" ItemTemplate="{StaticResource LightRow}" Margin="4,0,0,0" />
-        </ScrollViewer>
+        <ItemsControl Grid.Row="2" ItemsSource="{Binding Lights}" ItemTemplate="{StaticResource LightRow}" Margin="4,0,0,0" />
       </Grid>
     </Border>
   </Grid>
+  </ScrollViewer>
 </UserControl>

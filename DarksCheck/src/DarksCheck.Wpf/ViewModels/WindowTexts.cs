@@ -75,6 +75,12 @@ internal static class WindowTexts
     internal static string Busy(string phase, int done, int total) =>
         total == 0 ? T("Opening the session...", "Se deschide sesiunea...") : $"{phase}: {done.ToString(CultureInfo.InvariantCulture)} / {total.ToString(CultureInfo.InvariantCulture)}";
 
+    /// <summary>
+    /// The wait screen's line from the press of Stop until the run has returned (R-128): the
+    /// frames in work at that moment are not cut short.
+    /// </summary>
+    internal static string Stopping => T("Stopping... The frames being worked on now are finished first.", "Se opreste... Cadrele la care se lucreaza acum se termina intai.");
+
     internal static string Cancelled => T("The analysis was stopped.", "Analiza a fost oprita.");
 
     internal static string ExportTitle => T(
