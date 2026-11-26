@@ -411,7 +411,8 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   level read `0` and every noise `0.0`: the CFA levels and the background of `--frame`, the `bg`
   column, the sky and the read noise of EXPOSURE AND NOISE, the pattern's strength. A level on
   such a scale is now written with five decimals and a noise with six (`median 0.03052`,
-  `noise sigma 0.000423`); nothing changes for a raw or an integer FITS (R-101, ADR 0071;
+  `noise sigma 0.000423`); nothing changes for a raw or an integer FITS, but for the `bg`
+  column of the window's Frames tab, 8 px wider so that such a level fits (R-101, ADR 0071;
   CR-030 of the review of 2026-11-13).
 
 ### Internal

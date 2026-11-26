@@ -45,7 +45,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
           <ColumnDefinition Width="52" />
           <ColumnDefinition Width="52" />
           <ColumnDefinition Width="60" />
-          <ColumnDefinition Width="52" />
+          <ColumnDefinition Width="60" />
           <ColumnDefinition Width="52" />
           <ColumnDefinition Width="52" />
           <ColumnDefinition Width="60" />
@@ -98,7 +98,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
             <ColumnDefinition Width="52" />
             <ColumnDefinition Width="52" />
             <ColumnDefinition Width="60" />
-            <ColumnDefinition Width="52" />
+            <ColumnDefinition Width="60" />
             <ColumnDefinition Width="52" />
             <ColumnDefinition Width="52" />
             <ColumnDefinition Width="60" />

@@ -270,6 +270,53 @@ public class WindowLanguageTests
     }
 
     /// <summary>
+    /// The Frames table shows the `bg` cell of a float light whole (R-101, CR-030): a level on
+    /// the scale 0..1 has five decimals, seven letters where a camera's count has five at
+    /// most, measured in the cell's font and in the window's text formatting against the room
+    /// the table gives the cell. The title stands over its cells, and so does the title of the
+    /// column after it.
+    /// </summary>
+    [Fact]
+    public async Task R101_TheFramesTabShowsTheLevelOfAFloatLightWhole()
+    {
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern, floatScale: true);
+        await _sta.InvokeAsync(async () =>
+        {
+            MainViewModel vm = new();
+            await vm.OpenAsync(f.Root);
+            FramesView view = new() { DataContext = vm };
+            TextOptions.SetTextFormattingMode(view, TextOptions.GetTextFormattingMode(new MainWindow(vm)));
+            Render(view, null);
+            static string? Bound(TextBlock tb, DependencyProperty p) => System.Windows.Data.BindingOperations.GetBinding(tb, p)?.Path.Path;
+            static double Room(TextBlock tb) => System.Windows.Controls.Primitives.LayoutInformation.GetLayoutSlot(tb).Width - tb.Margin.Left - tb.Margin.Right;
+            double Left(TextBlock tb) => tb.TranslatePoint(new Point(0, 0), view).X;
+            List<TextBlock> all = TextBlocks(view).ToList();
+            List<TextBlock> cells = all.Where(tb => Bound(tb, TextBlock.TextProperty) == nameof(FrameRowVm.Background)).ToList();
+            Assert.Equal(vm.Frames.Count, cells.Count);
+
+            Assert.All(cells, cell =>
+            {
+                Assert.Matches(@"^0\.\d{5}$", cell.Text);
+                TextBlock probe = new() { Text = cell.Text, FontFamily = cell.FontFamily, FontSize = cell.FontSize, FontWeight = cell.FontWeight, FontStyle = cell.FontStyle };
+                TextOptions.SetTextFormattingMode(probe, TextOptions.GetTextFormattingMode(cell));
+                probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                Assert.True(probe.DesiredSize.Width <= Room(cell), $"{probe.DesiredSize.Width:F0} px of text in a cell of {Room(cell):F0} px: {cell.Text}");
+            });
+
+            // As in R-099's test: the rows start a pixel right of the title row, every column alike.
+            TextBlock firstTitle = Assert.Single(all, tb => tb.Text == "nr");
+            TextBlock firstCell = all.First(tb => Bound(tb, TextBlock.TextProperty) == nameof(FrameRowVm.Index));
+            double shift = Left(firstCell) - Left(firstTitle);
+            TextBlock title = Assert.Single(all, tb => tb.Text == "fond");
+            Assert.Equal(Room(cells[0]), Room(title));
+            Assert.Equal(Left(title) + shift, Left(cells[0]), 0.5);
+            TextBlock pauseTitle = Assert.Single(all, tb => tb.Text == "pauza");
+            TextBlock pauseCell = all.First(tb => Bound(tb, TextBlock.TextProperty) == nameof(FrameRowVm.Pause));
+            Assert.Equal(Left(pauseTitle) + shift, Left(pauseCell), 0.5);
+        });
+    }
+
+    /// <summary>
     /// The Frames table shows the `same spot` cell of a run whole, in either language (R-099,
     /// CR-024): R-034's own example, a run that starts at frame 100, and a run of 100 frames
     /// that starts at frame 1000, measured in the cell's font and in the window's text
