@@ -127,8 +127,8 @@ internal static class ScaleReport
             new(T("noise on one dark", "zgomot pe un dark"), FrameNoise(r, g)),
             MasterNoiseRow(g),
             new(T("this set's limits", "praguri pe set"), T(
-                $"hot pixel: above {F(Th.HotAdu, 0)} ADU-eq ({F(Th.HotAdu * g.Norm, 0)} ADU in the file); light leak on the map: above {F(Th.LeakAdu, 1)} ADU-eq ({F(Th.LeakAdu * g.Norm, 1)} ADU); constant light on a side: above {F(Th.LeakConstantAdu, 2)} ADU-eq ({F(Th.LeakConstantAdu * g.Norm, 2)} ADU); light on a single frame: above {F(Th.LeakFrameAdu, 1)} ADU-eq ({F(Th.LeakFrameAdu * g.Norm, 2)} ADU)",
-                $"pixel fierbinte: peste {F(Th.HotAdu, 0)} ADU-eq ({F(Th.HotAdu * g.Norm, 0)} ADU in fisier); scurgere de lumina pe harta: peste {F(Th.LeakAdu, 1)} ADU-eq ({F(Th.LeakAdu * g.Norm, 1)} ADU); lumina constanta pe o latura: peste {F(Th.LeakConstantAdu, 2)} ADU-eq ({F(Th.LeakConstantAdu * g.Norm, 2)} ADU); lumina pe un singur cadru: peste {F(Th.LeakFrameAdu, 1)} ADU-eq ({F(Th.LeakFrameAdu * g.Norm, 2)} ADU)")),
+                $"hot pixel: {HotLimitWords(g)}; light leak on the map: above {F(Th.LeakAdu, 1)} ADU-eq ({F(Th.LeakAdu * g.Norm, 1)} ADU); constant light on a side: above {F(Th.LeakConstantAdu, 2)} ADU-eq ({F(Th.LeakConstantAdu * g.Norm, 2)} ADU); light on a single frame: above {F(Th.LeakFrameAdu, 1)} ADU-eq ({F(Th.LeakFrameAdu * g.Norm, 2)} ADU)",
+                $"pixel fierbinte: {HotLimitWords(g)}; scurgere de lumina pe harta: peste {F(Th.LeakAdu, 1)} ADU-eq ({F(Th.LeakAdu * g.Norm, 1)} ADU); lumina constanta pe o latura: peste {F(Th.LeakConstantAdu, 2)} ADU-eq ({F(Th.LeakConstantAdu * g.Norm, 2)} ADU); lumina pe un singur cadru: peste {F(Th.LeakFrameAdu, 1)} ADU-eq ({F(Th.LeakFrameAdu * g.Norm, 2)} ADU)")),
             Found(r, g),
             new(T("sky", "cer"), g.Stack is StackNoise st
                 ? T($"on a light, the sky is at {F(st.SkyAdu, 1)} ADU above the black, with {F(st.LightNoiseAdu, 1)} ADU of noise per pixel ({PlaneWords(g.Plane)}, from {st.Lights} {(st.Lights == 1 ? "light" : "lights")})",
@@ -143,6 +143,20 @@ internal static class ScaleReport
                 + (g.Facts is null ? "" : T($"; per the source, a pixel holds {F(g.Facts.FullWellElectrons, 0)} electrons (full well)", $"; dupa sursa, intr-un pixel incap {F(g.Facts.FullWellElectrons, 0)} electroni (full well)"))),
         ];
     }
+
+    /// <summary>
+    /// The hot-pixel limit of the <c>this set's limits</c> row (<c>praguri pe set</c>), in ADU
+    /// equivalent and in ADU of the file: the limit the set was counted at (R-033). On a set whose
+    /// settings would put <see cref="Th.HotAdu"/> under <see cref="Th.MinHotAdu"/> in the file, it
+    /// is that floor, and the words say why.
+    /// </summary>
+    /// <param name="g">The set's figures.</param>
+    /// <returns>The words after <c>hot pixel:</c>, in the run's language.</returns>
+    private static string HotLimitWords(Figures g) =>
+        DarkSeriesAnalyzer.HotLifted(Th.HotAdu, g.Norm)
+            ? T($"above {F(DarkReport.HotLimit(g.Darks), 0)} ADU-eq ({F(Th.MinHotAdu, 0)} ADU in the file: the limit is {F(Th.HotAdu, 0)} ADU-eq, but never under {F(Th.MinHotAdu, 0)} ADU in the file, so that noise is not counted as hot pixels)",
+                $"peste {F(DarkReport.HotLimit(g.Darks), 0)} ADU-eq ({F(Th.MinHotAdu, 0)} ADU in fisier: pragul e {F(Th.HotAdu, 0)} ADU-eq, dar niciodata sub {F(Th.MinHotAdu, 0)} ADU in fisier, ca zgomotul sa nu fie numarat ca pixeli fierbinti)")
+            : T($"above {F(Th.HotAdu, 0)} ADU-eq ({F(Th.HotAdu * g.Norm, 0)} ADU in the file)", $"peste {F(Th.HotAdu, 0)} ADU-eq ({F(Th.HotAdu * g.Norm, 0)} ADU in fisier)");
 
     /// <summary>
     /// The pixels a figure on the reference position was measured on, for the rows: its colour and
@@ -203,11 +217,15 @@ internal static class ScaleReport
                 "Fata de cer: sesiunea nu are lights, deci nu se poate spune cat inseamna 1 ADU fata de cerul tau, nici cat zgomot ramane in stack. Deschide sesiunea impreuna cu lights-urile ei si randurile `zgomot in master` si `cer` se completeaza.");
         // the paragraph is read in the console and in the written report too, which have no tab: the
         // maps are named as the window shows them and as the export writes them (CR-027)
+        // on a set whose settings raise the hot limit the paragraph says so, and what it comes to (R-033)
+        string raised = !DarkSeriesAnalyzer.HotLifted(Th.HotAdu, g.Norm) ? "" : T(
+            $", but never under {F(Th.MinHotAdu, 0)} ADU in the file, so that noise is not counted: on this set that makes {F(DarkReport.HotLimit(d), 0)} ADU-eq",
+            $", dar niciodata sub {F(Th.MinHotAdu, 0)} ADU in fisier, ca zgomotul sa nu fie numarat: pe acest set asta inseamna {F(DarkReport.HotLimit(d), 0)} ADU-eq");
         string p4 = T(
-            $"The thresholds: a pixel is hot above {F(Th.HotAdu, 0)} ADU-eq. On the maps (the window's Maps tab, or the {DarkOutputs.MapFiles} files among the written ones), a light leak is obvious above {F(Th.LeakAdu, 1)} ADU-eq (the threshold of the analysis made by hand). "
+            $"The thresholds: a pixel is hot above {F(Th.HotAdu, 0)} ADU-eq{raised}. On the maps (the window's Maps tab, or the {DarkOutputs.MapFiles} files among the written ones), a light leak is obvious above {F(Th.LeakAdu, 1)} ADU-eq (the threshold of the analysis made by hand). "
             + $"Constant light on a side counts above {F(Th.LeakConstantAdu, 2)} ADU-eq, and only if it is more than {F(Th.LeakConstantSigmas, 0)} times what the measurement can be off by. Light on a single frame counts above {F(Th.LeakFrameAdu, 1)} ADU-eq, and only if it is more than {F(Th.LeakFrameSigmas, 0)} times what a frame differs from the others on average. "
             + $"The last two thresholds say 'this is real light, measured', not 'it shows in the image': at {F(Th.LeakConstantAdu * g.Norm, 2)} ADU in the file it would barely show, at {F(Th.LeakAdu * g.Norm, 1)} ADU it shows. The remedy is the same in both cases: cover the viewfinder and take the series again.",
-            $"Pragurile: un pixel e fierbinte peste {F(Th.HotAdu, 0)} ADU-eq. Pe harti (tab-ul Harti din fereastra sau fisierele {DarkOutputs.MapFiles} dintre cele scrise), o scurgere de lumina e evidenta peste {F(Th.LeakAdu, 1)} ADU-eq (pragul din analiza facuta de mana). "
+            $"Pragurile: un pixel e fierbinte peste {F(Th.HotAdu, 0)} ADU-eq{raised}. Pe harti (tab-ul Harti din fereastra sau fisierele {DarkOutputs.MapFiles} dintre cele scrise), o scurgere de lumina e evidenta peste {F(Th.LeakAdu, 1)} ADU-eq (pragul din analiza facuta de mana). "
             + $"Lumina constanta pe o latura conteaza peste {F(Th.LeakConstantAdu, 2)} ADU-eq, si doar daca e de peste {RoCount(F(Th.LeakConstantSigmas, 0))}ori mai mare decat cat poate gresi masuratoarea. Lumina pe un singur cadru conteaza peste {F(Th.LeakFrameAdu, 1)} ADU-eq, si doar daca e de peste {RoCount(F(Th.LeakFrameSigmas, 0))}ori mai mare decat cat difera in medie un cadru de celelalte. "
             + $"Ultimele doua praguri spun 'aici e lumina reala, masurata', nu 'se vede in imagine': la {F(Th.LeakConstantAdu * g.Norm, 2)} ADU in fisier abia s-ar vedea, la {F(Th.LeakAdu * g.Norm, 1)} ADU se vede. Remediul e acelasi in ambele cazuri: acoperi vizorul si refaci seria.");
         return [p1, p2, p3, p4];

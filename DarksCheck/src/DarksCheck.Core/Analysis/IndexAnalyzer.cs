@@ -412,6 +412,26 @@ internal sealed record PartnerAnalysis(
     int PartnerHot50InOwn20)
 {
     /// <summary>
+    /// The level the session master's pixels of <see cref="OwnHot50"/> were counted above, in
+    /// ADU equivalent: <see cref="Th.PartnerOverlapAdu"/> unless the session's settings raise it
+    /// (<see cref="DarkSeriesAnalyzer.HotLevelEq"/>). The `shared pixels` row names it (R-033).
+    /// </summary>
+    internal double OwnOverlapEq { get; init; } = Th.PartnerOverlapAdu;
+
+    /// <summary>
+    /// The level the session's pixels of <see cref="PartnerHot50InOwn20"/> were counted above, in
+    /// ADU equivalent: <see cref="Th.HotAdu"/> unless the session's settings raise it.
+    /// </summary>
+    internal double OwnHotEq { get; init; } = Th.HotAdu;
+
+    /// <summary>
+    /// The level the partner master's pixels of <see cref="PartnerHot50"/> and
+    /// <see cref="OwnHot50InPartner50"/> were counted above, in ADU equivalent:
+    /// <see cref="Th.PartnerOverlapAdu"/> unless the partner's settings raise it.
+    /// </summary>
+    internal double PartnerOverlapEq { get; init; } = Th.PartnerOverlapAdu;
+
+    /// <summary>
     /// Which of the two sets lacks an ISO or an exposure the other gives (R-063, ADR 0053, ADR
     /// 0060): that setting was taken from the other set, and unless both sets give both settings
     /// the partner's master was read at the session's darks' factor times its own over theirs

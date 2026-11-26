@@ -223,12 +223,12 @@ internal static class DarkReport
                 // the three count rows stay on the Pixeli fierbinti tab; the Rezumat's card keeps the
                 // stability and the verdict (R-071, ADR 0041)
                 new(T("above the threshold", "pixeli peste prag"), Levels(d)) { Summary = false },
-                new(T($"by colour, above {F(Th.HotAdu, 0)}", $"pe culori, peste {F(Th.HotAdu, 0)}"), PerPlane(d, Th.HotLevelIndex)) { Summary = false },
+                new(T($"by colour, above {F(HotLimit(d), 0)}", $"pe culori, peste {F(HotLimit(d), 0)}"), PerPlane(d, Th.HotLevelIndex)) { Summary = false },
                 new(T("how hot", "cat de fierbinti"), Percentiles(d.Hot, n, eq)) { Summary = false },
                 StabilityRow(d, rp),
                 new("verdict", T(
-                    $"OK (informative): {Pixels(d.Hot.Hot)} above {F(Th.HotAdu, 0)} {eq} in {F(mpx, mpx < 1 ? 2 : 1)} Mpx",
-                    $"OK (informativ): {Pixels(d.Hot.Hot)} peste {F(Th.HotAdu, 0)} {eq} in {F(mpx, mpx < 1 ? 2 : 1)} Mpx")),
+                    $"OK (informative): {Pixels(d.Hot.Hot)} above {F(HotLimit(d), 0)} {eq} in {F(mpx, mpx < 1 ? 2 : 1)} Mpx",
+                    $"OK (informativ): {Pixels(d.Hot.Hot)} peste {F(HotLimit(d), 0)} {eq} in {F(mpx, mpx < 1 ? 2 : 1)} Mpx")),
             ]),
             new(ReportCheck.Pattern, T("7. FIXED PATTERN: WHAT IS THE SAME IN EVERY FRAME", "7. MODEL FIX: CE E LA FEL IN TOATE CADRELE"),
             [
@@ -311,7 +311,8 @@ internal static class DarkReport
             T($"how many of these pixels are in the dark master too, above each threshold in {eq}", $"cati dintre acesti pixeli sunt si in masterul dark, peste fiecare prag in {eq}")));
         rows.Add(OverlapRow(T("master in lights", "masterul in lights"), l.Overlap, o => o.DarkCount,
             T("how many of the master's pixels above each threshold show in the lights too", "cati dintre pixelii masterului de peste fiecare prag se vad si in lights")));
-        string hot = $"{F(Th.HotAdu, 0)} {eq}";
+        // the limit the master's pixels were counted at, which the lights' pixels are held against (R-033)
+        string hot = $"{F(HotLimit(r.Darks), 0)} {eq}";
         rows.Add(new(T("not in the master", "lipsesc din master"), l.Missed switch
         {
             0 => T($"none: every hot pixel of the lights is above {hot} in the master too", $"niciunul: toti pixelii fierbinti din lights sunt peste {hot} si in master"),
@@ -414,12 +415,20 @@ internal static class DarkReport
         string ofWord = T("of", "din");
         List<string> parts = [];
         List<IReadOnlyList<string>> cells = [];
-        foreach (OverlapAtLevel o in overlap)
+        for (int k = 0; k < overlap.Count; k++)
         {
+            OverlapAtLevel o = overlap[k];
+
+            // levels the darks' settings raise to one limit were counted alike: that limit stands once (R-033)
+            if (k + 1 < overlap.Count && SameLimit(o.UsedAdu, overlap[k + 1].UsedAdu))
+            {
+                continue;
+            }
+
             int total = of(o);
             string share = total > 0 ? $"{F(100.0 * o.Both / total, 0)} %" : "";
-            parts.Add($"{above} {F(o.LevelAdu, 0)}: {o.Both} {ofWord} {total}" + (total > 0 ? $" ({share})" : ""));
-            cells.Add([$"{above} {F(o.LevelAdu, 0)}", $"{o.Both} {ofWord} {total}", share]);
+            parts.Add($"{above} {F(o.UsedAdu, 0)}: {o.Both} {ofWord} {total}" + (total > 0 ? $" ({share})" : ""));
+            cells.Add([$"{above} {F(o.UsedAdu, 0)}", $"{o.Both} {ofWord} {total}", share]);
         }
 
         return new(label, string.Join("; ", parts) + "  [" + note + "]")
@@ -538,14 +547,15 @@ internal static class DarkReport
                 : T(
                     $"in the session's darks the hot pixels are {F(m.Ratio, 2)} times what they are at the partner, at the same settings (half of them between {F(m.Q25, 2)} and {F(m.Q75, 2)}; {(m.Pixels == 1 ? "1 pixel hot in both" : $"{m.Pixels} pixels hot in both")}){ownWarmth}",
                     $"pixelii fierbinti sunt in dark-urile sesiunii de {F(m.Ratio, 2)} ori cat la partener, la aceleasi setari (jumatate dintre ei intre {F(m.Q25, 2)} si {F(m.Q75, 2)}; {(m.Pixels == 1 ? "1 pixel fierbinte in amandoua" : $"{RoCount(m.Pixels)}pixeli fierbinti in amandoua")}){ownWarmth}")));
-            string lvl = F(Th.PartnerOverlapAdu, 0);
+            // each level as it was counted on its own set (R-033)
+            string ownLvl = F(p.OwnOverlapEq, 0), partnerLvl = F(p.PartnerOverlapEq, 0), ownHot = F(p.OwnHotEq, 0);
             string ownShare = p.OwnHot50 > 0 ? $" ({F(100.0 * p.OwnHot50InPartner50 / p.OwnHot50, 0)} %)" : "";
             string partnerShare = p.PartnerHot50 > 0 ? $" ({F(100.0 * p.PartnerHot50InOwn20 / p.PartnerHot50, 0)} %)" : "";
             // two statements, one under the other in the window (R-063)
             string[] shared =
             [
-                T($"{p.OwnHot50InPartner50} of the session's {p.OwnHot50} above {lvl} ADU-eq {(p.OwnHot50InPartner50 == 1 ? "is" : "are")} above {lvl} at the partner too{ownShare}", $"{p.OwnHot50InPartner50} din {p.OwnHot50} ai sesiunii peste {lvl} ADU-eq {(p.OwnHot50InPartner50 == 1 ? "e" : "sunt")} peste {lvl} si la partener{ownShare}"),
-                T($"{p.PartnerHot50InOwn20} of the partner's {p.PartnerHot50} above {lvl} {(p.PartnerHot50InOwn20 == 1 ? "is" : "are")} above {F(Th.HotAdu, 0)} in the session{partnerShare}", $"{p.PartnerHot50InOwn20} din {p.PartnerHot50} ai partenerului peste {lvl} {(p.PartnerHot50InOwn20 == 1 ? "e" : "sunt")} peste {F(Th.HotAdu, 0)} in sesiune{partnerShare}"),
+                T($"{p.OwnHot50InPartner50} of the session's {p.OwnHot50} above {ownLvl} ADU-eq {(p.OwnHot50InPartner50 == 1 ? "is" : "are")} above {partnerLvl} at the partner too{ownShare}", $"{p.OwnHot50InPartner50} din {p.OwnHot50} ai sesiunii peste {ownLvl} ADU-eq {(p.OwnHot50InPartner50 == 1 ? "e" : "sunt")} peste {partnerLvl} si la partener{ownShare}"),
+                T($"{p.PartnerHot50InOwn20} of the partner's {p.PartnerHot50} above {partnerLvl} {(p.PartnerHot50InOwn20 == 1 ? "is" : "are")} above {ownHot} in the session{partnerShare}", $"{p.PartnerHot50InOwn20} din {p.PartnerHot50} ai partenerului peste {partnerLvl} {(p.PartnerHot50InOwn20 == 1 ? "e" : "sunt")} peste {ownHot} in sesiune{partnerShare}"),
             ];
             rows.Add(new(T("shared pixels", "pixeli comuni"), string.Join("; ", shared)) { Lines = shared });
             if (p.LightsOverPartner.Verdict != MatchVerdict.Unmeasured)
@@ -578,9 +588,11 @@ internal static class DarkReport
     internal static string FrameTableHeader(DarkSeriesResult r)
     {
         ArgumentNullException.ThrowIfNull(r);
+        // the last column is named by the limit the frames were counted at (R-033), right-aligned over its figures
+        string hot = HotColumnHeader(r);
         return T(
-            $"     no  file                  time        mean   noise   diff.   bands      hot     end   light    side   >{F(Th.HotAdu, 0)}   {FrameTableNote(r)}",
-            $"     nr  fisier                ora        medie  zgomot    dif.   benzi   fierb. sfarsit  lumina  latura   >{F(Th.HotAdu, 0)}   {FrameTableNote(r)}");
+            $"     no  file                  time        mean   noise   diff.   bands      hot     end   light    side{hot,6}   {FrameTableNote(r)}",
+            $"     nr  fisier                ora        medie  zgomot    dif.   benzi   fierb. sfarsit  lumina  latura{hot,6}   {FrameTableNote(r)}");
     }
 
     /// <summary>
@@ -639,6 +651,30 @@ internal static class DarkReport
     }
 
     /// <summary>
+    /// The hot-pixel limit of a dark series as its pixels were counted at, in ADU equivalent, for
+    /// the texts that name it (R-033): <see cref="Th.HotAdu"/> unless the set's settings raise it.
+    /// </summary>
+    /// <param name="d">The dark series; not null.</param>
+    /// <returns>The limit, in ADU equivalent.</returns>
+    internal static double HotLimit(DarkSeriesAnalysis d)
+    {
+        ArgumentNullException.ThrowIfNull(d);
+        return DarkSeriesAnalyzer.HotLevelEq(Th.HotAdu, d.Norm);
+    }
+
+    /// <summary>
+    /// The name of the frames table's last column, in the console and in the window: <c>&gt;20</c>,
+    /// or the limit the set was counted at when its settings raise it (R-033).
+    /// </summary>
+    /// <param name="r">The run's result; not null.</param>
+    /// <returns>The column's name, the same in both languages.</returns>
+    internal static string HotColumnHeader(DarkSeriesResult r)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        return ">" + F(HotLimit(r.Darks), 0);
+    }
+
+    /// <summary>
     /// The hover hint of the frames table's <c>&gt;20</c> column (R-083): how many of the frame's
     /// pixels go over the hot threshold, on which pixels of the series.
     /// </summary>
@@ -648,7 +684,8 @@ internal static class DarkReport
     {
         ArgumentNullException.ThrowIfNull(r);
         string plane = ScaleReport.PlaneWords(r.Darks.PlaneNames[r.ReferencePlane]);
-        return T($"how many pixels of the frame go over {F(Th.HotAdu, 0)} ADU-eq, on {plane}", $"cati pixeli din cadru trec de {F(Th.HotAdu, 0)} ADU-eq, pe {plane}");
+        string limit = F(HotLimit(r.Darks), 0);
+        return T($"how many pixels of the frame go over {limit} ADU-eq, on {plane}", $"cati pixeli din cadru trec de {limit} ADU-eq, pe {plane}");
     }
 
     /// <summary>
@@ -1726,7 +1763,10 @@ internal static class DarkReport
 
     /// <summary>
     /// The <c>pixeli peste prag</c> row of check 6: how many master pixels lie above each hot
-    /// level, all planes together.
+    /// level, all planes together. Each level is named by the limit its pixels were counted at
+    /// (R-033): on a set whose settings raise the lowest levels to <see cref="Th.MinHotAdu"/> in
+    /// the file, those were counted alike, so that limit stands once, and the note says which
+    /// levels it stands for.
     /// </summary>
     /// <param name="d">The dark series.</param>
     /// <returns>The row's value, in the run's language.</returns>
@@ -1735,12 +1775,39 @@ internal static class DarkReport
         List<string> parts = [];
         for (int k = 0; k < Th.HotLevelsAdu.Count; k++)
         {
+            double used = DarkSeriesAnalyzer.HotLevelEq(Th.HotLevelsAdu[k], d.Norm);
+            if (k + 1 < Th.HotLevelsAdu.Count && SameLimit(used, DarkSeriesAnalyzer.HotLevelEq(Th.HotLevelsAdu[k + 1], d.Norm)))
+            {
+                continue;
+            }
+
             int total = d.Master.Sum(m => m.Above[k]);
-            parts.Add(T($"above {F(Th.HotLevelsAdu[k], 0)}: {total}", $"peste {F(Th.HotLevelsAdu[k], 0)}: {total}"));
+            parts.Add(T($"above {F(used, 0)}: {total}", $"peste {F(used, 0)}: {total}"));
         }
 
-        return string.Join("; ", parts) + T($"  [the master's pixels, {Eq(d)} above the black, all colours]", $"  [pixeli ai masterului, {Eq(d)} peste negru, toate culorile]");
+        string[] raised = Th.HotLevelsAdu.Where(l => DarkSeriesAnalyzer.HotLifted(l, d.Norm)).Select(l => F(l, 0)).ToArray();
+        string floor = F(Th.MinHotAdu / d.Norm, 0);
+        string raisedNote = raised.Length == 0 ? "" : T(
+            $"; on this set no threshold goes under {floor} ADU-eq ({F(Th.MinHotAdu, 0)} ADU in the file), so that noise is not counted: {AndList(raised, "and")} {(raised.Length == 1 ? "is" : "are")} counted as {floor}",
+            $"; pe acest set niciun prag nu coboara sub {floor} ADU-eq ({F(Th.MinHotAdu, 0)} ADU in fisier), ca zgomotul sa nu fie numarat: {AndList(raised, "si")} se numara ca {floor}");
+        return string.Join("; ", parts) + T($"  [the master's pixels, {Eq(d)} above the black, all colours{raisedNote}]", $"  [pixeli ai masterului, {Eq(d)} peste negru, toate culorile{raisedNote}]");
     }
+
+    /// <summary>
+    /// Whether two limits in ADU equivalent are one limit: levels raised to the same floor, or a
+    /// level that falls exactly on it, were counted at the same value of the file.
+    /// </summary>
+    /// <param name="a">One limit, in ADU equivalent.</param>
+    /// <param name="b">The other.</param>
+    /// <returns>True when they differ by less than a billionth of their size.</returns>
+    private static bool SameLimit(double a, double b) => Math.Abs(a - b) <= 1e-9 * Math.Max(Math.Abs(a), Math.Abs(b));
+
+    /// <summary>A list in words: <c>10</c>, <c>10 and 20</c>, <c>10, 20 and 50</c>.</summary>
+    /// <param name="items">The items, at least one.</param>
+    /// <param name="and">The word before the last item, in the run's language.</param>
+    /// <returns>The items joined by commas, the last by <paramref name="and"/>.</returns>
+    private static string AndList(string[] items, string and) =>
+        items.Length == 1 ? items[0] : string.Join(", ", items.Take(items.Length - 1)) + $" {and} " + items[^1];
 
     /// <summary>How many master pixels of each plane lie above one hot level.</summary>
     /// <param name="d">The dark series.</param>

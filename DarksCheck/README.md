@@ -134,7 +134,9 @@ The figures are in ADU above the black. When the darks are not at ISO 400 and 12
 thresholds and the figures marked `ADU-eq` are divided by the factor ISO / 400 x exposure /
 120 s, so that they mean the same at any setting: at ISO 1600 and 120 s, 1 ADU-eq is 4 ADU. The
 `1 ADU-eq` row gives the factor. A threshold never goes below 5 raw ADU, though, so that a
-short series or a low ISO does not count noise as hot pixels; the dead-pixel threshold (the
+short series or a low ISO does not count noise as hot pixels: on such a set the report names
+each hot-pixel threshold as it was counted, for example `above 30` where 20 ADU-eq would be
+under 5 ADU in the file; the dead-pixel threshold (the
 black - 50 ADU) and the figures of the biases are in raw ADU, since they do not depend on the
 exposure.
 

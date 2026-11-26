@@ -759,6 +759,38 @@ public class MainViewModelTests
     }
 
     /// <summary>
+    /// CR-032: the frames table's last column was named `>20` whatever limit the frames were counted at. On a short
+    /// series the limit is raised, and the column and its hint name the one used; the sentence under the Hot pixels
+    /// tab's title, shown for every set, names no fixed limit for "hot".
+    /// </summary>
+    [Fact]
+    public async Task R033_TheWindowNamesTheHotLimitTheSetWasCountedAt()
+    {
+        MainViewModel vm = new();
+        Assert.Equal(">20", vm.HotHeader);
+
+        // ISO 400 and 20 s: 20 ADU-eq would be 3 ADU in the file, so 5 ADU is used, which is 30 ADU-eq
+        using SessionFixture brief = new SessionFixture().WithDarkSeries(6, i => new SyntheticDark { Seed = 100 + i, Noise = 0.5, Hot = [(21, 20, 7), (41, 41, 40)] }, exposure: 20);
+        await vm.OpenAsync(brief.Root);
+        Assert.Equal(">30", vm.HotHeader);
+        Assert.Equal(DarkReport.HotColumnHeader(vm.Result!), vm.HotHeader);
+        Assert.Equal("cati pixeli din cadru trec de 30 ADU-eq, pe pixelii verzi G1", vm.HotHeaderTip);
+        Assert.Equal("pe culori, peste 30", vm.HotRows[1].Label);
+
+        // a set at the reference settings after it: the column is `>20` again
+        using SessionFixture usual = WindowFixture.Session();
+        await vm.OpenAsync(usual.Root);
+        Assert.Equal(">20", vm.HotHeader);
+        Assert.Equal("pe culori, peste 20", vm.HotRows[1].Label);
+
+        Assert.Contains("cati sunt peste fiecare prag (cinci, de la 10 la 500 ADU-eq; la o serie scurta sau la ISO mic cele mai mici sunt ridicate, iar randurile spun la cat), cati sunt fierbinti pe fiecare culoare, ", vm.HotTabLead, StringComparison.Ordinal);
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Contains("how many are above each threshold (five, from 10 to 500 ADU-eq; on a short or low-ISO series the lowest ones are raised, and the rows say to what), how many of each colour are hot, ", vm.HotTabLead, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
     /// CR-020: after a partner that failed, the result holds no partner, and the export wrote its files into the
     /// partner's folder when that one was picked.
     /// </summary>

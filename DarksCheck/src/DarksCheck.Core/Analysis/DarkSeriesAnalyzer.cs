@@ -732,6 +732,25 @@ internal static class DarkSeriesAnalyzer
     internal static double HotLevel(double levelEq, double norm) => Math.Max(levelEq * norm, Th.MinHotAdu);
 
     /// <summary>
+    /// Whether a level in ADU equivalent is raised on this stack: it would be under
+    /// <see cref="Th.MinHotAdu"/> in the file, so <see cref="HotLevel"/> reads that floor instead.
+    /// </summary>
+    /// <param name="levelEq">The level, in ADU equivalent at ISO 400 and 120 s.</param>
+    /// <param name="norm">The stack's normalisation factor, above 0.</param>
+    /// <returns>True when the pixels are counted above the floor and not above the level.</returns>
+    internal static bool HotLifted(double levelEq, double norm) => levelEq * norm < Th.MinHotAdu;
+
+    /// <summary>
+    /// The level the pixels of this stack were really counted at, in ADU equivalent: what the
+    /// texts name (R-033). The level itself, to the last digit, unless it is raised
+    /// (<see cref="HotLifted"/>), and then <see cref="Th.MinHotAdu"/> in ADU equivalent.
+    /// </summary>
+    /// <param name="levelEq">The level, in ADU equivalent at ISO 400 and 120 s.</param>
+    /// <param name="norm">The stack's normalisation factor, above 0.</param>
+    /// <returns>The level used, in ADU equivalent: <see cref="HotLevel"/> over the factor.</returns>
+    internal static double HotLevelEq(double levelEq, double norm) => HotLifted(levelEq, norm) ? Th.MinHotAdu / norm : levelEq;
+
+    /// <summary>
     /// How many values lie above each of <see cref="Th.HotLevelsAdu"/>, read as raw ADU by
     /// <see cref="HotLevel"/>.
     /// </summary>

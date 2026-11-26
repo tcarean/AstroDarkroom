@@ -349,7 +349,7 @@ public sealed class MainViewModel : ObservableObject
     /// </summary>
     public string LightsChartLead => WindowTexts.LightsChartLead(_result?.Lights?.Traces ?? TraceFigures.None, _result?.Lights?.Other is not null);
 
-    public string HotHeader => WindowTexts.HotHeader;
+    public string HotHeader { get; private set; } = WindowTexts.HotHeader;
 
     public string HotHeaderTip { get; private set; } = "";
 
@@ -859,6 +859,7 @@ public sealed class MainViewModel : ObservableObject
         SessionRows = HotRows = LightRows = IndexRows = ScaleRows = [];
         ScaleParagraphs = [];
         HeaderLine = Label = Tag = FrameTableNote = LightTableNote = WarmingNote = NoiseHeaderTip = HotHeaderTip = "";
+        HotHeader = WindowTexts.HotHeader;
         Sections = [];
         Frames = [];
         Lights = [];
@@ -899,6 +900,8 @@ public sealed class MainViewModel : ObservableObject
         Lights = DarkReport.LightRows(r).Select(LightRowVm.From).ToList();
         FrameTableNote = DarkReport.FrameTableNote(r);
         NoiseHeaderTip = DarkReport.NoiseColumnTip(r);
+        // the column is named by the limit this set's frames were counted at (R-033)
+        HotHeader = DarkReport.HotColumnHeader(r);
         HotHeaderTip = DarkReport.HotColumnTip(r);
         LightTableNote = r.Lights is null ? "" : DarkReport.LightTableNote(r);
         Label = r.Label;
@@ -1029,7 +1032,7 @@ public sealed class MainViewModel : ObservableObject
         foreach (string name in new[]
         {
             nameof(HasResult), nameof(SessionRows), nameof(HeaderLine), nameof(Sections), nameof(Frames), nameof(Lights), nameof(HasLights),
-            nameof(FrameTableNote), nameof(NoiseHeaderTip), nameof(HotHeaderTip), nameof(LightTableNote), nameof(Maps), nameof(HotRows), nameof(WarmingPoints), nameof(WarmingGuides), nameof(WarmingNote),
+            nameof(FrameTableNote), nameof(NoiseHeaderTip), nameof(HotHeader), nameof(HotHeaderTip), nameof(LightTableNote), nameof(Maps), nameof(HotRows), nameof(WarmingPoints), nameof(WarmingGuides), nameof(WarmingNote),
             nameof(ResidualPoints), nameof(ResidualGuides), nameof(BandingPoints), nameof(BandingGuides), nameof(NoisePoints), nameof(NoiseExpected),
             nameof(LightPoints), nameof(LightGuides), nameof(LightRows), nameof(IndexRows), nameof(ScaleRows), nameof(ScaleParagraphs), nameof(Label), nameof(Tag), nameof(IndexLead), nameof(LightsChartLead),
         })
