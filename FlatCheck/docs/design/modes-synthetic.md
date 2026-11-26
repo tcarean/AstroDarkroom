@@ -66,10 +66,11 @@ the first key, on Canon, Sony and Pentax too, are ADR 0068 (the mechanics in
 **The file and the list.** Output: float, 1.0 on the axis, the reference frame's cards
 minus the structural ones (`BAYERPAT` included, so Siril takes it as a CFA master),
 `HISTORY` naming source, lens, profile and model; nothing renormalised. Exit 0 written,
-1 refused (cube, focal / f-stop / crop unknown, or a lens whose file carries no vignetting
+1 refused (cube, focal / f-stop / crop unknown, a lens whose file carries no vignetting
 model: the lens is listed by its file's name and only parsed when chosen, so the run parses
-its profiles before building and refuses an empty list, ADR 0071), 2 the lens could not be
-chosen.
+its profiles before building and refuses an empty list, ADR 0071; or a profile that is at or
+below zero somewhere on the frame, known only once the raster is built, ADR 0118), 2 the lens
+could not be chosen.
 `--lenses` takes its search text from the words after it or from `--lens` (`Options.Parse`
 puts both in `Options.Lens`, ADR 0115) and lists lenses with focals, apertures and distances
 (`SyntheticReport.LensDetails`:
@@ -105,7 +106,7 @@ same lens. Pinned by `VignettingModelTests` (the piecewise cross-check, the dece
 model, the lensfun normalisation at r = 1), the reader tests on hand-written XML, the
 catalog tests, `SyntheticFlatTests` (a synthetic is PERFECT for the structure battery;
 against itself it is PERFECT at zero stops), `SyntheticRunTests`, and the golden files
-`synthetic_written`, `synthetic_lensfun`, `synthetic_ambiguous`, `lenses`, `against_radial`.
+`synthetic_written`, `synthetic_lensfun`, `synthetic_ambiguous`, `synthetic_below_zero`, `lenses`, `against_radial`.
 
 **The window's Sintetic tab** (`SyntheticTabViewModel`, `SyntheticView`): a searchable
 list with a source chip and the mount per row, focal / f-stop / crop text boxes prefilled

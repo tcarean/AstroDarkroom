@@ -766,6 +766,7 @@ raster and never stored in the result (ADR 0063).
 | `Width`, `Height` | pixels of the reference frame | |
 | `CornerStops`, `LongEdgeStops`, `ShortEdgeStops`, `HalfDiagonalStops` | stops, plus = darker than the axis | the model's depth at the four reference points |
 | `CornerRadius` | model units (over 1 on lensfun = extrapolation) | the corner's radius in the model's own coordinate |
+| `NonPositiveShare` | share of the pixels, 0 to 1 | how much of the flat is at or below zero or not finite; above 0 `SyntheticRun.Execute` refuses to write it (ADR 0118) |
 | `Extrapolation` | ratio, `CornerRadius / calibration corner radius`; over 1 = extrapolating, over `SmallExtrapolation` (1.1) = a large one | |
 
 **`AgainstResult`** (`Runs/AgainstRun.cs`, `--against`: two flats, prepared and each

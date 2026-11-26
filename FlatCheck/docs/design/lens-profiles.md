@@ -322,6 +322,11 @@ Common input: `(xN, yN)` = the pixel's offset from the **image centre** in units
 
 `SyntheticFlatBuilder.Build(profile, W, H, cameraCrop)`: `V` at every pixel, 1.0 on the
 axis (the principal point; not renormalised), the same value in all four CFA positions.
+The values are written as the model gives them, and `Build` counts those at or below zero
+(`SyntheticFlatResult.NonPositiveShare`): the polynomial falls there beyond the sensor it was
+measured on, and inside it for a circular fisheye. `SyntheticRun.Execute` refuses to go on
+with such a flat (`SyntheticReport.BelowZero`, ADR 0118); the comparison of a master with the
+profile builds the same raster and asks only whether its corner has a depth (ADR 0116).
 Beside it, from the model rather than the raster, the depth in stops
 (`log2(V(0,0) / V(point))`) at four points expressed as fractions of the half-sides:
 corner `(0.95, 0.95)` (the centre of `CornerStats`' 5 % box), long edge `(0.95, 0)`,

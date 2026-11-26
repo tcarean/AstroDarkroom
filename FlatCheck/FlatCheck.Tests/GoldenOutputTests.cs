@@ -698,6 +698,29 @@ public class GoldenOutputTests
     }
 
     /// <summary>
+    /// CR-061: the lensfun profile made on APS-C, with --crop 1.0. Its polynomial is below zero
+    /// toward a full-frame corner, so no flat is written: the refusal, exit 1, no file. It used
+    /// to write the file, print "NaN % din ax" for the corner and exit 0 (ADR 0118).
+    /// </summary>
+    [Fact]
+    public void R071_Synthetic_AProfileBelowZeroOnTheFrameIsRefusedAndNothingIsWritten()
+    {
+        using var ws = new TempWorkspace();
+        string profiles = LensProfileTestData.ProfilesDir(ws);
+        string reference = Reference(ws);
+        string outPath = ws.PathTo("s.fit");
+
+        var (output, exit) = RunCli(ws, reference, "--synthetic", outPath, "--lens", "Aspherical", "--source", "lensfun",
+                                    "--fstop", "2.8", "--crop", "1.0", "--profiles", profiles);
+
+        AssertGolden("synthetic_below_zero", output);
+        Assert.Equal(1, exit);
+        Assert.False(File.Exists(outPath));
+        Assert.Contains("FLAT SINTETIC: nescris", output);
+        Assert.DoesNotContain("NaN", output);
+    }
+
+    /// <summary>
     /// The whole synthetic report: which profile, requested vs used, the depth table, the
     /// caveat, the saved line. The lens is named exactly, the mount comes from INSTRUME.
     /// </summary>

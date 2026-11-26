@@ -1,0 +1,8 @@
+flatcheck <VERSIUNE>
+Copyright (C) 2026 Tudor Carean
+
+SYNTHETIC FLAT: not written - the profile of "Tokina AT-X 11-20 F2.8 PRO DX Aspherical 11-20mm f/2.8 (calibrated on APS-C Canon 1.61)" is at or below zero on 5.9 % of your frame, toward the corners, and a flat cannot hold that. Your corner is at 1.61 x the corner the profile was measured on, beyond what was measured: take a profile measured on your format, or check --crop.
+
+[stderr]
+ERROR: SYNTHETIC FLAT: not written - the profile of "Tokina AT-X 11-20 F2.8 PRO DX Aspherical 11-20mm f/2.8 (calibrated on APS-C Canon 1.61)" is at or below zero on 5.9 % of your frame, toward the corners, and a flat cannot hold that. Your corner is at 1.61 x the corner the profile was measured on, beyond what was measured: take a profile measured on your format, or check --crop.
+[exit 1]

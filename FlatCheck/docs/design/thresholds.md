@@ -91,7 +91,8 @@ Since phase 8 the tool is usable from a script:
 Verdict severity is monotonic, so "anything non-zero" means "not clean, go look".
 `--histeq` has no verdict and does not go through `ExitFor`: 0 means the picture was
 written, 1 that it could not be. `--synthetic` has the same shape: 0 written, 1 refused (a colour cube, a focal
-length, f-stop or crop factor nobody could supply, or a lens whose file carries no
-vignetting model, ADR 0071), 2 the lens could not be chosen from
+length, f-stop or crop factor nobody could supply, a lens whose file carries no
+vignetting model, ADR 0071, or a profile at or below zero somewhere on the frame, ADR 0118),
+2 the lens could not be chosen from
 the text (none, or several - the candidates are printed). `--lenses` is 0 whenever it lists.
 `--against` goes through `ExitFor` on the verdict of the *difference*.

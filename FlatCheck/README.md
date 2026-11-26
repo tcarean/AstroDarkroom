@@ -567,7 +567,9 @@ to the corner of its calibration sensor; beyond it the polynomial extrapolates, 
 report says your corner is FAR beyond what was measured. Far enough beyond (a profile made on
 APS-C, a full-frame sensor) the polynomial falls to zero and the profile has no value at your
 corner at all: the structure report then does not compare with it and says so; another profile
-that can be read gives the verdict, and with none the verdict stays the five tests'. Then take a
+that can be read gives the verdict, and with none the verdict stays the five tests'. `--synthetic`
+does not write a flat from such a profile, since a flat cannot hold a value of zero or less, and
+says on how much of the frame the profile gives none. Then take a
 profile calibrated on your format: Adobe keeps
 files per body, such as "NIKON D750 (lens)", which the program prefers when the reference frame
 names that body. The lensfun camera database knows over a thousand bodies; for one that is
@@ -776,7 +778,8 @@ The severity is monotonic, so "anything but 0" means "not clean, look". The mode
 
 - `--histeq`: 0 when the picture was written, 1 when it could not be.
 - `--synthetic`: 0 when it wrote the flat, 1 when it refused the reference, could not learn the
-  focal length, the aperture or the crop, or the lens chosen has no vignetting profile for raw
+  focal length, the aperture or the crop, the profile gives zero or less somewhere on your frame
+  (one measured on a smaller sensor than yours), or the lens chosen has no vignetting profile for raw
   files (Adobe ships files for some lenses with only their distortion or colour measured, and
   files made for JPEGs, which are never used; such lenses are in the list, and are refused when
   chosen), 2 when the lens could not be chosen (none, or too many: the list is printed).

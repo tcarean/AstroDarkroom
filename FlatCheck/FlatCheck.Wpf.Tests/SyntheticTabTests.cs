@@ -776,6 +776,37 @@ public class SyntheticTabTests
         }
     }
 
+    /// <summary>
+    /// CR-061 on the tab: the lensfun profile made on APS-C, with a full-frame crop typed. The
+    /// button used to write a flat with values below zero in the corners; it shows the core's
+    /// refusal and writes nothing (R-071, ADR 0118).
+    /// </summary>
+    [Fact]
+    public async Task R071_AProfileBelowZeroOnTheFrameIsRefusedOnTheTab_AndNothingIsWritten()
+    {
+        using var f = Fixture();
+        var (vm, ws) = Attached(f);
+        using (ws)
+        {
+            await vm.Pending;
+            vm.Search = "Aspherical";
+            vm.SelectedLens = vm.Lenses.Single();
+            vm.FStopText = "2.8";
+            vm.CropText = "1.0";
+
+            await vm.RunAsync();
+
+            Assert.True(vm.HasError);
+            Assert.False(vm.HasResult);
+            Assert.Equal(SessionMessages.SyntheticRefusedTitle(), vm.ErrorTitle);
+            Assert.StartsWith("FLAT SINTETIC: nescris - profilul \"Tokina AT-X 11-20 F2.8 PRO DX Aspherical", vm.ErrorText);
+            Assert.Contains("e zero sau sub zero pe", vm.ErrorText);
+            Assert.Contains("dincolo de ce s-a masurat: ia un profil masurat pe formatul tau, sau verifica --crop.", vm.ErrorText);
+            Assert.DoesNotContain("NaN", vm.Report);
+            Assert.False(File.Exists(vm.Target));
+        }
+    }
+
     [Fact]
     public async Task WithoutALensOrAnFStopTheButtonRefusesWithTheReason()
     {

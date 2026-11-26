@@ -457,6 +457,33 @@ namespace FlatCheck
             => T($"SYNTHETIC FLAT: the lens \"{lens.Title}\" has no vignetting profile for raw files (its file describes distortion or colour only, or was made for JPEGs); choose another lens.",
                  $"FLAT SINTETIC: obiectivul \"{lens.Title}\" nu are profil de vignetare pentru fisiere raw (fisierul lui descrie doar distorsiunea sau culoarea, ori e facut pentru JPEG); alege alt obiectiv.");
 
+        /// <summary>
+        /// The refusal of a flat that would hold values at or below zero (ADR 0118): on what
+        /// share of the frame, then the cause. A corner that prints beyond the corner the
+        /// profile was measured on is an extrapolation, with the remedy of another profile or a
+        /// checked crop; otherwise the profile itself says the lens does not light that part (a
+        /// circular fisheye). A share that would print as "0.0 %" is said as less than 0.1 %,
+        /// the smallest figure one decimal shows (ADR 0117).
+        /// </summary>
+        /// <param name="lens">The lens chosen.</param>
+        /// <param name="r">The flat built, with <see cref="SyntheticFlatResult.NonPositiveShare"/>
+        /// above 0.</param>
+        /// <returns>One line of two sentences.</returns>
+        internal static string BelowZero(LensChoice lens, SyntheticFlatResult r)
+        {
+            double pct = 100 * r.NonPositiveShare;
+            string share = Numbers.RoundsToZero(pct, 1) ? T("less than 0.1 %", "mai putin de 0.1 %") : Fmt(pct, "0.0") + " %";
+            double e = r.Extrapolation;
+            bool beyond = e > 1.0 && !Numbers.ShowTheSame(e, 1.0, 2);
+            return T($"SYNTHETIC FLAT: not written - the profile of \"{lens.Title}\" is at or below zero on {share} of your frame, toward the corners, and a flat cannot hold that. ",
+                     $"FLAT SINTETIC: nescris - profilul \"{lens.Title}\" e zero sau sub zero pe {share} din cadrul tau, spre colturi, iar un flat nu poate tine asa ceva. ")
+                 + (beyond
+                     ? T($"Your corner is at {Fmt(e, "0.00")} x the corner the profile was measured on, beyond what was measured: take a profile measured on your format, or check --crop.",
+                         $"Coltul tau e la {Fmt(e, "0.00")} x coltul pe care a fost masurat profilul, dincolo de ce s-a masurat: ia un profil masurat pe formatul tau, sau verifica --crop.")
+                     : T("The profile says the lens does not light that part of the frame; no flat can be written from it.",
+                         "Profilul spune ca obiectivul nu lumineaza acea parte din cadru; din el nu se poate scrie un flat."));
+        }
+
         /// <summary>The refusal for a colour cube as the reference.</summary>
         /// <param name="path">The refused file's path, as printed.</param>
         /// <param name="planes">How many colour planes it has.</param>
