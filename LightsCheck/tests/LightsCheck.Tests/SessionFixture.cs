@@ -112,7 +112,7 @@ internal sealed class SessionFixture : IDisposable
     /// the three backgrounds scaled by BackgroundFactor. With <paramref name="scattered"/> the
     /// stars sit at scattered places instead of the grid's (<see cref="Scatter"/>).
     /// </summary>
-    internal static byte[] StarLight(DateTime start, double exposure, SeriesFrame frame, int seed, bool sensorPattern = false, bool bayer = true, bool scattered = false)
+    internal static byte[] StarLight(DateTime start, double exposure, SeriesFrame frame, int seed, bool sensorPattern = false, bool bayer = true, bool scattered = false, bool floatScale = false)
     {
         SyntheticFrame f = new SyntheticFrame
         {
@@ -164,8 +164,15 @@ internal sealed class SessionFixture : IDisposable
         // Without the Bayer cards the frame is a mosaic of unknown order: its channels are
         // named CFA[row,col] (R-028's quoting case).
         string[] cards = bayer ? [.. Cards(start, exposure), .. FitsTestData.BayerCards("RGGB")] : Cards(start, exposure);
-        return FitsTestData.BuildFits(f.Width, f.Height, px, bitpix: 16, extraCards: cards);
+        return floatScale ? FloatFits(f, px, cards) : FitsTestData.BuildFits(f.Width, f.Height, px, bitpix: 16, extraCards: cards);
     }
+
+    /// <summary>
+    /// The frame as a 32-bit float FITS on the scale 0..1, every pixel divided by the frame's
+    /// white: what Siril writes for a calibrated light.
+    /// </summary>
+    private static byte[] FloatFits(SyntheticFrame f, Func<int, int, double> px, string[] cards) =>
+        FitsTestData.BuildFits(f.Width, f.Height, (x, y) => px(x, y) / f.White, bitpix: -32, extraCards: cards);
 
     /// <summary>
     /// Moves the grid's stars to scattered places, the same in every frame and at least 20 px
@@ -195,17 +202,19 @@ internal sealed class SessionFixture : IDisposable
     /// A series with a known dither pattern: one frame per entry, shifted by (Dx, Dy) px,
     /// trailed when Elongation is above 1, started PauseSeconds after the previous frame's end.
     /// </summary>
-    internal SessionFixture WithStarSeries(IReadOnlyList<(double Dx, double Dy, double Elongation, double PauseSeconds)> frames, double exposure = 120, int biases = 0, int darks = 0, bool sensorPattern = false, bool bayer = true) =>
-        WithStarSeries(frames.Select(f => new SeriesFrame(f.Dx, f.Dy, f.Elongation, f.PauseSeconds)).ToList(), exposure, biases, darks, sensorPattern, bayer);
+    internal SessionFixture WithStarSeries(IReadOnlyList<(double Dx, double Dy, double Elongation, double PauseSeconds)> frames, double exposure = 120, int biases = 0, int darks = 0, bool sensorPattern = false, bool bayer = true, bool floatScale = false) =>
+        WithStarSeries(frames.Select(f => new SeriesFrame(f.Dx, f.Dy, f.Elongation, f.PauseSeconds)).ToList(), exposure, biases, darks, sensorPattern, bayer, floatScale: floatScale);
 
     /// <summary>
     /// The same series from <see cref="SeriesFrame"/> entries, which can also vary the FWHM,
     /// the star count and the background; with <paramref name="sensorPattern"/> every light
     /// carries the same warm and hot pixels (<see cref="SensorPattern"/>), as a sensor does;
     /// without <paramref name="bayer"/> the lights carry no Bayer cards; with
-    /// <paramref name="scattered"/> the stars are scattered instead of on the grid.
+    /// <paramref name="scattered"/> the stars are scattered instead of on the grid; with
+    /// <paramref name="floatScale"/> the lights and the biases are float FITS on the scale
+    /// 0..1, the same pixels divided by 65535.
     /// </summary>
-    internal SessionFixture WithStarSeries(IReadOnlyList<SeriesFrame> frames, double exposure = 120, int biases = 0, int darks = 0, bool sensorPattern = false, bool bayer = true, bool scattered = false)
+    internal SessionFixture WithStarSeries(IReadOnlyList<SeriesFrame> frames, double exposure = 120, int biases = 0, int darks = 0, bool sensorPattern = false, bool bayer = true, bool scattered = false, bool floatScale = false)
     {
         Directory.CreateDirectory(LightsDir);
         DateTime t = FirstStart;
@@ -216,7 +225,7 @@ internal sealed class SessionFixture : IDisposable
                 t = t.AddSeconds((frames[i - 1].Exposure ?? exposure) + frames[i].PauseSeconds);
             }
 
-            File.WriteAllBytes(Path.Combine(LightsDir, $"DSC_{i + 1:0000}.fit"), StarLight(t, frames[i].Exposure ?? exposure, frames[i], i, sensorPattern, bayer, scattered));
+            File.WriteAllBytes(Path.Combine(LightsDir, $"DSC_{i + 1:0000}.fit"), StarLight(t, frames[i].Exposure ?? exposure, frames[i], i, sensorPattern, bayer, scattered, floatScale));
         }
 
         if (biases > 0)
@@ -226,7 +235,8 @@ internal sealed class SessionFixture : IDisposable
             for (int i = 0; i < biases; i++)
             {
                 SyntheticFrame b = new() { Width = 640, Height = 480, White = 65535, Seed = 500 + i, BackgroundR = 100, BackgroundG = 100, BackgroundB = 100, NoiseSigma = 12 };
-                File.WriteAllBytes(Path.Combine(bdir, $"bias_{i + 1:0000}.fit"), FitsTestData.BuildFits(b.Width, b.Height, b.Pixel(), bitpix: 16, extraCards: [.. Cards(FirstStart, 0.0002), .. FitsTestData.BayerCards("RGGB")]));
+                string[] cards = [.. Cards(FirstStart, 0.0002), .. FitsTestData.BayerCards("RGGB")];
+                File.WriteAllBytes(Path.Combine(bdir, $"bias_{i + 1:0000}.fit"), floatScale ? FloatFits(b, b.Pixel(), cards) : FitsTestData.BuildFits(b.Width, b.Height, b.Pixel(), bitpix: 16, extraCards: cards));
             }
         }
 

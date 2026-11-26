@@ -110,6 +110,33 @@ internal static class RunReport
     /// <returns>The value of the written text: 10.0 for 9.96 at one decimal.</returns>
     internal static double Shown(double v, int decimals) => double.Parse(F(v, decimals), NumberStyles.Float, CultureInfo.InvariantCulture);
 
+    /// <summary>
+    /// The length of scale, white less black in ADU, under which a level is written with
+    /// decimals: every integer scale a camera or a FITS gives is far above it (255 for 8
+    /// bits), the 0..1 of a float FITS under it.
+    /// </summary>
+    private const double ShortScaleAdu = 10;
+
+    /// <summary>
+    /// The decimals of a level on a short scale: 0.00001 is about one step of a 16-bit file
+    /// spread over 0..1 (1/65535 = 0.000015).
+    /// </summary>
+    private const int ShortScaleDecimals = 5;
+
+    /// <summary>
+    /// How many decimals a level in ADU is written with on a frame's scale (R-101, ADR 0071):
+    /// none on a scale of 10 ADU or more, where a level is a count as a camera gives it; five
+    /// on a shorter one, the 0..1 of a float FITS, where a level written whole reads `0`. A
+    /// noise is written with one decimal more than a level, on either kind of scale.
+    /// </summary>
+    /// <param name="scale">The frame's scale, white and black in ADU; not null.</param>
+    /// <returns>0 or 5.</returns>
+    internal static int LevelDecimals(AduScale scale)
+    {
+        ArgumentNullException.ThrowIfNull(scale);
+        return scale.White - scale.Black >= ShortScaleAdu ? 0 : ShortScaleDecimals;
+    }
+
     /// <summary>A duration as "3 h 22 min", "54 min" or "48 s".</summary>
     /// <param name="seconds">The duration in seconds; rounded to the whole second first.</param>
     /// <returns>

@@ -407,6 +407,12 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   `2.799999952316284` for f/2.8, and a pause of 22.8 s as `22.8000031`. The four figures read
   from a raw (exposure, f-number, focal length, ISO) are now the numbers the camera wrote:
   `120.2`, `2.8`, `22.8` (R-003, ADR 0070; CR-028 of the review of 2026-11-13).
+- On float FITS lights, the frames Siril writes after calibration, on a scale from 0 to 1, every
+  level read `0` and every noise `0.0`: the CFA levels and the background of `--frame`, the `bg`
+  column, the sky and the read noise of EXPOSURE AND NOISE, the pattern's strength. A level on
+  such a scale is now written with five decimals and a noise with six (`median 0.03052`,
+  `noise sigma 0.000423`); nothing changes for a raw or an integer FITS (R-101, ADR 0071;
+  CR-030 of the review of 2026-11-13).
 
 ### Internal
 
