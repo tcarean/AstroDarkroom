@@ -610,6 +610,112 @@ public class WindowSmokeTests
         });
 
     /// <summary>
+    /// On a bar chart every bar stands inside the plot, between the y axis and the plot's right
+    /// edge (R-102, CR-035 of the review of 2026-11-13): the first and the last frame's bars were
+    /// centred on the two ends, so half of each was drawn over the axis's labels and past the
+    /// chart, 25 px of it with 8 frames and a quarter of the chart with 2. The bars follow each
+    /// other without touching, none is wider than 40 px, and the point under the middle of a bar
+    /// is that bar's frame, the first and the last included, so each tooltip stays on its bar.
+    /// With more frames than the plot has room for, the bars run into each other but still not
+    /// out of the plot.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(8)]
+    [InlineData(87)]
+    [InlineData(600)]
+    public void R102_EveryBarStandsInsideThePlot(int frames)
+        => _sta.Invoke(() =>
+        {
+            List<ChartPoint> pts = Enumerable.Range(1, frames)
+                .Select(i => new ChartPoint(i, 5 + i % 7, i.ToString(System.Globalization.CultureInfo.InvariantCulture), VerdictPalette.Warn)).ToList();
+            SeriesChart chart = new() { Points = pts, Bars = true, Minimum = 0 };
+            Assert.Empty(chart.BarRects);
+            Render(chart, 600, 200, "chart-bars-" + frames.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+            Rect plot = chart.PlotArea;
+            Assert.Equal(new Rect(44, 10, 600 - 44 - 12, 200 - 10 - 22), plot);
+            IReadOnlyList<Rect> bars = chart.BarRects;
+            Assert.Equal(frames, bars.Count);
+            for (int i = 0; i < bars.Count; i++)
+            {
+                Assert.True(bars[i].Left >= plot.Left - 1e-6 && bars[i].Right <= plot.Right + 1e-6, $"bar {i + 1} of {frames} runs from {bars[i].Left:F1} to {bars[i].Right:F1}, the plot from {plot.Left:F1} to {plot.Right:F1}");
+                Assert.True(bars[i].Width > 0 && bars[i].Width <= 40 + 1e-6, $"bar {i + 1} of {frames} is {bars[i].Width:F1} px wide");
+            }
+
+            if (frames <= 87)
+            {
+                for (int i = 1; i < bars.Count; i++)
+                {
+                    Assert.True(bars[i].Left > bars[i - 1].Right, $"bar {i + 1} of {frames} starts at {bars[i].Left:F1}, the one before ends at {bars[i - 1].Right:F1}");
+                }
+
+                Assert.Same(pts[0], chart.PointAt((bars[0].Left + bars[0].Right) / 2));
+                Assert.Same(pts[^1], chart.PointAt((bars[^1].Left + bars[^1].Right) / 2));
+                Assert.Same(pts[0], chart.PointAt(plot.Left + 0.5));
+                Assert.Same(pts[^1], chart.PointAt(plot.Right - 0.5));
+            }
+        });
+
+    /// <summary>
+    /// A line chart is as it was (R-102): its first point on the y axis and its last on the
+    /// plot's right edge, and no bar.
+    /// </summary>
+    [Fact]
+    public void R102_ALineChartStillRunsFromTheAxisToThePlotsEdge()
+        => _sta.Invoke(() =>
+        {
+            List<ChartPoint> pts = [new(1, 2.0, "1", VerdictPalette.Good), new(2, 2.5, "2", VerdictPalette.Good), new(3, 3.5, "3", VerdictPalette.Bad)];
+            SeriesChart chart = new() { Points = pts };
+            Render(chart, 600, 200);
+
+            Assert.Empty(chart.BarRects);
+            Assert.Same(pts[0], chart.PointAt(chart.PlotArea.Left));
+            Assert.Same(pts[1], chart.PointAt((chart.PlotArea.Left + chart.PlotArea.Right) / 2));
+            Assert.Same(pts[2], chart.PointAt(chart.PlotArea.Right));
+        });
+
+    /// <summary>
+    /// Two guide labels never cover each other (R-102, CR-035): on the step chart, with a
+    /// largest step of 130 px (a re-centring, a meridian flip) the 5 px and the 10 px lines are a
+    /// few pixels apart and the second label was painted over the first, which could not be
+    /// read; from about 58 px they touched. The second label is then written to the left of the
+    /// first, still above its own line and inside the plot. With lines far enough apart both
+    /// stay at the right end, as before.
+    /// </summary>
+    [Theory]
+    [InlineData(130.0, true)]
+    [InlineData(60.0, true)]
+    [InlineData(22.0, false)]
+    public void R102_TwoGuideLabelsNeverCoverEachOther(double largestStep, bool beside)
+        => _sta.Invoke(() =>
+        {
+            List<GuideLine> guides = [new(5, "move >= 5 px", VerdictPalette.Warn), new(10, "10 px: another spot", VerdictPalette.Good)];
+            List<ChartPoint> pts = Enumerable.Range(1, 40)
+                .Select(i => new ChartPoint(i, i == 20 ? largestStep : 1.5, i.ToString(System.Globalization.CultureInfo.InvariantCulture), VerdictPalette.Neutral)).ToList();
+            SeriesChart chart = new() { Points = pts, Guides = guides, Bars = true, Minimum = 0 };
+            Assert.Empty(chart.GuideLabelRects);
+            Render(chart, 600, 200, "chart-guides-" + largestStep.ToString("F0", System.Globalization.CultureInfo.InvariantCulture));
+
+            Rect plot = chart.PlotArea;
+            Assert.Equal(2, chart.GuideLabelRects.Count);
+            Rect move = chart.GuideLabelRects[0], spot = chart.GuideLabelRects[1];
+            Assert.False(move.IntersectsWith(spot), $"the label of the 10 px line ({spot}) covers the label of the 5 px line ({move})");
+            Assert.True(move.Left >= plot.Left && spot.Left >= plot.Left && move.Right <= plot.Right && spot.Right <= plot.Right, "a guide label leaves the plot");
+            Assert.True(spot.Bottom < move.Bottom, "each label stays above its own line, the 10 px one higher");
+            Assert.Equal(plot.Right - 2, move.Right, 6);
+            if (beside)
+            {
+                Assert.True(spot.Right < move.Left, $"the label of the 10 px line ends at {spot.Right:F1}, the other starts at {move.Left:F1}");
+            }
+            else
+            {
+                Assert.Equal(move.Right, spot.Right, 6);
+            }
+        });
+
+    /// <summary>
     /// A chart's tick a hair under zero is labelled as zero, without a minus, like every other
     /// figure the user reads (R-092); a tick that keeps a digit keeps its sign.
     /// </summary>

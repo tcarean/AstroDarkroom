@@ -429,6 +429,12 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   or disk a Mac has written to carries a `._DSC_0001.NEF` beside each file: `lights\` with 87
   raws gave 174 lights, the first 87 unreadable, and two such files in `biases\` left the
   session without its read noise (R-002, ADR 0072; CR-032 of the review of 2026-11-13).
+- On the Dithering tab's two bar charts the first and the last frame's bars stood half outside
+  the plot, over the axis's labels and past the chart's edge, a quarter of the chart on a
+  session of two frames; every bar now stands inside the plot, 40 px wide at most. On a
+  session with a very large step (a re-centring, a meridian flip) the label of the 10 px line
+  was painted over that of the 5 px line; the two are now written side by side (R-102;
+  CR-035 of the review of 2026-11-13).
 
 ### Internal
 

@@ -227,6 +227,7 @@ public sealed class SeriesChart : ChartElement
     // is one owned object opened and closed by hand as the hovered point changes, since a
     // ToolTip the framework opens shows once per entry into the element and then stays shut.
     private double _xMin, _xMax = 1, _plotW;
+    private bool _bars;
     private IReadOnlyList<ChartPoint> _drawn = [];
     private readonly ToolTip _tip = new() { Placement = System.Windows.Controls.Primitives.PlacementMode.Mouse };
     private ChartPoint? _hover;
@@ -237,6 +238,60 @@ public sealed class SeriesChart : ChartElement
     /// Empty before a drawing and after one too small to draw; the tests read it (R-096).
     /// </summary>
     internal IReadOnlyList<(double Value, string Label, double Y)> Gridlines { get; private set; } = [];
+
+    /// <summary>
+    /// The plot of the last drawing, the area between the axes, in device-independent pixels;
+    /// empty before a drawing and after one too small to draw. The tests read it (R-102).
+    /// </summary>
+    internal Rect PlotArea { get; private set; } = Rect.Empty;
+
+    /// <summary>
+    /// The bars of the last drawing, one per point with a value, in the points' order; none on
+    /// a line chart. The tests read it (R-102).
+    /// </summary>
+    internal IReadOnlyList<Rect> BarRects { get; private set; } = [];
+
+    /// <summary>
+    /// The boxes of the guides' labels in the last drawing, in the guides' order. The tests
+    /// read it (R-102).
+    /// </summary>
+    internal IReadOnlyList<Rect> GuideLabelRects { get; private set; } = [];
+
+    /// <summary>The share of its slot a bar fills (R-102).</summary>
+    private const double BarShare = 0.7;
+
+    /// <summary>The narrowest a bar is drawn, in device-independent pixels.</summary>
+    private const double MinBarWidth = 2;
+
+    /// <summary>
+    /// The widest a bar is drawn, in device-independent pixels (R-102): on a session of a few
+    /// frames a bar that filled its slot would be a block a third of the chart wide.
+    /// </summary>
+    private const double MaxBarWidth = 40;
+
+    /// <summary>
+    /// The room left between two guide labels written side by side, in device-independent
+    /// pixels (R-102).
+    /// </summary>
+    private const double GuideLabelGap = 4;
+
+    /// <summary>
+    /// Where a frame stands along the x axis. On a line chart the first frame is on the y axis
+    /// and the last on the plot's right edge. On a bar chart every frame has a slot of its own,
+    /// the first starting at the y axis and the last ending at the right edge, and stands in
+    /// the middle of it, so that no bar leaves the plot (R-102).
+    /// </summary>
+    /// <param name="x">The frame's x value, its index.</param>
+    /// <param name="xMin">The smallest x of the chart.</param>
+    /// <param name="xMax">
+    /// The largest x of the chart; above <paramref name="xMin"/> on a line chart, at least
+    /// <paramref name="xMin"/> on a bar chart.
+    /// </param>
+    /// <param name="plotW">The plot's width, in device-independent pixels.</param>
+    /// <param name="bars">True on a bar chart.</param>
+    /// <returns>The horizontal position in the element, in device-independent pixels.</returns>
+    private static double XOf(double x, double xMin, double xMax, double plotW, bool bars)
+        => bars ? MarginLeft + (x - xMin + 0.5) / (xMax - xMin + 1) * plotW : MarginLeft + (x - xMin) / (xMax - xMin) * plotW;
 
     /// <summary>An empty chart whose one tooltip is placed at the mouse over it.</summary>
     public SeriesChart()
@@ -253,7 +308,8 @@ public sealed class SeriesChart : ChartElement
     /// </param>
     /// <returns>
     /// The point of the last render nearest to <paramref name="x"/> within half a slot (one frame's
-    /// width), points without an x skipped; null before a render or outside every slot.
+    /// width; on a bar chart the slot its bar stands in, R-102), points without an x skipped; null
+    /// before a render or outside every slot.
     /// </returns>
     internal ChartPoint? PointAt(double x)
     {
@@ -262,7 +318,7 @@ public sealed class SeriesChart : ChartElement
             return null;
         }
 
-        double slot = _plotW / Math.Max(1, _xMax - _xMin);
+        double slot = _bars ? _plotW / (_xMax - _xMin + 1) : _plotW / Math.Max(1, _xMax - _xMin);
         ChartPoint? hit = null;
         double best = double.MaxValue;
         foreach (ChartPoint p in _drawn)
@@ -272,7 +328,7 @@ public sealed class SeriesChart : ChartElement
                 continue;
             }
 
-            double dx = Math.Abs(MarginLeft + (p.X - _xMin) / (_xMax - _xMin) * _plotW - x);
+            double dx = Math.Abs(XOf(p.X, _xMin, _xMax, _plotW, _bars) - x);
             if (dx < best && dx <= slot / 2)
             {
                 best = dx;
@@ -322,8 +378,12 @@ public sealed class SeriesChart : ChartElement
     /// Draws the axes, the gridlines at round values with their labels
     /// (<see cref="ChartElement.Ticks"/>), the frame numbers along the bottom, the points as
     /// bars or as a line broken at each NaN, the guide lines with their labels over the data,
-    /// and the title; nothing but the hit area under a minimum size. Keeps the layout for
-    /// <see cref="PointAt"/> and the gridlines it drew in <see cref="Gridlines"/>.
+    /// and the title; nothing but the hit area under a minimum size. A bar stands in its frame's
+    /// slot (<see cref="XOf"/>), 70 % of it wide and 40 px at most, and a guide's label that would
+    /// cover one already written is written to its left (R-102). Keeps the layout for
+    /// <see cref="PointAt"/>, the gridlines it drew in <see cref="Gridlines"/>, and the plot, the
+    /// bars and the labels' boxes in <see cref="PlotArea"/>, <see cref="BarRects"/> and
+    /// <see cref="GuideLabelRects"/>.
     /// </summary>
     /// <param name="drawingContext">The context the chart is drawn into.</param>
     protected override void OnRender(DrawingContext drawingContext)
@@ -331,6 +391,9 @@ public sealed class SeriesChart : ChartElement
         double w = ActualWidth, h = ActualHeight;
         drawingContext.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, h));
         Gridlines = [];
+        PlotArea = Rect.Empty;
+        BarRects = [];
+        GuideLabelRects = [];
         if (w < MarginLeft + MarginRight + 20 || h < MarginTop + MarginBottom + 20)
         {
             return;
@@ -339,8 +402,11 @@ public sealed class SeriesChart : ChartElement
         IReadOnlyList<ChartPoint> pts = Points ?? [];
         IReadOnlyList<GuideLine> guides = Guides ?? [];
         double plotW = w - MarginLeft - MarginRight, plotH = h - MarginTop - MarginBottom;
+        PlotArea = new Rect(MarginLeft, MarginTop, plotW, plotH);
         double xMin = pts.Count > 0 ? pts.Min(p => p.X) : 0, xMax = pts.Count > 0 ? pts.Max(p => p.X) : 1;
-        if (xMax <= xMin)
+        bool asBars = Bars;
+        // A line needs two ends; a single bar has its one slot, the whole plot.
+        if (xMax <= xMin && !(asBars && pts.Count > 0))
         {
             xMax = xMin + 1;
         }
@@ -360,9 +426,9 @@ public sealed class SeriesChart : ChartElement
             yMin -= pad;
         }
 
-        double X(double x) => MarginLeft + (x - xMin) / (xMax - xMin) * plotW;
+        double X(double x) => XOf(x, xMin, xMax, plotW, asBars);
         double Y(double y) => MarginTop + (yMax - y) / (yMax - yMin) * plotH;
-        (_xMin, _xMax, _plotW, _drawn) = (xMin, xMax, plotW, pts);
+        (_xMin, _xMax, _plotW, _bars, _drawn) = (xMin, xMax, plotW, asBars, pts);
 
         // Axes and ticks.
         Pen axis = FrozenPen(Color.FromArgb(0x66, 0x6E, 0x6E, 0x77), 1);
@@ -390,9 +456,10 @@ public sealed class SeriesChart : ChartElement
             drawingContext.DrawText(t, new Point(X(xv) - t.Width / 2, MarginTop + plotH + 4));
         }
 
-        if (Bars)
+        if (asBars)
         {
-            double bw = Math.Max(2, plotW / (xMax - xMin + 1) * 0.7);
+            double bw = Math.Clamp(plotW / (xMax - xMin + 1) * BarShare, MinBarWidth, MaxBarWidth);
+            List<Rect> bars = [];
             foreach (ChartPoint p in pts)
             {
                 if (double.IsNaN(p.Y))
@@ -401,8 +468,15 @@ public sealed class SeriesChart : ChartElement
                 }
 
                 double top = Y(Math.Max(p.Y, yMin)), bottom = Y(yMin);
-                drawingContext.DrawRectangle(Frozen(p.Colour), null, new Rect(X(p.X) - bw / 2, Math.Min(top, bottom), bw, Math.Abs(bottom - top)));
+                // With more frames than pixels a bar of the least width is wider than its slot:
+                // the first and the last are cut at the plot's edges.
+                double left = Math.Max(MarginLeft, X(p.X) - bw / 2), right = Math.Min(MarginLeft + plotW, X(p.X) + bw / 2);
+                Rect bar = new(left, Math.Min(top, bottom), Math.Max(0, right - left), Math.Abs(bottom - top));
+                drawingContext.DrawRectangle(Frozen(p.Colour), null, bar);
+                bars.Add(bar);
             }
+
+            BarRects = bars;
         }
         else
         {
@@ -427,15 +501,35 @@ public sealed class SeriesChart : ChartElement
         }
 
         // Guides over the data, each label on a dark backing: a bar of the guide's own colour
-        // under the label would otherwise swallow it.
+        // under the label would otherwise swallow it. A label above the right end of its line
+        // would cover the label of a line a few pixels away: it goes to the left of every label
+        // it would meet, as long as it stays inside the plot (R-102).
+        List<Rect> labels = [];
         foreach (GuideLine g in guides)
         {
             drawingContext.DrawLine(FrozenPen(g.Colour, 1, dashed: true), new Point(MarginLeft, Y(g.Value)), new Point(MarginLeft + plotW, Y(g.Value)));
             FormattedText t = Text(g.Label, 10, Frozen(g.Colour));
-            Point at = new(MarginLeft + plotW - t.Width - 4, Y(g.Value) - t.Height - 1);
-            drawingContext.DrawRectangle(LabelBacking, null, new Rect(at.X - 2, at.Y, t.Width + 4, t.Height));
-            drawingContext.DrawText(t, at);
+            Rect box = new(MarginLeft + plotW - t.Width - 6, Y(g.Value) - t.Height - 1, t.Width + 4, t.Height);
+            for (bool moved = true; moved;)
+            {
+                moved = false;
+                foreach (Rect other in labels)
+                {
+                    double beside = other.X - GuideLabelGap - box.Width;
+                    if (box.IntersectsWith(other) && beside >= MarginLeft)
+                    {
+                        box.X = beside;
+                        moved = true;
+                    }
+                }
+            }
+
+            drawingContext.DrawRectangle(LabelBacking, null, box);
+            drawingContext.DrawText(t, new Point(box.X + 2, box.Y));
+            labels.Add(box);
         }
+
+        GuideLabelRects = labels;
 
         if (!string.IsNullOrEmpty(Title))
         {
