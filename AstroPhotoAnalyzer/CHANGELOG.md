@@ -296,6 +296,12 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The dust / sky map's left column no longer hides the list of clouds on a low screen: the
+  legends took their 640 to 690 px or so first and the list got what was left, 68 px on a Full HD
+  screen at 125 % scaling and nothing at 150 % or on a 768-line laptop. Now, when the list
+  would be left with less than 150 px (or with less than its own rows, when they are fewer),
+  the whole column scrolls and the list keeps that height; on a higher screen nothing changes
+  (CR-034 of the code review of 2026-11-13, R-130, ADR 0131).
 - On the dust / sky map a cloud's name is drawn whole, centred over its circle: it was cut to
   the circle's width, so on the reference frame 10 of the 15 names lost their ends (`DN 6`,
   `(B77`, `1769 (B275, B`) (CR-033 of the code review of 2026-11-13, R-130).

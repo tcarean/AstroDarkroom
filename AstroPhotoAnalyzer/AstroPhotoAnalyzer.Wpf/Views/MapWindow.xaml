@@ -39,47 +39,54 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
     </Grid.ColumnDefinitions>
 
     <!-- the layers and the clouds -->
-    <Border Grid.Column="0" Background="{StaticResource PanelBg}" BorderBrush="{StaticResource BorderBr}" BorderThickness="0,0,1,0" Padding="16">
-      <DockPanel>
-        <StackPanel DockPanel.Dock="Top">
-          <TextBlock Style="{StaticResource Heading}" Text="{local:T En='LAYERS', Ro='STRATURI'}" />
-          <ItemsControl ItemsSource="{Binding Layers}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <CheckBox IsChecked="{Binding IsVisible}" Foreground="{StaticResource TextBr}" Margin="0,4,0,4">
-                  <StackPanel Orientation="Horizontal">
-                    <Border Width="12" Height="12" Background="{Binding Swatch}" CornerRadius="2" Margin="0,2,6,0" VerticalAlignment="Top" />
-                    <TextBlock Text="{Binding Legend}" TextWrapping="Wrap" MaxWidth="225" />
-                  </StackPanel>
-                </CheckBox>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <CheckBox IsChecked="{Binding ShowClouds}" IsEnabled="{Binding HasWcs}" Foreground="{StaticResource TextBr}" Margin="0,0,0,8"
-                    Content="{local:T En='the catalogued dust clouds: circles and names (names only on the darkest)', Ro='norii de praf din catalog: cercuri si nume (numele doar la cei mai intunecati)'}" />
-          <TextBlock Style="{StaticResource Faint}" TextWrapping="Wrap" Text="{Binding Definition}" />
-          <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{StaticResource BadBr}" Text="{Binding NoWcsWarning}"
-                     Visibility="{Binding NoWcsWarning, Converter={StaticResource NotNullToVis}}" />
-          <TextBlock Style="{StaticResource Heading}" Text="{local:T En='CATALOGUED DUST CLOUDS', Ro='NORI DE PRAF DIN CATALOG'}" Margin="0,16,0,0" />
-          <TextBlock Style="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,2,0,0"
-                     Text="{local:T En='For each cloud: its L*, the target (the background at which the cloud reaches exactly paper black) and how many patches it has.', Ro='Pentru fiecare nor: L*-ul lui, tinta (fundalul la care norul ajunge exact pe negrul hartiei) si cate dale are.'}" />
-          <StackPanel Orientation="Horizontal" Margin="0,4,0,6" IsEnabled="{Binding ShowClouds}">
-            <Button Content="{local:T En='All', Ro='Toti'}" Command="{Binding SelectAllClouds}" Padding="8,1" FontSize="11" />
-            <Button Content="{local:T En='None', Ro='Niciunul'}" Command="{Binding DeselectAllClouds}" Padding="8,1" FontSize="11" Margin="8,0,0,0" />
+    <Border Grid.Column="0" Background="{StaticResource PanelBg}" BorderBrush="{StaticResource BorderBr}" BorderThickness="0,0,1,0" Padding="16,16,0,16">
+      <!-- The column scrolls as a whole only when the cloud list would be left with less than
+           its least height: MapWindow.FitColumn shows or hides the scroll bar and sets the
+           panel's height and right margin. With room, the legends stay in place and the list
+           alone scrolls. The border's right padding is the panel's margin instead, so that the
+           scroll bar takes its place from the margin and the texts keep their width. -->
+      <ScrollViewer x:Name="ColumnScroller" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled" SizeChanged="FitColumn">
+        <DockPanel x:Name="ColumnPanel" Margin="0,0,16,0">
+          <StackPanel x:Name="ColumnTop" DockPanel.Dock="Top" SizeChanged="FitColumn">
+            <TextBlock Style="{StaticResource Heading}" Text="{local:T En='LAYERS', Ro='STRATURI'}" />
+            <ItemsControl ItemsSource="{Binding Layers}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <CheckBox IsChecked="{Binding IsVisible}" Foreground="{StaticResource TextBr}" Margin="0,4,0,4">
+                    <StackPanel Orientation="Horizontal">
+                      <Border Width="12" Height="12" Background="{Binding Swatch}" CornerRadius="2" Margin="0,2,6,0" VerticalAlignment="Top" />
+                      <TextBlock Text="{Binding Legend}" TextWrapping="Wrap" MaxWidth="225" />
+                    </StackPanel>
+                  </CheckBox>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <CheckBox IsChecked="{Binding ShowClouds}" IsEnabled="{Binding HasWcs}" Foreground="{StaticResource TextBr}" Margin="0,0,0,8"
+                      Content="{local:T En='the catalogued dust clouds: circles and names (names only on the darkest)', Ro='norii de praf din catalog: cercuri si nume (numele doar la cei mai intunecati)'}" />
+            <TextBlock Style="{StaticResource Faint}" TextWrapping="Wrap" Text="{Binding Definition}" />
+            <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{StaticResource BadBr}" Text="{Binding NoWcsWarning}"
+                       Visibility="{Binding NoWcsWarning, Converter={StaticResource NotNullToVis}}" />
+            <TextBlock Style="{StaticResource Heading}" Text="{local:T En='CATALOGUED DUST CLOUDS', Ro='NORI DE PRAF DIN CATALOG'}" Margin="0,16,0,0" />
+            <TextBlock Style="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,2,0,0"
+                       Text="{local:T En='For each cloud: its L*, the target (the background at which the cloud reaches exactly paper black) and how many patches it has.', Ro='Pentru fiecare nor: L*-ul lui, tinta (fundalul la care norul ajunge exact pe negrul hartiei) si cate dale are.'}" />
+            <StackPanel Orientation="Horizontal" Margin="0,4,0,6" IsEnabled="{Binding ShowClouds}">
+              <Button Content="{local:T En='All', Ro='Toti'}" Command="{Binding SelectAllClouds}" Padding="8,1" FontSize="11" />
+              <Button Content="{local:T En='None', Ro='Niciunul'}" Command="{Binding DeselectAllClouds}" Padding="8,1" FontSize="11" Margin="8,0,0,0" />
+            </StackPanel>
           </StackPanel>
-        </StackPanel>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" IsEnabled="{Binding ShowClouds}">
-          <ItemsControl ItemsSource="{Binding Clouds}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <CheckBox IsChecked="{Binding IsVisible}" Foreground="{StaticResource TextBr}" Margin="0,2,0,2">
-                  <TextBlock Text="{Binding Caption}" FontFamily="{StaticResource MonoFont}" FontSize="11" />
-                </CheckBox>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ScrollViewer>
-      </DockPanel>
+          <ScrollViewer x:Name="CloudList" VerticalScrollBarVisibility="Auto" IsEnabled="{Binding ShowClouds}">
+            <ItemsControl x:Name="CloudRows" ItemsSource="{Binding Clouds}" SizeChanged="FitColumn">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <CheckBox IsChecked="{Binding IsVisible}" Foreground="{StaticResource TextBr}" Margin="0,2,0,2">
+                    <TextBlock Text="{Binding Caption}" FontFamily="{StaticResource MonoFont}" FontSize="11" />
+                  </CheckBox>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+      </ScrollViewer>
     </Border>
 
     <!-- the image at the window's size, with the layers over it, all on the same canvas -->

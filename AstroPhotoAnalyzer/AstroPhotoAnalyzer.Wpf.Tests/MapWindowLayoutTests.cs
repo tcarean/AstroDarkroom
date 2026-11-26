@@ -19,6 +19,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using AstroPhotoAnalyzer.Tests;
 
 namespace AstroPhotoAnalyzer.Wpf.Tests;
 
@@ -46,12 +47,18 @@ public class MapWindowLayoutTests
     }
 
     /// <summary>The window's content laid out at a client size, as a maximised window gives it.</summary>
-    static FrameworkElement LaidOut(object map, double width, double height)
+    static FrameworkElement LaidOut(object map, double width, double height) => LaidOut(new MapWindow { DataContext = map }, width, height);
+
+    /// <summary>The content of a window laid out at a client size; twice, so that what a size change moved is laid out too.</summary>
+    static FrameworkElement LaidOut(MapWindow window, double width, double height)
     {
-        var content = (FrameworkElement)new MapWindow { DataContext = map }.Content;
-        content.Measure(new Size(width, height));
-        content.Arrange(new Rect(0, 0, width, height));
-        content.UpdateLayout();
+        var content = (FrameworkElement)window.Content;
+        for (int pass = 0; pass < 2; pass++)
+        {
+            content.Measure(new Size(width, height));
+            content.Arrange(new Rect(0, 0, width, height));
+            content.UpdateLayout();
+        }
         return content;
     }
 
@@ -65,13 +72,13 @@ public class MapWindowLayoutTests
     {
         public string Title => "map";
         public System.Windows.Media.Imaging.BitmapSource? Image => null;
-        public IReadOnlyList<ClassLayer> Layers { get; } = Array.Empty<ClassLayer>();
+        public IReadOnlyList<ClassLayer> Layers { get; init; } = Array.Empty<ClassLayer>();
         public IReadOnlyList<CloudLayer> Clouds { get; init; } = Array.Empty<CloudLayer>();
         public int Width => 600;
         public int Height => 400;
         public bool HasWcs => true;
         public bool ShowClouds { get; set; } = true;
-        public string Definition => "";
+        public string Definition { get; init; } = "";
         public string? NoWcsWarning => null;
         public System.Windows.Input.ICommand? SelectAllClouds => null;
         public System.Windows.Input.ICommand? DeselectAllClouds => null;
@@ -123,5 +130,90 @@ public class MapWindowLayoutTests
             }
             // Two of the three names are wider than their circles, the third is not.
             Assert.Equal(2, narrower);
+        });
+    /// <summary>A real map's legends and definition (the band scene's), with as many clouds as asked.</summary>
+    static MapOf WithClouds(int count)
+    {
+        MapViewModel real = MapViewModel.From(AnalysisRun.Execute(WcsFixtures.BandScene(), "memorie", Scenes.OnBuiltForPaper()));
+        return new MapOf
+        {
+            Layers = real.Layers,
+            Definition = real.Definition,
+            Clouds = Enumerable.Range(0, count)
+                .Select(i => new CloudLayer { Name = $"LDN {i}", Caption = $"LDN {i}  L* 4.6  target 0.151  (109 patches)", CentreX = 100, CentreY = 100, Radius = 40 })
+                .ToList(),
+        };
+    }
+
+    /// <summary>
+    /// The left column against the height the window gives it (CR-034). Everything above the
+    /// cloud list was docked to the top with no scroll bar, about 650 px of it, and the list got
+    /// what was left: 68 px on a Full HD screen at 125 % and nothing at 150 % or on a 768-line
+    /// laptop, on the reference frame's 114 clouds. The client sizes are those of a maximised
+    /// window: Full HD at 100 %, 125 % and 150 %, and 1366 x 768 at 100 %.
+    /// </summary>
+    [Theory]
+    [InlineData(114, 1920, 1009)]
+    [InlineData(114, 1536, 793)]
+    [InlineData(114, 1280, 649)]
+    [InlineData(114, 1366, 697)]
+    [InlineData(2, 1920, 1009)]
+    [InlineData(2, 1280, 649)]
+    [InlineData(0, 1280, 649)]
+    public void R130_TheColumnScrollsWhenTheCloudListWouldHaveNoRoom(int clouds, int width, int height)
+        => _sta.Invoke(() =>
+        {
+            var window = new MapWindow { DataContext = WithClouds(clouds) };
+            LaidOut(window, width, height);
+            ScrollViewer column = window.ColumnScroller, list = window.CloudList;
+            FrameworkElement top = window.ColumnTop, rows = window.CloudRows;
+
+            // What the list must keep: its minimum, or all of it when it is shorter (the rows'
+            // own height is what they ask for; shown in a taller list they are stretched to it).
+            double keeps = Math.Min(MapWindow.CloudListMinHeight, rows.DesiredSize.Height);
+            double needed = top.ActualHeight + keeps;
+            bool fits = needed <= column.ActualHeight + 0.5;
+            string where = $"{clouds} clouds at {width} x {height}: column {column.ActualHeight:F0}, top {top.ActualHeight:F0}, list {list.ActualHeight:F0}, rows {rows.DesiredSize.Height:F0}, scrollable {column.ScrollableHeight:F0}";
+
+            // The top block is never squeezed: every legend line is there to scroll to.
+            var unbound = new Size(top.ActualWidth, double.PositiveInfinity);
+            top.Measure(unbound);
+            Assert.True(top.ActualHeight >= top.DesiredSize.Height - 0.5, where + $", top wants {top.DesiredSize.Height:F0}");
+            Assert.True(list.ActualHeight >= keeps - 0.5, where);
+            if (fits)
+            {
+                Assert.True(column.ScrollableHeight < 0.5, where);
+                Assert.Equal(Visibility.Collapsed, column.ComputedVerticalScrollBarVisibility);
+            }
+            else
+            {
+                Assert.True(column.ScrollableHeight >= needed - column.ActualHeight - 0.5, where);
+                Assert.Equal(Visibility.Visible, column.ComputedVerticalScrollBarVisibility);
+                Assert.InRange(list.ActualHeight, keeps - 0.5, keeps + 0.5);
+            }
+
+            // The texts are as wide with the bar as without it: nothing is wrapped again or cut.
+            // A window high enough for everything never scrolls: its width is the one to keep.
+            var high = new MapWindow { DataContext = WithClouds(clouds) };
+            LaidOut(high, width, 3000);
+            Assert.True(high.ColumnScroller.ScrollableHeight < 0.5);
+            Assert.InRange(top.ActualWidth, high.ColumnTop.ActualWidth - 0.01, high.ColumnTop.ActualWidth + 0.01);
+            Assert.InRange(top.ActualWidth, 260, 268);   // of the column's 300, less the border and the two margins
+        });
+
+    /// <summary>The sizes the case rests on: with 114 clouds the column fits at 100 % and not at 150 %.</summary>
+    [Fact]
+    public void R130_TheColumnsCaseIsInTheFixture()
+        => _sta.Invoke(() =>
+        {
+            var high = new MapWindow { DataContext = WithClouds(114) };
+            LaidOut(high, 1920, 1009);
+            Assert.True(high.ColumnScroller.ScrollableHeight < 0.5);
+            Assert.True(high.CloudList.ActualHeight > MapWindow.CloudListMinHeight);
+            Assert.True(high.CloudList.ScrollableHeight > 0);
+
+            var low = new MapWindow { DataContext = WithClouds(114) };
+            LaidOut(low, 1280, 649);
+            Assert.True(low.ColumnScroller.ScrollableHeight > 0);
         });
 }
