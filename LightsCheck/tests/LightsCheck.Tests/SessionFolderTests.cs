@@ -34,6 +34,107 @@ public class SessionFolderTests
         Assert.Equal(["DSC_0001.NEF", "DSC_0002.nef", "DSC_0010.NEF"], frames.Select(f => Path.GetFileName(f)).ToArray());
     }
 
+    /// <summary>
+    /// The `._` file macOS leaves beside each file on a card or disk that is not its own has
+    /// the frame's extension and is no frame (R-002, ADR 0072, CR-032): `._DSC_0001.NEF` came
+    /// first in the list, an unreadable light. The same for any name that starts with a dot,
+    /// among raws and among FITS files, and a folder of such files alone has no frame, so its
+    /// FITS files are not hidden behind junk raws.
+    /// </summary>
+    [Fact]
+    public void R002_AFileWhoseNameStartsWithADotIsNoFrame()
+    {
+        using TempWorkspace ws = new();
+        foreach (string name in new[] { "._DSC_0001.NEF", "DSC_0001.NEF", "._DSC_0002.NEF", "DSC_0002.NEF", ".trashed.nef", "._light_00001.fit" })
+        {
+            File.WriteAllBytes(ws.PathTo(name), [0]);
+        }
+
+        Assert.Equal(["DSC_0001.NEF", "DSC_0002.NEF"], SessionFolder.FramesIn(ws.Dir).Select(f => Path.GetFileName(f)).ToArray());
+
+        using TempWorkspace fits = new();
+        foreach (string name in new[] { "._a.fit", "a.fit", "._b.NEF", ".b.fits" })
+        {
+            File.WriteAllBytes(fits.PathTo(name), [0]);
+        }
+
+        Assert.Equal(["a.fit"], SessionFolder.FramesIn(fits.Dir).Select(f => Path.GetFileName(f)).ToArray());
+    }
+
+    /// <summary>
+    /// A file with Windows' Hidden attribute is no frame either (R-002, ADR 0072); the other
+    /// attributes a frame may carry (read-only, as on a locked card; archive) change nothing.
+    /// </summary>
+    [Fact]
+    public void R002_AHiddenFileIsNoFrame()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;     // elsewhere a hidden file is one whose name starts with a dot, the test above
+        }
+
+        using TempWorkspace ws = new();
+        foreach (string name in new[] { "DSC_0001.NEF", "DSC_0002.NEF", "DSC_0003.NEF" })
+        {
+            File.WriteAllBytes(ws.PathTo(name), [0]);
+        }
+
+        File.SetAttributes(ws.PathTo("DSC_0001.NEF"), FileAttributes.Hidden);
+        File.SetAttributes(ws.PathTo("DSC_0002.NEF"), FileAttributes.ReadOnly | FileAttributes.Archive);
+        try
+        {
+            Assert.Equal(["DSC_0002.NEF", "DSC_0003.NEF"], SessionFolder.FramesIn(ws.Dir).Select(f => Path.GetFileName(f)).ToArray());
+        }
+        finally
+        {
+            File.SetAttributes(ws.PathTo("DSC_0002.NEF"), FileAttributes.Normal);   // so the workspace can be deleted
+        }
+    }
+
+    /// <summary>
+    /// A session copied from a card a Mac touched: the sidecar files in `lights\`, `biases\`
+    /// and `darks\` are not counted, the first light is the first real frame, the log names
+    /// each file left out and gives each folder's count, and a folder that holds nothing else
+    /// is as if it were empty (R-002, ADR 0072).
+    /// </summary>
+    [Fact]
+    public void R002_TheSidecarFilesOfASessionAreNotCountedInAnyFolder()
+    {
+        using SessionFixture s = new SessionFixture().WithLights(2, biases: 2, darks: 1);
+        foreach (string sub in new[] { "lights", "biases", "darks" })
+        {
+            foreach (string frame in Directory.GetFiles(Path.Combine(s.Root, sub)))
+            {
+                File.WriteAllBytes(Path.Combine(s.Root, sub, "._" + Path.GetFileName(frame)), [0, 5, 22, 7]);
+            }
+        }
+
+        using LogCapture log = LogCapture.Start();
+        SessionFolder f = SessionFolder.Open(s.Root);
+
+        Assert.Equal(2, f.Lights.Count);
+        Assert.Equal(2, f.Biases.Count);
+        Assert.Single(f.Darks);
+        Assert.DoesNotContain(f.Lights.Concat(f.Biases).Concat(f.Darks), p => Path.GetFileName(p).StartsWith('.'));
+        string first = Path.GetFileName(f.Lights[0]);
+        Assert.Contains(log.Messages, m => m.Contains("._" + first, StringComparison.Ordinal) && m.Contains("left out", StringComparison.Ordinal));
+        Assert.Contains(log.Messages, m => m.Contains(f.LightsDir, StringComparison.Ordinal) && m.Contains("2 files left out", StringComparison.Ordinal));
+
+        // biases\ with sidecar files alone is a session without biases; lights\ with them alone has no frame.
+        foreach (string bias in f.Biases)
+        {
+            File.Delete(bias);
+        }
+
+        Assert.Null(SessionFolder.Open(s.Root).BiasesDir);
+        foreach (string light in f.Lights)
+        {
+            File.Delete(light);
+        }
+
+        Assert.Throws<InvalidOperationException>(() => SessionFolder.Open(s.Root));
+    }
+
     [Fact]
     public void R002_FitsAreTheFramesWhenThereIsNoRaw()
     {

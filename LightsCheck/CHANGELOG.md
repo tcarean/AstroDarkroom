@@ -425,6 +425,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   `leave out of stack` row read `65 frames stay, that is 0 s of exposure`; it now reads `65
   frames stay (their total exposure is not known: the frames carry no exposure time)` (R-078;
   CR-034 of the review of 2026-11-13).
+- A hidden file and a file whose name starts with a dot are no longer taken as frames. A card
+  or disk a Mac has written to carries a `._DSC_0001.NEF` beside each file: `lights\` with 87
+  raws gave 174 lights, the first 87 unreadable, and two such files in `biases\` left the
+  session without its read noise (R-002, ADR 0072; CR-032 of the review of 2026-11-13).
 
 ### Internal
 

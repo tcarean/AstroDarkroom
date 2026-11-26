@@ -19,7 +19,11 @@ that cannot be read counts none, so the file stays a light and its row says the 
 0048), with a log line per file left out. `FramesIn(dir)` lists one folder's frames: the
 camera raws (`RawReader.IsRawPath`) when there are any, else the FITS files
 (`FitsReader.IsFitsPath`), sorted by file name with an ordinal case-insensitive compare, so
-`DSC_0010` follows `DSC_0009` and a lower-case extension changes nothing. No frames at all
+`DSC_0010` follows `DSC_0009` and a lower-case extension changes nothing. It reads the folder
+once, as `FileInfo` entries, and leaves out the files `IsHidden` names: those whose name starts
+with a dot and those with the Hidden attribute, both read from the listing itself, so no file
+is opened; each is a Debug line in the log and the folder's count an Info line (ADR 0072). A
+folder of sidecar raws alone therefore falls back to its FITS files. No frames at all
 throws `InvalidOperationException` naming the folder and the extensions looked for.
 `biases/` and `darks/` go through the same `FramesIn`; `BiasesDir` and `DarksDir` are null
 when the folder is absent or empty, and the report prints `(missing)`. The darks are only

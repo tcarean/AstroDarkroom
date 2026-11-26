@@ -192,7 +192,9 @@ internal sealed class SessionFolder
     /// <summary>
     /// The frames of one folder, sorted by file name (ordinal, case-insensitive, so DSC_0010
     /// follows DSC_0009). Camera raws when there are any; otherwise FITS files. The two are
-    /// not mixed: a folder with both holds converted copies beside the originals.
+    /// not mixed: a folder with both holds converted copies beside the originals. A hidden file
+    /// and one whose name starts with a dot are no frames, whatever their extension
+    /// (<see cref="IsHidden"/>, ADR 0072); each is named in the log.
     /// </summary>
     /// <param name="dir">An existing folder; its subfolders are not searched.</param>
     /// <returns>
@@ -200,10 +202,46 @@ internal sealed class SessionFolder
     /// </returns>
     internal static IReadOnlyList<string> FramesIn(string dir)
     {
-        string[] files = Directory.GetFiles(dir);
-        List<string> raws = files.Where(RawReader.IsRawPath).ToList();
-        List<string> chosen = raws.Count > 0 ? raws : files.Where(FitsReader.IsFitsPath).ToList();
+        List<string> raws = [], fits = [];
+        int hidden = 0;
+        string? firstHidden = null;
+        foreach (FileInfo file in new DirectoryInfo(dir).EnumerateFiles())
+        {
+            bool raw = RawReader.IsRawPath(file.Name);
+            if (!raw && !FitsReader.IsFitsPath(file.Name))
+            {
+                continue;
+            }
+
+            if (IsHidden(file))
+            {
+                hidden++;
+                firstHidden ??= file.Name;
+                Log.Debug(Path.Combine(dir, file.Name) + " left out of the frames: a hidden file, or its name starts with a dot");
+                continue;
+            }
+
+            (raw ? raws : fits).Add(Path.Combine(dir, file.Name));
+        }
+
+        if (hidden > 0)
+        {
+            Log.Info(dir + ": " + LogText.Int(hidden) + (hidden == 1 ? " file" : " files") + " left out of the frames as hidden or named with a leading dot, the first " + firstHidden);
+        }
+
+        List<string> chosen = raws.Count > 0 ? raws : fits;
         chosen.Sort((a, b) => string.Compare(Path.GetFileName(a), Path.GetFileName(b), StringComparison.OrdinalIgnoreCase));
         return chosen;
     }
+
+    /// <summary>
+    /// Whether a file is one a folder's listing does not show: its name starts with a dot (the
+    /// `._DSC_0001.NEF` macOS writes beside each file on a card or disk that is not its own, and
+    /// any other dot file), or it carries Windows' Hidden attribute. Such a file is no frame
+    /// (R-002, ADR 0072).
+    /// </summary>
+    /// <param name="file">The file, as the folder's listing gave it; nothing is opened.</param>
+    /// <returns>True for a hidden file.</returns>
+    internal static bool IsHidden(FileInfo file)
+        => file.Name.StartsWith('.') || (file.Attributes & FileAttributes.Hidden) != 0;
 }
