@@ -34,6 +34,26 @@ using NLog;
 namespace FlatCheck
 {
     /// <summary>
+    /// The colour mosaic of a camera raw's sensor, as libraw's mask says it
+    /// (<see cref="RawReader.MosaicOf"/>). It decides whether <c>--expo</c> can split the frame
+    /// into the four positions of a Bayer mosaic (R-042).
+    /// </summary>
+    internal enum RawMosaic
+    {
+        /// <summary>A 2 x 2 mosaic, Bayer's or a four-colour one; also every file that does not
+        /// say, a FITS included.</summary>
+        Bayer,
+        /// <summary>Fujifilm's X-Trans, a 6 x 6 mosaic (libraw's mask 9).</summary>
+        XTrans,
+        /// <summary>No colour mosaic: a monochrome sensor, or data that is full colour already
+        /// (libraw's mask 0).</summary>
+        None,
+        /// <summary>A mosaic that is not 2 x 2 and not X-Trans (libraw's mask 1, a 16 x 16
+        /// table).</summary>
+        Other,
+    }
+
+    /// <summary>
     /// A loaded frame, with everything the file can say about it. The missing fields are not
     /// errors, they are the right answer for that format: a raw has no FITS header, and a FITS
     /// has no ADU scale written by the camera.
@@ -64,6 +84,12 @@ namespace FlatCheck
         /// The exact ADU scale from the file, or null if the file does not carry it.
         /// </summary>
         internal ExposureScale Scale;
+
+        /// <summary>
+        /// The sensor's colour mosaic, from libraw's mask on a raw; <see cref="RawMosaic.Bayer"/>
+        /// on a FITS and on a metadata read, which do not say. Only <c>--expo</c> asks (R-042).
+        /// </summary>
+        internal RawMosaic RawMosaic;
 
         /// <summary>
         /// What the file knows about the shot, for the synthetic flat: the focal length

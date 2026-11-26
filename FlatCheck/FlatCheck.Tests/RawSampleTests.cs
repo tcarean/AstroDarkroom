@@ -125,4 +125,35 @@ public class RawSampleTests
         Assert.Equal(2, greens.Length);
         Assert.InRange(Math.Abs(greens[0] - greens[1]) / Math.Max(greens[0], greens[1]), 0, 0.02);
     }
+
+    /// <summary>
+    /// R-042, the review's CR-033, on a real file (docs/validation.md, V-051): an X-Trans raw,
+    /// a Fujifilm X-T2 RAF, is read as an X-Trans mosaic with no 2 x 2 order, and --expo refuses
+    /// it by name, exit 1, where it said the file "does not look like a raw flat" and blamed a
+    /// Save from Siril.
+    /// </summary>
+    [Fact]
+    public void R042_TheXTransSampleIsRefusedByExpoByName()
+    {
+        const string Name = "Samples/raw.pixls.us/Fujifilm - X-T2 - 20170114_174341_TFW04727.RAF";
+        string? path = TestData.Large(Name);
+        if (path == null)
+        {
+            _out.WriteLine($"NOT MEASURED V-051: {Name} is absent under {TestData.LargeDir()}");
+            return;
+        }
+
+        LoadedFrame f = ImageLoader.Load(path);
+        var stdout = new StringWriter();
+        var stderr = new StringWriter();
+        int exit = FlatCheckCli.Run(new[] { path, "--expo" }, stdout, stderr);
+        _out.WriteLine($"V-051: mosaic={f.RawMosaic} cfa={(f.Cfa == null ? "none" : f.Cfa.Letters)} exit={exit} stderr={stderr.ToString().Trim()}");
+
+        Assert.Equal(RawMosaic.XTrans, f.RawMosaic);
+        Assert.Null(f.Cfa);
+        Assert.Equal(1, exit);
+        Assert.Contains("--expo: Fujifilm - X-T2 - 20170114_174341_TFW04727.RAF vine de la un senzor X-Trans", stderr.ToString());
+        Assert.DoesNotContain("NU PARE UN FLAT BRUT", stdout.ToString());
+        Assert.DoesNotContain("VERDICT", stdout.ToString());
+    }
 }

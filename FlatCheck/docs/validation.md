@@ -168,6 +168,18 @@ The eight raws of V-041 to V-048 read RGGB, with their greens level too (Canon E
 same whether the margins are added to the mask or not; no raw with an odd margin was found
 (ADR 0123 lists the two other Canon files tried).
 
+### An X-Trans raw is refused by `--expo` by name (V-051, measured 2026-11-27)
+
+Held by `RawSampleTests` too (R-042, ADR 0124).
+
+| ID | File | Camera | libraw: visible of raw, mask | read as | `--expo` |
+|----|------|--------|------------------------------|---------|----------|
+| V-051 | `Samples/raw.pixls.us/Fujifilm - X-T2 - 20170114_174341_TFW04727.RAF` (raw.pixls.us `data/Fujifilm/X-T2/20170114_174341_TFW04727.RAF`, CC0, 23,346,352 bytes, downloaded 2026-11-27 with the owner's approval) | Fujifilm X-T2 | 6032 x 4028 of 6048 x 4038, `0x00000009` | an X-Trans mosaic, no 2 x 2 order | `ERROR: --expo: Fujifilm - X-T2 - 20170114_174341_TFW04727.RAF comes from an X-Trans sensor, whose colour mosaic is 6 x 6. The exposure check reads the four positions of a 2 x 2 Bayer mosaic, so it cannot measure this file.`, exit 1, no verdict |
+
+Before the fix the same file printed `mono/processed image (no CFA)`, `THE FILE DOES NOT LOOK
+LIKE A RAW FLAT`, a difference of 1.000 between the four parity parts and the advice about a
+Save from Siril, exit 1.
+
 ## Not automated
 
 Figures that exist in the design notes but have no case here, and why:
@@ -196,6 +208,9 @@ Every case also prints its measured figures as a JSON line, and appends it to th
 `FLATCHECK_VALIDATION_DUMP` when that is set; that is how the expected values were first filled.
 
 ## History
+
+- 2026-11-27: V-051 added, an X-Trans raw (Fujifilm X-T2) that `--expo` refuses by name, with
+  the fix of the review's CR-033 (ADR 0124); no figure of V-001 to V-050 touched.
 
 - 2026-11-27: V-050 added, the colour order of a ninth raw sample (Canon EOS 7D) and the
   greens check on all nine Bayer samples, with the fix of the review's CR-032 (ADR 0123); no

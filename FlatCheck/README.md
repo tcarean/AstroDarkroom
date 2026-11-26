@@ -454,6 +454,12 @@ difference is not cosmetic: on the same frame, 50.3 % against 53.9 %.
 or normalised) or if the four CFA positions are almost identical (the file is debayered). It
 catches exactly the mistake "I opened the raw in Siril and pressed Save".
 
+**Bayer sensors only.** A raw from a sensor without a 2 x 2 Bayer mosaic (Fujifilm's X-Trans, a
+monochrome camera) cannot be split into four colour positions, so `--expo` says so and measures
+nothing: `--expo: DSCF0001.RAF comes from an X-Trans sensor, whose colour mosaic is 6 x 6. The
+exposure check reads the four positions of a 2 x 2 Bayer mosaic, so it cannot measure this file.`
+`--histeq` still shows such a file.
+
 #### If you really need a raw FITS
 
 `--expo` does not need one: give it the camera's raw file. If you need the FITS for another

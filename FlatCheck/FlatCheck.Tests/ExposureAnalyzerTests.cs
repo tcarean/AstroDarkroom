@@ -590,6 +590,59 @@ public class ExposureAnalyzerTests
     }
 
     /// <summary>
+    /// R-042, the review's CR-033: libraw's mask says what mosaic a raw has. 9 is Fujifilm's
+    /// X-Trans (measured on an X-T2 RAF, V-051), 0 no mosaic at all, 1 a 16 x 16 table; every
+    /// other value is a 2 x 2 Bayer mask (0x4B4B4B4B on a Canon EOS 7D, 0xB4B4B4B4 on a D3300).
+    /// </summary>
+    [Theory]
+    [InlineData(9u, "XTrans")]
+    [InlineData(0u, "None")]
+    [InlineData(1u, "Other")]
+    [InlineData(0x4B4B4B4Bu, "Bayer")]
+    [InlineData(0xB4B4B4B4u, "Bayer")]
+    [InlineData(0x94949494u, "Bayer")]
+    public void R042_TheRawsMaskSaysWhichMosaicItHas(uint filters, string expected)
+        => Assert.Equal(expected, RawReader.MosaicOf(filters).ToString());
+
+    /// <summary>
+    /// R-042, the review's CR-033: a raw whose sensor is not a 2 x 2 Bayer mosaic is refused by
+    /// --expo with a sentence that names the sensor, before anything is measured. It used to
+    /// be split by the parity of its rows and columns all the same; on X-Trans the four parts
+    /// hold the same mix of colours, so the report said the file "does not look like a raw
+    /// flat ... you opened the NEF in Siril and pressed Save".
+    /// </summary>
+    [Theory]
+    [InlineData("XTrans", "DSCF0001.RAF vine de la un senzor X-Trans, cu mozaic de culoare de 6 x 6.")]
+    [InlineData("None", "DSCF0001.RAF nu are mozaic de culoare (senzor monocrom, sau raw deja transformat in culoare completa).")]
+    [InlineData("Other", "DSCF0001.RAF are un mozaic de culoare care nu e Bayer de 2 x 2.")]
+    public void R042_ARawThatIsNotABayerMosaicIsRefusedByName(string mosaic, string what)
+    {
+        var frame = new LoadedFrame { Image = TestImages.FlatCfa(N, N, 2000), RawMosaic = Enum.Parse<RawMosaic>(mosaic) };
+
+        var e = Assert.Throws<InvalidOperationException>(() => ExposureRun.RefuseUnlessBayer(frame, Path.Combine("flats", "DSCF0001.RAF")));
+
+        Assert.Equal("--expo: " + what + " Verificarea expunerii citeste cele patru pozitii ale unui mozaic Bayer de 2 x 2, "
+                   + "deci nu poate masura fisierul asta.", e.Message);
+    }
+
+    /// <summary>R-042: the X-Trans sentence in English, whole; and a Bayer raw and a FITS,
+    /// which says nothing about its mosaic, are let through.</summary>
+    [Fact]
+    public void R042_TheRefusalInEnglish_AndABayerFrameIsLetThrough()
+    {
+        using (Ui.Use(UiLanguage.English))
+        {
+            var xtrans = new LoadedFrame { Image = TestImages.FlatCfa(N, N, 2000), RawMosaic = RawMosaic.XTrans };
+            var e = Assert.Throws<InvalidOperationException>(() => ExposureRun.RefuseUnlessBayer(xtrans, "DSCF0001.RAF"));
+            Assert.Equal("--expo: DSCF0001.RAF comes from an X-Trans sensor, whose colour mosaic is 6 x 6. "
+                       + "The exposure check reads the four positions of a 2 x 2 Bayer mosaic, so it cannot measure this file.", e.Message);
+        }
+
+        ExposureRun.RefuseUnlessBayer(new LoadedFrame { Image = TestImages.FlatCfa(N, N, 2000), RawMosaic = RawMosaic.Bayer }, "DSC_0001.NEF");
+        ExposureRun.RefuseUnlessBayer(new LoadedFrame { Image = TestImages.FlatCfa(N, N, 2000) }, "flat.fit");
+    }
+
+    /// <summary>
     /// R-041 from the console: the refusal is one line on stderr, exit 1, and no verdict is
     /// printed. A 12-bit FITS (the white is guessed 4095) with --black 8192.
     /// </summary>

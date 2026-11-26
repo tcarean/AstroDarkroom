@@ -237,6 +237,12 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- `--expo` on a raw from a sensor that is not a 2 x 2 Bayer mosaic (Fujifilm's X-Trans, a
+  monochrome camera) says so and measures nothing: `--expo: DSCF0001.RAF comes from an X-Trans
+  sensor, whose colour mosaic is 6 x 6. The exposure check reads the four positions of a 2 x 2
+  Bayer mosaic, so it cannot measure this file.` (R-042, ADR 0124). It answered `THE FILE DOES
+  NOT LOOK LIKE A RAW FLAT` and blamed a Save from Siril. The Exposure tab shows the same
+  sentence; `--histeq` still shows the file.
 - A camera raw's colour order (the `R`, `G1`, `G2`, `B` names of `--expo` and the colours of
   `--histeq`) is read from libraw's mask at the first pixel of the visible area, as libraw
   defines it; the masked margins were added to it, which would have shifted the names by one

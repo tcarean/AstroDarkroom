@@ -100,7 +100,7 @@ a library extraction and not a copy is ADR 0011.
     stateless instance per format and asks each `Handles`; what nobody claims falls back
     to FITS, and that fallback is an explicit field rather than the last array element, so
     a reorder cannot break it silently. `Load` returns a `LoadedFrame` (pixels, FITS
-    header, ADU scale, CFA colour order, embedded preview); the missing fields are the
+    header, ADU scale, CFA colour order, a raw's kind of mosaic, embedded preview); the missing fields are the
     right answer per format, not errors - a raw has no FITS header, a FITS has neither an
     ADU scale nor a preview, and either may be silent about the mosaic order. Since the
     synthetic flat it also carries what the file knows about the shot - `FocalMm`,

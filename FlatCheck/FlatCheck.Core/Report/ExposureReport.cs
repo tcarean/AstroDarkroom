@@ -291,6 +291,31 @@ namespace FlatCheck
                    + "Da --sat si --black cu valorile corecte.");
         }
 
+        /// <summary>
+        /// The refusal of a raw whose sensor is not a 2 x 2 Bayer mosaic (R-042): it names the
+        /// file and what its sensor is, then says what the mode reads, so the person does not
+        /// look for a mistake in how the file was made.
+        /// </summary>
+        /// <param name="file">The file's name, without its folder.</param>
+        /// <param name="mosaic">What libraw says the sensor is; not
+        /// <see cref="RawMosaic.Bayer"/>.</param>
+        /// <returns>One line, in the interface language.</returns>
+        internal static string NotBayer(string file, RawMosaic mosaic)
+        {
+            string what = mosaic switch
+            {
+                RawMosaic.XTrans => T($"{file} comes from an X-Trans sensor, whose colour mosaic is 6 x 6.",
+                                      $"{file} vine de la un senzor X-Trans, cu mozaic de culoare de 6 x 6."),
+                RawMosaic.None => T($"{file} has no colour mosaic (a monochrome sensor, or a raw already made full colour).",
+                                    $"{file} nu are mozaic de culoare (senzor monocrom, sau raw deja transformat in culoare completa)."),
+                _ => T($"{file} has a colour mosaic that is not a 2 x 2 Bayer one.",
+                       $"{file} are un mozaic de culoare care nu e Bayer de 2 x 2."),
+            };
+            return "--expo: " + what + " "
+                 + T("The exposure check reads the four positions of a 2 x 2 Bayer mosaic, so it cannot measure this file.",
+                     "Verificarea expunerii citeste cele patru pozitii ale unui mozaic Bayer de 2 x 2, deci nu poate masura fisierul asta.");
+        }
+
         /// <summary>Where a level came from, in words.</summary>
         /// <param name="from">The origin.</param>
         /// <param name="option">The option that gives this level, named when the origin is the
