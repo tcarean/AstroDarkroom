@@ -97,7 +97,10 @@ internal static class CadenceAnalyzer
                 continue;
             }
 
-            DateTime thisEnd = t.AddSeconds(exposure);
+            // To the nearest tick of 100 ns. AddSeconds cuts the fraction of a second instead,
+            // and the double nearest an exposure such as 133.2 lies a hair under it: the end
+            // then fell one tick early and the pause after it read 16.8000001 (R-006).
+            DateTime thisEnd = t.AddTicks((long)Math.Round(exposure * TimeSpan.TicksPerSecond));
             start ??= t;
             if (end is null || thisEnd > end)
             {

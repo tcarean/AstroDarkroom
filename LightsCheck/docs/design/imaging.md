@@ -44,7 +44,8 @@ whose design notes (`docs/design/modes-expo.md`, `pipeline.md`, `png-output.md`,
   dcraw's `FC` of `filters` at the visible origin, the position's own number when the mask has
   no 2 x 2 order; a pattern larger than 2 x 2 is read at that block only, and one whose values
   are not all in the array counts as none. `DngTestData`, in the tests, writes the DNG files
-  the gate decodes.
+  the gate decodes, with the exposure, the f-number and the focal length as EXIF fractions
+  when a test asks.
 - `FitsReader` parses the header and the first 2D HDU; `LoadInfo` reads the header only.
   Its `FillShootingInfo` also reads `EXPTIME`, `ISOSPEED`, `DATE-OBS` and `XPIXSZ`.
 - `CfaPattern` names the four Bayer positions from `filters`+`cdesc` or `BAYERPAT`, shifted
@@ -61,7 +62,11 @@ whose design notes (`docs/design/modes-expo.md`, `pipeline.md`, `png-output.md`,
   and the verdict ladder of `Stats` (`Verdict`, `ResidualVerdict`, `Severity`), which read
   FlatCheck's thresholds.
 - Renamed: `ExposureScale` is `AduScale`; the namespace is `LightsCheck.Core`.
-- Added: the shot metadata above; `Camera` reads "Nikon D3300" (libraw gives make "Nikon",
+- Added: the shot metadata above; the four figures libraw keeps in single precision (shutter,
+  aperture, focal length, ISO) pass through `RawReader.Widen`, which formats the single with
+  its shortest round-trip decimal and parses that as a double, so 120.2 s is the double 120.2
+  (ADR 0070); the lens block's figures, FlatCheck's hunk, are widened as they are; `Camera`
+  reads "Nikon D3300" (libraw gives make "Nikon",
   model "D3300"; the model is prefixed with the make only when it does not already start with
   the make's first word, so "SONY" + "ILCE-7M3" reads "SONY ILCE-7M3").
 - Exceptions: `FitsReader` throws `InvalidDataException` where FlatCheck threw `Exception`

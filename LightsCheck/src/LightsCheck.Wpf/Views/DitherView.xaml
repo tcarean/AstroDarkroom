@@ -82,7 +82,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
             <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,8" TextWrapping="Wrap"
                        Text="{local:T En='How close each frame is to the nearest other frame of the session, whenever that one was taken. Under 10 px, the two put their hot pixels in the same place.', Ro='Cat de aproape e fiecare cadru de cel mai apropiat alt cadru din sesiune, oricand ar fi fost facut acela. Sub 10 px, cele doua isi pun pixelii calzi in acelasi loc.'}" />
             <Border Background="{StaticResource PanelBg2}" CornerRadius="4" Padding="6,4">
-              <local:SeriesChart Height="200" Bars="True" Points="{Binding NearestPoints}" Guides="{Binding StepGuides}" Title="px" Minimum="0" />
+              <local:SeriesChart Height="200" Bars="True" Points="{Binding NearestPoints}" Guides="{Binding NearestGuides}" Title="px" Minimum="0" />
             </Border>
           </StackPanel>
         </Border>

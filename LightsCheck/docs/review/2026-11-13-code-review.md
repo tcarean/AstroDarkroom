@@ -103,11 +103,11 @@ rule "Golden files").
 | CR-024 | 3 | common | to measure | The Frames tab cuts the `same spot` cell | fixed 6b6559c7 |
 | CR-025 | 3 | common | to measure | The Dithering tab cuts its table cells at 100 px | fixed dd2361b9 |
 | CR-026 | 3 | common | confirmed | The charts' tick labels are rounded more coarsely than their gridlines | fixed 4ff03324 |
-| CR-027 | 3 | common | confirmed | The nearest-frame chart carries the step chart's `move >= 5 px` line | open |
-| CR-028 | 3 | common | to measure | The CSV carries single-precision noise in the exposure and the f-number | open |
-| CR-029 | 3 | some setups | confirmed | The summary can say `the read noise adds NaN %` | open |
-| CR-030 | 3 | some setups | confirmed | On a float FITS every level prints as 0 | open |
-| CR-031 | 3 | some setups | confirmed | `--help` says `--pixel` comes before the file's `XPIXSZ` | open |
+| CR-027 | 3 | common | confirmed | The nearest-frame chart carries the step chart's `move >= 5 px` line | fixed 2462a19e |
+| CR-028 | 3 | common | to measure | The CSV carries single-precision noise in the exposure and the f-number | fixed effaf3ea |
+| CR-029 | 3 | some setups | confirmed | The summary can say `the read noise adds NaN %` | fixed 651ebcd7 |
+| CR-030 | 3 | some setups | confirmed | On a float FITS every level prints as 0 | fixed eba62ae7 |
+| CR-031 | 3 | some setups | confirmed | `--help` says `--pixel` comes before the file's `XPIXSZ` | fixed b53e191d |
 | CR-032 | 3 | some setups | confirmed | Hidden and sidecar files are taken as frames | open |
 | CR-033 | 3 | some setups | confirmed | A frame without a focal length prints `- mm` | open |
 | CR-034 | 3 | some setups | confirmed | `that is 0 s of exposure` when the frames carry no exposure | open |
@@ -141,6 +141,9 @@ rule "Golden files").
 | CR-062 | 4 | - | confirmed | The fixtures' star grid repeats, so frames with no shift register one column over | open |
 | CR-063 | 3 | some setups | confirmed | A long file name pushes its reasons out of line in the REJECTED block | open |
 | CR-064 | 3 | common | confirmed | The Romanian tip of the thread field has two spaces before `nuclee` | open |
+| CR-065 | 2 | slip | to measure | The export dialog is given the session folder as it was typed, which can close the window | open |
+| CR-066 | 3 | rare | confirmed | A shot noise barely above the read noise prints `the read noise adds 3063.9 %` | open |
+| CR-067 | 4 | crafted | to measure | A FITS with an exposure beyond the calendar's range ends the run | open |
 
 After the entries: the six findings in the files copied from FlatCheck (CP-1 to CP-6), fixed
 there first, and the cleanup list, which holds what is not a defect.
@@ -625,7 +628,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Should: the 10 px line alone.
 - Test: `MainViewModelTests.cs:250-254` checks `StepGuides` only.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 2462a19e (the chart of the nearest other frame has a guide list of its own, `NearestGuides`, with the `10 px: another spot` line alone: R-030; the step chart keeps both lines)
 
 ### CR-028 The CSV carries single-precision noise in the exposure and the f-number
 
@@ -641,7 +644,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Test: none; no gate test decodes a raw (CR-058). The conversion as a helper: `120.2f` must
   give exactly `120.2`.
 - Evidence: to measure (one `--out` run on a raw session shows the cells).
-- Status: open
+- Status: fixed effaf3ea (shown first on three raws of the Veil session of 2026-10-06: `120.19999694824219`, `2.799999952316284`, and a pause of 22.8 s as `22.8000031`; the exposure, the f-number, the focal length and the ISO are taken from libraw by the shortest decimal that gives the same single-precision value, `RawReader.Widen`: R-003, ADR 0070; the cells read `120.2`, `2.8` and `22.8`; since 6c9cdbbc the end of an exposure is worked out to the nearest 100 ns, the review of the branch having found a pause of 16.8 s after an exposure of 133.2 s still reading `16.8000001`: R-006; the CSV still writes every digit of a number, and the lens block's figures, never written unrounded, are widened as they were)
 
 ### CR-029 The summary can say `the read noise adds NaN %`
 
@@ -655,7 +658,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Should: no figure where there is none.
 - Test: `SeriesReport.SummaryRows` on a result whose sample holds a ratio of -0.3.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 651ebcd7 (for a channel whose noise is not above the biases' the row ends `the sky's own noise does not show above the read noise`, the text the owner approved with the plan of 2026-11-26, instead of `the read noise adds NaN %`: R-024; the ratio, negative or zero, is still written, and the verdict is `MARGINAL` as before)
 
 ### CR-030 On a float FITS every level prints as 0
 
@@ -670,7 +673,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Should: decimals that follow the scale.
 - Test: none writes a report for a float frame.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed eba62ae7 (a level on a scale shorter than 10 ADU, the 0..1 of a float FITS, is written with five decimals and a noise with six, the rule the owner approved with the plan of 2026-11-26: R-101, ADR 0071; in `--frame`, the `bg` column, the sky and read-noise rows, the summary's exposure row and the pattern's strength; nothing changes on an integer scale; the `bg` column of the window's Frames tab, which had room for six letters, is 60 px since 1a071abc, for the seven of such a level, and since 6c9cdbbc a longer one is cut with an ellipsis and whole in its tooltip; a float FITS whose pixels are not on 0..1 is read on 0..1 as before (R-017) and its levels carry five decimals they do not need; the read noise takes the lights' decimals also when the biases are on another scale, which is not handled)
 
 ### CR-031 `--help` says `--pixel` comes before the file's `XPIXSZ`
 
@@ -684,7 +687,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Should: the help in the order of R-066.
 - Test: the goldens `help.txt` and `en_help.txt` pin the sentence.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed b53e191d (the help says `--pixel` is `used only when the files do not say it themselves (XPIXSZ)`, then the raw, then 3.92, the order of R-066, in both languages, the text the owner approved with the plan of 2026-11-26: R-004; the goldens `help.txt` and `en_help.txt` changed by those lines)
 
 ### CR-032 Hidden and sidecar files are taken as frames
 
@@ -1043,6 +1046,7 @@ there first, and the cleanup list, which holds what is not a defect.
   - The two columns need 980 px with their margin; the window's minimum width is 960.
   - Since 2026-11-21 the table is 1716 px: the `same spot` column grew from 100 to 136 px
     (CR-024).
+  - Since 2026-11-26 the table is 1724 px: the `bg` column grew from 52 to 60 px (CR-030).
 - Evidence: to measure (the sums were read; each needs a look at the window).
 - Status: open
 
@@ -1271,6 +1275,66 @@ In `tests/LightsCheck.Wpf.Tests/`:
 - Should: one space.
 - Test: none holds the Romanian sentence.
 - Evidence: confirmed (by reading; not run).
+- Status: open
+
+### CR-065 The export dialog is given the session folder as it was typed, which can close the window
+
+- Added 2026-11-26 by the task that fixed CR-027 to CR-031 (ADR 0046, point 7); not one of the
+  61 entries of the review. Seen on 2026-11-22 from DarksCheck, whose window had the same lines
+  (its CR-021, its ADR 0071). Severity 2, reach `slip`: it stands here, at the end, as a new
+  entry does, and is taken in the table's order.
+- Where: `src/LightsCheck.Wpf/MainWindow.xaml.cs` (`ExportFiles`): `dlg.InitialDirectory =
+  _vm.Folder;`.
+- What happens: the folder dialog of `Write the files...` is told to start in the session
+  folder as the view-model holds it, with no check. In DarksCheck WPF's folder dialog threw,
+  and the window closed, for a start folder that is `.`, holds a `/` or a `.` or `..` part,
+  starts with `\\?\`, or names a drive or a share that is no longer there. The window's
+  folder can be such a path when it comes from the command line (CR-050: a relative folder
+  stays relative) or when the drive is unplugged after the analysis.
+- Should: a start folder the dialog takes (a full path that exists, no device prefix), or
+  none; DarksCheck's fix is its `Presentation/DialogFolder.StartIn`.
+- Test: none.
+- Evidence: to measure (read here; the throw was seen in DarksCheck, not run in LightsCheck).
+- Status: open
+
+### CR-066 A shot noise barely above the read noise prints `the read noise adds 3063.9 %`
+
+- Added 2026-11-26 by the task that fixed CR-027 to CR-031, from the review of its branch (ADR
+  0046, point 7); not one of the 61 entries of the review. Severity 3, reach `rare`: it stands
+  here, at the end, as a new entry does, and is taken in the table's order.
+- Where: `src/LightsCheck.Core/Analysis/NoiseAnalyzer.cs` (`Swamping`, `PenaltyPct`);
+  `src/LightsCheck.Core/Report/SeriesReport.cs` (`Exposure`, `NoiseRows`).
+- What happens: what the read noise adds is `100 (sqrt(1 + 1 / ratio) - 1)` whenever the shot
+  variance is above zero, however little. Since CR-029 a ratio at or under zero is said in
+  words; a ratio just above zero still gets the figure.
+- Case: a channel whose frame is a hair noisier than the biases, ratio 0.001: `shot/read 0.0
+  (good from 10), the read noise adds 3063.9 %` in SUMMARY, and `extra noise 3063.9 %` in
+  EXPOSURE AND NOISE. The figure is the formula's, and says nothing a reader can use.
+- Should: the owner's call on the words; a limit under which the row says, as for a ratio
+  under zero, that the sky's own noise does not show above the read noise.
+- Test: none; `R024_TheExposureRowHasNoFigureWhereTheReadNoiseAddsNone` holds the ratio under
+  zero only.
+- Evidence: confirmed (the arithmetic; not run).
+- Status: open
+
+### CR-067 A FITS with an exposure beyond the calendar's range ends the run
+
+- Added 2026-11-26 by the task that fixed CR-027 to CR-031, from the second review of its
+  branch (ADR 0046, point 7); not one of the 61 entries of the review. Severity 4, reach
+  `crafted`: it stands here, at the end, as a new entry does, and is taken in the table's
+  order.
+- Where: `src/LightsCheck.Core/Analysis/CadenceAnalyzer.cs` (`Analyze`, the end of an
+  exposure); `src/LightsCheck.Core/Imaging/FitsReader.cs` (`FillShootingInfo`, `EXPTIME`).
+- What happens: an `EXPTIME` is taken whenever it is above 0, with no upper limit, and the
+  cadence adds it to the frame's time. A value the calendar cannot hold, an infinite one
+  included (`EXPTIME = 1E999` reads as infinity), makes that addition throw an
+  `ArgumentOutOfRangeException`. It did so before 2026-11-26 too, through `AddSeconds`.
+- Case: one such file among the lights. The console catches the exception around the whole run
+  (`Program.cs`, an `ArgumentException`), so the run ends with an `ERROR:` line and no report,
+  for one frame's header. What the inventory and the window do was not followed.
+- Should: an exposure that cannot be one treated as missing, as a frame without `EXPTIME` is.
+- Test: none.
+- Evidence: to measure (read; not run).
 - Status: open
 
 ## The files copied from FlatCheck

@@ -322,7 +322,10 @@ variance is total minus read; the swamping ratio shot over read variance; the pe
 and blue, as the hand report found. The report's `Exposure` takes its verdict on the lowest
 ratio as the row writes it (`RunReport.Shown`, the written digits read back), so the word
 cannot stand against the figure beside it, and `NoiseRows` works the `5` of `adds under 5 %`
-out of `PenaltyPct(Th.SwampingRatioOk)`, the first whole percent above it (ADR 0067). `SeriesAnalyzer` takes the sample: the first, the middle and the last of the
+out of `PenaltyPct(Th.SwampingRatioOk)`, the first whole percent above it (ADR 0067). A
+channel whose shot variance is not above zero has a penalty that is not a number: `NoiseRows`
+writes `-` for it and `Exposure` ends its row in words, never with `NaN %` (R-024).
+`SeriesAnalyzer` takes the sample: the first, the middle and the last of the
 measured frames, those flagged `ShortExposure` left out (unless every measured frame is,
 when they are sampled all the same), since a frame with almost no sky
 reads a ratio near zero that the summary's verdict, the weakest channel of the sample, would
@@ -335,6 +338,9 @@ Each section is a list of `ReportRow(Label, Value, Verdict)` built by a producer
 `RejectedRows`); `Write` prints every row as the label in a 19-column field, a colon, then the
 verdict word and the value, and the window binds the same rows (ADR 0008). A section's text
 therefore has one label column; a label longer than the field pushes its colon right.
+A level in ADU has the decimals of its scale (`RunReport.LevelDecimals`, R-101, in the note
+of the console): the `bg` cell of `FrameRows` those of its own frame, the rows of the whole
+session those of the first measured frame.
 `FrameRows` formats the table's cells once for the console and the window; the console's
 `Write` hands them to `TextTable` (the note of the console), the window has its own columns (`SpotCell` the
 `k/n from f` cell of a run, `-` outside one), `RejectedRows` and `RejectedHeading` the

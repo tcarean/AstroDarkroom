@@ -52,7 +52,12 @@ and `SeriesRun` read the file once.
 per frame index, so a filtered list (the good frames only) works too. A frame with a
 timestamp and an exposure is timed: the first timed start is `Start`, the latest end
 (start plus exposure) is `End`, the exposures sum to `IntegrationSeconds`, and the pause
-before a timed frame is its start minus the previous timed frame's end. A frame without a
+before a timed frame is its start minus the previous timed frame's end. The end is worked out
+in ticks, the exposure rounded to the nearest 100 ns: `DateTime.AddSeconds` cuts the fraction
+instead, which put the end one tick early whenever the fraction of a second times ten million
+came out, as a double, just short of a whole count of ticks (133.2 s and 2.3 s, whose doubles
+lie under their decimals; not 0.6 s, which lies under too but whose product is whole), and a
+stray digit in the pause after it (R-006). A frame without a
 time or an exposure gets no pause, breaks the chain (the next timed frame gets none either)
 and stays out of the span and the integration. `DutyPct` is integration over span; 0 when
 nothing is timed. `Backwards` (`FirstBackwards`) is the first pair of frames with a time, the
@@ -117,7 +122,11 @@ puts a `+` before whatever `F` wrote without a minus, `+0.00` for such a figure.
 trail in a frame's flag (`SeriesAnalyzer`) and the labels along the value axis of the window's
 charts (`ChartElement.Num`) are written by `F` too. `Shown(value, decimals)` is the figure as the
 user reads it, the text of `F` read back, for a word that is decided beside its figure (ADR
-0067). `Duration(seconds)` prints `48 s`, `54 min` or
+0067). `LevelDecimals(scale)` is how many decimals a level in ADU gets, 0 on a scale of 10 ADU
+or more and 5 on the 0..1 of a float FITS (R-101, ADR 0071); `FrameReport` asks it for the
+frame it writes, `SeriesReport.FrameRows` for each frame, and the rows of the whole session
+for the first measured frame (`SeriesReport.LevelDecimals`); a noise gets one decimal more.
+`Duration(seconds)` prints `48 s`, `54 min` or
 `3 h 22 min`;
 `DurationToTheSecond(seconds)` rounds the same way and keeps the seconds: `38 s`, `45 min 12 s`,
 `2 h 54 min 30 s`. Every report in `Report/` uses them, so no text is formatted by a view-model

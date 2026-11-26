@@ -997,6 +997,54 @@ public class SeriesTests
     }
 
     /// <summary>
+    /// A channel whose noise is not above the biases' has a ratio at or under zero and no
+    /// figure for what the read noise adds (`NoiseAnalyzer.Swamping`): the exposure row of
+    /// SUMMARY then says so in words and never writes `NaN %` (R-024, CR-029 of the review of
+    /// 2026-11-13). The pattern session's result with a noise sample of one frame whose red
+    /// channel is such a channel.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R024_TheExposureRowHasNoFigureWhereTheReadNoiseAddsNone(bool english)
+    {
+        using IDisposable _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        SeriesResult pattern = RunPattern();
+        static ChannelNoise Channel(string name, double r) => new(name, 2000, 40, 38, 1.4, r, 100 * (Math.Sqrt(1 + 1 / r) - 1));
+        // As Swamping builds it when the total variance is under the read variance: no shot
+        // sigma, no gain, a negative ratio, a penalty that is not a number.
+        ChannelNoise faint = new("R", 3, 2.8, 0, null, -0.3, double.NaN);
+        IReadOnlyList<IReadOnlyList<ChannelNoise>> sample = [[faint, Channel("G1", 31.0), Channel("G2", 30.5), Channel("B", 14.2)]];
+        SeriesResult r = pattern with { Series = pattern.Series with { Swamping = sample, SwampingFrames = [1] } };
+
+        ReportRow row = Assert.Single(SeriesReport.SummaryRows(r), x => x.Label == (english ? "exposure" : "expunere"));
+
+        Assert.DoesNotContain("NaN", row.Value, StringComparison.Ordinal);
+        Assert.Equal(english ? "MARGINAL" : "LA LIMITA", row.Verdict);
+        Assert.EndsWith(
+            english
+                ? "; the weakest is channel R: shot/read -0.3 (good from 10), the sky's own noise does not show above the read noise"
+                : "; cel mai slab e canalul R: shot/citire -0.3 (bine e de la 10), zgomotul cerului nu se vede peste zgomotul de citire",
+            row.Value, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// What `NoiseAnalyzer.Swamping` hands the report for a light no noisier than the biases:
+    /// the case the exposure row words (R-024, CR-029).
+    /// </summary>
+    [Fact]
+    public void R024_AChannelNoNoisierThanTheBiasesHasANegativeRatioAndNoPenalty()
+    {
+        ChannelLevel light = new("R", 'R', 3, 0, 0, 2.8);
+        ReadNoise read = new("R", 3.3, 3.3);
+
+        ChannelNoise c = Assert.Single(NoiseAnalyzer.Swamping([light], [read]));
+
+        Assert.True(c.SwampingRatio < 0, $"ratio {c.SwampingRatio}");
+        Assert.True(double.IsNaN(c.PenaltyPct));
+    }
+
+    /// <summary>
     /// The `what it means` row says what the read noise adds from the threshold up as the first
     /// whole percent above what it adds at the threshold (R-024). This pins the text and the
     /// constant at today's values, a threshold of 10 and `under 5 %`: it fails on any change of

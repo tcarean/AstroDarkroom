@@ -96,7 +96,7 @@ public class WindowLanguageTests
                 texts.AddRange(Texts(Render((FrameworkElement)new AboutWindow(SystemParameters.WorkArea).Content, "en-about", 600, 1000)));
 
                 // What the charts draw themselves, outside the visual tree.
-                texts.AddRange(vm.StepGuides.Concat(vm.ElongationGuides).Select(g => g.Label));
+                texts.AddRange(vm.StepGuides.Concat(vm.NearestGuides).Concat(vm.ElongationGuides).Select(g => g.Label));
                 texts.AddRange([vm.MapXLabel, vm.MapYLabel, vm.Report, WindowTexts.GridNote("10"), WindowTexts.Busy(0, 8), WindowTexts.Busy(3, 8), WindowTexts.BusyRegistering, WindowTexts.Stopping, WindowTexts.PixelChanged("3.92", "4.30"), WindowTexts.Cancelled, WindowTexts.ChooseTitle, WindowTexts.ExportTitle, WindowTexts.CropsBusy, WindowTexts.NoCrops]);
                 texts.AddRange(vm.StepPoints.Select(p => p.Tip ?? ""));
 
@@ -142,7 +142,7 @@ public class WindowLanguageTests
                     Assert.True(vm.HasResult);
 
                     List<string> texts = [.. Texts(Render(new DitherView { DataContext = vm }, null, h: 1200))];
-                    texts.AddRange(vm.StepGuides.Select(g => g.Label));
+                    texts.AddRange(vm.StepGuides.Concat(vm.NearestGuides).Select(g => g.Label));
                     texts.AddRange([vm.MapXLabel, vm.MapYLabel, WindowTexts.GridNote("10")]);
                     texts.AddRange(vm.StepPoints.Select(p => p.Tip ?? ""));
                     foreach (string text in texts)
@@ -266,6 +266,62 @@ public class WindowLanguageTests
                     }
                 }
             }
+        });
+    }
+
+    /// <summary>
+    /// The Frames table shows the `bg` cell of a float light whole (R-101, CR-030): a level on
+    /// the scale 0..1 has five decimals, seven letters where a camera's count has five at
+    /// most, measured in the cell's font and in the window's text formatting against the room
+    /// the table gives the cell. The title stands over its cells, and so does the title of the
+    /// column after it; a cell longer still is set to be cut with an ellipsis and has its text
+    /// as a tooltip (the two properties are read, no cut cell is drawn).
+    /// </summary>
+    [Fact]
+    public async Task R101_TheFramesTabShowsTheLevelOfAFloatLightWhole()
+    {
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern, floatScale: true);
+        await _sta.InvokeAsync(async () =>
+        {
+            MainViewModel vm = new();
+            await vm.OpenAsync(f.Root);
+            FramesView view = new() { DataContext = vm };
+            TextOptions.SetTextFormattingMode(view, TextOptions.GetTextFormattingMode(new MainWindow(vm)));
+            Render(view, null);
+            static string? Bound(TextBlock tb, DependencyProperty p) => System.Windows.Data.BindingOperations.GetBinding(tb, p)?.Path.Path;
+            static double Room(TextBlock tb) => System.Windows.Controls.Primitives.LayoutInformation.GetLayoutSlot(tb).Width - tb.Margin.Left - tb.Margin.Right;
+            double Left(TextBlock tb) => tb.TranslatePoint(new Point(0, 0), view).X;
+            List<TextBlock> all = TextBlocks(view).ToList();
+            List<TextBlock> cells = all.Where(tb => Bound(tb, TextBlock.TextProperty) == nameof(FrameRowVm.Background)).ToList();
+            Assert.Equal(vm.Frames.Count, cells.Count);
+
+            Assert.All(cells, cell =>
+            {
+                Assert.Matches(@"^0\.\d{5}$", cell.Text);
+                TextBlock probe = new() { Text = cell.Text, FontFamily = cell.FontFamily, FontSize = cell.FontSize, FontWeight = cell.FontWeight, FontStyle = cell.FontStyle };
+                TextOptions.SetTextFormattingMode(probe, TextOptions.GetTextFormattingMode(cell));
+                probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                Assert.True(probe.DesiredSize.Width <= Room(cell), $"{probe.DesiredSize.Width:F0} px of text in a cell of {Room(cell):F0} px: {cell.Text}");
+            });
+
+            // As in R-099's test: the rows start a pixel right of the title row, every column alike.
+            TextBlock firstTitle = Assert.Single(all, tb => tb.Text == "nr");
+            TextBlock firstCell = all.First(tb => Bound(tb, TextBlock.TextProperty) == nameof(FrameRowVm.Index));
+            double shift = Left(firstCell) - Left(firstTitle);
+            TextBlock title = Assert.Single(all, tb => tb.Text == "fond");
+            Assert.Equal(Room(cells[0]), Room(title));
+            Assert.Equal(Left(title) + shift, Left(cells[0]), 0.5);
+            TextBlock pauseTitle = Assert.Single(all, tb => tb.Text == "pauza");
+            TextBlock pauseCell = all.First(tb => Bound(tb, TextBlock.TextProperty) == nameof(FrameRowVm.Pause));
+            Assert.Equal(Left(pauseTitle) + shift, Left(pauseCell), 0.5);
+
+            // A level longer than the cell (a level under zero; a float file whose pixels are
+            // not on 0..1 and so read `2000.12345`) is cut with a mark and whole in its tip.
+            Assert.All(cells, cell =>
+            {
+                Assert.Equal(TextTrimming.CharacterEllipsis, cell.TextTrimming);
+                Assert.Equal(nameof(FrameRowVm.Background), Bound(cell, FrameworkElement.ToolTipProperty));
+            });
         });
     }
 

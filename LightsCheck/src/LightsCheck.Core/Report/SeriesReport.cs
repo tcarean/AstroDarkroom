@@ -65,7 +65,10 @@ internal sealed record ReportTable(string Title, IReadOnlyList<string> Columns, 
 /// <param name="Elongation">The median elongation of the stars, two decimals.</param>
 /// <param name="Fwhm">The median FWHM in pixels, two decimals.</param>
 /// <param name="Stars">How many stars were detected.</param>
-/// <param name="Background">The median green background in ADU above black, no decimals.</param>
+/// <param name="Background">
+/// The median green background in ADU above black, with the decimals of the frame's scale
+/// (<see cref="RunReport.LevelDecimals"/>): none on an integer scale.
+/// </param>
 /// <param name="Pause">The pause before the frame, in whole seconds with " s".</param>
 /// <param name="Step">The registered step from the previous frame in pixels, one decimal.</param>
 /// <param name="Dx">
@@ -182,7 +185,7 @@ internal static class SeriesReport
                 f.Info.Timestamp is DateTime t ? t.ToString("HH:mm:ss", Inv) : "-",
                 f.Info.ExposureSeconds is double ex ? RunReport.F(ex, 1) + " s" : "-",
                 ClassWord(s.Classes[i]), Opt(m?.ElongationMedian, 2), Opt(m?.FwhmMedian, 2),
-                m is null ? "-" : m.Detected.ToString(Inv), Opt(m?.BackgroundMedian, 0),
+                m is null ? "-" : m.Detected.ToString(Inv), Opt(m?.BackgroundMedian, m is null ? 0 : RunReport.LevelDecimals(m.Scale)),
                 r.Cadence.PauseSeconds[i] is double p ? RunReport.F(p, 0) + " s" : "-",
                 step, Opt(g?.Dx, 1), Opt(g?.Dy, 1), move, SpotCell(d.SpotRun[i]), Reasons(s.Flags[i]),
                 d.Step[i] is null ? null : T($"frame {f.Info.Index.ToString(Inv)}: step {step} px; {move}", $"cadrul {f.Info.Index.ToString(Inv)}: pas {step} px; {move}")));
@@ -513,7 +516,8 @@ internal static class SeriesReport
     /// The EXPOSURE AND NOISE section, in plain words (R-078): the sky background of the first
     /// and last good frames, the read noise per channel from the bias pair, then per sampled frame
     /// the sky, the shot-to-read ratio and the extra noise of each channel, and the row that says
-    /// what the ratio means.
+    /// what the ratio means. The levels and the read noise have the decimals of the session's
+    /// scale (<see cref="LevelDecimals"/>, R-101).
     /// </summary>
     /// <param name="r">The result of the series run; not null.</param>
     /// <returns>
@@ -524,7 +528,8 @@ internal static class SeriesReport
     {
         ArgumentNullException.ThrowIfNull(r);
         SeriesAnalysis s = r.Series;
-        string first = Opt(s.Background.First, 0), last = Opt(s.Background.Last, 0);
+        int d = LevelDecimals(r);
+        string first = Opt(s.Background.First, d), last = Opt(s.Background.Last, d);
         List<ReportRow> rows =
         [
             new(T("sky background (good frames, first -> last)", "fondul cerului (cadrele bune, primele -> ultimele)"), T(
@@ -538,12 +543,12 @@ internal static class SeriesReport
             return rows;
         }
 
-        rows.Add(new(readNoise, string.Join("  ", s.ReadNoise.Select(n => $"{n.Name} {RunReport.F(n.PairSigma, 1)}")) + T(" ADU (the noise the sensor adds to every frame, measured from two biases)", " ADU (zgomotul pe care il adauga senzorul la fiecare cadru, masurat din doua bias-uri)")));
+        rows.Add(new(readNoise, string.Join("  ", s.ReadNoise.Select(n => $"{n.Name} {RunReport.F(n.PairSigma, d + 1)}")) + T(" ADU (the noise the sensor adds to every frame, measured from two biases)", " ADU (zgomotul pe care il adauga senzorul la fiecare cadru, masurat din doua bias-uri)")));
         for (int i = 0; i < s.SwampingFrames.Count; i++)
         {
             rows.Add(new($"{T("frame", "cadrul")} {s.SwampingFrames[i].ToString(Inv),3}", string.Join("  ", s.Swamping![i].Select(c =>
             {
-                string sky = RunReport.F(c.Sky, 0), ratio = RunReport.F(c.SwampingRatio, 1), extra = double.IsNaN(c.PenaltyPct) ? "-" : RunReport.F(c.PenaltyPct, 1) + " %";
+                string sky = RunReport.F(c.Sky, d), ratio = RunReport.F(c.SwampingRatio, 1), extra = double.IsNaN(c.PenaltyPct) ? "-" : RunReport.F(c.PenaltyPct, 1) + " %";
                 return T($"{c.Name}: sky {sky}, shot/read {ratio}, extra noise {extra}", $"{c.Name}: cer {sky}, shot/citire {ratio}, zgomot in plus {extra}");
             }))));
         }
@@ -1087,7 +1092,7 @@ internal static class SeriesReport
             : Count(r.Session.Darks.Count, ("dark", "dark"), ("darks", "dark-uri")) + T($" in {SessionFolder.DarksName}\\, with which Siril takes the pattern out", $" in {SessionFolder.DarksName}\\, cu care Siril scoate pattern-ul");
         string value = p.Status switch
         {
-            PatternStatus.Measured => MeasuredPattern(p),
+            PatternStatus.Measured => MeasuredPattern(p, LevelDecimals(r) + 1),
             PatternStatus.TooFewFrames => T($"cannot be measured (fewer than {Th.PatternMinFrames.ToString(Inv)} frames measured)", $"nu se poate masura (mai putin de {RoCount(Th.PatternMinFrames)}cadre masurate)"),
             PatternStatus.Unregistered => T("cannot be measured (the frames could not be aligned)", "nu se poate masura (cadrele nu s-au putut alinia)"),
             PatternStatus.FramesDidNotMove => T(
@@ -1103,12 +1108,16 @@ internal static class SeriesReport
     /// one frame's noise, the hot pixels per million pixels and where it was read (R-046).
     /// </summary>
     /// <param name="p">The measured pattern; not null.</param>
+    /// <param name="decimals">
+    /// How many decimals the strength is written with: one more than a level of the session's
+    /// scale, 1 on an integer scale (R-101).
+    /// </param>
     /// <returns>The figures, the first position carrying the units and the noun.</returns>
-    private static string MeasuredPattern(SensorPattern p)
+    private static string MeasuredPattern(SensorPattern p, int decimals)
     {
         IEnumerable<string> sigmas = Enumerable.Range(0, p.PatternSigma.Count).Select(i =>
         {
-            string sigma = (double.IsNaN(p.PatternSigma[i]) ? "-" : RunReport.F(p.PatternSigma[i], 1)) + (i == 0 ? " ADU" : "");
+            string sigma = (double.IsNaN(p.PatternSigma[i]) ? "-" : RunReport.F(p.PatternSigma[i], decimals)) + (i == 0 ? " ADU" : "");
             string share = double.IsNaN(p.FractionOfFrame(i)) ? "-" : RunReport.F(100 * p.FractionOfFrame(i), 0) + " %";
             return T(
                 $"{sigma} on {p.Names[i]} ({share}{(i == 0 ? " of one frame's noise" : "")})",
@@ -1569,18 +1578,21 @@ internal static class SeriesReport
     /// shot-to-read ratio is the lowest of all the sampled frames.
     /// </summary>
     /// <param name="s">The series analysis.</param>
-    /// <param name="r">The result of the series run (not read).</param>
+    /// <param name="r">The result of the series run, for the decimals of the sky's level (R-101).</param>
     /// <returns>
     /// GOOD (BUNA) when that ratio, as the text shows it with one decimal, reaches
     /// <see cref="Th.SwampingRatioOk"/>, MARGINAL (LA LIMITA) under it (ADR 0067), NOT MEASURED
     /// (NEMASURAT) without biases or without a finite ratio; the text opens with the sky on
     /// green of the first and last good frames in ADU and ends with what the read noise adds,
-    /// in percent with one decimal.
+    /// in percent with one decimal, or, for a channel whose noise is not above the biases'
+    /// and so has no such figure, with `the sky's own noise does not show above the read
+    /// noise` (`zgomotul cerului nu se vede peste zgomotul de citire`).
     /// </returns>
     private static (string Verdict, string Text) Exposure(SeriesAnalysis s, SeriesResult r)
     {
+        int d = LevelDecimals(r);
         string bg = s.Background.First is double bf && s.Background.Last is double bl
-            ? T($"the sky on green: {RunReport.F(bf, 0)} -> {RunReport.F(bl, 0)} ADU", $"cerul pe verde: {RunReport.F(bf, 0)} -> {RunReport.F(bl, 0)} ADU")
+            ? T($"the sky on green: {RunReport.F(bf, d)} -> {RunReport.F(bl, d)} ADU", $"cerul pe verde: {RunReport.F(bf, d)} -> {RunReport.F(bl, d)} ADU")
             : T("the sky could not be measured", "cerul nu s-a putut masura");
         if (s.Swamping is null || s.Swamping.Count == 0)
         {
@@ -1593,11 +1605,16 @@ internal static class SeriesReport
             return (T("NOT MEASURED", "NEMASURAT"), bg + T("; the shot/read ratio could not be measured (the measured area is too small)", "; raportul shot/citire nu s-a putut masura (zona masurata e prea mica)"));
         }
 
-        string ratio = RunReport.F(worst.SwampingRatio, 1), extra = RunReport.F(worst.PenaltyPct, 1), ok = RunReport.F(Th.SwampingRatioOk, 0);
+        string ratio = RunReport.F(worst.SwampingRatio, 1), ok = RunReport.F(Th.SwampingRatioOk, 0);
+        // A channel no noisier than the biases has a ratio at or under zero and no figure for
+        // what the read noise adds (NoiseAnalyzer.Swamping): said in words, never `NaN %`.
+        string adds = double.IsNaN(worst.PenaltyPct)
+            ? T("the sky's own noise does not show above the read noise", "zgomotul cerului nu se vede peste zgomotul de citire")
+            : T($"the read noise adds {RunReport.F(worst.PenaltyPct, 1)} %", $"zgomotul de citire adauga {RunReport.F(worst.PenaltyPct, 1)} %");
         // Judged on the ratio as written, so `10.0 (good from 10)` never stands under MARGINAL.
         return (RunReport.Shown(worst.SwampingRatio, 1) >= Th.SwampingRatioOk ? T("GOOD", "BUNA") : T("MARGINAL", "LA LIMITA"), T(
-            $"{bg}; the weakest is channel {worst.Name}: shot/read {ratio} (good from {ok}), the read noise adds {extra} %",
-            $"{bg}; cel mai slab e canalul {worst.Name}: shot/citire {ratio} (bine e de la {ok}), zgomotul de citire adauga {extra} %"));
+            $"{bg}; the weakest is channel {worst.Name}: shot/read {ratio} (good from {ok}), {adds}",
+            $"{bg}; cel mai slab e canalul {worst.Name}: shot/citire {ratio} (bine e de la {ok}), {adds}"));
     }
 
     /// <summary>
@@ -1918,6 +1935,16 @@ internal static class SeriesReport
         List<double> x = v.Where(a => a is not null).Select(a => a!.Value).ToList();
         return x.Count > 0 ? Raster.Percentile(x, 50) : null;
     }
+
+    /// <summary>
+    /// The decimals of a level in the rows that speak of the whole session (R-101): those of
+    /// the scale of the first frame that was measured, since the frames of a session share
+    /// their scale; 0 when no frame was measured.
+    /// </summary>
+    /// <param name="r">The result of the series run; not null.</param>
+    /// <returns>0 on an integer scale, 5 on the 0..1 of a float FITS.</returns>
+    private static int LevelDecimals(SeriesResult r)
+        => r.Frames.Select(f => f.Measurement).FirstOrDefault(m => m is not null) is FrameMeasurement first ? RunReport.LevelDecimals(first.Scale) : 0;
 
     /// <summary>An optional figure with a fixed number of decimals, or "-".</summary>
     /// <param name="v">The figure; null when unknown.</param>

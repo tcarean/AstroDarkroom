@@ -30,7 +30,9 @@ internal static class FrameReport
     /// Writes the block of one measured frame: a blank line, the heading with its index and file
     /// name, then one line each for the size and ADU scale, the CFA levels, the green
     /// background and noise, the star counts, the FWHM, the elongation, the halo, the trails
-    /// and the registration stars. A missing figure is written as "-".
+    /// and the registration stars. A missing figure is written as "-". The levels and the
+    /// noise have the decimals of the frame's scale (<see cref="RunReport.LevelDecimals"/>,
+    /// R-101): none and one on an integer scale, five and six on the 0..1 of a float FITS.
     /// </summary>
     /// <param name="frame">The frame and its measurement; not null.</param>
     /// <param name="w">Where the lines go; not null.</param>
@@ -42,15 +44,16 @@ internal static class FrameReport
         w.WriteLine();
         w.WriteLine(T($"=== FRAME {frame.Info.Index}: {frame.Info.FileName} ===", $"=== CADRU {frame.Info.Index}: {frame.Info.FileName} ==="));
         string size = $"{m.Width} x {m.Height} px", black = RunReport.F(m.Scale.Black, 0), white = RunReport.F(m.Scale.White, 0);
+        int d = RunReport.LevelDecimals(m.Scale);
         w.WriteLine(T(
             $"    size               : {size}; scale {black} .. {white} ADU ({m.Scale.Source})",
             $"    dimensiune         : {size}; scara {black} .. {white} ADU ({m.Scale.Source})"));
         string levels = string.Join("  ", m.Channels.Select(c => T(
-            $"{c.Name} {RunReport.F(c.Median, 0)} (saturated {c.Saturated.ToString(CultureInfo.InvariantCulture)}, min {RunReport.F(c.Min, 0)})",
-            $"{c.Name} {RunReport.F(c.Median, 0)} (saturati {c.Saturated.ToString(CultureInfo.InvariantCulture)}, min {RunReport.F(c.Min, 0)})")));
+            $"{c.Name} {RunReport.F(c.Median, d)} (saturated {c.Saturated.ToString(CultureInfo.InvariantCulture)}, min {RunReport.F(c.Min, d)})",
+            $"{c.Name} {RunReport.F(c.Median, d)} (saturati {c.Saturated.ToString(CultureInfo.InvariantCulture)}, min {RunReport.F(c.Min, d)})")));
         w.WriteLine(T($"    CFA levels         : {levels}  [ADU above black]", $"    nivele CFA         : {levels}  [ADU peste black]"));
-        string median = RunReport.F(m.BackgroundMedian, 0), centre = RunReport.F(m.BackgroundCentre, 0);
-        string corners = $"{RunReport.F(m.BackgroundCorners.Min(), 0)} .. {RunReport.F(m.BackgroundCorners.Max(), 0)}", tiles = $"{RunReport.F(m.BackgroundMin, 0)} .. {RunReport.F(m.BackgroundMax, 0)}", sigma = RunReport.F(m.NoiseSigma, 1);
+        string median = RunReport.F(m.BackgroundMedian, d), centre = RunReport.F(m.BackgroundCentre, d);
+        string corners = $"{RunReport.F(m.BackgroundCorners.Min(), d)} .. {RunReport.F(m.BackgroundCorners.Max(), d)}", tiles = $"{RunReport.F(m.BackgroundMin, d)} .. {RunReport.F(m.BackgroundMax, d)}", sigma = RunReport.F(m.NoiseSigma, d + 1);
         w.WriteLine(T(
             $"    green background   : median {median}, centre {centre}, corners {corners} (tiles {tiles}); noise sigma {sigma}",
             $"    fond verde         : median {median}, centru {centre}, colturi {corners} (dale {tiles}); zgomot sigma {sigma}"));

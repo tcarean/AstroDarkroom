@@ -36,6 +36,40 @@ public class AcceptanceTests
         Assert.Contains("LICENSE", stdout, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// The help gives the pixel size in the order it is chosen (R-066): the files' own
+    /// `XPIXSZ` first, `--pixel` only without it, then the raw, then the default. Until
+    /// 2026-11-26 it said `--pixel` came first (CR-031 of the review of 2026-11-13).
+    /// </summary>
+    [Fact]
+    public void R004_TheHelpGivesThePixelSizeInTheOrderItIsChosen()
+    {
+        (_, string en, _) = Cli.Run("--lang", "en", "--help");
+        (_, string ro, _) = Cli.Run("--lang", "ro", "--help");
+
+        Assert.Equal(
+            "--pixel UM    the pixel size in microns, used only when the files do not say it themselves (XPIXSZ); without both, "
+            + "it is worked out from the raw's 35 mm-equivalent focal length, else 3.92 (Nikon D3300).",
+            OptionText(en, "--pixel UM"));
+        Assert.Equal(
+            "--pixel UM    marimea pixelului in microni, folosita doar cand fisierele nu o spun singure (XPIXSZ); fara amandoua, "
+            + "se afla din focala echivalenta 35 mm din raw, iar daca raw-ul nu o spune, 3.92 (Nikon D3300).",
+            OptionText(ro, "--pixel UM"));
+    }
+
+    /// <summary>
+    /// One option's text in the usage, its lines joined by a space: from the line that starts
+    /// with the option to the line before the next option.
+    /// </summary>
+    private static string OptionText(string help, string option)
+    {
+        List<string> lines = help.Split('\n').Select(l => l.TrimEnd('\r')).ToList();
+        int first = lines.FindIndex(l => l.StartsWith("  " + option, StringComparison.Ordinal));
+        Assert.True(first >= 0, "the usage has no line for " + option);
+        int next = lines.FindIndex(first + 1, l => l.StartsWith("  -", StringComparison.Ordinal));
+        return string.Join(" ", lines.Skip(first).Take(next - first).Select(l => l.Trim()));
+    }
+
     [Theory]
     [InlineData("--help")]
     [InlineData("-h")]

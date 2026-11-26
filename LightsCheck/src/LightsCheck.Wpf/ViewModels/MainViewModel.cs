@@ -350,6 +350,7 @@ public sealed class MainViewModel : ObservableObject
     public IReadOnlyList<ChartPoint> StepPoints { get; private set; } = [];
     public IReadOnlyList<ChartPoint> NearestPoints { get; private set; } = [];
     public IReadOnlyList<GuideLine> StepGuides { get; private set; } = [];
+    public IReadOnlyList<GuideLine> NearestGuides { get; private set; } = [];
     public IReadOnlyList<ChartPoint> FwhmPoints { get; private set; } = [];
     public IReadOnlyList<ChartPoint> ElongationPoints { get; private set; } = [];
     public IReadOnlyList<GuideLine> ElongationGuides { get; private set; } = [];
@@ -670,7 +671,7 @@ public sealed class MainViewModel : ObservableObject
         (MapXLabel, MapYLabel) = ("X", "Y");
         RejectedHeading = "";
         MapPoints = StepPoints = NearestPoints = FwhmPoints = ElongationPoints = StarPoints = BackgroundPoints = [];
-        StepGuides = ElongationGuides = [];
+        StepGuides = NearestGuides = ElongationGuides = [];
         SelectedFrame = null;
         Crops = [];
         CropsNote = null;
@@ -745,7 +746,10 @@ public sealed class MainViewModel : ObservableObject
         MapPoints = map;
         StepPoints = steps;
         NearestPoints = nearest;
-        StepGuides = [new GuideLine(Th.DitherStep, WindowTexts.MoveGuide(RunReport.F(Th.DitherStep, 0)), VerdictPalette.Warn), new GuideLine(Th.CoverageLoose, WindowTexts.WalkingNoiseGuide(RunReport.F(Th.CoverageLoose, 0)), VerdictPalette.Good)];
+        GuideLine anotherSpot = new(Th.CoverageLoose, WindowTexts.WalkingNoiseGuide(RunReport.F(Th.CoverageLoose, 0)), VerdictPalette.Good);
+        StepGuides = [new GuideLine(Th.DitherStep, WindowTexts.MoveGuide(RunReport.F(Th.DitherStep, 0)), VerdictPalette.Warn), anotherSpot];
+        // A distance to the nearest other frame is no move, so that chart has no move line (R-030).
+        NearestGuides = [anotherSpot];
         FwhmPoints = fwhm;
         ElongationPoints = elong;
         ElongationGuides = [new GuideLine(Th.ElongationMarginal, SeriesReport.ClassWord(FrameClass.Marginal), VerdictPalette.Warn), new GuideLine(Th.ElongationBad, SeriesReport.ClassWord(FrameClass.Bad), VerdictPalette.Bad)];
@@ -840,7 +844,7 @@ public sealed class MainViewModel : ObservableObject
         {
             nameof(HasResult), nameof(SessionRows), nameof(SummaryRows), nameof(FocusRows), nameof(NoiseRows), nameof(DewRows), nameof(TrailRows),
             nameof(DriftRows), nameof(DitherRows), nameof(Frames), nameof(Rejected), nameof(RejectedHeading), nameof(MapPoints), nameof(StepPoints),
-            nameof(NearestPoints), nameof(StepGuides), nameof(FwhmPoints), nameof(ElongationPoints), nameof(ElongationGuides), nameof(StarPoints),
+            nameof(NearestPoints), nameof(StepGuides), nameof(NearestGuides), nameof(FwhmPoints), nameof(ElongationPoints), nameof(ElongationGuides), nameof(StarPoints),
             nameof(BackgroundPoints), nameof(MapXLabel), nameof(MapYLabel), nameof(DitherTables), nameof(DxHeader), nameof(DyHeader),
             nameof(PixelNote),
         })

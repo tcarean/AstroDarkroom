@@ -171,6 +171,31 @@ public class SessionFolderTests
         Assert.Equal(100.0 * 420 / 660, c.DutyPct, 9);
     }
 
+    /// <summary>
+    /// A pause after an exposure with a decimal is what the times and the exposure give, to the
+    /// last digit (R-006): two frames started 150 s apart, the first of 133.2 s, are 16.8 s
+    /// apart. The double nearest 133.2 lies a hair under it, and an end of exposure worked out
+    /// by cutting the fraction of a second to whole ticks of 100 ns fell one tick early: the
+    /// pause read 16.8000001 in the CSV, which writes every digit (seen in the review of the
+    /// branch that fixed CR-028). 120.2 and 119.2 lie a hair above and were right already, and
+    /// so was 0.6, under its decimal by so little that its ticks came out whole.
+    /// </summary>
+    [Theory]
+    [InlineData(133.2, 150, 16.8, 283.2)]
+    [InlineData(2.3, 10, 7.7, 12.3)]
+    [InlineData(0.6, 2, 1.4, 2.6)]
+    [InlineData(120.2, 143, 22.8, 263.2)]
+    [InlineData(119.2, 125, 5.8, 244.2)]
+    public void R006_APauseAfterADecimalExposureCarriesNoStrayDigit(double exposure, int secondsToNext, double pause, double span)
+    {
+        FrameInfo[] frames = [Frame(1, SessionFixture.FirstStart, exposure), Frame(2, SessionFixture.FirstStart.AddSeconds(secondsToNext), exposure)];
+
+        Cadence c = CadenceAnalyzer.Analyze(frames);
+
+        Assert.Equal(pause, c.PauseSeconds[1]);
+        Assert.Equal(span, c.SpanSeconds);
+    }
+
     [Fact]
     public void R006_NoTimedFrameMeansNoIntervalAndZeroDuty()
     {
