@@ -150,6 +150,24 @@ Run 2026-10-26 (`FLATCHECK_TESTDATA_LARGE` on the masters' folder, `--filter Raw
 8 passed. The console's identification on the same files is quoted in
 `docs/design/lens-profiles.md`, section 10.
 
+### The colour order of the Bayer samples (V-050, measured 2026-11-27)
+
+Not a kind of `validation.json` either: `RawSampleTests` decodes each Bayer raw of the samples
+above and one more, and checks the order libraw's mask gives (R-044, ADR 0123) against the
+pixels: the two positions the order names green must hold the same level (within 2 % of each
+other, black subtracted), which a name shifted by one row or column would not, since it would
+call a red and a blue position green.
+
+| ID | File | Camera | libraw: visible of raw, margins top / left, mask | order | greens, R, B (median, % of the range) |
+|----|------|--------|--------------------------------------------------|-------|----------------------------------------|
+| V-050 | `Samples/raw.pixls.us/Canon - EOS 7D - _MG_0001.CR2` (raw.pixls.us `data/Canon/EOS 7D/_MG_0001.CR2`, CC0, 25,812,218 bytes, downloaded 2026-11-27 with the owner's approval) | Canon EOS 7D | 5202 x 3464 of 5360 x 3516, 52 / 158, `0x4B4B4B4B` | GBRG | 9.2 / 9.2, 3.7, 5.2 |
+
+The eight raws of V-041 to V-048 read RGGB, with their greens level too (Canon EOS 6D 19.1 /
+19.2 %, EOS 7D Mark II 22.1 / 22.1, EOS R5 Mark II 9.0 / 9.0, EOS R6 5.7 / 5.7, Pentax K-70 2.6
+/ 2.6, Sony ILCE-7M3 11.0 / 11.0). Every one of the nine has even margins, so the order is the
+same whether the margins are added to the mask or not; no raw with an odd margin was found
+(ADR 0123 lists the two other Canon files tried).
+
 ## Not automated
 
 Figures that exist in the design notes but have no case here, and why:
@@ -178,6 +196,10 @@ Every case also prints its measured figures as a JSON line, and appends it to th
 `FLATCHECK_VALIDATION_DUMP` when that is set; that is how the expected values were first filled.
 
 ## History
+
+- 2026-11-27: V-050 added, the colour order of a ninth raw sample (Canon EOS 7D) and the
+  greens check on all nine Bayer samples, with the fix of the review's CR-032 (ADR 0123); no
+  figure of V-001 to V-049 touched.
 
 - 2026-11-26: V-005, V-037 and V-038 re-recorded, on
   `claude/Record-three-validation-figures-exactly` from main 8b8aa810, at the owner's word of

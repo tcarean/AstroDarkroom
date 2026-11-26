@@ -237,6 +237,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- A camera raw's colour order (the `R`, `G1`, `G2`, `B` names of `--expo` and the colours of
+  `--histeq`) is read from libraw's mask at the first pixel of the visible area, as libraw
+  defines it; the masked margins were added to it, which would have shifted the names by one
+  row or column on a raw with an odd margin (R-044, ADR 0123). No raw measured has one, so no
+  report changes.
 - `--light` no longer refuses a light for one background tile without a value (NaN or infinite,
   as a float frame with empty pixels gives): such tiles are left out of the fit and of `tiles
   used`, and the figures come from the rest of the frame (R-030). It used to answer `The

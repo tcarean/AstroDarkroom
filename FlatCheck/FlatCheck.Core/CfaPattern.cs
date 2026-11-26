@@ -86,10 +86,13 @@ namespace FlatCheck
         }
 
         /// <summary>
-        /// From libraw: the <paramref name="filters"/> mask plus <paramref name="cdesc"/>,
-        /// evaluated at the origin of the VISIBLE area. The offsets are TopMargin/LeftMargin,
-        /// because RawReader crops the masked margins - and an odd offset shifts the mosaic's
-        /// phase by one position, so it would give a wrong order with the air of a measurement.
+        /// From libraw: the <paramref name="filters"/> mask plus <paramref name="cdesc"/>, for
+        /// the VISIBLE area RawReader hands over. libraw's mask describes that area from its own
+        /// first pixel: libraw colours the visible pixel (row, col) with FC(row, col) and adds
+        /// TopMargin/LeftMargin only to find the pixel in its buffer (copy_bayer, fcol and COLOR
+        /// in libraw 0.21.1). So the margins are NOT added here: until 2026-11-27 they were, and
+        /// an odd margin would have shifted the order by one position, a wrong order with the
+        /// air of a measurement (ADR 0123).
         ///
         /// FC(row, col) is dcraw's macro, and it returns an INDEX into cdesc, not a colour. The
         /// mask's special values are refused: 0 = no CFA (mono, Foveon), 1 = Leaf Catchlight,
@@ -97,10 +100,9 @@ namespace FlatCheck
         /// </summary>
         /// <param name="filters">libraw's <c>filters</c> mask.</param>
         /// <param name="cdesc">libraw's colour description, at least four letters.</param>
-        /// <param name="rowOffset">The first visible row on the sensor (TopMargin).</param>
-        /// <param name="colOffset">The first visible column on the sensor (LeftMargin).</param>
-        /// <returns>The pattern, or null for a special mask or a short cdesc.</returns>
-        internal static CfaPattern FromLibRaw(uint filters, string cdesc, int rowOffset, int colOffset)
+        /// <returns>The pattern of the visible area's first two rows and columns, or null for a
+        /// special mask or a short cdesc.</returns>
+        internal static CfaPattern FromLibRaw(uint filters, string cdesc)
         {
             if (filters == 0 || filters == 1 || filters == 9) return null;
             if (string.IsNullOrEmpty(cdesc) || cdesc.Length < 4) return null;
@@ -109,8 +111,7 @@ namespace FlatCheck
             for (int y = 0; y < 2; y++)
                 for (int x = 0; x < 2; x++)
                 {
-                    int row = rowOffset + y, col = colOffset + x;
-                    int shift = ((((row << 1) & 14) + (col & 1)) << 1);
+                    int shift = (((y << 1) & 14) + (x & 1)) << 1;
                     int idx = (int)((filters >> shift) & 3);
                     c[y * 2 + x] = char.ToUpperInvariant(cdesc[idx]);
                 }

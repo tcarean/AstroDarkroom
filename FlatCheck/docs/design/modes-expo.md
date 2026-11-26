@@ -37,6 +37,10 @@ ADR 0023 holds it: a position is named only from `filters` + `cdesc` (libraw) or
 (FITS, shifted by `XBAYROFF` / `YBAYROFF` through `CfaPattern.Shift`), then put in the raster's
 row order by `CfaPattern.ForRowOrder`, else `CFA[y,x]`; the Tokina sky-flat finding, libraw's
 index-3 trap on Nikon (`FC` gives 0/1/3/2 into `"RGBG"`), and why no figure depends on a name.
+On a raw, `RawReader` copies the visible area out of libraw's buffer, skipping the masked
+margins, and `CfaPattern.FromLibRaw` reads the mask at rows 0 to 1 and columns 0 to 1 with no
+offset: libraw's `filters` already starts at the visible area's first pixel (ADR 0123 quotes
+the three places of its source). The margins belong to the copy, not to the colour.
 The mechanics behind the row rule (ADR 0094): `BAYERPAT` describes the sensor's top-left corner
 seen top-down, and `FitsReader` puts the file's first row last (R-130), so a `BOTTOM-UP` file,
 Siril's, comes out as the sensor seen top-down and keeps the pattern as written at any height,

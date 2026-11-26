@@ -284,12 +284,13 @@ namespace FlatCheck
                 throw new InvalidOperationException(T($"{path}: invalid raw dimensions ({w}x{h}).",
                                                       $"{path}: dimensiuni raw invalide ({w}x{h})."));
 
-            // The colour order, evaluated at the origin of the VISIBLE area - the same margins
-            // the copy below skips. Locals only, no field: a field of a libraw type would force
+            // The colour order of the VISIBLE area. libraw's mask already starts at that
+            // area's first pixel, so the margins the copy below skips are not added to it
+            // (ADR 0123). Locals only, no field: a field of a libraw type would force
             // the assembly to load on FITS runs too (see the note at the top and
             // RawReaderTests.HoldsNoLibrawTypedFields).
             LibRawImageParams ip = d.RawData.IParams;
-            CfaPattern cfa = CfaPattern.FromLibRaw(ip.Filters, ip.Cdesc, s.TopMargin, s.LeftMargin);
+            CfaPattern cfa = CfaPattern.FromLibRaw(ip.Filters, ip.Cdesc);
 
             // The VISIBLE area, like raw_image_visible of rawpy: the masked margins (the
             // calibration pixels under the sensor's cover) are skipped, otherwise the medians
