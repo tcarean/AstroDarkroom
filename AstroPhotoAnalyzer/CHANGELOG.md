@@ -296,6 +296,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- Three tables keep their figures under their titles: the report's cloud table with a cloud
+  that has a long name (`LDN 1495 (B7, B10, ...)`, 54 characters, stood 26 columns right of
+  its header), the size table with a dpi of four digits (a 6000 px frame at 13 cm), and the
+  dpi scale of the Resolution tab, whose titles after `pixel mm` were shifted, by another
+  amount in each language (CR-030 of the code review of 2026-11-13, R-100, R-115, ADR 0130).
 - On a black-and-white image the texts no longer speak of colour or of three channels: the
   note on the edges that differ from the sky said `but without a colour of their own` and
   `most likely it is the object itself`, and now says that it may be the object or a

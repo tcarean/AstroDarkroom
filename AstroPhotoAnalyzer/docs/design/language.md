@@ -64,6 +64,12 @@ that it ends in the same column as the Romanian one. A title longer than its col
 earlier and eats into the spaces before it ("pure black" over a nine-wide column has two spaces
 before it instead of three).
 
+Three columns grow with what they show, the header with them (ADR 0130): the cloud table's
+name (`ReportWriter.CloudNameWidth`, at least 28), the size table's dpi (`ReportWriter.SizeTable`,
+at least 3, the one writer of that table's header and rows for the report and the Rezolutie
+tab) and the dpi ladder's dpi. The ladder's other two columns are as wide as their titles, the
+distance's as the longer of the two languages' titles, every title right-aligned.
+
 ## The tests
 
 - **Romanian by default.** Each test assembly sets the process default to Romanian in a

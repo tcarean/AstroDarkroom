@@ -563,6 +563,83 @@ public class RecommendationsTests
         Assert.DoesNotContain(Tr.Pick("the background, one channel", "fundalul, un singur canal"), bright.ReportBody);
     }
 
+    /// <summary>
+    /// CR-030: the cloud table gave a name 28 columns, and three catalogue names are longer (the
+    /// longest has 54 characters), so such a row stood right of its header; the size table gave
+    /// the dpi 3 columns, and a 6000 px frame at 13 cm has 1172. Both columns are as wide as
+    /// the widest value shown, never narrower than before, and the header moves with them
+    /// (ADR 0130).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R100_TheCloudAndSizeTablesKeepTheirColumnsWithALongNameOrFourDigitsOfDpi(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+
+        // The cloud table: a short name and the catalogue's longest, 54 characters.
+        string longName = "LDN 1495 (B7, B10, B211, B209, B216, B213, B218, B217)";
+        Assert.Equal(54, longName.Length);
+        var clouds = new[]
+        {
+            new CloudRow { Name = "LDN 42 (B78)", Patches = 12, Lstar = 38.5, ExactTarget = 0.187 },
+            new CloudRow { Name = longName, Patches = 250, Lstar = 7.1, ExactTarget = 0.104 },
+        };
+        int nameWidth = ReportWriter.CloudNameWidth(clouds);
+        Assert.Equal(54, nameWidth);
+        string cloudHeader = ReportWriter.CloudHeaderFor(nameWidth);
+        string patchesTitle = Tr.Pick("patches", "dale"), targetTitle = Tr.Pick("target", "tinta");
+        int patchesEnd = cloudHeader.IndexOf(patchesTitle, StringComparison.Ordinal) + patchesTitle.Length;
+        int lstarEnd = cloudHeader.IndexOf("L*", StringComparison.Ordinal) + 2;
+        int targetStart = cloudHeader.IndexOf(targetTitle, StringComparison.Ordinal);
+        Assert.Equal(54 + 1 + 4, patchesEnd);
+        foreach (CloudRow c in clouds)
+        {
+            string line = ReportWriter.CloudLine(c, nameWidth);
+            Assert.StartsWith(c.Name, line);
+            Assert.Equal(Fmt.Int(c.Patches), line[..patchesEnd].Substring(nameWidth + 1).Trim());
+            Assert.Equal(Fmt.F1(c.Lstar), line[patchesEnd..(lstarEnd + 2)].Trim());
+            Assert.Equal(ReportWriter.TargetText(c.ExactTarget), line[targetStart..]);
+        }
+        // With no name over 28 characters the table is as it was.
+        Assert.Equal(28, ReportWriter.CloudNameWidth(clouds.Take(1)));
+        Assert.Equal(Tr.Pick("cloud                     patches   L*     target", "nor                          dale   L*     tinta"), ReportWriter.CloudHeaderFor(28));
+        Assert.Equal("LDN 42 (B78)                   12   38.5   0.187", ReportWriter.CloudLine(clouds[0], 28));
+
+        // The size table: 6000 x 4000 px at 13, 15 and 20 cm is 1172, 1016 and 762 dpi.
+        PrintSizeResult wide = PrintSizeAnalyzer.Analyze(6000, 4000, 3.0, new Parameters { CandidateWidthsCm = new double[] { 13, 15, 20 } });
+        var table = ReportWriter.SizeTable(wide).ToList();
+        Assert.Equal(1 + 3, table.Count);
+        Assert.Equal(Tr.Pick(" width cm     height    dpi   star mm    point from       dist. used   outer frame cm",
+                             "latime cm   inaltime    dpi   stea mm   punct de la   dist. folosita   rama ext. cm"), table[0]);
+        int dpiEnd = table[0].IndexOf("dpi", StringComparison.Ordinal) + 3;
+        string starTitle = Tr.Pick("star mm", "stea mm");
+        int starEnd = table[0].IndexOf(starTitle, StringComparison.Ordinal) + starTitle.Length;
+        Assert.Equal(new[] { "1172", "1016", "762" }, table.Skip(1).Select(row => row[(dpiEnd - 4)..dpiEnd].Trim()));
+        Assert.All(table.Skip(1), row =>
+        {
+            Assert.Equal("   ", row[(dpiEnd - 7)..(dpiEnd - 4)]);
+            Assert.Equal("   ", row[dpiEnd..(dpiEnd + 3)]);
+            Assert.True(char.IsDigit(row[starEnd - 1]) && row[starEnd] == ' ', row);
+        });
+
+        // With three digits at most the table is as it was.
+        PrintSizeResult usual = PrintSizeAnalyzer.Analyze(6000, 4000, 3.0, new Parameters());
+        Assert.Equal(Tr.Pick(" width cm     height   dpi   star mm    point from       dist. used   outer frame cm",
+                             "latime cm   inaltime   dpi   stea mm   punct de la   dist. folosita   rama ext. cm"), ReportWriter.SizeTable(usual).First());
+        Assert.Equal(ReportWriter.SizeTableRow(usual.Rows.First()), ReportWriter.SizeTable(usual).Skip(1).First());
+
+        // The report prints the two tables with those columns.
+        AnalysisResult a = Run(Scenes.CleanSky());
+        a.Size = wide;
+        a.Simulation = a.Simulation with { Clouds = clouds };
+        var body = new StringWriter();
+        ReportWriter.WriteBody(a, body);
+        string text = body.ToString();
+        Assert.Contains("  " + cloudHeader + Environment.NewLine + "  " + ReportWriter.CloudLine(clouds[0], nameWidth) + Environment.NewLine + "  " + ReportWriter.CloudLine(clouds[1], nameWidth) + Environment.NewLine, text);
+        Assert.Contains("  " + string.Join(Environment.NewLine + "  ", table) + Environment.NewLine, text);
+    }
+
     [Fact]
     public void R091_TheBandingLineSaysWhereThePlateauWasMeasured()
     {

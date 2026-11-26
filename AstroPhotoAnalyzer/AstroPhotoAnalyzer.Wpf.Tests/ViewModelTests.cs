@@ -320,6 +320,43 @@ public class ViewModelTests
     }
 
     /// <summary>
+    /// CR-030: in the Resolution tab the dpi ladder's title "pixel mm", eight characters, stood
+    /// over a column six wide, so every title after it was shifted, by another amount in each
+    /// language; and the size table's header was the tab's own copy of the report's. Each title
+    /// of the ladder ends over its figures in both languages, and the size table is the
+    /// report's, header included (ADR 0130).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R115_TheDpiLadderAndTheSizeTableKeepTheirColumns(bool english)
+    {
+        using IDisposable scope = Tr.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        AnalysisResult a = Result(Scenes.CleanSky(), new Parameters { ViewingDistanceM = 2.0 });
+        a.Size = PrintSizeAnalyzer.Analyze(6000, 4000, a.Stars.FwhmMedian, a.Parameters with { CandidateWidthsCm = new double[] { 13, 15, 20 } });
+        var tab = new ResolutionTabViewModel();
+        tab.Populate(a);
+
+        // The ladder: dpi, the pixel in mm, the distance, each ending where its title ends.
+        Assert.Equal(Tr.Pick("dpi   pixel mm     pixels vanish from   that is", "dpi   pixel mm   pixelii dispar de la   adica"), tab.DpiRows[0]);
+        Assert.Equal(1 + 6, tab.DpiRows.Count);
+        Assert.StartsWith("300       0.08                 0.29 m   ", tab.DpiRows[1]);
+        Assert.All(tab.DpiRows, row =>
+        {
+            foreach (int end in new[] { 3, 14, 37 })
+            {
+                Assert.True(row[end - 1] != ' ', row);
+                Assert.Equal("   ", row[end..(end + 3)]);
+            }
+            Assert.True(row[40] != ' ', row);
+        });
+
+        // The size table: the report's lines, with the dpi column wide enough for 1172.
+        Assert.Equal(ReportWriter.SizeTable(a.Size), tab.SizeRows.Skip(1).Take(1 + 3));
+        Assert.Contains(tab.SizeRows, row => row.Contains("   1172   "));
+    }
+
+    /// <summary>
     /// CR-024: the description of "Under L* 15" said "The paper still tells these tones apart"
     /// and "The share includes the pixels under paper black". On canvas paper black is L* 20.7,
     /// above 15: the paper tells none of them apart, and the share holds only a part of the

@@ -116,7 +116,7 @@ public class PrintStretchSimulatorTests
         Assert.Equal("0.187", ReportWriter.TargetText(0.187));
         Assert.Equal("0.10", ReportWriter.TargetText(0.10));
 
-        string cloud = ReportWriter.CloudLine(new CloudRow { Name = "LDN 42 (B78)", Patches = 12, Lstar = 38.5, ExactTarget = Thresholds.ExactTargetLo });
+        string cloud = ReportWriter.CloudLine(new CloudRow { Name = "LDN 42 (B78)", Patches = 12, Lstar = 38.5, ExactTarget = Thresholds.ExactTargetLo }, ReportWriter.CloudNameMinWidth);
         Assert.EndsWith("   <= 0.05", cloud);
 
         var s = new SimulationResult { Dmax = 2.0, ExactTarget = Thresholds.ExactTargetLo, ExactTargetDmaxLower = 0.06, ExactTargetDmaxHigher = Thresholds.ExactTargetLo, DmaxDustOnPaperBlackAsIs = 1.3, AsIs = new SimulationRow { LstarSky = 20 } };

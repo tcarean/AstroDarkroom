@@ -911,20 +911,26 @@ namespace AstroPhotoAnalyzer.Wpf
                         + $"n/a cand centrul sau toate colturile au sub {regionStars} stele.")));
             Rows = rows;
 
-            // The report's lines without their indent; each English column title ends where the Romanian one does.
+            // The report's lines without their indent, header and rows (ReportWriter.SizeTable).
             SizeRows = new[]
                 {
                     Tr.Pick($"sizes for {Fmt.Dim(ps.PixelW, ps.PixelH)} px{(r.Crop.Needed ? " (after the crop)" : "")}:",
                             $"marimi pentru {Fmt.Dim(ps.PixelW, ps.PixelH)} px{(r.Crop.Needed ? " (dupa decupaj)" : "")}:"),
-                    Tr.Pick(" width cm     height   dpi   star mm    point from       dist. used   outer frame cm",
-                            "latime cm   inaltime   dpi   stea mm   punct de la   dist. folosita   rama ext. cm"),
                 }
-                .Concat(ps.Rows.Select(ReportWriter.SizeTableRow))
+                .Concat(ReportWriter.SizeTable(ps))
                 .Concat(ReportWriter.SizeTableFooter(ps))
                 .ToList();
-            DpiRows = new[] { Tr.Pick("dpi   pixel mm   pixels vanish from   that is", "dpi   pixel mm   pixelii dispar de la   adica") }
-                .Concat(PrintSizeAnalyzer.DpiLadder(r.Parameters.ViewingDistanceM).Select(l =>
-                    $"{Fmt.F0(l.Dpi),3}   {Fmt.F2(l.PitchMm),6}   {Fmt.F2(l.DistanceM) + " m",19}   {l.Meaning}"))
+            // The dpi ladder: every title right-aligned over its figures, in a column as wide as
+            // the widest thing in it - the title "pixel mm", the longer of the two languages'
+            // titles of the distance, a dpi of four digits for a given distance under 9 cm - so
+            // each English title ends where the Romanian one does (ADR 0130).
+            var ladder = PrintSizeAnalyzer.DpiLadder(r.Parameters.ViewingDistanceM);
+            const string dpiTitle = "dpi", pitchTitle = "pixel mm";
+            int dpiWidth = Math.Max(dpiTitle.Length, ladder.Max(l => Fmt.F0(l.Dpi).Length));
+            int fromWidth = Math.Max("pixels vanish from".Length, "pixelii dispar de la".Length);
+            DpiRows = new[] { $"{dpiTitle.PadLeft(dpiWidth)}   {pitchTitle}   {Tr.Pick("pixels vanish from", "pixelii dispar de la").PadLeft(fromWidth)}   {Tr.Pick("that is", "adica")}" }
+                .Concat(ladder.Select(l =>
+                    $"{Fmt.F0(l.Dpi).PadLeft(dpiWidth)}   {Fmt.F2(l.PitchMm).PadLeft(pitchTitle.Length)}   {(Fmt.F2(l.DistanceM) + " m").PadLeft(fromWidth)}   {l.Meaning}"))
                 .ToList();
             HasResult = true;
         }
