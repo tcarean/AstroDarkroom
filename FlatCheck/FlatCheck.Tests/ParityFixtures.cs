@@ -113,6 +113,10 @@ internal static class ParityFixtures
         // which used to print "0 / 0" on every real master
         File.WriteAllBytes(Path.Combine(dir, "float01.fit"),
             FitsTestData.BuildFits(Size, Size, FitsTestData.Scaled(radial, 1.0 / 65535), bitpix: -32));
+        // a float light with a patch of pixels that hold no value: the tiles of the patch are
+        // left out of the background fit (R-030, the review's CR-031; added 2026-11-27)
+        File.WriteAllBytes(Path.Combine(dir, "nanpatch.fit"),
+            FitsTestData.BuildFits(Size, Size, (x, y) => x >= 300 && x < 360 && y >= 100 && y < 150 ? double.NaN : radial(x, y), bitpix: -32));
         // a dust shadow: the local-spot warning and its position
         Write(dir, "dust.fit", (x, y) =>
         {

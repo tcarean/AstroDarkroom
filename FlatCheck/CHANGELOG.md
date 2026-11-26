@@ -237,6 +237,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- `--light` no longer refuses a light for one background tile without a value (NaN or infinite,
+  as a float frame with empty pixels gives): such tiles are left out of the fit and of `tiles
+  used`, and the figures come from the rest of the frame (R-030). It used to answer `The
+  background fit failed (singular system) - too few usable tiles.`
 - `--light` prints as `tiles used` the tiles the figures were fitted on (R-030, ADR 0122, the
   review's CR-030). It counted the mask made after the last fit, which no fit used: a few tiles
   fewer (1032 instead of 1038 of 1080 on a real light). No other figure and no verdict changes.

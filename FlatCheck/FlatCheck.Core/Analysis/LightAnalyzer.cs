@@ -68,21 +68,26 @@ namespace FlatCheck
         /// through four rounds of one-sided 2.5 sigma clipping (sigma = MAD x 1.4826). Each
         /// round fits on the tiles the round before kept, then keeps the tiles whose residual
         /// is under the threshold; the contaminants, stars and nebulosity, add only positive
-        /// signal, so only the top is cut.
+        /// signal, so only the top is cut. A tile whose value is not a finite number (NaN or
+        /// infinite: a float light with pixels that hold no value) is in no round: one such
+        /// value in the first round's sums would make every residual and the threshold NaN,
+        /// and the clip would then keep no tile at all.
         /// </summary>
-        /// <param name="V">The tiles' background values.</param>
+        /// <param name="V">The tiles' background values; NaN and infinite ones are left
+        /// out.</param>
         /// <param name="X">The tiles' x, from the centre, in half-diagonals; as long as
         /// <paramref name="V"/>.</param>
         /// <param name="Y">The tiles' y, the same way.</param>
         /// <param name="R2">X^2 + Y^2 per tile.</param>
         /// <returns>The coefficients a, b, c, d, e of the last fit and the tiles that fit was
         /// made on (true = used), which are the tiles the figures rest on (R-030); the
-        /// coefficients are null when a round's system was singular.</returns>
+        /// coefficients are null when a round's system was singular (fewer usable tiles than
+        /// the five terms need).</returns>
         internal static (double[] Coef, bool[] Used) FitBackground(double[] V, double[] X, double[] Y, double[] R2)
         {
             int n = V.Length;
             var keep = new bool[n];
-            for (int i = 0; i < n; i++) keep[i] = true;
+            for (int i = 0; i < n; i++) keep[i] = double.IsFinite(V[i]);
             bool[] used = keep;
             double[] coef = null;
 
@@ -122,8 +127,9 @@ namespace FlatCheck
         /// <summary>
         /// Fits plane + radial terms to the tile backgrounds of a calibrated light, with a
         /// one-sided sigma clip, and gives the verdict on |RadPct| against
-        /// <see cref="Th.LightRadOk"/> and <see cref="Th.LightRadBad"/>. Throws when the fit is
-        /// singular already at the first iteration (too few usable tiles). Run
+        /// <see cref="Th.LightRadOk"/> and <see cref="Th.LightRadBad"/>. Throws when a round of
+        /// the fit is singular: too few usable tiles, on a frame too small or one with no
+        /// finite value. Run
         /// <see cref="LightSuitability.Check"/> first: on a wide field the answer means nothing.
         /// </summary>
         /// <param name="raw">The calibrated light, as loaded; it is prepared here.</param>
@@ -149,8 +155,8 @@ namespace FlatCheck
 
             var (coef, used) = FitBackground(V, X, Y, R2);
 
-            // If Solve failed right at the first iteration, coef is still null. Before
-            // phase 8 the next line threw NullReferenceException; now it says why.
+            // If Solve failed in a round, coef is null: fewer usable tiles than the five terms
+            // need. Before phase 8 the next line threw NullReferenceException; now it says why.
             if (coef == null)
                 throw new Exception(
                     T("The background fit failed (singular system) - too few usable tiles.",
