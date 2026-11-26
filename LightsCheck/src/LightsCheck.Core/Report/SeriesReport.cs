@@ -1575,7 +1575,9 @@ internal static class SeriesReport
     /// <see cref="Th.SwampingRatioOk"/>, MARGINAL (LA LIMITA) under it (ADR 0067), NOT MEASURED
     /// (NEMASURAT) without biases or without a finite ratio; the text opens with the sky on
     /// green of the first and last good frames in ADU and ends with what the read noise adds,
-    /// in percent with one decimal.
+    /// in percent with one decimal, or, for a channel whose noise is not above the biases'
+    /// and so has no such figure, with `the sky's own noise does not show above the read
+    /// noise` (`zgomotul cerului nu se vede peste zgomotul de citire`).
     /// </returns>
     private static (string Verdict, string Text) Exposure(SeriesAnalysis s, SeriesResult r)
     {
@@ -1593,11 +1595,16 @@ internal static class SeriesReport
             return (T("NOT MEASURED", "NEMASURAT"), bg + T("; the shot/read ratio could not be measured (the measured area is too small)", "; raportul shot/citire nu s-a putut masura (zona masurata e prea mica)"));
         }
 
-        string ratio = RunReport.F(worst.SwampingRatio, 1), extra = RunReport.F(worst.PenaltyPct, 1), ok = RunReport.F(Th.SwampingRatioOk, 0);
+        string ratio = RunReport.F(worst.SwampingRatio, 1), ok = RunReport.F(Th.SwampingRatioOk, 0);
+        // A channel no noisier than the biases has a ratio at or under zero and no figure for
+        // what the read noise adds (NoiseAnalyzer.Swamping): said in words, never `NaN %`.
+        string adds = double.IsNaN(worst.PenaltyPct)
+            ? T("the sky's own noise does not show above the read noise", "zgomotul cerului nu se vede peste zgomotul de citire")
+            : T($"the read noise adds {RunReport.F(worst.PenaltyPct, 1)} %", $"zgomotul de citire adauga {RunReport.F(worst.PenaltyPct, 1)} %");
         // Judged on the ratio as written, so `10.0 (good from 10)` never stands under MARGINAL.
         return (RunReport.Shown(worst.SwampingRatio, 1) >= Th.SwampingRatioOk ? T("GOOD", "BUNA") : T("MARGINAL", "LA LIMITA"), T(
-            $"{bg}; the weakest is channel {worst.Name}: shot/read {ratio} (good from {ok}), the read noise adds {extra} %",
-            $"{bg}; cel mai slab e canalul {worst.Name}: shot/citire {ratio} (bine e de la {ok}), zgomotul de citire adauga {extra} %"));
+            $"{bg}; the weakest is channel {worst.Name}: shot/read {ratio} (good from {ok}), {adds}",
+            $"{bg}; cel mai slab e canalul {worst.Name}: shot/citire {ratio} (bine e de la {ok}), {adds}"));
     }
 
     /// <summary>

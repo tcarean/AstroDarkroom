@@ -397,6 +397,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   before the pixel size written in the files. It is the other way round, as the README and the
   window's tip already said: a typed size is used only when the files carry none. The help now
   says so (R-004; CR-031 of the review of 2026-11-13).
+- The `exposure` row of SUMMARY could end `the read noise adds NaN %`, on a session whose
+  weakest channel is no noisier than the biases (a sky too faint, an exposure too short). It
+  now ends `the sky's own noise does not show above the read noise` there, as the rows of
+  EXPOSURE AND NOISE already wrote `-` for that figure (R-024; CR-029 of the review of
+  2026-11-13).
 
 ### Internal
 
