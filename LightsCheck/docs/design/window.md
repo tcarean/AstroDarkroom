@@ -155,7 +155,10 @@ awaits; the window's log lines and the two logger names of `Loggers` are in `log
   `Dx`/`Dy`, the steps and nearest distances from `DitherAnalysis`, the four quality series
   from `FrameMeasurement`; a frame without a figure is `NaN` and the chart leaves a gap. The
   guide lines quote `Th` (the move threshold, the 10 px coverage radius, the two elongation
-  classes) so a change there moves the lines; a map point whose frame sits in a run at 10 px
+  classes) so a change there moves the lines: the step chart has the move line and the 10 px
+  line (`StepGuides`), the chart of the nearest other frame the 10 px line alone
+  (`NearestGuides`, the same `GuideLine`), since its figures are not moves (R-030); a map
+  point whose frame sits in a run at 10 px
   (`DitherAnalysis.SpotRun`) carries `Ring`, the map's axis labels are
   `SeriesReport.AxisLabels`, and each step point carries the table row's `StepTip` as its
   `Tip`; the labels along the value axis are written by the reports' formatter
@@ -166,7 +169,7 @@ The window's sentences built in code are `WindowTexts`, each a pair of English a
 fixed labels are `{local:T}` pairs in the XAML (`language.md`, which also covers the start-up's
 `--lang`). `WindowTexts` holds the empty and
 problem cards, the wait line (`Busy`, `BusyRegistering`), the dialog titles, the status after
-an export, the cut-out notes, the step chart's guide labels (`MoveGuide`, `WalkingNoiseGuide`,
+an export, the cut-out notes, the two bar charts' guide labels (`MoveGuide`, `WalkingNoiseGuide`,
 given the core's formatted figure) and the map's grid note (`GridNote`). The About window's lead
 above the third-party list is the core's `ThirdParty.Lead`, beside the list it counts (R-075),
 and its rows are `ThirdParty.Components`. The class words on

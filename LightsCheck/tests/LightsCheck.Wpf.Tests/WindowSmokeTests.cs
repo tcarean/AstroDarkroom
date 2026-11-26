@@ -167,6 +167,35 @@ public class WindowSmokeTests
         });
     }
 
+    /// <summary>
+    /// The chart of the distances to the nearest other frame draws the 10 px line alone: its
+    /// figures are not moves, so the step chart's `move >= 5 px` line has no place on it
+    /// (R-030, CR-027 of the review of 2026-11-13). Read from the charts of the rendered tab,
+    /// since the mistake was in the view's binding.
+    /// </summary>
+    [Fact]
+    public async Task R030_TheNearestFrameChartDrawsThe10PxLineAlone()
+    {
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern, biases: 2);
+        MainViewModel vm = new();
+
+        await _sta.InvokeAsync(async () =>
+        {
+            await vm.OpenAsync(f.Root);
+            DitherView view = new() { DataContext = vm };
+            Render(view, h: 1200);
+
+            List<SeriesChart> charts = VisualDescendants(view).OfType<SeriesChart>().ToList();
+            SeriesChart steps = Assert.Single(charts, c => ReferenceEquals(c.Points, vm.StepPoints));
+            SeriesChart nearest = Assert.Single(charts, c => ReferenceEquals(c.Points, vm.NearestPoints));
+
+            Assert.Equal([LightsCheck.Core.Th.DitherStep, LightsCheck.Core.Th.CoverageLoose], steps.Guides!.Select(g => g.Value));
+            GuideLine line = Assert.Single(nearest.Guides!);
+            Assert.Equal(LightsCheck.Core.Th.CoverageLoose, line.Value);
+            Assert.Equal(steps.Guides![1].Label, line.Label);
+        });
+    }
+
     /// <summary>Every element under <paramref name="parent"/> in the visual tree, depth first.</summary>
     private static IEnumerable<DependencyObject> VisualDescendants(DependencyObject parent)
     {

@@ -96,7 +96,7 @@ public class WindowLanguageTests
                 texts.AddRange(Texts(Render((FrameworkElement)new AboutWindow(SystemParameters.WorkArea).Content, "en-about", 600, 1000)));
 
                 // What the charts draw themselves, outside the visual tree.
-                texts.AddRange(vm.StepGuides.Concat(vm.ElongationGuides).Select(g => g.Label));
+                texts.AddRange(vm.StepGuides.Concat(vm.NearestGuides).Concat(vm.ElongationGuides).Select(g => g.Label));
                 texts.AddRange([vm.MapXLabel, vm.MapYLabel, vm.Report, WindowTexts.GridNote("10"), WindowTexts.Busy(0, 8), WindowTexts.Busy(3, 8), WindowTexts.BusyRegistering, WindowTexts.Stopping, WindowTexts.PixelChanged("3.92", "4.30"), WindowTexts.Cancelled, WindowTexts.ChooseTitle, WindowTexts.ExportTitle, WindowTexts.CropsBusy, WindowTexts.NoCrops]);
                 texts.AddRange(vm.StepPoints.Select(p => p.Tip ?? ""));
 
@@ -142,7 +142,7 @@ public class WindowLanguageTests
                     Assert.True(vm.HasResult);
 
                     List<string> texts = [.. Texts(Render(new DitherView { DataContext = vm }, null, h: 1200))];
-                    texts.AddRange(vm.StepGuides.Select(g => g.Label));
+                    texts.AddRange(vm.StepGuides.Concat(vm.NearestGuides).Select(g => g.Label));
                     texts.AddRange([vm.MapXLabel, vm.MapYLabel, WindowTexts.GridNote("10")]);
                     texts.AddRange(vm.StepPoints.Select(p => p.Tip ?? ""));
                     foreach (string text in texts)

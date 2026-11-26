@@ -389,6 +389,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   miscare` its last letters. A column is now as wide as its widest cell needs and never narrower
   than before, so a table without a long cell looks as it did (R-100; CR-025 of the review of
   2026-11-13).
+- In the Dithering tab, the chart of the distance to the nearest other frame carried the step
+  chart's amber line `move >= 5 px` over figures that are not moves. It now has the `10 px:
+  another spot` line alone, the one its caption explains (R-030; CR-027 of the review of
+  2026-11-13).
 
 ### Internal
 
