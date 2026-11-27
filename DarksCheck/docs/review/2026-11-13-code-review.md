@@ -118,11 +118,11 @@ each pair has the same defect unless the entry says otherwise.
 | CR-028 | 3 | common | confirmed | A count of one gets a plural word | fixed d511b79b |
 | CR-029 | 3 | common | owner | One report gives two figures for the noise of a light | fixed 1edc87f5 |
 | CR-030 | 3 | common | owner | The count of pixels that "jump between two levels" takes in every strong steady hot pixel | fixed 1195efcc |
-| CR-031 | 3 | common | owner | The export dialog opens inside the folder the export refuses, and the refusal names a console option | open |
-| CR-032 | 3 | some setups | confirmed | The hot-pixel limit the texts name is not the one the counts were taken at | open |
-| CR-033 | 3 | some setups | confirmed | An export into a folder that holds an earlier export leaves that export's files beside the new ones | open |
-| CR-034 | 3 | some setups | confirmed | Frames without a colour order: the CSV header breaks and `CFA[0,1]` reaches the texts | open |
-| CR-035 | 3 | some setups | confirmed | A float FITS is described as "16 bits"; the float wording of R-080 can never appear | open |
+| CR-031 | 3 | common | owner | The export dialog opens inside the folder the export refuses, and the refusal names a console option | fixed b29d74d2 |
+| CR-032 | 3 | some setups | confirmed | The hot-pixel limit the texts name is not the one the counts were taken at | fixed 2aad898e |
+| CR-033 | 3 | some setups | confirmed | An export into a folder that holds an earlier export leaves that export's files beside the new ones | fixed b6659bc0 |
+| CR-034 | 3 | some setups | confirmed | Frames without a colour order: the CSV header breaks and `CFA[0,1]` reaches the texts | fixed 549b570d |
+| CR-035 | 3 | some setups | confirmed | A float FITS is described as "16 bits"; the float wording of R-080 can never appear | fixed 2fcae329 |
 | CR-036 | 3 | some setups | confirmed | With a sky at or under the black, the sky row gives figures while the paragraph says the session has no lights | open |
 | CR-037 | 3 | some setups | confirmed | Check 7 prints an empty warning when an edge is over the threshold but is not glow | open |
 | CR-038 | 3 | some setups | confirmed | Check 7 calls the worst banding "row" when it is the columns' | open |
@@ -710,7 +710,7 @@ five of them are of severity 1.
   the window's user never typed.
 - Deliberate: R-074 ("proposing the session root", "refused with the `--out` message").
 - Evidence: owner.
-- Status: open
+- Status: fixed b29d74d2 (the owner's choice: the dialog starts in the nearest folder above the open one that the export accepts, `DarkOutputs.ProposedFolder`, and the window's refusal names no option, `ERROR: the files cannot be written into the session's folder or one inside it (...): nothing is written there. Choose a folder outside it.`; the console keeps `--out`; the refusal is an `OutputFolderRefusedException` that carries both sentences; R-074, R-127, ADR 0077. Four tests pinned the console's words in the window and three the exception's exact type, and were rewritten with the rule. The dialog itself is not driven by a test: the folder it is given is)
 
 ### CR-032 The hot-pixel limit the texts name is not the one the counts were taken at
 
@@ -730,7 +730,7 @@ five of them are of severity 1.
   10: 800; above 20: 800`, the same count twice.
 - Test: `R080_TheScaleSectionExplainsTheAduOfTheOpenSet` runs at factor 1 only.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 2aad898e (a text that names a hot-pixel limit names the one the pixels were counted at, `DarkSeriesAnalyzer.HotLevelEq`: the scale section's row and fourth paragraph say why it is not 20, check 6 gives limits counted alike once and says which levels they stand for, and the row's name, the verdict, the frames table's last column and its hint, check 2's `not in the master` row and its two tables, and the partner's `shared pixels` row follow, each limit as counted on its own set; the window's sentence under the Hot pixels tab's title no longer names 20; texts approved by the owner; no count and no constant changed, no golden changed; R-033, ADR 0078. Left: the CSVs' column names `_above10` .. `_above500`, which R-026 now explains)
 
 ### CR-033 An export into a folder that holds an earlier export leaves that export's files beside the new ones
 
@@ -745,7 +745,7 @@ five of them are of severity 1.
 - Should: the stale files of the set removed, or the user told.
 - Test: none. Two `WriteAll` into one folder, the second without biases.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed b6659bc0 (the owner's choice: once a run's own files are written, the files of the seven fixed names that it did not write are removed from the folder, `DarkOutputs.RemoveStale`, and each is named, `-> removed: ... (left by an earlier run; this run has no such file)` in the console and under `Removed, left by an earlier run:` in the window; one that cannot be removed is named with a WARNING and the export succeeds, the system's reason in the log; no other file of the folder is touched; `WriteAll` returns `OutputFiles`; R-026, R-074, R-101, ADR 0079)
 
 ### CR-034 Frames without a colour order: the CSV header breaks and `CFA[0,1]` reaches the texts
 
@@ -764,7 +764,7 @@ five of them are of severity 1.
   one frame to the next`; the name still reaches it.
 - Test: every fixture is RGGB. A FITS series without `BAYERPAT`, header fields == row fields.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 549b570d (the owner's choice: the positions of frames without a colour order are `P1` to `P4`, `FrameStack.PlaneName`, so a CSV header has as many fields as its rows and no text names `CFA`; the `=== DARKS` line says which position is which and a row that names the pixels reads `the pixels P2 (one in four; the file does not say the colours)`; the copied `Mosaic.cs` is untouched; the fixtures can leave `BAYERPAT` out; R-020, R-026, R-082, ADR 0080)
 
 ### CR-035 A float FITS is described as "16 bits"; the float wording of R-080 can never appear
 
@@ -775,7 +775,7 @@ five of them are of severity 1.
   decimals (floating point), from 0 to <white>`. The branch is dead code.
 - Test: none contains `floating point` or `virgula mobila`.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 2fcae329 (how a float FITS was read, on 0 .. 1 or already in ADU, stays with the stack and the analysis as `FloatScale`, and the `file` row and the first paragraph say which, with no bit depth, in the words the owner approved; `MinIntegerWhite` and the branch that waited for a white under 255 are gone; R-080)
 
 ### CR-036 With a sky at or under the black, the sky row gives figures while the paragraph says the session has no lights
 

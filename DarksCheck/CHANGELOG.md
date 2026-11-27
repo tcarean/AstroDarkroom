@@ -366,6 +366,45 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- A FITS with decimals is no longer described as `values from 0 to 65535 ADU (16 bits)`. The
+  `file` row of the ADU scale section and its first paragraph say which way the file was read:
+  `values with decimals (floating point), from 0 to 1 in the file; here they are multiplied by
+  65535, so they read as ADU from 0 to 65535`, or `already in ADU; the file gives no white, so
+  65535 is taken` (R-080; CR-035 of the code review).
+
+- Frames that do not say their colour order (a mono camera's FITS, another capture program's)
+  have their four pixel positions named `P1` to `P4`, top-left, top-right, bottom-left,
+  bottom-right, where they were `CFA[0,0]` to `CFA[1,1]`. The comma in the old name gave the
+  header of each CSV more fields than its rows (80 more in the darks' file), so a spreadsheet
+  shifted every column; the columns are now `P2_median` and so on. The report says which
+  position is which in the `=== DARKS` line and reads `the pixels P2 (one in four; the file does
+  not say the colours)` where it named `CFA[0,1]` (R-020, R-026, R-082, ADR 0080; CR-034).
+
+- An export into a folder that holds an earlier export no longer leaves that run's files beside
+  the new ones. The files of the seven fixed names that the new run does not write (the biases'
+  CSV after a run without biases, say) are removed once its own are written, and each is named:
+  `-> removed: <path> (left by an earlier run; this run has no such file)` in the console,
+  under `Removed, left by an earlier run:` in the window. One that cannot be removed, because
+  another program has it open, is named with a `WARNING` and the export still succeeds. No
+  other file of the folder is touched (R-026, R-074, ADR 0079; CR-033).
+
+- On a short or low-ISO series the report names each hot-pixel threshold as the pixels were
+  counted. A threshold never goes under 5 ADU in the file, so at ISO 400 and 20 s the pixels are
+  counted above 30 ADU-eq, not 20, and the texts said 20 all the same: `hot pixel: above 20
+  ADU-eq (3 ADU in the file)`, and check 6 printed one count twice, `above 10: 800; above 20:
+  800`. Now the scale section says `above 30 ADU-eq (5 ADU in the file: the limit is 20 ADU-eq,
+  but never under 5 ADU in the file, so that noise is not counted as hot pixels)`, check 6
+  gives each limit once and says which thresholds it stands for, and its verdict, the frames
+  table's last column, check 2's rows and the partner's `shared pixels` row name the limit
+  used. No count changed, and at the usual settings every text is as it was (R-033, ADR 0078;
+  CR-032).
+
+- `Write the files...` opens its dialog in the folder above the one opened, where it opened in
+  that folder itself, which the export refuses; and a refusal in the window no longer names
+  `--out`, the console's option: `ERROR: the files cannot be written into the session's folder
+  or one inside it (...): nothing is written there. Choose a folder outside it.` (R-074, ADR
+  0077; CR-031).
+
 - Check 6 no longer says that pixels `jump between two levels (RTS)`. The count takes in every
   pixel that changes much from one frame to the next, and measured on six real sets nearly all
   of them are strong hot pixels that follow the camera's temperature or pixels bright in a
