@@ -256,7 +256,8 @@ measured, so `DarkReport.Pattern` reads check 3's `LeakVerdict` too: a warning n
 banding, as the rows' or the columns' by `PatternVerdict.BandingOnColumns`, which `Judge` sets
 where it takes the larger of the two peak to peaks, and the glow, which carry the tail on what stays in the lights without darks, and an
 offset over `Th.LeakAdu` whose glow part is under it by its two parts, the split's glow and
-constant, the figures check 3 prints, and leaves what they are to check 3, R-040, ADR 0082);
+its remainder, the constant with the bias's own edge taken out, which is what stands beside the
+glow in an offset read on dark minus bias, and leaves what they are to check 3, R-040, ADR 0082);
 the dead and saturated counts; and whether the frames are enough, the next section. The hot levels have a floor of `Th.MinHotAdu` raw ADU
 (`DarkSeriesAnalyzer.HotLevel`), and a text that names a level names it as it was counted:
 `HotLevelEq` gives the level in ADU-eq, the floor over the factor where `HotLifted` says the

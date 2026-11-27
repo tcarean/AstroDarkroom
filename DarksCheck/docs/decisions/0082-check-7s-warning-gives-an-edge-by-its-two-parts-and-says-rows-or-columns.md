@@ -33,9 +33,19 @@ The owner approved the texts on 2026-11-27, with the plan
 2. **The words name the edge by its two parts**, when the offset is over `Th.LeakAdu` and the
    glow part is not: `ATENTIE: +1.26 ADU-eq la stanga fata de centru: partea care creste cand
    senzorul se incalzeste (glow) e +1.00, partea care nu creste e +0.30; verificarea 3 spune ce
-   e`. The two figures are the split's glow and constant, the ones check 3's verdict and the
-   `glow` row print. Check 3 holds the cause and the advice (R-029); check 7 does not repeat
-   them.
+   e`. The first figure is the split's glow, the one the `glow` row and check 3's `glow /
+   constant` row print. The second is the split's remainder: what is left of the constant once
+   the bias's own edge is taken out, the `raman` figure of check 3's row, and the constant
+   itself without biases. With biases the offset is read on dark minus bias, and the split
+   itself holds glow plus remainder against it (`LeakAnalyzer.EdgeSplitsOf`), so these are the
+   two parts of the figure they follow. Check 3 holds the cause and the advice (R-029); check 7
+   does not repeat them.
+
+   The second review, of the commit that put this sentence in, found that it printed the
+   constant where there are biases: over a bias that dips by 3 at an edge the darks dip by 1 at,
+   it read `+1.91 ... (glow) e +0.13, partea care nu creste e -1.10`, a part of the other sign
+   than its whole. With the remainder the same run reads `+1.83`. The words are as the owner
+   chose them; the figure is the one they describe.
 
    The words the owner first approved with the plan said of the whole edge `care nu cresc cand
    senzorul se incalzeste, deci nu e glow`. The review of the branch showed, and a run
@@ -75,6 +85,9 @@ The owner approved the texts on 2026-11-27, with the plan
 
 ## Consequences
 
+- The two parts do not add up to the offset to the last digit (`+1.00` and `+0.30` under
+  `+1.26`): the offset is read on the master's map, the parts on a line through the frames. On
+  eight frames an edge that is constant by construction reads a glow of about 0.1.
 - The edge's sentence is one a `Pattern` warning could not print before. The OK line is in all
   ten golden texts, which change by that line each; nothing else in them moves.
 - **Naming both directions when both are over the limit** was left out: the row above the

@@ -180,6 +180,8 @@ each pair has the same defect unless the entry says otherwise.
 | CR-090 | 3 | some setups | confirmed | Biases without a colour order beside darks with one get `P1` to `P4` with no word on what they are; the lights' CSV is named by the darks' positions; the unreadable-biases warning names `--out` in the window | open |
 | CR-091 | 3 | some setups | confirmed | On a short series the limits of the scale section, given in the file's ADU, print as `0.0 ADU` | open |
 | CR-092 | 1 | some setups | to measure | At the ends of the fixed banding's profiles the running median is the first or last value: a lone row or column there is not seen, a repeating pattern that includes it reads about twice its size | open |
+| CR-093 | 3 | some setups | confirmed | Check 7's `glow` row says `on dark minus bias` beside a constant that still holds the bias's own edge | open |
+| CR-094 | 1 | some setups | owner | An edge with light the bias does not hold is called a level difference of the readout when the bias's own edge there is larger | open |
 
 The files copied from LightsCheck have their own entries, CP-1 to CP-12, in their own section;
 five of them are of severity 1.
@@ -809,7 +811,7 @@ five of them are of severity 1.
 - Should: name what exceeds (R-040), or not warn.
 - Test: `R040_FixedRowBandingOnEveryFrameIsAPattern` covers the banding only.
 - Evidence: confirmed.
-- Status: fixed 4fb36c63 (the verdict stays a WARNING, as R-040 has it, and names the edge by its two parts as check 3's split measured them: `WARNING: +1.26 ADU-eq at the left against the centre: the part that grows as the sensor warms (glow) is +1.00, the part that does not is +0.30; check 3 says what it is`, without the tail on what stays in the lights, which follows only the banding or the glow; with banding over its limit too the edge comes last, after `; also `. The words first approved said of the whole edge that it does not grow, `so it is not glow`; the review of the branch showed an edge that is partly glow, which check 3 calls the sensor's glow, and the owner chose the two parts on 2026-11-27, in the commit that applies that review; shown by a run: eight darks warming 0.8 to 1.2 whose left edge is 3 ADU up and fades over 64 columns, with flat biases, read `ATENTIE: ; fara dark-uri, desenul acesta ramane in lights`. `DarkReport.Pattern` reads check 3's `LeakVerdict` for the offset; R-040, ADR 0082)
+- Status: fixed 4fb36c63 (the verdict stays a WARNING, as R-040 has it, and names the edge by its two parts as check 3's split measured them: `WARNING: +1.26 ADU-eq at the left against the centre: the part that grows as the sensor warms (glow) is +1.00, the part that does not is +0.30; check 3 says what it is`, without the tail on what stays in the lights, which follows only the banding or the glow; with banding over its limit too the edge comes last, after `; also `. The words first approved said of the whole edge that it does not grow, `so it is not glow`; the review of the branch showed an edge that is partly glow, which check 3 calls the sensor's glow, and the owner chose the two parts on 2026-11-27, in the commit that applies that review; a second review found the second part printed before the bias was taken out, so that over a bias with an edge of its own it had the other sign than the whole, and it is now what is left after the bias, the `raman` figure of check 3's row; shown by a run: eight darks warming 0.8 to 1.2 whose left edge is 3 ADU up and fades over 64 columns, with flat biases, read `ATENTIE: ; fara dark-uri, desenul acesta ramane in lights`. `DarkReport.Pattern` reads check 3's `LeakVerdict` for the offset; R-040, ADR 0082)
 
 ### CR-038 Check 7 calls the worst banding "row" when it is the columns'
 
@@ -2000,12 +2002,60 @@ Entries added after the review, by the task that met them (ADR 0052, point 7).
 - Case: (b) on the run of ADR 0082, four synthetic darks whose every eighth column, the first
   among them, is 5 ADU up read a column peak to peak of 10.64. (a) was not run. Neither was
   looked for on a real master.
+- Note of 2026-11-27, from the second review of the branch, which ran both in a copy (its
+  figures): (a) the first two mosaic columns 5 ADU up read a column figure of 0.93, against 0.97
+  for plain darks and 5.88 for the same pair in the middle of the frame; (b) 10.64 with the
+  first column in the pattern, 5.82 with the pattern moved by four columns. Two more of (a)'s
+  kind, read from the code: a band up to 50 rows wide that touches the end is not seen either,
+  and the rows just after a first row that is off are held against the extreme of their
+  neighbours, not the middle. So the measurement looks at the first and last 50 rows and
+  columns, not only the first and the last.
 - Deliberate: the padding is scipy's `mode='nearest'`, as the prototype has it (ADR 0003).
 - Should: measured first on the real masters, with the first and last rows and columns looked
   at; then the owner's choice (a window that shrinks at the ends, or another padding). A formula change: `/validate`, and R-040's Smida figures (0.39 and 0.17).
 - Found by the review of the branch that fixed CR-038, 2026-11-27; the mechanism was read, the
   figure of 10.64 is from a run.
 - Evidence: to measure.
+- Status: open
+
+
+### CR-093 Check 7's `glow` row says `on dark minus bias` beside a constant that still holds the bias's own edge
+
+- Where: `Report/DarkReport.cs` (`Glow`: `{glow} at the {region}, the part that grows as the
+  sensor warms (besides it, constant {s.ConstantAdu}; on dark minus bias)`).
+- What happens: with biases the region and its offset are read on dark minus bias, but the split
+  is fitted on the darks' own frames (`LeakAnalyzer.EdgeSplitsOf`), so its constant still holds
+  the bias's edge; what is left after the bias is `RemainderAdu`. The row prints the constant
+  and names the map the offset was read on.
+- Case: run by the second review of the branch that fixed CR-037 (its figures): darks with an
+  edge 5 ADU up over biases with the same edge 3 ADU up read `+0.13 ADU la stanga, partea care
+  creste cand senzorul se incalzeste (in afara ei, constant +4.90; pe dark minus bias)`, under a
+  check 3 that gives the edge +1.91 on dark minus bias. Small on a camera whose bias is flat.
+- Should: the figure after the bias, as check 7's verdict has it since that branch, or the
+  constant with its two shares, as check 3's `glow / constant` row has it. A text: the owner
+  first.
+- Evidence: confirmed (run in a copy by that review; read here).
+- Status: open
+
+### CR-094 An edge with light the bias does not hold is called a level difference of the readout when the bias's own edge there is larger
+
+- Where: `Analysis/LeakAnalyzer.cs` (`EdgeSplitsOf`: the cause is the largest of the glow, the
+  readout and the remainder on the side the region departs to); `Report/DarkReport.cs`
+  (`CauseWords`, `LeakCause.Readout`: `it shows in the bias too (...): it is a level difference
+  of the readout, not light`).
+- Case: run by the second review of the branch that fixed CR-037 (its figures): darks with an
+  edge 5 ADU up over biases with the same edge 3 ADU up. Dark minus bias is +1.91 at that edge,
+  over the limit of 1.0; the split gives a readout part of +3.06 and a remainder of +1.83. The
+  readout part is the largest, so check 3's verdict reads `apare si in bias (+3.06, glow +0.13)
+  ...: e o diferenta de nivel din citire, nu lumina`, though 1.83 ADU-eq of the edge is in the
+  darks and not in the biases, which with any other cause would read as light that got into the
+  camera.
+- Deliberate: R-029, "the part that contributes most on the side the region departs to".
+- Should: the owner's call. The remainder is what dark minus bias shows; the readout part is
+  already taken out of it, so it may not belong among the candidates for the cause of an offset
+  read on dark minus bias. A verdict's rule: `/validate`, and the example of R-029 where the
+  same edge stands in the biases too (`Readout`, remainder within 0.5).
+- Evidence: owner.
 - Status: open
 
 

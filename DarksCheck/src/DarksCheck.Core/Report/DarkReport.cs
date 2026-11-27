@@ -2040,14 +2040,16 @@ internal static class DarkReport
         string sensor = !banding && !glow ? "" : T(
             $"{(banding ? $"fixed banding of {F(p.BandingP2pAdu, 2)} {eq} {between}" : "")}{(banding && glow ? " and " : "")}{(glow ? $"glow of {Signed(p.GlowAdu, 2)} {eq}" : "")}; without darks this pattern stays in the lights",
             $"{(banding ? $"benzi fixe de {F(p.BandingP2pAdu, 2)} {eq} {between}" : "")}{(banding && glow ? " si " : "")}{(glow ? $"glow de {Signed(p.GlowAdu, 2)} {eq}" : "")}; fara dark-uri, desenul acesta ramane in lights");
-        // the edge over the limit whose glow part is under it: its two parts as the split measured them, the
-        // figures of check 3 and of the glow row, so the verdict says neither "glow" nor "not glow" of the whole.
-        // The part that does not grow may be light that got into the camera with the darks, which is not in the
+        // the edge over the limit whose glow part is under it: its two parts as the split measured them, so the
+        // verdict says neither "glow" nor "not glow" of the whole. The part that does not grow is the split's
+        // remainder: with biases the offset is read on dark minus bias, and the remainder is the constant with the
+        // bias's own edge taken out (the split holds glow + remainder against the offset too); without biases it is
+        // the constant itself. That part may be light that got into the camera with the darks, which is not in the
         // lights: no tail, and check 3 is the one that says what it is. An edge here always has a split: without
         // one the glow figure is the whole offset, which is over the limit
         string parts = !edge || l.Split is not EdgeSplit s ? "" : T(
-            $"{Signed(l.OffsetAdu, 2)} {eq} at the {RegionName(l.Where)} against the centre: the part that grows as the sensor warms (glow) is {Signed(p.GlowAdu, 2)}, the part that does not is {Signed(s.ConstantAdu, 2)}; check 3 says what it is",
-            $"{Signed(l.OffsetAdu, 2)} {eq} la {RegionName(l.Where)} fata de centru: partea care creste cand senzorul se incalzeste (glow) e {Signed(p.GlowAdu, 2)}, partea care nu creste e {Signed(s.ConstantAdu, 2)}; verificarea 3 spune ce e");
+            $"{Signed(l.OffsetAdu, 2)} {eq} at the {RegionName(l.Where)} against the centre: the part that grows as the sensor warms (glow) is {Signed(p.GlowAdu, 2)}, the part that does not is {Signed(s.RemainderAdu, 2)}; check 3 says what it is",
+            $"{Signed(l.OffsetAdu, 2)} {eq} la {RegionName(l.Where)} fata de centru: partea care creste cand senzorul se incalzeste (glow) e {Signed(p.GlowAdu, 2)}, partea care nu creste e {Signed(s.RemainderAdu, 2)}; verificarea 3 spune ce e");
         return VerdictWord(Verdict.Warning) + ": " + sensor + (sensor.Length > 0 && parts.Length > 0 ? T("; also ", "; in plus, ") : "") + parts;
     }
 

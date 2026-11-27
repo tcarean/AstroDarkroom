@@ -1294,6 +1294,8 @@ public partial class DarkSeriesTests
         DarkSeriesResult ro = Run(one);
         Assert.StartsWith("pe un light, cerul nu iese peste negru (0.0 ADU fata de el), ", Row(ro), StringComparison.Ordinal);
         Assert.EndsWith(" (pixelii verzi G1, din 1 light)", Row(ro), StringComparison.Ordinal);
+        Assert.StartsWith("Fata de cer: pe un light al acestei sesiuni cerul nu iese peste negru (0.0 ADU fata de el), deci nu se poate spune ", ScaleReport.Paragraphs(ro)[2], StringComparison.Ordinal);
+        Assert.DoesNotContain("nu are lights", ScaleReport.Paragraphs(ro)[2], StringComparison.Ordinal);
         using (Ui.Use(UiLanguage.English))
         {
             Assert.EndsWith(" (the green pixels G1, from 1 light)", Row(ro), StringComparison.Ordinal);
@@ -2576,13 +2578,14 @@ public partial class DarkSeriesTests
 
     /// <summary>
     /// The sentence check 7's verdict gives an edge over the limit whose glow part is under it, in the language in
-    /// use: the edge and its two parts as check 3's split measured them.
+    /// use: the edge and its two parts as check 3's split measured them, the glow and what is left of the constant
+    /// once the bias's own edge is taken out (the constant itself without biases).
     /// </summary>
     private static string EdgeParts(DarkSeriesResult r)
     {
         LeakVerdict l = r.Verdicts.Leak;
         string offset = DarkReport.Signed(l.OffsetAdu, 2), where = DarkReport.RegionName(l.Where);
-        string glow = DarkReport.Signed(l.Split!.GlowAdu, 2), constant = DarkReport.Signed(l.Split.ConstantAdu, 2);
+        string glow = DarkReport.Signed(l.Split!.GlowAdu, 2), constant = DarkReport.Signed(l.Split.RemainderAdu, 2);
         return Ui.T(
             $"{offset} ADU at the {where} against the centre: the part that grows as the sensor warms (glow) is {glow}, the part that does not is {constant}; check 3 says what it is",
             $"{offset} ADU la {where} fata de centru: partea care creste cand senzorul se incalzeste (glow) e {glow}, partea care nu creste e {constant}; verificarea 3 spune ce e");
@@ -2640,6 +2643,12 @@ public partial class DarkSeriesTests
         Assert.Equal("ATENTIE: " + EdgeParts(rd), PatternVerdict(rd));
         Assert.StartsWith("ATENTIE: -", PatternVerdict(rd), StringComparison.Ordinal);
         Assert.Matches(@", partea care nu creste e -[12]\.\d\d; verificarea 3 spune ce e$", PatternVerdict(rd));
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal("WARNING: " + EdgeParts(rd), PatternVerdict(rd));
+            // the corner or the side of the left edge, whichever departs most
+            Assert.Matches(@"^WARNING: -[12]\.\d\d ADU at the (top-|bottom-)?left against the centre: .*, the part that does not is -[12]\.\d\d; check 3 says what it is$", PatternVerdict(rd));
+        }
 
         // with banding over its limit too: the banding keeps its sentence and its tail, the edge follows it
         using SessionFixture both = new SessionFixture().WithDarkSeries(8, i => new SyntheticDark { Seed = 100 + i, Hot = TenHot, HotFactor = WarmFactor(i), Extra = (x, y) => Edge(x) + (y % 8 == 0 ? 5 : 0) }, biases: 4);
@@ -2666,6 +2675,12 @@ public partial class DarkSeriesTests
         Assert.Equal(
             $"ATENTIE: benzi fixe de {rc.Verdicts.Pattern.BandingP2pAdu.ToString("0.00", CultureInfo.InvariantCulture)} ADU intre cea mai luminoasa si cea mai intunecata coloana; fara dark-uri, desenul acesta ramane in lights; in plus, " + EdgeParts(rc),
             PatternVerdict(rc));
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal(
+                $"WARNING: fixed banding of {rc.Verdicts.Pattern.BandingP2pAdu.ToString("0.00", CultureInfo.InvariantCulture)} ADU between the brightest and the darkest column; without darks this pattern stays in the lights; also " + EdgeParts(rc),
+                PatternVerdict(rc));
+        }
 
         // an edge that grows with the warming is glow, and keeps its words and the tail
         using SessionFixture glow = new SessionFixture().WithDarkSeries(8, i => new SyntheticDark { Seed = 100 + i, Hot = TenHot, HotFactor = WarmFactor(i), Extra = (x, y) => Edge(x) * WarmFactor(i) });
@@ -2690,28 +2705,66 @@ public partial class DarkSeriesTests
     public void R040_AnEdgeThatIsPartlyGlowIsGivenByItsTwoParts()
     {
         static double Edge(int x) => x < 64 ? 3.0 * (64 - x) / 64 : 0;
-        // the edge grows with the warming for about two thirds of it, and one third is there cold or warm
-        using SessionFixture mixed = new SessionFixture().WithDarkSeries(8, i => new SyntheticDark { Seed = 100 + i, Hot = TenHot, HotFactor = WarmFactor(i), Extra = (x, y) => Edge(x) * (0.205 + 0.365 * WarmFactor(i)) });
+        // a little over half of the edge grows with the warming, the rest is there cold or warm
+        using SessionFixture mixed = new SessionFixture().WithDarkSeries(8, i => new SyntheticDark { Seed = 100 + i, Hot = TenHot, HotFactor = WarmFactor(i), Extra = (x, y) => Edge(x) * (0.27 + 0.30 * WarmFactor(i)) });
         DarkSeriesResult r = Run(mixed);
         LeakVerdict l = r.Verdicts.Leak;
         PatternVerdict p = r.Verdicts.Pattern;
-        Assert.True(Math.Abs(l.OffsetAdu) > Th.LeakAdu, $"offset {l.OffsetAdu}");
-        Assert.True(Math.Abs(p.GlowAdu) <= Th.LeakAdu, $"glow {p.GlowAdu}");
-        Assert.True(Math.Abs(p.GlowAdu) > 0.5, $"glow {p.GlowAdu}");
+        Assert.InRange(l.OffsetAdu, 1.1, 1.5);
+        Assert.InRange(p.GlowAdu, 0.6, 0.95);
+        Assert.InRange(l.Split!.ConstantAdu, 0.25, 0.65);
         Assert.Equal(LeakCause.Glow, l.Cause);
         Assert.Equal(Verdict.Warning, p.Verdict);
-        // check 3 and check 7's glow row give the two parts; the verdict gives the same two, and calls the edge neither
+        // check 3's verdict calls the edge the sensor's glow and gives the two parts; check 7's verdict gives the same
+        // two figures, and calls the whole edge neither glow nor not glow
+        string glow = DarkReport.Signed(l.Split.GlowAdu, 2), constant = DarkReport.Signed(l.Split.ConstantAdu, 2);
         string check3 = DarkReport.Sections(r).Single(x => x.Check == ReportCheck.Leaks).Rows.Single(x => x.Label == "verdict").Value;
-        Assert.EndsWith("creste cand senzorul se incalzeste (glow +1.00, constant +0.30): e glow-ul senzorului, dark-urile raman bune", check3, StringComparison.Ordinal);
+        Assert.EndsWith($"creste cand senzorul se incalzeste (glow {glow}, constant {constant}): e glow-ul senzorului, dark-urile raman bune", check3, StringComparison.Ordinal);
         Assert.Equal(
-            "ATENTIE: +1.26 ADU la stanga fata de centru: partea care creste cand senzorul se incalzeste (glow) e +1.00, partea care nu creste e +0.30; verificarea 3 spune ce e",
+            $"ATENTIE: {DarkReport.Signed(l.OffsetAdu, 2)} ADU la stanga fata de centru: partea care creste cand senzorul se incalzeste (glow) e {glow}, partea care nu creste e {constant}; verificarea 3 spune ce e",
             PatternVerdict(r));
-        Assert.Equal("ATENTIE: " + EdgeParts(r), PatternVerdict(r));
+        Assert.DoesNotContain("nu e glow", PatternVerdict(r), StringComparison.Ordinal);
+        Assert.DoesNotContain("ramane in lights", PatternVerdict(r), StringComparison.Ordinal);
         using (Ui.Use(UiLanguage.English))
         {
             Assert.Equal(
-                "WARNING: +1.26 ADU at the left against the centre: the part that grows as the sensor warms (glow) is +1.00, the part that does not is +0.30; check 3 says what it is",
+                $"WARNING: {DarkReport.Signed(l.OffsetAdu, 2)} ADU at the left against the centre: the part that grows as the sensor warms (glow) is {glow}, the part that does not is {constant}; check 3 says what it is",
                 PatternVerdict(r));
+        }
+    }
+
+    /// <summary>
+    /// Found by the second review of the CR-037 fix: with biases the edge's difference to the centre is read on
+    /// dark minus bias, and the sentence gave beside it the split's constant, which is fitted on the darks
+    /// themselves and still holds the bias's own edge. Over a bias that dips by 3 at an edge the darks dip by 1 at,
+    /// it read `+1.91 ... partea care nu creste e -1.10`. The part that does not grow is what is left of the
+    /// constant once the bias's edge is taken out, the figure check 3 calls `raman`.
+    /// </summary>
+    [Fact]
+    public void R040_WithBiasesThePartThatDoesNotGrowIsWhatIsLeftAfterTheBias()
+    {
+        // R-029's dip: a readout dip of -3 in the biases under a dark edge of -1, so dark minus bias is +2 there
+        using SessionFixture dip = new SessionFixture().WithDarkSeries(8, i => new SyntheticDark { Seed = 100 + i, Hot = TenHot, HotFactor = WarmFactor(i), Extra = (x, y) => x < 32 ? -1 : 0 }, biases: 4, bias: i => new SyntheticDark { Seed = 500 + i, Extra = (x, y) => x < 32 ? -3 : 0 });
+        DarkSeriesResult r = Run(dip);
+        LeakVerdict l = r.Verdicts.Leak;
+        EdgeSplit s = l.Split!;
+        Assert.True(l.FromDarkMinusBias);
+        Assert.InRange(l.OffsetAdu, 1.5, 2.5);
+        Assert.InRange(s.RemainderAdu, 1.5, 2.5);
+        Assert.InRange(s.ConstantAdu, -1.5, -0.5);
+        Assert.True(Math.Abs(s.GlowAdu) <= Th.LeakAdu, $"glow {s.GlowAdu}");
+        // the two parts are parts of the figure they follow
+        Assert.InRange(s.GlowAdu + s.RemainderAdu - l.OffsetAdu, -0.3, 0.3);
+
+        Assert.Equal("ATENTIE: " + EdgeParts(r), PatternVerdict(r));
+        Assert.Matches(@"^ATENTIE: \+[12]\.\d\d ADU la stanga(-sus|-jos)? fata de centru: .*, partea care nu creste e \+[12]\.\d\d; verificarea 3 spune ce e$", PatternVerdict(r));
+        // check 3's own row has the same figure as what is left
+        string split = DarkReport.Sections(r).Single(x => x.Check == ReportCheck.Leaks).Rows.Single(x => x.Label == "glow / constant").Value;
+        Assert.Contains($" vine din bias, raman {DarkReport.Signed(s.RemainderAdu, 2)} ADU", split, StringComparison.Ordinal);
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal("WARNING: " + EdgeParts(r), PatternVerdict(r));
+            Assert.Matches(@", the part that does not is \+[12]\.\d\d; check 3 says what it is$", PatternVerdict(r));
         }
     }
 
