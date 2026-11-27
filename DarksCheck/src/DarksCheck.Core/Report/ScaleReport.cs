@@ -115,7 +115,7 @@ internal static class ScaleReport
                 ? T("the files do not give the ISO or the exposure, so 1 ADU-eq is taken equal to 1 ADU in the file", "fisierele nu spun ISO-ul sau expunerea, deci 1 ADU-eq e luat egal cu 1 ADU din fisier")
                 : DarkReport.AtReference(g.First!.Iso!.Value, g.First.ExposureSeconds!.Value)
                     ? T($"1 ADU in the file: the set was taken at the reference settings themselves, {g.Settings}", $"1 ADU din fisier: setul e facut chiar la setarile de referinta, {g.Settings}")
-                    : T($"{F(g.Norm, 2)} ADU in the file at {g.Settings} (ADU-eq is the ADU as it would be at ISO 400 and 120 s)", $"{F(g.Norm, 2)} ADU din fisier la {g.Settings} (ADU-eq e ADU-ul recalculat ca pentru ISO 400 si 120 s)")),
+                    : T($"{DarkReport.Small(g.Norm, 2)} ADU in the file at {g.Settings} (ADU-eq is the ADU as it would be at ISO 400 and 120 s)", $"{DarkReport.Small(g.Norm, 2)} ADU din fisier la {g.Settings} (ADU-eq e ADU-ul recalculat ca pentru ISO 400 si 120 s)")),
             new(T("value step", "pasul valorilor"), T($"near the black, the file's values go up {d.QuantStep} by {d.QuantStep} ADU", $"langa negru, valorile din fisier cresc din {d.QuantStep} in {d.QuantStep} ADU")),
             new(T("electrons", "electroni"), Electrons(g)),
             new(T("read noise", "zgomot de citire"), ReadNoise(r, g)),
@@ -245,10 +245,10 @@ internal static class ScaleReport
             + ", asa ca nicio cifra de aici nu e data in electroni si lipsesc cifrele din sursa: cati electroni incap intr-un pixel (full well) si zgomotul de citire.");
         string p1 = T(
             $"ADU is the unit in which the file writes how bright each pixel is: {scale}. "
-            + $"ADU-eq is the same ADU worked out as if the frame had been taken at ISO 400 and 120 s, so that you can compare series taken with different settings: on this set 1 ADU-eq = {F(g.Norm, 2)} ADU in the file. "
+            + $"ADU-eq is the same ADU worked out as if the frame had been taken at ISO 400 and 120 s, so that you can compare series taken with different settings: on this set 1 ADU-eq = {DarkReport.Small(g.Norm, 2)} ADU in the file. "
             + $"The file goes up {d.QuantStep} by {d.QuantStep} ADU, but the mean of many pixels can come out as a fraction of an ADU, because the noise makes some pixels land on one step and others on the next.",
             $"ADU e unitatea in care fisierul scrie cat de luminos e fiecare pixel: {scale}. "
-            + $"ADU-eq e acelasi ADU recalculat ca si cum cadrul ar fi fost facut la ISO 400 si 120 s, ca sa poti compara serii facute cu setari diferite: pe acest set 1 ADU-eq = {F(g.Norm, 2)} ADU din fisier. "
+            + $"ADU-eq e acelasi ADU recalculat ca si cum cadrul ar fi fost facut la ISO 400 si 120 s, ca sa poti compara serii facute cu setari diferite: pe acest set 1 ADU-eq = {DarkReport.Small(g.Norm, 2)} ADU din fisier. "
             + $"Fisierul urca din {d.QuantStep} in {d.QuantStep} ADU, dar media multor pixeli poate iesi si o fractiune de ADU, pentru ca zgomotul face ca unii pixeli sa cada pe o treapta si altii pe urmatoarea.")
             + unknownCamera;
         string masterWords = double.IsNaN(g.MasterNoise) ? "" : T(
@@ -459,8 +459,8 @@ internal static class ScaleReport
         }
 
         return T(
-            $"at ISO {F(iso, 0)}, 1 ADU = {F(gain, 2)} electrons (the sensor turns light into electrons, and the camera counts them in ADU); 1 ADU-eq = {F(g.Norm, 2)} ADU = {F(gain * g.Norm, 1)} electrons; a pixel holds {F(facts.FullWellElectrons, 0)} electrons (full well), and it catches {F(facts.QuantumEfficiencyPercent, 0)} % of the light that falls on it (QE). Figures for {facts.Model} from {CameraFacts.SourceWords}.",
-            $"la ISO {F(iso, 0)}, 1 ADU = {F(gain, 2)} electroni (senzorul transforma lumina in electroni, iar camera ii numara in ADU); 1 ADU-eq = {F(g.Norm, 2)} ADU = {F(gain * g.Norm, 1)} electroni; intr-un pixel incap {F(facts.FullWellElectrons, 0)} electroni (full well), iar pixelul prinde {F(facts.QuantumEfficiencyPercent, 0)} % din lumina care cade pe el (QE). Cifre pentru {facts.Model} de pe {CameraFacts.SourceWords}.");
+            $"at ISO {F(iso, 0)}, 1 ADU = {F(gain, 2)} electrons (the sensor turns light into electrons, and the camera counts them in ADU); 1 ADU-eq = {DarkReport.Small(g.Norm, 2)} ADU = {DarkReport.Small(gain * g.Norm, 1)} electrons; a pixel holds {F(facts.FullWellElectrons, 0)} electrons (full well), and it catches {F(facts.QuantumEfficiencyPercent, 0)} % of the light that falls on it (QE). Figures for {facts.Model} from {CameraFacts.SourceWords}.",
+            $"la ISO {F(iso, 0)}, 1 ADU = {F(gain, 2)} electroni (senzorul transforma lumina in electroni, iar camera ii numara in ADU); 1 ADU-eq = {DarkReport.Small(g.Norm, 2)} ADU = {DarkReport.Small(gain * g.Norm, 1)} electroni; intr-un pixel incap {F(facts.FullWellElectrons, 0)} electroni (full well), iar pixelul prinde {F(facts.QuantumEfficiencyPercent, 0)} % din lumina care cade pe el (QE). Cifre pentru {facts.Model} de pe {CameraFacts.SourceWords}.");
     }
 
     /// <summary>

@@ -366,6 +366,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- On a short series the factor between 1 ADU-eq and the file's ADU no longer prints as `0.00
+  ADU`: darks at ISO 400 and 0.5 s read `0.0042 ADU in the file`, and `1 ADU-eq = 0.0042 ADU =
+  0.0086 electrons`. A factor under 0.1 keeps its first two digits that count; from 0.1 up it
+  has two decimals, as before (R-080, ADR 0083; CR-040 of the code review).
+
 - Check 4's verdict names the doubling rule as it was set: a setting of 5.5 reads `the thermal
   signal doubles every 5.5 degrees (your setting)`, where it read `every 6 degrees`, the
   default's words, over degrees worked out with 5.5 (R-076, ADR 0083; CR-039 of the code

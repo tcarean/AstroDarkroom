@@ -339,7 +339,11 @@ four paragraphs built from the result alone. The bits come from the white level
 (`ceil(log2(white + 1))`), and a FITS with decimals has none: its white is the 65535 the
 program gives it either way, so the `fisier` row and the first paragraph tell it by
 `DarkSeriesAnalysis.FloatScale` and say which way it was read (`FloatFile`; until 2026-11-27 by
-a white under 255, which no file has, so a float FITS read `16 biti`); the settings from the first decoded dark's `FrameInfo`, the sky and
+a white under 255, which no file has, so a float FITS read `16 biti`); the settings from the first decoded dark's `FrameInfo`
+(the factor they give is printed by `DarkReport.Small` wherever a text holds it, here and in
+`DarkReport.Normalisation` and the lights' line of assumed settings: `F`'s decimals from 0.1
+up, and under 0.1 the decimals that show two digits that count, a half going up, so a short
+series reads `0.0042` and not `0.00`, R-080, ADR 0083), the sky and
 the stack noise from `StackNoise.Of` (below: the lights' `SkyMedian` and their noise against
 the neighbours on the reference plane, that noise `/ sqrt(N)`; `SkyShows` decides for the `cer`
 row and the third paragraph alike whether there is a sky to set 1 ADU against, on the sky as

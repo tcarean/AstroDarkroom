@@ -15,6 +15,12 @@ with the setting. Check 4's OK verdict names the rule, and printed the setting w
 decimals: 5.5 read `semnalul termic se dubleaza la fiecare 6 grade`, the default's own words.
 The gain setting, in the `1 ADU-eq` row, prints two decimals and `(setarea ta)`.
 
+**The factor (CR-040).** The factor between 1 ADU-eq and the file's ADU (R-076) was printed
+with two decimals. It is 1 at ISO 400 and 120 s and falls with the exposure and the ISO: 0.0042
+at ISO 400 and 0.5 s. Run on 2026-11-27 on six synthetic darks at those settings, the `1
+ADU-eq` row read `0.00 ADU din fisier la ISO 400, 0.5 s`, and the `electroni` row `1 ADU-eq =
+0.00 ADU = 0.0 electroni`.
+
 ## Decision
 
 The owner approved the texts on 2026-11-27, with the plan
@@ -25,8 +31,20 @@ The owner approved the texts on 2026-11-27, with the plan
 2. **A setting other than the default is marked as the owner's**, `la fiecare 5.5 grade
    (setarea ta)`, as the gain's is. With the default the sentence is as it was, `la fiecare 6
    grade`.
+3. **A factor under 0.1 keeps its first two digits that count** (`DarkReport.Small`): `0.0042`,
+   `0.050`, `0.063`, a half going up. From 0.1 up it is printed as before, two decimals, so no
+   report of a set at ordinary settings changes. The rule is used wherever the factor is
+   printed: the `1 ADU-eq` row of the header and of the scale section, the section's first
+   paragraph, the `electroni` row (the factor, and the electrons of 1 ADU-eq from their one
+   decimal: `0.0086 electroni`), and the line of the lights that do not give their settings.
 
 ## Alternatives rejected
+
+- **Two digits that count at every size** (`0.25` at one decimal where `0.3` stands): right in
+  itself, but it moves figures in reports of ordinary sets, and a test of 2026-11-27 pins the
+  limits row at ISO 400 and 20 s; the defect is the figure that reads as zero.
+- **More decimals only when the figure would print as zero**: 0.006 would read `0.01`, two
+  thirds too much.
 
 - **Always one or two decimals** (`6.0 grade`): the default's sentence would change in every
   report for nothing, and `6.0` reads as a measured figure.
@@ -37,3 +55,10 @@ The owner approved the texts on 2026-11-27, with the plan
 
 - A setting with more than two decimals (5.123) prints rounded to two, `5.12`: the box takes
   any positive number, and two decimals of a degree are more than the rule is known to.
+- The entry's second case, `1.00 ADU din fisier la ISO 0`, cannot happen: `FitsReader` and
+  `RawReader` take an ISO or an exposure that is not above 0 as not given, so the row reads
+  `fisierele nu spun ISO-ul sau expunerea ...`. Nothing was changed for it.
+- Left as they are: the limits of the `praguri pe set` row and of the fourth paragraph in the
+  file's ADU, which on such a set still read `(0.0 ADU)`, entered in the review's list as
+  CR-091, and the measured figures given in the file's ADU (`in fisier: glow +0.00`), which are
+  small there in fact.

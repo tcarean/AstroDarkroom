@@ -289,8 +289,8 @@ internal static class DarkReport
         if (l.AssumedSettings > 0)
         {
             rows.Add(new(T("WARNING", "ATENTIE"), T(
-                $"{l.AssumedSettings} {(l.AssumedSettings == 1 ? "light does not give its ISO or exposure; the darks' were taken" : "lights do not give their ISO or exposure; the darks' were taken")} (1 ADU-eq = {F(l.AssumedNorm, 2)} ADU)",
-                $"{RoCount(l.AssumedSettings)}{(l.AssumedSettings == 1 ? "light nu spune ISO-ul sau expunerea; s-au luat cele ale dark-urilor" : "lights nu spun ISO-ul sau expunerea; s-au luat cele ale dark-urilor")} (1 ADU-eq = {F(l.AssumedNorm, 2)} ADU)")));
+                $"{l.AssumedSettings} {(l.AssumedSettings == 1 ? "light does not give its ISO or exposure; the darks' were taken" : "lights do not give their ISO or exposure; the darks' were taken")} (1 ADU-eq = {Small(l.AssumedNorm, 2)} ADU)",
+                $"{RoCount(l.AssumedSettings)}{(l.AssumedSettings == 1 ? "light nu spune ISO-ul sau expunerea; s-au luat cele ale dark-urilor" : "lights nu spun ISO-ul sau expunerea; s-au luat cele ale dark-urilor")} (1 ADU-eq = {Small(l.AssumedNorm, 2)} ADU)")));
         }
 
         if (l.DarksSilent > 0)
@@ -1126,7 +1126,7 @@ internal static class DarkReport
         string reference = $"ISO {F(Th.NormIso, 0)}" + T(" and ", " si ") + $"{F(Th.NormExposureSeconds, 0)} s";
         return (AtReference(iso, e)
             ? T($"1 ADU in the file: the set was taken at the reference settings themselves, {settings}", $"1 ADU din fisier: setul e facut chiar la setarile de referinta, {settings}")
-            : T($"{F(d.Norm, 2)} ADU in the file at {settings} (ADU-eq is the ADU as it would be at {reference})", $"{F(d.Norm, 2)} ADU din fisier la {settings} (ADU-eq e ADU-ul recalculat ca pentru {reference})")) + gain;
+            : T($"{Small(d.Norm, 2)} ADU in the file at {settings} (ADU-eq is the ADU as it would be at {reference})", $"{Small(d.Norm, 2)} ADU din fisier la {settings} (ADU-eq e ADU-ul recalculat ca pentru {reference})")) + gain;
     }
 
     /// <summary>
@@ -2393,6 +2393,31 @@ internal static class DarkReport
     /// <param name="t">The timestamp, or null.</param>
     /// <returns>The formatted time.</returns>
     private static string Time(DateTime? t) => t is DateTime d ? d.ToString("HH:mm:ss", CultureInfo.InvariantCulture) : "-";
+
+    /// <summary>
+    /// A figure that may be far under 1, such as the factor between 1 ADU-eq and the file's ADU on
+    /// a short series (R-080): from 0.1 up it is <see cref="F"/> with the decimals asked for, and
+    /// under 0.1 it keeps its first two digits that count, so 0.0042 does not print as
+    /// <c>0.00</c> (<c>0.0042</c>, <c>0.050</c>, <c>0.063</c>).
+    /// </summary>
+    /// <param name="v">The figure; NaN prints "-", and 0 prints as <see cref="F"/> has it.</param>
+    /// <param name="decimals">The decimals of a figure from 0.1 up, and the fewest of any.</param>
+    /// <returns>The formatted figure, with the invariant culture.</returns>
+    internal static string Small(double v, int decimals)
+    {
+        double size = Math.Abs(v);
+        if (double.IsNaN(v) || size == 0 || size >= 0.1)
+        {
+            return F(v, decimals);
+        }
+
+        // the place of the first digit that counts, and one more: 0.0042 has its first at the third decimal.
+        // No more than 15: a double holds no digit past them
+        int twoDigits = (int)Math.Ceiling(-Math.Log10(size)) + 1;
+        int shown = Math.Max(decimals, Math.Min(twoDigits, 15));
+        // a half goes up, as Signed has it: 0.0625, the factor of ISO 100 and 30 s, reads 0.063
+        return F(Math.Round(v, shown, MidpointRounding.AwayFromZero), shown);
+    }
 
     /// <summary>
     /// A figure with fixed decimals; a value that rounds to zero prints without a minus sign.
