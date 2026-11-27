@@ -136,6 +136,19 @@ internal static class LogText
     /// <returns>The text.</returns>
     internal static string Wrote(string path) => "wrote " + path + " (" + FileKiB(path) + ")";
 
+    /// <summary>A file of an earlier export removed from the output folder: <c>removed D:\out\darkscheck-biases.csv, left by an earlier export</c>.</summary>
+    /// <param name="path">The file.</param>
+    /// <returns>The text.</returns>
+    internal static string Removed(string path) => "removed " + path + ", left by an earlier export";
+
+    /// <summary>
+    /// A file of an earlier export that could not be removed; the line goes with the system's
+    /// exception: <c>could not remove D:\out\darkscheck-biases.csv, left by an earlier export; the user is told</c>.
+    /// </summary>
+    /// <param name="path">The file.</param>
+    /// <returns>The text.</returns>
+    internal static string NotRemoved(string path) => "could not remove " + path + ", left by an earlier export; the user is told";
+
     /// <summary>
     /// What a loaded frame is, in one line: its size and reader, the raster, the planes, BITPIX,
     /// the CFA order and where it was read, the scale the file carries, the camera, the shot, the

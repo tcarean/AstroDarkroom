@@ -349,7 +349,7 @@ public sealed class MainViewModel : ObservableObject
     /// </summary>
     public string LightsChartLead => WindowTexts.LightsChartLead(_result?.Lights?.Traces ?? TraceFigures.None, _result?.Lights?.Other is not null);
 
-    public string HotHeader => WindowTexts.HotHeader;
+    public string HotHeader { get; private set; } = WindowTexts.HotHeader;
 
     public string HotHeaderTip { get; private set; } = "";
 
@@ -778,9 +778,17 @@ public sealed class MainViewModel : ObservableObject
     }
 
     /// <summary>
+    /// The folder the export dialog starts in (R-074, ADR 0077): the nearest folder above the
+    /// open one that the export accepts, as the core finds it; null before a result and when
+    /// there is none, and the dialog then opens where Windows puts it.
+    /// </summary>
+    public string? ExportStart => _result is null ? null : DarkOutputs.ProposedFolder(_result);
+
+    /// <summary>
     /// Writes the report, the CSV files and the maps into <paramref name="dir"/> (R-074): the same
-    /// files as `--out`, refused inside the session, the partner or the chosen lights' folder (R-055). The written paths or the error
-    /// go to the status line; nothing happens before a result.
+    /// files as `--out`, refused inside the session, the partner or the chosen lights' folder
+    /// (R-055), in the window's words. The written paths or the error go to the status line;
+    /// nothing happens before a result.
     /// </summary>
     /// <param name="dir">The folder to write into.</param>
     public void Export(string dir)
@@ -794,12 +802,26 @@ public sealed class MainViewModel : ObservableObject
         {
             // Each file's line as soon as the file is written, so an export that fails part-way
             // still names what it wrote (R-101).
-            Status = WindowTexts.Written(DarkOutputs.WriteAll(_result, dir, p => Log.Info(LogText.Wrote(p))));
+            OutputFiles files = DarkOutputs.WriteAll(_result, dir, p => Log.Info(LogText.Wrote(p)));
+
+            // the files of the set an earlier run left in the folder, which are not this run's (R-026)
+            foreach (string p in files.Removed)
+            {
+                Log.Info(LogText.Removed(p));
+            }
+
+            foreach (LeftFile f in files.Left)
+            {
+                Log.Warn(f.Reason, LogText.NotRemoved(f.Path));
+            }
+
+            Status = WindowTexts.Written(files);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
         {
             Log.Warn(e, "the export into " + dir + " failed; the status line shows the message");
-            Status = T("ERROR: ", "EROARE: ") + e.Message;
+            // a refusal in the core's words for the window: the console's name --out, which nobody typed here
+            Status = T("ERROR: ", "EROARE: ") + (e is OutputFolderRefusedException refused ? refused.WindowMessage : e.Message);
         }
     }
 
@@ -850,6 +872,7 @@ public sealed class MainViewModel : ObservableObject
         SessionRows = HotRows = LightRows = IndexRows = ScaleRows = [];
         ScaleParagraphs = [];
         HeaderLine = Label = Tag = FrameTableNote = LightTableNote = WarmingNote = NoiseHeaderTip = HotHeaderTip = "";
+        HotHeader = WindowTexts.HotHeader;
         Sections = [];
         Frames = [];
         Lights = [];
@@ -890,6 +913,8 @@ public sealed class MainViewModel : ObservableObject
         Lights = DarkReport.LightRows(r).Select(LightRowVm.From).ToList();
         FrameTableNote = DarkReport.FrameTableNote(r);
         NoiseHeaderTip = DarkReport.NoiseColumnTip(r);
+        // the column is named by the limit this set's frames were counted at (R-033)
+        HotHeader = DarkReport.HotColumnHeader(r);
         HotHeaderTip = DarkReport.HotColumnTip(r);
         LightTableNote = r.Lights is null ? "" : DarkReport.LightTableNote(r);
         Label = r.Label;
@@ -1020,7 +1045,7 @@ public sealed class MainViewModel : ObservableObject
         foreach (string name in new[]
         {
             nameof(HasResult), nameof(SessionRows), nameof(HeaderLine), nameof(Sections), nameof(Frames), nameof(Lights), nameof(HasLights),
-            nameof(FrameTableNote), nameof(NoiseHeaderTip), nameof(HotHeaderTip), nameof(LightTableNote), nameof(Maps), nameof(HotRows), nameof(WarmingPoints), nameof(WarmingGuides), nameof(WarmingNote),
+            nameof(FrameTableNote), nameof(NoiseHeaderTip), nameof(HotHeader), nameof(HotHeaderTip), nameof(LightTableNote), nameof(Maps), nameof(HotRows), nameof(WarmingPoints), nameof(WarmingGuides), nameof(WarmingNote),
             nameof(ResidualPoints), nameof(ResidualGuides), nameof(BandingPoints), nameof(BandingGuides), nameof(NoisePoints), nameof(NoiseExpected),
             nameof(LightPoints), nameof(LightGuides), nameof(LightRows), nameof(IndexRows), nameof(ScaleRows), nameof(ScaleParagraphs), nameof(Label), nameof(Tag), nameof(IndexLead), nameof(LightsChartLead),
         })

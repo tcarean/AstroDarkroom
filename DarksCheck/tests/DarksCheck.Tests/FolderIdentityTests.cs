@@ -274,6 +274,91 @@ public class FolderIdentityTests
         }
     }
 
+    /// <summary>
+    /// CR-031: the window's export dialog started in the open folder, which the export refuses. The folder it is
+    /// given now is the first one above the open folder that <see cref="DarkOutputs.CheckOut"/> accepts.
+    /// </summary>
+    [Fact]
+    public void R074_TheExportDialogStartsInTheFirstFolderAboveTheSessionThatCanBeWrittenInto()
+    {
+        static bool Same(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+        using SessionFixture s = new SessionFixture().WithDarkSeries(2, i => new SyntheticDark { Seed = 100 + i });
+        string above = Path.GetDirectoryName(s.Root)!;
+
+        // a session: the folder that holds it
+        SessionFolder session = SessionFolder.Open(s.Root);
+        Assert.True(Same(above, DarkOutputs.ProposedFolder(session, null)), DarkOutputs.ProposedFolder(session, null));
+
+        // the folder proposed is one the export accepts, and the open folder is not
+        DarkOutputs.CheckOut(session, null, DarkOutputs.ProposedFolder(session, null)!);
+        Assert.Throws<OutputFolderRefusedException>(() => DarkOutputs.CheckOut(session, null, s.Root));
+
+        // a library opened as name\darks stands for name (R-061): the folder that holds name, not name itself
+        SessionFolder library = SessionFolder.Open(s.DarksDir);
+        Assert.True(Same(above, DarkOutputs.ProposedFolder(library, null)), DarkOutputs.ProposedFolder(library, null));
+
+        // a partner that is the folder above the session: one more level up
+        using TempWorkspace ws = new();
+        string night = Path.Combine(ws.Dir, "biblioteca", "noapte");
+        Directory.CreateDirectory(Path.Combine(night, "darks"));
+        for (int i = 0; i < 2; i++)
+        {
+            File.WriteAllBytes(Path.Combine(night, "darks", $"DSC_{i + 1:0000}.fit"), SessionFixture.Frame(SessionFixture.FirstStart.AddSeconds(i * 120), 120, 400));
+        }
+
+        SessionFolder inside = SessionFolder.Open(night);
+        Assert.True(Same(Path.Combine(ws.Dir, "biblioteca"), DarkOutputs.ProposedFolder(inside, null)));
+        Assert.True(Same(ws.Dir, DarkOutputs.ProposedFolder(inside, Path.Combine(ws.Dir, "biblioteca"))));
+
+        // lights chosen from a lights\ folder beside the session stand for the folder around them (R-055), which is
+        // the folder above the session: one more level up again
+        string lights = Path.Combine(ws.Dir, "biblioteca", "lights");
+        Directory.CreateDirectory(lights);
+        File.WriteAllBytes(Path.Combine(lights, "light_0001.fit"), SessionFixture.Frame(SessionFixture.FirstStart.AddSeconds(-3600), 120, 400));
+        SessionFolder withLights = SessionFolder.Open(night, lightsFrom: lights);
+        Assert.True(Same(ws.Dir, DarkOutputs.ProposedFolder(withLights, null)), DarkOutputs.ProposedFolder(withLights, null));
+        Assert.Throws<OutputFolderRefusedException>(() => DarkOutputs.CheckOut(withLights, null, Path.Combine(ws.Dir, "biblioteca")));
+
+        // nothing above can be written into (the partner is the whole drive): no folder is proposed
+        Assert.Null(DarkOutputs.ProposedFolder(inside, Path.GetPathRoot(ws.Dir)));
+    }
+
+    /// <summary>
+    /// CR-031: a refusal carries the console's words, which name the option typed there, and the window's, which
+    /// name no option; both name whose folder it is and the folder.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R074_ARefusalCarriesTheWindowsWordsBesideTheConsoles(bool english)
+    {
+        using IDisposable lang = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        (DarkOutputs.OutFolder Which, string En, string Ro)[] cases =
+        [
+            (DarkOutputs.OutFolder.Session, "the session's folder", "folderul sesiunii"),
+            (DarkOutputs.OutFolder.Partner, "the partner's folder", "folderul partenerului"),
+            (DarkOutputs.OutFolder.ChosenLights, "the chosen lights' folder", "folderul lights-urilor alese"),
+        ];
+        foreach ((DarkOutputs.OutFolder which, string en, string ro) in cases)
+        {
+            const string Folder = @"E:\S";
+            OutputFolderRefusedException e = Assert.Throws<OutputFolderRefusedException>(() => DarkOutputs.CheckOutDir(Folder, Folder + @"\rapoarte", which));
+            Assert.Equal(which, e.Which);
+            Assert.Equal(Folder, e.Folder);
+            Assert.Equal(
+                english
+                    ? $"the files cannot be written into {en} or one inside it ({Folder}): nothing is written there. Choose a folder outside it."
+                    : $"fisierele nu se pot scrie in {ro} sau intr-unul din el ({Folder}): acolo nu se scrie nimic. Alege un folder din afara lui.",
+                e.WindowMessage);
+            Assert.Equal(
+                english
+                    ? $"--out cannot be {en} or one inside it ({Folder}): nothing is written there"
+                    : $"--out nu poate fi {ro} sau unul din el ({Folder}): acolo nu se scrie nimic",
+                e.Message);
+        }
+    }
+
     [Fact]
     public void R026_AFolderNamedDarksOrLightsStandsForTheFolderAroundIt()
     {

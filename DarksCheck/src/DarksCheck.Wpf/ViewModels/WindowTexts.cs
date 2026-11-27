@@ -87,10 +87,31 @@ internal static class WindowTexts
         "Choose the folder the report, the CSVs and the maps are written into",
         "Alege folderul in care se scriu raportul, CSV-urile si hartile");
 
-    /// <summary>The status after an export: the written files, one per line.</summary>
-    /// <param name="paths">The paths written.</param>
+    /// <summary>
+    /// The status after an export (R-074): the written files, one per line, then the files of the
+    /// set an earlier run had left in the folder, the ones removed and the ones that could not be
+    /// (R-026), each list under its own line and only when it has a file.
+    /// </summary>
+    /// <param name="files">What the export did in its folder; not null.</param>
     /// <returns>The status text, in the run's language.</returns>
-    internal static string Written(IReadOnlyList<string> paths) => T("Written:\n", "Scris:\n") + string.Join("\n", paths);
+    internal static string Written(OutputFiles files)
+    {
+        string text = T("Written:\n", "Scris:\n") + string.Join("\n", files.Written);
+        if (files.Removed.Count > 0)
+        {
+            text += T("\nRemoved, left by an earlier run:\n", "\nSters, ramas de la o rulare mai veche:\n") + string.Join("\n", files.Removed);
+        }
+
+        if (files.Left.Count > 0)
+        {
+            text += T(
+                "\nLeft by an earlier run and could not be removed (it may be open in another program); not this run's:\n",
+                "\nRamas de la o rulare mai veche si nu s-a putut sterge (poate e deschis in alt program); nu e al rularii asteia:\n")
+                + string.Join("\n", files.Left.Select(f => f.Path));
+        }
+
+        return text;
+    }
 
     internal static string NoPartner => T(
         "(none: choose a library or another session to compare the darks with)",
@@ -157,14 +178,21 @@ internal static class WindowTexts
         $"No map: the session has no biases that can be used, or the frames are smaller than {(Th.BinPx * 2).ToString(CultureInfo.InvariantCulture)} px.",
         $"Nu e harta: sesiunea nu are bias-uri care sa se poata folosi, sau cadrele sunt mai mici de {(Th.BinPx * 2).ToString(CultureInfo.InvariantCulture)} px.");
 
+    /// <summary>
+    /// The name of the frames table's last column before a result: the hot limit at the reference
+    /// settings. With a result the core names the column by the limit that set was counted at
+    /// (<see cref="DarkReport.HotColumnHeader"/>, R-033).
+    /// </summary>
     internal static string HotHeader => ">" + RunReport.F(Th.HotAdu, 0);
 
     internal static string HotTabLead => T(
-        $"The hot pixels of the master: how many are above each of the five thresholds (from {RunReport.F(Th.HotLevelsAdu[0], 0)} to {RunReport.F(Th.HotLevelsAdu[^1], 0)} ADU-eq), "
-        + $"how many of each colour are above {RunReport.F(Th.HotAdu, 0)}, how hot they are, whether they show in every frame, and how many change a lot "
+        $"The hot pixels of the master: how many are above each threshold (five, from {RunReport.F(Th.HotLevelsAdu[0], 0)} to {RunReport.F(Th.HotLevelsAdu[^1], 0)} ADU-eq; "
+        + "on a short or low-ISO series the lowest ones are raised, and the rows say to what), "
+        + "how many of each colour are hot, how hot they are, whether they show in every frame, and how many change a lot "
         + "from one frame to the next. For information only: this check never warns.",
-        $"Pixelii fierbinti din master: cati sunt peste fiecare din cele cinci praguri (de la {RunReport.F(Th.HotLevelsAdu[0], 0)} la {RunReport.F(Th.HotLevelsAdu[^1], 0)} ADU-eq), "
-        + $"cati sunt peste {RunReport.F(Th.HotAdu, 0)} pe fiecare culoare, cat de fierbinti sunt, daca se vad in toate cadrele si cati se schimba mult "
+        $"Pixelii fierbinti din master: cati sunt peste fiecare prag (cinci, de la {RunReport.F(Th.HotLevelsAdu[0], 0)} la {RunReport.F(Th.HotLevelsAdu[^1], 0)} ADU-eq; "
+        + "la o serie scurta sau la ISO mic cele mai mici sunt ridicate, iar randurile spun la cat), "
+        + "cati sunt fierbinti pe fiecare culoare, cat de fierbinti sunt, daca se vad in toate cadrele si cati se schimba mult "
         + "de la un cadru la altul. Doar de informare: verificarea asta nu da niciodata avertizare.");
 
     internal static string CandidatesTip => T(

@@ -64,7 +64,9 @@ the first decoded frame's settings decide. A float FITS on 0 .. 1 is brought to 
 65535, one already in ADU is kept with 65535 as the presumed white; `ToUshort` takes a float
 frame as in ADU when more than `Th.FloatAduMinShare` of its values are over 1, each frame on
 its own, the lights' through `DecodeOne` too, so one value just over 1 does not turn a frame on
-0 .. 1 into zeros. A FITS carries no black
+0 .. 1 into zeros. Which way the frame that set the scale was read stays with the stack
+(`FloatScale`: `Unit`, `Adu`, or `None` for whole numbers) and reaches
+`DarkSeriesAnalysis.FloatScale`, for the scale section's words. A FITS carries no black
 level, so the black of a FITS stack is the median of
 the first decoded frame's reference plane, or the black the biases' stack established when
 `DarkSeriesRun` read the biases first (a dark's median would overstate the pedestal by the
@@ -249,11 +251,26 @@ them (ADR 0038, ADR 0043), else `ATENTIE` only when the master is not near the e
 leaves 0.7 .. 1.4 of the master (the frames off the end are otherwise information, in the
 `de aruncat` row, the table's `sfarsit` column and a note on their rows); the noise from the residual sigma outliers, with the temporal noise
 over the read noise beside it; the pattern from the worst structured banding and the glow;
-the dead and saturated counts; and whether the frames are enough, the next section. The hot levels have a floor of `Th.MinHotAdu` raw ADU, the dead
+the dead and saturated counts; and whether the frames are enough, the next section. The hot levels have a floor of `Th.MinHotAdu` raw ADU
+(`DarkSeriesAnalyzer.HotLevel`), and a text that names a level names it as it was counted:
+`HotLevelEq` gives the level in ADU-eq, the floor over the factor where `HotLifted` says the
+set's settings raise it, and `DarkReport.HotLimit` is that for `Th.HotAdu`. `DarkReport.LimitText`
+prints a limit: the level's own number when it is not raised, a raised one to the whole ADU-eq,
+with one or two decimals when the whole number would read as one of the thresholds (`19.7`,
+`20.1`), and as the threshold when two decimals cannot tell it from one. Every text takes the
+figure from it, so `DarkReport.Levels` and `OverlapRow` drop an entry whose label is the next
+one's (levels raised to one floor were counted alike), and `ToldAsRaised`, a level raised whose
+limit prints as another number than its own, decides the note of `Levels` and whether
+`ScaleReport.HotLimitWords` and the fourth paragraph say why the limit is not 20 (R-033, ADR
+0078). The dead
 limit is raw, and the biases' plane figures are not normalised. `DarkReport` prints the
 words; `DarkOutputs` writes the report, two CSV files and three grey PNG maps of the
 reference plane, refuses a folder inside the session (the console checks that before the
-decoding starts) and skips the PNG of a map without blocks. The refusal is one list,
+decoding starts) and skips the PNG of a map without blocks. Its seven names are one set
+(`SetNames`): once the run's own files are written, `RemoveStale` deletes the files of the
+set the run did not write, which an earlier run left in the folder, and `WriteAll` returns
+the three lists as `OutputFiles` (written, removed, left with the system's reason); the
+console and the window word them and write the log lines (R-026, ADR 0079). The refusal is one list,
 `DarkOutputs.ReadOnlyFolders`: the folder opened, the partner's and the chosen lights', each
 with the folders around it when it is a session's subfolder (`AroundBoth`: a library opened as
 `name\darks`, lights given as `name\lights`, read both from the name given and from the folder
@@ -313,7 +330,10 @@ under `Th.MinDarks`, enough from the frames needed, few between.
 
 `ScaleReport` ends the report with `EXPLICATII SCARA ADU` (R-080, ADR 0015): eleven rows and
 four paragraphs built from the result alone. The bits come from the white level
-(`ceil(log2(white + 1))`), the settings from the first decoded dark's `FrameInfo`, the sky and
+(`ceil(log2(white + 1))`), and a FITS with decimals has none: its white is the 65535 the
+program gives it either way, so the `fisier` row and the first paragraph tell it by
+`DarkSeriesAnalysis.FloatScale` and say which way it was read (`FloatFile`; until 2026-11-27 by
+a white under 255, which no file has, so a float FITS read `16 biti`); the settings from the first decoded dark's `FrameInfo`, the sky and
 the stack noise from `StackNoise.Of` (below: the lights' `SkyMedian` and their noise against
 the neighbours on the reference plane, that noise `/ sqrt(N)`), the thresholds from `Th` times the normalisation, what was
 found from `LeakVerdict` (`ConstantLight`, the lit frames, the offset). `CameraFacts.For` maps
@@ -324,7 +344,12 @@ row says `necunoscut pentru <camera>`, the `saturatie` and `zgomot de citire` ro
 source's figures, and the first paragraph gains its last sentence, built in `Paragraphs` from
 the first dark's `Camera` or the words for no camera (ADR 0023). The words are plain (R-081,
 ADR 0028): `PlaneWords` names the reference position as the green pixels `G1` when its name
-starts with `G` and by its name alone otherwise, and `CameraFacts.SourceWords` is the one
+starts with `G`, by its name alone for another colour, and as `pixelii P2 (unul din patru;
+fisierul nu spune culorile)` for frames that give no colour order: `FrameStack.PlaneName` then
+names the four positions `P1` to `P4` (`PositionName`, told back by `IsPositionName`) in place
+of the copied `Mosaic.Label`'s `CFA[row,col]`, whose comma broke the CSVs' headers, and
+`DarkReport.HeaderLine` says which position is which (R-020, R-082, ADR 0080).
+`CameraFacts.SourceWords` is the one
 provenance phrase, after `Cifre pentru <camera> de pe` in the `electroni` row and in brackets
 when the ISO is outside the table. The console writes the rows as
 `label : value` and the paragraphs through `ScaleReport.Wrap` at 96 columns with a four-space

@@ -174,7 +174,8 @@ they only set it. The `Partner` and `LightsFrom` setters alone run nothing.
 - the two tables take `DarkReport.FrameRows` and `LightRows` as `FrameRowVm` / `LightRowVm`,
   the console's cells as they are, with the unit note of the table header (`[pixelii verzi G1; ...]`, `[G1; ...]` for the lights) on
   a wrapped line under the frames table's title and as the lights table's last column's header, and the hints of `zgomot` and `>20` set from the core with it
-  (`NoiseHeaderTip`, `HotHeaderTip`), since they name the series' pixels; a dark row's `Off` is set when the core gave it a `Note` (a frame
+  (`NoiseHeaderTip`, `HotHeaderTip`), since they name the series' pixels, and so is the last column's own name
+  (`HotHeader`, from `DarkReport.HotColumnHeader`: `>20`, or the limit a short or low-ISO set was counted at, R-033; `>20` again when the result is forgotten); a dark row's `Off` is set when the core gave it a `Note` (a frame
   off the end of the series, R-023), and `FramesView` then tints the row (`FrameRowGrid`, the note as
   its tooltip), colours the `sfarsit` cell bold (`EndCell`) and shows the note on a second
   row of the row's grid, under the cells and spanning them, all in the attention colour of
@@ -218,7 +219,10 @@ which runs the folder again; a cancelled dialog does nothing. So a session with 
 to its run without choosing the folder again. `Export(dir)` calls `DarkOutputs.WriteAll`, which refuses a folder inside the session, the
 partner or the chosen lights' folder as `--out` does (the same list, `DarkOutputs.CheckOut`; the
 partner's from `DarkSeriesResult.PartnerFolder`, so also after a partner that failed), and shows
-the paths or the error in `Status`. `LabelCopied` sets the
+the paths (`WindowTexts.Written`: the files written, then the earlier run's files removed, then
+those that could not be, R-074) or the error in `Status`; a refusal is an `OutputFolderRefusedException`, and
+`Status` takes its `WindowMessage`, the core's sentence without `--out`, where every other
+error shows its own message (ADR 0077). `LabelCopied` sets the
 status line after the window put the label in the clipboard.
 
 The Potrivire cu lights tab's first card, `LIGHTS-URI DIN ALT FOLDER` (R-122, ADR 0039), is
@@ -246,8 +250,10 @@ the height they need, and the tab scrolls as a page. The table's rows are a plai
 without a height limit, so it would never scroll, and one of a fixed height would take the
 wheel from the page.
 
-The three dialogs that propose a folder (the export's the open folder, the partner's the
-current partner, the lights' the current choice) set `InitialDirectory` only from
+The three dialogs that propose a folder (the export's the nearest folder above the open one
+that the export accepts, `MainViewModel.ExportStart`, which asks the core's
+`DarkOutputs.ProposedFolder` at the click, R-074, ADR 0077; the partner's the current partner,
+the lights' the current choice) set `InitialDirectory` only from
 `DialogFolder.StartIn` (R-127, ADR 0071): WPF's dialog throws, out of the click handler, for a
 start folder it cannot open as written, and `App` only logs such an exception. `StartIn` makes
 the folder a full path and gives it back when it exists and has no `\\?\` or `\\.\` prefix;

@@ -599,6 +599,10 @@ internal static class DarkSeriesRun
             UnsaidByBoth = unsaid,
             Other = other,
             LightsOther = lightsOther,
+            // the three levels as they were counted at, for the row that names them (R-033)
+            OwnOverlapEq = DarkSeriesAnalyzer.HotLevelEq(Th.PartnerOverlapAdu, own.Norm),
+            OwnHotEq = DarkSeriesAnalyzer.HotLevelEq(Th.HotAdu, own.Norm),
+            PartnerOverlapEq = DarkSeriesAnalyzer.HotLevelEq(Th.PartnerOverlapAdu, partnerNorm),
         };
     }
 

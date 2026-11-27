@@ -134,7 +134,9 @@ The figures are in ADU above the black. When the darks are not at ISO 400 and 12
 thresholds and the figures marked `ADU-eq` are divided by the factor ISO / 400 x exposure /
 120 s, so that they mean the same at any setting: at ISO 1600 and 120 s, 1 ADU-eq is 4 ADU. The
 `1 ADU-eq` row gives the factor. A threshold never goes below 5 raw ADU, though, so that a
-short series or a low ISO does not count noise as hot pixels; the dead-pixel threshold (the
+short series or a low ISO does not count noise as hot pixels: on such a set the report names
+each hot-pixel threshold as it was counted, for example `above 30` where 20 ADU-eq would be
+under 5 ADU in the file; the dead-pixel threshold (the
 black - 50 ADU) and the figures of the biases are in raw ADU, since they do not depend on the
 exposure.
 
@@ -516,7 +518,11 @@ per frame and per plane (`darkscheck-darks.csv`, `darkscheck-biases.csv`, and
 PNG files (`darkscheck-map-dark.png`, `darkscheck-map-bias.png`,
 `darkscheck-map-dark-minus-bias.png`; one block is a 4 x 4 square, and each map is stretched
 between its own 1st and 99th percentiles). It prints `-> written: <path>` for each file. The
-names are the same in both languages. Nothing is written into the session: a DIR that is the
+names are the same in both languages. When DIR still holds files of these names from an
+earlier run that this run does not write (the biases' CSV after a run without biases, say),
+they are removed, so that the folder holds one run's files, and each is named with `->
+removed: <path>`; one that cannot be removed, because another program has it open, is named
+with a `WARNING`. No other file of DIR is touched. Nothing is written into the session: a DIR that is the
 session folder, or a folder inside it, is refused with `ERROR` before the analysis starts,
 whichever way the folder was typed: beside the darks of a library kept as `<name>\darks`, or
 through another name of the same folder (a junction, a `subst` drive).
@@ -641,8 +647,8 @@ default, and the field says it is invalid. The console always runs with a gain o
 per doubling.
 
 **Write the files...** writes the files of `--out` into a folder you choose; the dialog opens in
-the session folder, which is refused, as are the partner's and the chosen lights' folder, so
-choose a folder outside them.
+the folder above the one you opened. The folder you opened is refused, as are the partner's and
+the chosen lights' folder, so choose a folder outside them.
 **Help**, or the F1 key, opens the window's manual in the suite's wiki, in your browser, at the
 section of the tab on screen; before a folder is opened, and while it is read, at the section on
 opening a folder, and on the card of a folder that cannot be analysed, at "When something goes

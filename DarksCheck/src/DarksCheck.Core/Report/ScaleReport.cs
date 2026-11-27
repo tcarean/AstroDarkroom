@@ -35,20 +35,15 @@ internal static class ScaleReport
     /// <summary>The console's wrap width for the paragraphs.</summary>
     private const int WrapColumns = 96;
 
-    /// <summary>
-    /// Under this white level the file's values are floats (a scaled FITS), not integer ADU, and no
-    /// bit depth is read from it.
-    /// </summary>
-    private const double MinIntegerWhite = 255;
-
     /// <summary>The figures of the set the rows and the paragraphs share, computed once.</summary>
     /// <param name="Darks">The dark series.</param>
     /// <param name="ReferencePlane">The reference CFA position.</param>
     /// <param name="Plane">The reference position's name.</param>
     /// <param name="Norm">The normalisation factor: raw ADU per ADU-eq.</param>
     /// <param name="Eq">The unit word of the figures, "ADU" or "ADU-eq".</param>
-    /// <param name="Bits">The file's bit depth read from its white level, or null for a float
-    /// file.</param>
+    /// <param name="Bits">The file's bit depth read from its white level, or null for a FITS with
+    /// decimals (<see cref="DarkSeriesAnalysis.FloatScale"/>), whose white is the 65535 the
+    /// program gives it.</param>
     /// <param name="First">The first readable dark's metadata, or null when none was read.</param>
     /// <param name="Settings">That dark's ISO and exposure in words, or the words for unknown, in
     /// the run's language.</param>
@@ -95,7 +90,7 @@ internal static class ScaleReport
             double? gain = first?.Iso is double iso ? facts?.GainAt(iso) : null;
             double? biasIso = r.Biases?.Frames.FirstOrDefault(b => b.Error is null && !b.Skipped)?.Info.Iso;
             return new Figures(d, rp, d.PlaneNames[rp], d.Norm, DarkReport.Eq(d),
-                d.White >= MinIntegerWhite ? (int)Math.Ceiling(Math.Log2(d.White + 1)) : null,
+                d.FloatScale == FloatScale.None ? (int)Math.Ceiling(Math.Log2(d.White + 1)) : null,
                 first, settings, known, facts, gain, biasIso, StackNoise.Of(r.Lights, d, rp, d.Noise.MasterNoise), d.Noise.MasterNoise);
         }
     }
@@ -114,8 +109,7 @@ internal static class ScaleReport
             new(T("file", "fisier"), g.Bits is int bits
                 ? T($"values from 0 to {F(d.White, 0)} ADU ({bits} bits); the camera's black is at {F(d.Black, 0)} and the white at {F(d.White, 0)}, so 0 .. {F(d.White - d.Black, 0)} ADU are left for light",
                     $"valori de la 0 la {F(d.White, 0)} ADU ({bits} biti); negrul camerei e la {F(d.Black, 0)} si albul la {F(d.White, 0)}, deci pentru lumina raman 0 .. {F(d.White - d.Black, 0)} ADU")
-                : T($"values with decimals (floating point), from 0 to {F(d.White, 3)}; the black at {F(d.Black, 3)}",
-                    $"valori cu zecimale (virgula mobila), de la 0 la {F(d.White, 3)}; negrul la {F(d.Black, 3)}")),
+                : FloatFile(d)),
             new("1 ADU-eq", !g.SettingsKnown
                 ? T("the files do not give the ISO or the exposure, so 1 ADU-eq is taken equal to 1 ADU in the file", "fisierele nu spun ISO-ul sau expunerea, deci 1 ADU-eq e luat egal cu 1 ADU din fisier")
                 : DarkReport.AtReference(g.First!.Iso!.Value, g.First.ExposureSeconds!.Value)
@@ -127,8 +121,8 @@ internal static class ScaleReport
             new(T("noise on one dark", "zgomot pe un dark"), FrameNoise(r, g)),
             MasterNoiseRow(g),
             new(T("this set's limits", "praguri pe set"), T(
-                $"hot pixel: above {F(Th.HotAdu, 0)} ADU-eq ({F(Th.HotAdu * g.Norm, 0)} ADU in the file); light leak on the map: above {F(Th.LeakAdu, 1)} ADU-eq ({F(Th.LeakAdu * g.Norm, 1)} ADU); constant light on a side: above {F(Th.LeakConstantAdu, 2)} ADU-eq ({F(Th.LeakConstantAdu * g.Norm, 2)} ADU); light on a single frame: above {F(Th.LeakFrameAdu, 1)} ADU-eq ({F(Th.LeakFrameAdu * g.Norm, 2)} ADU)",
-                $"pixel fierbinte: peste {F(Th.HotAdu, 0)} ADU-eq ({F(Th.HotAdu * g.Norm, 0)} ADU in fisier); scurgere de lumina pe harta: peste {F(Th.LeakAdu, 1)} ADU-eq ({F(Th.LeakAdu * g.Norm, 1)} ADU); lumina constanta pe o latura: peste {F(Th.LeakConstantAdu, 2)} ADU-eq ({F(Th.LeakConstantAdu * g.Norm, 2)} ADU); lumina pe un singur cadru: peste {F(Th.LeakFrameAdu, 1)} ADU-eq ({F(Th.LeakFrameAdu * g.Norm, 2)} ADU)")),
+                $"hot pixel: {HotLimitWords(g)}; light leak on the map: above {F(Th.LeakAdu, 1)} ADU-eq ({F(Th.LeakAdu * g.Norm, 1)} ADU); constant light on a side: above {F(Th.LeakConstantAdu, 2)} ADU-eq ({F(Th.LeakConstantAdu * g.Norm, 2)} ADU); light on a single frame: above {F(Th.LeakFrameAdu, 1)} ADU-eq ({F(Th.LeakFrameAdu * g.Norm, 2)} ADU)",
+                $"pixel fierbinte: {HotLimitWords(g)}; scurgere de lumina pe harta: peste {F(Th.LeakAdu, 1)} ADU-eq ({F(Th.LeakAdu * g.Norm, 1)} ADU); lumina constanta pe o latura: peste {F(Th.LeakConstantAdu, 2)} ADU-eq ({F(Th.LeakConstantAdu * g.Norm, 2)} ADU); lumina pe un singur cadru: peste {F(Th.LeakFrameAdu, 1)} ADU-eq ({F(Th.LeakFrameAdu * g.Norm, 2)} ADU)")),
             Found(r, g),
             new(T("sky", "cer"), g.Stack is StackNoise st
                 ? T($"on a light, the sky is at {F(st.SkyAdu, 1)} ADU above the black, with {F(st.LightNoiseAdu, 1)} ADU of noise per pixel ({PlaneWords(g.Plane)}, from {st.Lights} {(st.Lights == 1 ? "light" : "lights")})",
@@ -145,13 +139,60 @@ internal static class ScaleReport
     }
 
     /// <summary>
-    /// The pixels a figure on the reference position was measured on, for the rows: its colour and
-    /// name when it is a green, its name alone otherwise (a colour order the file does not give).
+    /// The <c>file</c> row (<c>fisier</c>) for a FITS with decimals (R-080): which of the two ways
+    /// its values were read (R-020), on 0 .. 1 and multiplied, or already in ADU with a white the
+    /// file does not give; then the black and what is left for light, as for whole numbers.
     /// </summary>
-    /// <param name="plane">The reference position's name, such as <c>G1</c> or <c>CFA[0,1]</c>.</param>
+    /// <param name="d">The dark series, whose <see cref="DarkSeriesAnalysis.FloatScale"/> is not
+    /// <see cref="FloatScale.None"/>.</param>
+    /// <returns>The row's value, in the run's language.</returns>
+    private static string FloatFile(DarkSeriesAnalysis d) =>
+        d.FloatScale == FloatScale.Unit
+            ? T($"values with decimals (floating point), from 0 to 1 in the file; here they are multiplied by {F(d.White, 0)}, so they read as ADU from 0 to {F(d.White, 0)}; the black is at {F(d.Black, 0)} and the white at {F(d.White, 0)}, so 0 .. {F(d.White - d.Black, 0)} ADU are left for light",
+                $"valori cu zecimale (virgula mobila), de la 0 la 1 in fisier; aici sunt inmultite cu {F(d.White, 0)}, deci se citesc ca ADU de la 0 la {F(d.White, 0)}; negrul e la {F(d.Black, 0)} si albul la {F(d.White, 0)}, deci pentru lumina raman 0 .. {F(d.White - d.Black, 0)} ADU")
+            : T($"values with decimals (floating point), already in ADU; the file gives no white, so {F(d.White, 0)} is taken; the black is at {F(d.Black, 0)}, so 0 .. {F(d.White - d.Black, 0)} ADU are left for light",
+                $"valori cu zecimale (virgula mobila), deja in ADU; fisierul nu spune albul, asa ca se ia {F(d.White, 0)}; negrul e la {F(d.Black, 0)}, deci pentru lumina raman 0 .. {F(d.White - d.Black, 0)} ADU");
+
+    /// <summary>
+    /// The hot-pixel limit of the <c>this set's limits</c> row (<c>praguri pe set</c>), in ADU
+    /// equivalent and in ADU of the file: the limit the set was counted at (R-033). On a set whose
+    /// settings would put <see cref="Th.HotAdu"/> under <see cref="Th.MinHotAdu"/> in the file, it
+    /// is that floor, and the words say why.
+    /// </summary>
+    /// <param name="g">The set's figures.</param>
+    /// <returns>The words after <c>hot pixel:</c>, in the run's language.</returns>
+    private static string HotLimitWords(Figures g) =>
+        DarkReport.ToldAsRaised(Th.HotAdu, g.Norm)
+            ? T($"above {DarkReport.HotLimitText(g.Darks)} ADU-eq ({F(Th.MinHotAdu, 0)} ADU in the file: the limit is {F(Th.HotAdu, 0)} ADU-eq, but never under {F(Th.MinHotAdu, 0)} ADU in the file, so that noise is not counted as hot pixels)",
+                $"peste {DarkReport.HotLimitText(g.Darks)} ADU-eq ({F(Th.MinHotAdu, 0)} ADU in fisier: pragul e {F(Th.HotAdu, 0)} ADU-eq, dar niciodata sub {F(Th.MinHotAdu, 0)} ADU in fisier, ca zgomotul sa nu fie numarat ca pixeli fierbinti)")
+            : T($"above {F(Th.HotAdu, 0)} ADU-eq ({InFile(g.Norm)} ADU in the file)", $"peste {F(Th.HotAdu, 0)} ADU-eq ({InFile(g.Norm)} ADU in fisier)");
+
+    /// <summary>
+    /// The hot limit, when it is not raised, in ADU of the file: whole, unless that reads as the
+    /// floor of <see cref="Th.MinHotAdu"/> while the limit is above it (at ISO 400 and 30.5 s it
+    /// is 5.08 ADU, and check 6 names 5 ADU as the floor of another limit), and then with a
+    /// decimal.
+    /// </summary>
+    /// <param name="norm">The set's normalisation factor, above 0.</param>
+    /// <returns>The figure, invariant culture.</returns>
+    private static string InFile(double norm)
+    {
+        double file = Th.HotAdu * norm;
+        return F(file, 0) == F(Th.MinHotAdu, 0) && F(file, 1) != F(Th.MinHotAdu, 1) ? F(file, 1) : F(file, 0);
+    }
+
+    /// <summary>
+    /// The pixels a figure on the reference position was measured on, for the rows: its colour and
+    /// name when it is a green, its name alone for another colour, and for a position of frames
+    /// that give no colour order (<see cref="FrameStack.IsPositionName"/>) its name with what it
+    /// is, one pixel in four of no known colour (R-082, ADR 0080).
+    /// </summary>
+    /// <param name="plane">The reference position's name, such as <c>G1</c> or <c>P2</c>.</param>
     /// <returns>The words, in the run's language.</returns>
     internal static string PlaneWords(string plane) =>
-        plane.StartsWith('G') ? T($"the green pixels {plane}", $"pixelii verzi {plane}") : T($"the pixels {plane}", $"pixelii {plane}");
+        plane.StartsWith('G') ? T($"the green pixels {plane}", $"pixelii verzi {plane}")
+        : FrameStack.IsPositionName(plane) ? T($"the pixels {plane} (one in four; the file does not say the colours)", $"pixelii {plane} (unul din patru; fisierul nu spune culorile)")
+        : T($"the pixels {plane}", $"pixelii {plane}");
 
     /// <summary>The four paragraphs, with the set's numbers in them.</summary>
     /// <param name="r">The run's result; not null.</param>
@@ -163,7 +204,11 @@ internal static class ScaleReport
         DarkSeriesAnalysis d = g.Darks;
         string scale = g.Bits is int bits
             ? T($"here whole numbers from 0 to {F(d.White, 0)} ({bits} bits), with the camera's black at {F(d.Black, 0)}", $"aici numere intregi de la 0 la {F(d.White, 0)} ({bits} biti), cu negrul camerei la {F(d.Black, 0)}")
-            : T($"here values with decimals (floating point) from 0 to {F(d.White, 3)}, with the black at {F(d.Black, 3)}", $"aici valori cu zecimale (virgula mobila) de la 0 la {F(d.White, 3)}, cu negrul la {F(d.Black, 3)}");
+            : d.FloatScale == FloatScale.Unit
+                ? T($"here values with decimals (floating point) from 0 to 1, which the program multiplies by {F(d.White, 0)} to read them as ADU, with the black at {F(d.Black, 0)}",
+                    $"aici valori cu zecimale (virgula mobila) de la 0 la 1, pe care programul le inmulteste cu {F(d.White, 0)} ca sa le citeasca in ADU, cu negrul la {F(d.Black, 0)}")
+                : T($"here values with decimals (floating point), already in ADU, with the black at {F(d.Black, 0)} and the white taken as {F(d.White, 0)}",
+                    $"aici valori cu zecimale (virgula mobila), deja in ADU, cu negrul la {F(d.Black, 0)} si albul luat {F(d.White, 0)}");
         // The camera the table does not know: the paragraph says so, not only the electrons row (ADR 0023).
         string unknownCamera = g.Facts is not null ? "" : T(
             (g.First?.Camera is string cameraEn ? $" {cameraEn} is not in the application's table" : " The files do not say which camera took them")
@@ -203,11 +248,15 @@ internal static class ScaleReport
                 "Fata de cer: sesiunea nu are lights, deci nu se poate spune cat inseamna 1 ADU fata de cerul tau, nici cat zgomot ramane in stack. Deschide sesiunea impreuna cu lights-urile ei si randurile `zgomot in master` si `cer` se completeaza.");
         // the paragraph is read in the console and in the written report too, which have no tab: the
         // maps are named as the window shows them and as the export writes them (CR-027)
+        // on a set whose settings raise the hot limit the paragraph says so, and what it comes to (R-033)
+        string raised = !DarkReport.ToldAsRaised(Th.HotAdu, g.Norm) ? "" : T(
+            $", but never under {F(Th.MinHotAdu, 0)} ADU in the file, so that noise is not counted: on this set that makes {DarkReport.HotLimitText(d)} ADU-eq",
+            $", dar niciodata sub {F(Th.MinHotAdu, 0)} ADU in fisier, ca zgomotul sa nu fie numarat: pe acest set asta inseamna {DarkReport.HotLimitText(d)} ADU-eq");
         string p4 = T(
-            $"The thresholds: a pixel is hot above {F(Th.HotAdu, 0)} ADU-eq. On the maps (the window's Maps tab, or the {DarkOutputs.MapFiles} files among the written ones), a light leak is obvious above {F(Th.LeakAdu, 1)} ADU-eq (the threshold of the analysis made by hand). "
+            $"The thresholds: a pixel is hot above {F(Th.HotAdu, 0)} ADU-eq{raised}. On the maps (the window's Maps tab, or the {DarkOutputs.MapFiles} files among the written ones), a light leak is obvious above {F(Th.LeakAdu, 1)} ADU-eq (the threshold of the analysis made by hand). "
             + $"Constant light on a side counts above {F(Th.LeakConstantAdu, 2)} ADU-eq, and only if it is more than {F(Th.LeakConstantSigmas, 0)} times what the measurement can be off by. Light on a single frame counts above {F(Th.LeakFrameAdu, 1)} ADU-eq, and only if it is more than {F(Th.LeakFrameSigmas, 0)} times what a frame differs from the others on average. "
             + $"The last two thresholds say 'this is real light, measured', not 'it shows in the image': at {F(Th.LeakConstantAdu * g.Norm, 2)} ADU in the file it would barely show, at {F(Th.LeakAdu * g.Norm, 1)} ADU it shows. The remedy is the same in both cases: cover the viewfinder and take the series again.",
-            $"Pragurile: un pixel e fierbinte peste {F(Th.HotAdu, 0)} ADU-eq. Pe harti (tab-ul Harti din fereastra sau fisierele {DarkOutputs.MapFiles} dintre cele scrise), o scurgere de lumina e evidenta peste {F(Th.LeakAdu, 1)} ADU-eq (pragul din analiza facuta de mana). "
+            $"Pragurile: un pixel e fierbinte peste {F(Th.HotAdu, 0)} ADU-eq{raised}. Pe harti (tab-ul Harti din fereastra sau fisierele {DarkOutputs.MapFiles} dintre cele scrise), o scurgere de lumina e evidenta peste {F(Th.LeakAdu, 1)} ADU-eq (pragul din analiza facuta de mana). "
             + $"Lumina constanta pe o latura conteaza peste {F(Th.LeakConstantAdu, 2)} ADU-eq, si doar daca e de peste {RoCount(F(Th.LeakConstantSigmas, 0))}ori mai mare decat cat poate gresi masuratoarea. Lumina pe un singur cadru conteaza peste {F(Th.LeakFrameAdu, 1)} ADU-eq, si doar daca e de peste {RoCount(F(Th.LeakFrameSigmas, 0))}ori mai mare decat cat difera in medie un cadru de celelalte. "
             + $"Ultimele doua praguri spun 'aici e lumina reala, masurata', nu 'se vede in imagine': la {F(Th.LeakConstantAdu * g.Norm, 2)} ADU in fisier abia s-ar vedea, la {F(Th.LeakAdu * g.Norm, 1)} ADU se vede. Remediul e acelasi in ambele cazuri: acoperi vizorul si refaci seria.");
         return [p1, p2, p3, p4];

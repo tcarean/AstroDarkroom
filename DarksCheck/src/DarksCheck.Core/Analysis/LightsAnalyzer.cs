@@ -78,9 +78,13 @@ internal sealed record LightFigures(FrameInfo Info, string? Error, bool AssumedS
 /// </summary>
 /// <param name="LevelAdu">The level, in ADU equivalent (one of
 /// <see cref="Th.OverlapLevelsAdu"/>).</param>
+/// <param name="UsedAdu">The level the master's pixels were counted at, in ADU equivalent
+/// (<see cref="DarkSeriesAnalyzer.HotLevelEq"/>): <paramref name="LevelAdu"/> unless the darks'
+/// settings raise it, and then the same for every level raised. The texts name this one
+/// (R-033).</param>
 /// <param name="DarkCount">The master's pixels above it.</param>
 /// <param name="Both">Of those, the persistent ones.</param>
-internal sealed record OverlapAtLevel(double LevelAdu, int DarkCount, int Both);
+internal sealed record OverlapAtLevel(double LevelAdu, double UsedAdu, int DarkCount, int Both);
 
 /// <summary>
 /// What a plain subtraction of the dark leaves at the master's hot pixels, against the noise of a
@@ -386,7 +390,7 @@ internal static class LightsAnalyzer
                 }
             }
 
-            overlap.Add(new OverlapAtLevel(level, dark, both));
+            overlap.Add(new OverlapAtLevel(level, DarkSeriesAnalyzer.HotLevelEq(level, darks.Norm), dark, both));
         }
 
         List<float> missedExcess = [];

@@ -68,7 +68,9 @@ threshold absorbs.
 The isolated pixels of every light are counted per position under a lock; a position flagged
 in at least `ceil(Th.PersistentFraction x lights used)` lights is **persistent** (26 of the 32
 Smida lights). `HotCountHistogram[k]` is how many positions were flagged in k lights. The
-overlap is read both ways at the first four hot levels (10, 20, 50, 100 ADU-eq): of the
+overlap is read both ways at the first four hot levels (10, 20, 50, 100 ADU-eq, each
+`OverlapAtLevel` carrying in `UsedAdu` the level the master was really counted at, which the
+rows name, R-033): of the
 persistent pixels, how many the master has above the level, and of the master's pixels above
 the level, how many are persistent. The persistent pixels under `Th.HotAdu` in the master are
 the **missed** ones, with the median of their master excess: a star that did not move between

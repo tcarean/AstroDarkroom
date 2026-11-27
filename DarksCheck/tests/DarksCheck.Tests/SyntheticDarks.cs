@@ -37,6 +37,9 @@ internal sealed class SyntheticDark
     /// <summary>The INSTRUME card; null leaves it out, as a FITS that does not name its camera.</summary>
     internal string? Camera { get; init; } = "NIKON D3300";
 
+    /// <summary>The BAYERPAT card; null leaves it out, as a mono camera's FITS or another capture program's.</summary>
+    internal string? Bayer { get; init; } = "RGGB";
+
     /// <summary>Five hot pixels, one per level of <c>Th.HotLevelsAdu</c>: 15, 30, 60, 150 and 600 ADU above the pedestal.</summary>
     internal static readonly IReadOnlyList<(int X, int Y, double Adu)> OnePerLevel = [(10, 10, 15), (21, 20, 30), (30, 31, 60), (41, 41, 150), (50, 50, 600)];
 
@@ -61,7 +64,7 @@ internal sealed class SyntheticDark
             field[y * Width + x] += adu * HotFactor;
         }
 
-        string[] cards = [.. SessionFixture.Cards(start, exposure, iso, Camera), .. FitsTestData.BayerCards("RGGB")];
+        string[] cards = [.. SessionFixture.Cards(start, exposure, iso, Camera), .. Bayer is null ? [] : FitsTestData.BayerCards(Bayer)];
         return FitsTestData.BuildFits(Width, Height, (x, y) => Math.Clamp(Math.Round(Pedestal + field[y * Width + x] + (Extra?.Invoke(x, y) ?? 0)), 0, 65535), bitpix: 16, extraCards: cards);
     }
 }

@@ -134,7 +134,10 @@ and `--lights` are passed through (`DarkOptions.LightsFrom` for the last; neithe
 is opened with the chosen lights when `--lights` is given (a bad lights folder fails here), and
 `--out` is checked against the session's root, the partner's and the chosen lights' folder
 (`DarkOutputs.CheckOut`, each named by `DarkOutputs.OutFolder`), so a wrong folder costs no
-decoding. Whether the output folder is one of those folders or lies inside it is
+decoding. After the run `Program` prints `DarkOutputs.WriteAll`'s three lists: `-> scris:` per
+file written, then `-> sters:` per file of the set an earlier run had left in the folder and
+`-> ATENTIE:` for one that could not be removed, which leaves the exit code as it is (R-026,
+ADR 0079). Whether the output folder is one of those folders or lies inside it is
 `FolderIdentity.IsOrInside`'s answer (ADR 0069). First the full paths, without case and without
 a `\\?\` prefix before a drive letter, which also settles a folder that does not exist yet.
 Then the folders themselves: `Id` opens a folder for nothing but its attributes

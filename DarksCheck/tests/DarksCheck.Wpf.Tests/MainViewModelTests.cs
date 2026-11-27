@@ -707,8 +707,134 @@ public class MainViewModelTests
 
         // inside the session: refused, as --out is, and nothing written there
         vm.Export(Path.Combine(f.Root, "rapoarte"));
-        Assert.StartsWith("EROARE: --out nu poate fi folderul sesiunii", vm.Status, StringComparison.Ordinal);
+        Assert.StartsWith("EROARE: fisierele nu se pot scrie in folderul sesiunii sau intr-unul din el (", vm.Status, StringComparison.Ordinal);
         Assert.False(Directory.Exists(Path.Combine(f.Root, "rapoarte")));
+    }
+
+    /// <summary>
+    /// CR-031: the dialog of `Write the files...` started in the open folder, which the export refuses, and the
+    /// refusal was the console's, naming `--out`. The window proposes the folder above and refuses in its own words.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task R074_TheWindowProposesAFolderTheExportAcceptsAndRefusesInItsOwnWords(bool english)
+    {
+        using IDisposable lang = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        using SessionFixture f = WindowFixture.Session();
+        using SessionFixture other = WindowFixture.Session(lights: 2);
+        using SessionFixture p = WindowFixture.Partner();
+        MainViewModel vm = new();
+
+        // nothing to propose before a result
+        Assert.Null(vm.ExportStart);
+
+        await vm.OpenAsync(f.Root);
+        await vm.ChooseLightsFromAsync(other.LightsDir);
+        await vm.ChoosePartnerAsync(p.Root);
+
+        // the folder that holds the session, which the export takes; the session's own folder it refuses
+        Assert.Equal(Path.GetDirectoryName(f.Root), vm.ExportStart, StringComparer.OrdinalIgnoreCase);
+        (string Dir, string En, string Ro)[] refused =
+        [
+            (f.Root, "the session's folder", "folderul sesiunii"),
+            (Path.Combine(p.Root, "rapoarte"), "the partner's folder", "folderul partenerului"),
+            (other.LightsDir, "the chosen lights' folder", "folderul lights-urilor alese"),
+        ];
+        foreach ((string dir, string en, string ro) in refused)
+        {
+            vm.Export(dir);
+            Assert.StartsWith(
+                english ? $"ERROR: the files cannot be written into {en} or one inside it (" : $"EROARE: fisierele nu se pot scrie in {ro} sau intr-unul din el (",
+                vm.Status,
+                StringComparison.Ordinal);
+            Assert.EndsWith(
+                english ? "): nothing is written there. Choose a folder outside it." : "): acolo nu se scrie nimic. Alege un folder din afara lui.",
+                vm.Status,
+                StringComparison.Ordinal);
+            Assert.DoesNotContain("--out", vm.Status, StringComparison.Ordinal);
+        }
+
+        Assert.DoesNotContain(Directory.GetFiles(f.Root), x => Path.GetFileName(x).StartsWith("darkscheck", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// CR-033: an export into the folder of an earlier one left that run's files beside the new ones. The window
+    /// removes the files of the set the new run does not write and names them under the written ones; one that
+    /// another program holds is named as left.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task R074_AnExportOverAnEarlierOneNamesTheFilesItRemovedAndTheOnesItCouldNot(bool english)
+    {
+        using IDisposable lang = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        using SessionFixture f = WindowFixture.Session();
+        using SessionFixture library = WindowFixture.Partner();
+        using TempWorkspace outDir = new();
+        MainViewModel vm = new();
+        await vm.OpenAsync(f.Root);
+        vm.Export(outDir.Dir);
+        Assert.Equal(7, Directory.GetFiles(outDir.Dir).Length);
+        Assert.DoesNotContain(english ? "earlier run" : "rulare mai veche", vm.Status, StringComparison.Ordinal);
+
+        await vm.OpenAsync(library.Root);
+        string held = Path.Combine(outDir.Dir, "darkscheck-lights.csv");
+        using (FileStream open = new(held, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            vm.Export(outDir.Dir);
+        }
+
+        string[] written = [Path.Combine(outDir.Dir, "darkscheck-report.txt"), Path.Combine(outDir.Dir, "darkscheck-darks.csv"), Path.Combine(outDir.Dir, "darkscheck-map-dark.png")];
+        string[] removed = [Path.Combine(outDir.Dir, "darkscheck-biases.csv"), Path.Combine(outDir.Dir, "darkscheck-map-bias.png"), Path.Combine(outDir.Dir, "darkscheck-map-dark-minus-bias.png")];
+        Assert.Equal(
+            (english ? "Written:\n" : "Scris:\n") + string.Join("\n", written)
+            + (english ? "\nRemoved, left by an earlier run:\n" : "\nSters, ramas de la o rulare mai veche:\n") + string.Join("\n", removed)
+            + (english
+                ? "\nLeft by an earlier run and could not be removed (it may be open in another program); not this run's:\n"
+                : "\nRamas de la o rulare mai veche si nu s-a putut sterge (poate e deschis in alt program); nu e al rularii asteia:\n") + held,
+            vm.Status);
+        Assert.Equal(written.Append(held).Order(StringComparer.Ordinal), Directory.GetFiles(outDir.Dir).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>
+    /// CR-032: the frames table's last column was named `>20` whatever limit the frames were counted at. On a short
+    /// series the limit is raised, and the column and its hint name the one used; the sentence on the Hot pixels
+    /// tab, under its rows, shown for every set, names no fixed limit for "hot".
+    /// </summary>
+    [Fact]
+    public async Task R033_TheWindowNamesTheHotLimitTheSetWasCountedAt()
+    {
+        MainViewModel vm = new();
+        Assert.Equal(">20", vm.HotHeader);
+
+        // ISO 400 and 20 s: 20 ADU-eq would be 3 ADU in the file, so 5 ADU is used, which is 30 ADU-eq
+        using SessionFixture brief = new SessionFixture().WithDarkSeries(6, i => new SyntheticDark { Seed = 100 + i, Noise = 0.5, Hot = [(21, 20, 7), (41, 41, 40)] }, exposure: 20);
+        await vm.OpenAsync(brief.Root);
+        Assert.Equal(">30", vm.HotHeader);
+        Assert.Equal(DarkReport.HotColumnHeader(vm.Result!), vm.HotHeader);
+        Assert.Equal("cati pixeli din cadru trec de 30 ADU-eq, pe pixelii verzi G1", vm.HotHeaderTip);
+        Assert.Equal("pe culori, peste 30", vm.HotRows[1].Label);
+
+        // a folder that cannot be opened after it: the result is forgotten, and the column is `>20` again
+        await vm.OpenAsync(Path.Combine(brief.Root, "lipsa"));
+        Assert.True(vm.HasProblem);
+        Assert.Null(vm.Result);
+        Assert.Equal(">20", vm.HotHeader);
+        await vm.OpenAsync(brief.Root);
+        Assert.Equal(">30", vm.HotHeader);
+
+        // a set at the reference settings after it: the column is `>20` again
+        using SessionFixture usual = WindowFixture.Session();
+        await vm.OpenAsync(usual.Root);
+        Assert.Equal(">20", vm.HotHeader);
+        Assert.Equal("pe culori, peste 20", vm.HotRows[1].Label);
+
+        Assert.Contains("cati sunt peste fiecare prag (cinci, de la 10 la 500 ADU-eq; la o serie scurta sau la ISO mic cele mai mici sunt ridicate, iar randurile spun la cat), cati sunt fierbinti pe fiecare culoare, ", vm.HotTabLead, StringComparison.Ordinal);
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Contains("how many are above each threshold (five, from 10 to 500 ADU-eq; on a short or low-ISO series the lowest ones are raised, and the rows say to what), how many of each colour are hot, ", vm.HotTabLead, StringComparison.Ordinal);
+        }
     }
 
     /// <summary>
@@ -730,7 +856,7 @@ public class MainViewModelTests
         foreach (string dir in new[] { p.Root, Path.Combine(p.Root, "rapoarte") })
         {
             vm.Export(dir);
-            Assert.StartsWith("EROARE: --out nu poate fi folderul partenerului sau unul din el", vm.Status, StringComparison.Ordinal);
+            Assert.StartsWith("EROARE: fisierele nu se pot scrie in folderul partenerului sau intr-unul din el", vm.Status, StringComparison.Ordinal);
         }
 
         Assert.False(Directory.Exists(Path.Combine(p.Root, "rapoarte")));
@@ -849,7 +975,7 @@ public class MainViewModelTests
 
         // the export never writes into the partner whose darks the run took (R-074)
         vm.Export(Path.Combine(p.Root, "rapoarte"));
-        Assert.StartsWith("EROARE: --out nu poate fi folderul partenerului", vm.Status, StringComparison.Ordinal);
+        Assert.StartsWith("EROARE: fisierele nu se pot scrie in folderul partenerului sau intr-unul din el (", vm.Status, StringComparison.Ordinal);
         Assert.False(Directory.Exists(Path.Combine(p.Root, "rapoarte")));
 
         // a partner that does not open says so on the card
@@ -888,7 +1014,7 @@ public class MainViewModelTests
 
         // the export never writes into the folder the lights were chosen from (R-055, the rule "Read-only input")
         vm.Export(Path.Combine(s.LightsDir, "rapoarte"));
-        Assert.StartsWith("EROARE: --out nu poate fi folderul lights-urilor alese sau unul din el", vm.Status, StringComparison.Ordinal);
+        Assert.StartsWith("EROARE: fisierele nu se pot scrie in folderul lights-urilor alese sau intr-unul din el (", vm.Status, StringComparison.Ordinal);
         Assert.False(Directory.Exists(Path.Combine(s.LightsDir, "rapoarte")));
 
         // choosing or clearing after a run runs the folder again at once, no button to press (ADR 0048): the
