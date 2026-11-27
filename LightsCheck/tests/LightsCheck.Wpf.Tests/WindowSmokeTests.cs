@@ -613,7 +613,7 @@ public class WindowSmokeTests
     /// On a bar chart every bar stands inside the plot, between the y axis and the plot's right
     /// edge (R-102, CR-035 of the review of 2026-11-13): the first and the last frame's bars were
     /// centred on the two ends, so half of each was drawn over the axis's labels and past the
-    /// chart, 25 px of it with 8 frames and a quarter of the chart with 2. The bars follow each
+    /// chart, 24 px of it with 8 frames and 95 px, half of a bar 190 px wide, with 2. The bars follow each
     /// other without touching, none is wider than 40 px, and the point under the middle of a bar
     /// is that bar's frame, the first and the last included, so each tooltip stays on its bar.
     /// With more frames than the plot has room for, the bars run into each other but still not

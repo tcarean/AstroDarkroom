@@ -116,8 +116,8 @@ public class SessionFolderTests
         Assert.Equal(2, f.Biases.Count);
         Assert.Single(f.Darks);
         Assert.DoesNotContain(f.Lights.Concat(f.Biases).Concat(f.Darks), p => Path.GetFileName(p).StartsWith('.'));
-        // A Debug line for each file left out, the second as well as the first, which the
-        // folder's own line names too; an Info line for each folder with its count.
+        // A Debug line for each file left out of lights\, the second as well as the first, which
+        // the folder's own line names too; an Info line for each of the three folders with its count.
         foreach (string light in f.Lights)
         {
             string sidecar = Path.Combine(f.LightsDir, "._" + Path.GetFileName(light));

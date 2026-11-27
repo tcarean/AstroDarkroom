@@ -268,7 +268,7 @@ public sealed class SeriesChart : ChartElement
 
     /// <summary>
     /// The widest a bar is drawn, in device-independent pixels (R-102): on a session of a few
-    /// frames a bar that filled its slot would be a block a third of the chart wide.
+    /// frames a bar 70 % of its slot wide would be a block, a third of the chart with two frames.
     /// </summary>
     private const double MaxBarWidth = 40;
 

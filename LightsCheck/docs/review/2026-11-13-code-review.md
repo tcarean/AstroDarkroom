@@ -703,7 +703,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Test: none. A `._DSC_0001.NEF`, or a file with the Hidden attribute, in the folder of
   `R002_RawsWinOverFitsInTheSameFolderAndSortByName`.
 - Evidence: confirmed (the reviewer's listing returned such a file, first).
-- Status: fixed 2642befe (a file whose name starts with a dot, the `._` file of macOS among them, and a file with Windows' Hidden attribute are left out of the lights, the biases and the darks, whatever their extension; each is named in the log and the report says nothing of them: ADR 0072, R-002; a folder of such raws alone falls back to its FITS files; the plate solve at the session root is searched as before, where such a file is already skipped as one that cannot be read)
+- Status: fixed 2642befe (a file whose name starts with a dot, the `._` file of macOS among them, and a file with Windows' Hidden attribute are left out of the lights, the biases and the darks, whatever their extension; each is named in the log and the report says nothing of them: ADR 0072, R-002; a folder of such raws alone falls back to its FITS files; the plate solve at the session root is searched as before: a `._` file there is already skipped as one that cannot be read, and a solved FITS that is hidden is still read)
 
 ### CR-033 A frame without a focal length prints `- mm`
 
@@ -723,7 +723,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Should: no duration where none is known.
 - Test: none.
 - Evidence: confirmed.
-- Status: fixed 120ef495 (when frames stay and none of them carries an exposure time the row ends `(their total exposure is not known: the frames carry no exposure time)`, the words the owner chose on 2026-11-26, and for one frame `(its exposure is not known: the frame carries no exposure time)`, a singular the owner was not shown first; as soon as one frame that stays carries an exposure the row gives the sum, as before: R-078; `0 frames stay, that is 0 s of exposure`, with every frame left out, is as it was, CR-041)
+- Status: fixed 120ef495 (when frames stay and none of them carries an exposure time the row ends `(their total exposure is not known: the frames carry no exposure time)`, the words the owner chose on 2026-11-26, and for one frame `(its exposure is not known: the frame carries no exposure time)`, a singular the owner was not shown first; as soon as one frame that stays carries an exposure the row gives the sum, as before: R-078; `0 frames stay, that is 0 s of exposure`, with every frame left out, is as it was, and is case 3 of CR-041 since this task)
 
 ### CR-035 Bars hang outside the plot on a short session; two guide labels overlap
 
@@ -833,6 +833,10 @@ there first, and the cleanup list, which holds what is not a defect.
   `longest stretch without a move: frames 1-12 (12 frames in a row, 24 min)`, which reads as
   "the mount never moved". A frame without a position is not a move, so ten clouded frames
   also lengthen the longest stretch, though nothing is known of them.
+- Case 3, added 2026-11-27 by the task that fixed CR-034: with every frame bad or unread the
+  summary's `leave out of stack` row ends `0 frames stay, that is 0 s of exposure`
+  (`SeriesReport.Keep`), a duration of nothing. CR-034 left it: its words are not the owner's
+  yet.
 - Should: sentences that say there was too little to align.
 - Test: none.
 - Evidence: to measure (a run on one light confirms the first; the lines were read).
@@ -1350,8 +1354,9 @@ In `tests/LightsCheck.Wpf.Tests/`:
   (CR-036) a trail is judged against the solve's own direction; everything else that names an
   axis still reads `RaAxis`.
 - Case: a solve whose RA runs 35 degrees from the image's X axis. The `trail direction` row
-  ends `RA is the image's X axis, DEC the Y axis (found from plate solve (WCS))`; the frames
-  table is headed `dX (RA)` and `dY (DEC)` and the direction table `X = RA`, `Y = DEC`; the
+  ends `RA is the image's X axis, DEC the Y axis (found from plate solve (WCS))`; the window's
+  Frames table is headed `dX (RA)` and `dY (DEC)` (the console's `dX`, `dY`) and the direction
+  table of DITHERING `X = RA`, `Y = DEC`; the
   drift over one exposure and the walking-noise streak are said to be `along RA` when the
   larger component is along X. Each of those is a mix of the two mount axes. The mount's moves
   (R-038) and the stars' drift on the sky go through the matrix and are right.
