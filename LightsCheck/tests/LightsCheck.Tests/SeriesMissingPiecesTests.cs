@@ -21,8 +21,9 @@ namespace LightsCheck.Tests;
 
 /// <summary>
 /// What the series report says when a piece it needs is not there: which biases are missing,
-/// and that there are too few good frames to compare the sky's two ends (R-024; CR-038 of the
-/// review of 2026-11-13).
+/// that there are too few good frames to compare the sky's two ends (R-024; CR-038 of the
+/// review of 2026-11-13), and that too few frames have a position, or none stays (R-103;
+/// CR-041).
 /// </summary>
 public class SeriesMissingPiecesTests
 {
@@ -179,5 +180,133 @@ public class SeriesMissingPiecesTests
                 ? "; the shot/read ratio could not be measured (no frame read)"
                 : "; raportul shot/citire nu s-a putut masura (niciun cadru citit)",
             exposure.Value, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A session of one frame: its rows say a single frame has nothing to be aligned with,
+    /// where they said `the frames are aligned on frame 1` and then `the frames could not be
+    /// aligned` (R-103, CR-041). `frames aligned: 1 of 1` is true and stays.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R103_ASessionOfOneFrameSaysItHasNothingToBeAlignedWith(bool english)
+    {
+        using IDisposable _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern.Take(1).ToList());
+
+        SeriesResult r = Run(f);
+
+        string why = english ? "a single frame has nothing to be aligned with" : "un singur cadru nu are cu ce sa fie aliniat";
+        Assert.Equal(1, r.Dither.Registered);
+        Assert.EndsWith("); " + why, SeriesReport.ScaleLine(r), StringComparison.Ordinal);
+        AssertTooFewAligned(r, english, why);
+        Assert.Contains(english ? "frames aligned: 1 of 1" : "cadre aliniate: 1 din 1", SeriesReport.DitherRows(r)[0].Value, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Six frames of which only the first has a position, the others having three stars each:
+    /// the rows say no other frame could be aligned with it, where `how often` read `no move`
+    /// and the longest stretch `frames 1-6`, as if the mount had stood still (R-103, CR-041).
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R103_WhenOnlyTheReferenceHasAPositionTheRowsSaySo(bool english)
+    {
+        using IDisposable _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        SeriesFrame[] frames =
+        [
+            new(0, 0, 1.0, 0), new(0.5, 0.2, 1.0, 1, StarsKept: 3), new(12, 0, 1.0, 30, StarsKept: 3), new(12.5, 0.3, 1.0, 1, StarsKept: 3),
+            new(12, -15, 1.0, 30, StarsKept: 3), new(12.5, -15, 1.0, 1, StarsKept: 3),
+        ];
+        using SessionFixture f = new SessionFixture().WithStarSeries(frames);
+
+        SeriesResult r = Run(f);
+
+        string why = english ? "no other frame could be aligned with frame 1" : "niciun alt cadru nu s-a putut alinia cu cadrul 1";
+        Assert.Equal(1, r.Dither.Registered);
+        Assert.EndsWith(english ? "; the frames are aligned on frame 1" : "; cadrele sunt aliniate dupa cadrul 1", SeriesReport.ScaleLine(r), StringComparison.Ordinal);
+        AssertTooFewAligned(r, english, why);
+    }
+
+    /// <summary>
+    /// Two frames that cannot be read: no frame has a position and none stays. The rows say
+    /// no frame could be aligned, and the `leave out of stack` row says no frame stays, where
+    /// it read `0 frames stay, that is 0 s of exposure` (R-103, CR-041).
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R103_WhenNoFrameHasAPositionAndNoneStaysTheRowsSaySo(bool english)
+    {
+        using IDisposable _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern.Take(2).ToList());
+        foreach (string light in Directory.GetFiles(f.LightsDir))
+        {
+            File.WriteAllBytes(light, new byte[100]);
+        }
+
+        SeriesResult r = Run(f);
+
+        string why = english ? "no frame could be aligned" : "niciun cadru nu s-a putut alinia";
+        Assert.Equal(0, r.Dither.Registered);
+        IReadOnlyList<ReportRow> summary = SeriesReport.SummaryRows(r);
+        ReportRow dithering = Row(summary, english, "dithering", "dithering");
+        Assert.Equal(english ? "UNDETERMINED" : "NEDETERMINAT", dithering.Verdict);
+        Assert.Equal(why, dithering.Value);
+        Assert.Equal("- (" + why + ")", Row(summary, english, "polar alignment", "aliniere polara").Value);
+        IReadOnlyList<ReportRow> rows = SeriesReport.DitherRows(r);
+        Assert.Equal("- (" + why + ")", Row(rows, english, "how often", "cat de des").Value);
+        Assert.Equal("- (" + why + ")", Row(rows, english, "longest stretch without a move", "cel mai lung sir fara miscare").Value);
+        Assert.Equal("- (" + why + ")", Row(rows, english, "pattern in the stack", "pattern in stiva").Value);
+        Assert.Equal(
+            english ? "2 frames (the list is under REJECTED); no frame stays" : "2 cadre (lista e la RESPINSE); nu ramane niciun cadru",
+            Row(summary, english, "leave out of stack", "de scos din stiva").Value);
+    }
+
+    /// <summary>
+    /// Six frames whose third and fourth have no position, three stars each: the longest
+    /// stretch without a move is frames 1-2, not the frames 1-5 it was while a frame without a
+    /// position counted as one that did not move (R-019, CR-041).
+    /// </summary>
+    [Fact]
+    public void R019_TheLongestStretchRowStopsAtAFrameWithoutAPosition()
+    {
+        using IDisposable _ = Ui.Use(UiLanguage.English);
+        SeriesFrame[] frames =
+        [
+            new(0, 0, 1.0, 0), new(0.5, 0.2, 1.0, 1), new(0.6, 0.2, 1.0, 1, StarsKept: 3), new(0.7, 0.3, 1.0, 1, StarsKept: 3),
+            new(0.8, 0.3, 1.0, 1), new(12.5, -15, 1.0, 30),
+        ];
+        using SessionFixture f = new SessionFixture().WithStarSeries(frames);
+
+        SeriesResult r = Run(f);
+
+        Assert.Equal([true, true, false, false, true, true], r.Frames.Select(x => x.Registration!.Ok));
+        Assert.Equal("frames 1-2 (2 frames in a row, 4 min)", Row(SeriesReport.DitherRows(r), true, "longest stretch without a move", "").Value);
+    }
+
+    /// <summary>
+    /// The rows that need the frames' positions, each saying why there are none (R-103): the
+    /// summary's dithering and polar alignment, `how often` in the console's row and in the
+    /// window's table, the longest stretch, the fixed pattern and the section's verdict.
+    /// </summary>
+    private static void AssertTooFewAligned(SeriesResult r, bool english, string why)
+    {
+        IReadOnlyList<ReportRow> summary = SeriesReport.SummaryRows(r);
+        ReportRow dithering = Row(summary, english, "dithering", "dithering");
+        Assert.Equal(english ? "UNDETERMINED" : "NEDETERMINAT", dithering.Verdict);
+        Assert.Equal(why, dithering.Value);
+        Assert.Equal("- (" + why + ")", Row(summary, english, "polar alignment", "aliniere polara").Value);
+        IReadOnlyList<ReportRow> rows = SeriesReport.DitherRows(r);
+        Assert.Equal("- (" + why + ")", Row(rows, english, "how often", "cat de des").Value);
+        Assert.Equal("- (" + why + ")", Row(rows, english, "longest stretch without a move", "cel mai lung sir fara miscare").Value);
+        Assert.StartsWith(
+            (english ? "cannot be measured (" : "nu se poate masura (") + why + "); ",
+            Row(rows, english, "fixed pattern", "pattern fix").Value, StringComparison.Ordinal);
+        Assert.Equal(why, Row(rows, english, "verdict", "verdict").Value);
+        Assert.Equal(["- (" + why + ")", "-"], SeriesReport.DitherTables(r)[0].Rows[0]);
+        Assert.Equal("- (" + why + ")", Row(SeriesReport.DitherScalarRows(r), english, "longest stretch without a move", "cel mai lung sir fara miscare").Value);
     }
 }

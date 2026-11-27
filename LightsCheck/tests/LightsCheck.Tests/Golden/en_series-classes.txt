@@ -57,7 +57,7 @@ Copyright (C) 2026 Tudor Carean
   DITHERING
     pauses over 5 s    : 6; moves of at least 5 px: 5; pauses after which the frame stayed put: 1; moves without a pause before: 0; frames aligned: 13 of 14
     how often          : every 2 frames: 2 times; every 3 frames: 1 time; every 4 frames: 1 time
-    longest stretch without a move: frames 7-10 (4 frames in a row, 8 min)
+    longest stretch without a move: frames 11-13 (3 frames in a row, 4 min)
     how far            : on average 27.50 px = 164.7"; 5-10 px: 0; 10-20 px: 2; 20+ px: 3
     direction          : on X only: 4; on Y only: 1; on both: 0; on X towards + / towards -: 4 / 0; on Y towards + / towards -: 0 / 1; it is not known which axis is RA
     how close the frames are: half the frames have another frame within 0.5 px; with another frame under 3 px: 12, under 5: 12, under 10: 12; frames alone (10 px or more from any other): 1

@@ -57,7 +57,7 @@ Copyright (C) 2026 Tudor Carean
   DITHERING
     pauze de peste 5 s : 6; miscari de cel putin 5 px: 5; pauze dupa care cadrul a ramas pe loc: 1; miscari fara pauza inainte: 0; cadre aliniate: 13 din 14
     cat de des         : la fiecare 2 cadre: 2 ori; la fiecare 3 cadre: 1 data; la fiecare 4 cadre: 1 data
-    cel mai lung sir fara miscare: cadrele 7-10 (4 cadre la rand, 8 min)
+    cel mai lung sir fara miscare: cadrele 11-13 (3 cadre la rand, 4 min)
     cat de mult        : in medie 27.50 px = 164.7"; 5-10 px: 0; 10-20 px: 2; 20+ px: 3
     directie           : doar pe X: 4; doar pe Y: 1; pe ambele: 0; pe X spre + / spre -: 4 / 0; pe Y spre + / spre -: 0 / 1; nu se stie care axa e RA
     apropierea cadrelor: jumatate din cadre au alt cadru la cel mult 0.5 px; cu alt cadru la sub 3 px: 12, la sub 5: 12, la sub 10: 12; cadre singure (la 10 px sau mai mult de oricare altul): 1

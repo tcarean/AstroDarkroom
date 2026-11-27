@@ -354,15 +354,17 @@ internal static class SeriesReport
     /// <param name="r">The result of the series run; not null.</param>
     /// <returns>
     /// `1 px = 6.11" on the sky; the pixel is 4.00 um (worked out from the raw, ...); the frames
-    /// are aligned on frame 1`; the scale `not known` without a focal length, and `the frames were
-    /// not aligned` when no reference was chosen.
+    /// are aligned on frame 1`; the scale `not known` without a focal length, `the frames were
+    /// not aligned` when no reference was chosen, and for a session of one frame `a single
+    /// frame has nothing to be aligned with` (R-103).
     /// </returns>
     internal static string ScaleLine(SeriesResult r)
     {
         ArgumentNullException.ThrowIfNull(r);
         string scale = r.ArcsecPerPixel is double sc ? T($"1 px = {RunReport.F(sc, 2)}\" on the sky", $"1 px = {RunReport.F(sc, 2)}\" pe cer") : T("not known (no focal length)", "nu se stie (lipseste focala)");
         string pixel = RunReport.F(r.PixelSizeUm, 2);
-        string reference = r.ReferenceIndex > 0
+        string reference = r.Frames.Count == 1 ? TooFewAligned(r)
+            : r.ReferenceIndex > 0
             ? T($"the frames are aligned on frame {r.ReferenceIndex.ToString(Inv)}", $"cadrele sunt aliniate dupa cadrul {r.ReferenceIndex.ToString(Inv)}")
             : T("the frames were not aligned", "cadrele nu s-au aliniat");
         return T(
@@ -716,7 +718,8 @@ internal static class SeriesReport
 
     /// <summary>
     /// Why the polar alignment is not measured, or null when it is (R-050, in the words of
-    /// R-078): the frames not aligned, under three drift pairs, no RA axis, no scale, no exposure.
+    /// R-078): under two frames with a position, said as <see cref="TooFewAligned"/> says it
+    /// (R-103), under three drift pairs, no RA axis, no scale, no exposure.
     /// </summary>
     /// <param name="r">The result of the series run; not null.</param>
     /// <returns>
@@ -727,7 +730,7 @@ internal static class SeriesReport
     {
         SeriesAnalysis s = r.Series;
         return s.PolarErrorMinArcmin is not null ? null
-            : r.Dither.Registered < 2 ? T("- (the frames could not be aligned)", "- (cadrele nu s-au putut alinia)")
+            : r.Dither.Registered < 2 ? $"- ({TooFewAligned(r)})"
             : s.StarDriftPerMin is null && (s.DriftApproximate || s.DriftXPerMin is null || s.DriftPairs < Th.DriftMinPairs) ? T(
                 $"cannot be measured (under {Th.DriftMinPairs.ToString(Inv)} pairs of frames in a row, with no pause and no move between them; 10 or more frames in a row without dithering would do)",
                 $"nu se poate masura (sub {RoCount(Th.DriftMinPairs)}perechi de cadre la rand, fara pauza si fara miscare intre ele; 10 sau mai multe cadre la rand fara dithering ar ajunge)")
@@ -983,7 +986,7 @@ internal static class SeriesReport
         [
             .. FlipRows(r),
             PausesRow(r, d),
-            new(HowOftenLabel, HowOften(d)),
+            new(HowOftenLabel, HowOften(r)),
             LongestRow(r, d),
             new(HowFarLabel, $"{AverageWord} {Px(d.MedianMove, r)}; " + string.Join("; ", d.Sizes.Select(c => $"{SizeWord(c)}: {c.Count.ToString(Inv)}"))),
             new(DirectionLabel, T(
@@ -1059,13 +1062,16 @@ internal static class SeriesReport
     /// 1.5 px from each other, and their pattern adds up)`.
     /// </summary>
     /// <param name="r">The result of the series run; not null.</param>
-    /// <returns>The `pattern in the stack` (`pattern in stiva`) row.</returns>
+    /// <returns>
+    /// The `pattern in the stack` (`pattern in stiva`) row; `- (no frame could be aligned)`
+    /// when no frame has a position (R-103).
+    /// </returns>
     private static ReportRow SurvivingRow(SeriesResult r)
     {
         DitherAnalysis d = r.Dither;
         if (d.PatternSurviving is not double f)
         {
-            return new(SurvivingLabel, T("- (the frames could not be aligned)", "- (cadrele nu s-au putut alinia)"));
+            return new(SurvivingLabel, $"- ({TooFewAligned(r)})");
         }
 
         string kept = RunReport.F(100 * f, 1), ideal = RunReport.F(100.0 / d.Registered, 1), frames = FramesWord(d.Registered);
@@ -1116,7 +1122,8 @@ internal static class SeriesReport
         {
             PatternStatus.Measured => MeasuredPattern(p, LevelDecimals(r) + 1),
             PatternStatus.TooFewFrames => T($"cannot be measured (fewer than {Th.PatternMinFrames.ToString(Inv)} frames measured)", $"nu se poate masura (mai putin de {RoCount(Th.PatternMinFrames)}cadre masurate)"),
-            PatternStatus.Unregistered => T("cannot be measured (the frames could not be aligned)", "nu se poate masura (cadrele nu s-au putut alinia)"),
+            // Fewer than two frames with a position (PatternAnalyzer): said as every such row says it (R-103).
+            PatternStatus.Unregistered => T($"cannot be measured ({TooFewAligned(r)})", $"nu se poate masura ({TooFewAligned(r)})"),
             PatternStatus.FramesDidNotMove => T(
                 $"cannot be measured (the frames stayed in place too much and the stars cannot be told apart from the pattern; {StayedGroup(r)})",
                 $"nu se poate masura (cadrele au stat prea mult pe loc si stelele nu se pot desparti de pattern; {StayedGroup(r)})"),
@@ -1239,7 +1246,8 @@ internal static class SeriesReport
     /// <param name="r">The result of the series run; not null.</param>
     /// <returns>
     /// The five tables in that order; how often has a single row with the console's words when
-    /// no interval between moves was counted, the runs table one row per run and distance.
+    /// no interval between moves was counted, those of <see cref="TooFewAligned"/> when fewer
+    /// than two frames have a position (R-103); the runs table one row per run and distance.
     /// </returns>
     internal static IReadOnlyList<ReportTable> DitherTables(SeriesResult r)
     {
@@ -1251,7 +1259,7 @@ internal static class SeriesReport
             .ToList();
         if (often.Count == 0)
         {
-            often.Add([HowOften(d), "-"]);   // "no move" or "a single move", the console's words
+            often.Add([HowOften(r), "-"]);   // "no move", "a single move" or why nothing is known, the console's words
         }
 
         List<IReadOnlyList<string>> sizes = [[AverageWord, Px(d.MedianMove, r)]];
@@ -1375,12 +1383,21 @@ internal static class SeriesReport
     /// </summary>
     /// <param name="r">The result of the series run, for the times of the frames.</param>
     /// <param name="d">The dither analysis of the series.</param>
-    /// <returns>The `longest stretch without a move` row.</returns>
+    /// <returns>
+    /// The `longest stretch without a move` row; `- (why)` in the words of
+    /// <see cref="TooFewAligned"/> when fewer than two frames have a position (R-103).
+    /// </returns>
     private static ReportRow LongestRow(SeriesResult r, DitherAnalysis d)
     {
+        string label = T("longest stretch without a move", "cel mai lung sir fara miscare");
+        if (d.Registered < 2)
+        {
+            return new(label, $"- ({TooFewAligned(r)})");
+        }
+
         string range = $"{d.LongestStretchFirst.ToString(Inv)}-{d.LongestStretchLast.ToString(Inv)}", frames = FramesWord(d.LongestStretchFrames);
         string minutes = Minutes(r, d.LongestStretchFirst, d.LongestStretchLast);
-        return new(T("longest stretch without a move", "cel mai lung sir fara miscare"), T(
+        return new(label, T(
             $"frames {range} ({frames} in a row{minutes})",
             $"cadrele {range} ({frames} la rand{minutes})"));
     }
@@ -1716,7 +1733,8 @@ internal static class SeriesReport
     /// <param name="r">The result of the series run; not null.</param>
     /// <returns>
     /// The two words joined by ", " and the text, the counts of the moves and spots last;
-    /// UNDETERMINED (NEDETERMINAT) when fewer than two frames were aligned.
+    /// UNDETERMINED (NEDETERMINAT) with the words of <see cref="TooFewAligned"/> when fewer than
+    /// two frames have a position (R-103).
     /// </returns>
     private static (string Verdict, string Text) DitherVerdict(SeriesResult r)
     {
@@ -1724,7 +1742,7 @@ internal static class SeriesReport
         SeriesAnalysis s = r.Series;
         if (d.Registered < 2)
         {
-            return (T("UNDETERMINED", "NEDETERMINAT"), T("the frames could not be aligned", "cadrele nu s-au putut alinia"));
+            return (T("UNDETERMINED", "NEDETERMINAT"), TooFewAligned(r));
         }
 
         (int Severity, string Word, string? Detail) hot = d.HotPixelsOk
@@ -1836,7 +1854,8 @@ internal static class SeriesReport
     /// `22 frames (the list is under REJECTED); 65 frames stay, that is 2 h 10 min of exposure`;
     /// frames without an exposure time add nothing to the duration, and when frames stay and
     /// none of them carries one the row says so instead of a duration: `65 frames stay (their
-    /// total exposure is not known: the frames carry no exposure time)`.
+    /// total exposure is not known: the frames carry no exposure time)`; with every frame left
+    /// out, `12 frames (the list is under REJECTED); no frame stays` (R-103).
     /// </returns>
     private static string Keep(SeriesResult r)
     {
@@ -1854,6 +1873,12 @@ internal static class SeriesReport
 
         int stayCount = s.GoodCount + s.MarginalCount;
         string leave = FramesWord(s.BadCount + s.UnknownCount), stay = FramesWord(stayCount), duration = RunReport.Duration(kept);
+        if (stayCount == 0)
+        {
+            // Every frame bad or unread: a count of nothing has no duration to give (R-103).
+            return T($"{leave} (the list is under REJECTED); no frame stays", $"{leave} (lista e la RESPINSE); nu ramane niciun cadru");
+        }
+
         if (stayCount > 0 && !known)
         {
             // FITS lights without EXPTIME: a sum of nothing is no duration (R-078).
@@ -1872,15 +1897,40 @@ internal static class SeriesReport
     }
 
     /// <summary>
+    /// Why the frames' positions say nothing, in plain words, when fewer than two frames have
+    /// one (R-103): a session of one frame, no frame with a position, or the reference frame
+    /// alone. Every row that needs the positions says it in these words.
+    /// </summary>
+    /// <param name="r">
+    /// The result of a series run in which fewer than two frames have a position; not null.
+    /// </param>
+    /// <returns>
+    /// `a single frame has nothing to be aligned with`, `no frame could be aligned`, or `no
+    /// other frame could be aligned with frame 1`, naming the reference frame.
+    /// </returns>
+    private static string TooFewAligned(SeriesResult r)
+        => r.Frames.Count == 1 ? T("a single frame has nothing to be aligned with", "un singur cadru nu are cu ce sa fie aliniat")
+            : r.Dither.Registered == 0 || r.ReferenceIndex <= 0 ? T("no frame could be aligned", "niciun cadru nu s-a putut alinia")
+            : T($"no other frame could be aligned with frame {r.ReferenceIndex.ToString(Inv)}", $"niciun alt cadru nu s-a putut alinia cu cadrul {r.ReferenceIndex.ToString(Inv)}");
+
+    /// <summary>
     /// How often the mount moved: each interval between moves in frames and how many times.
     /// </summary>
-    /// <param name="d">The dither analysis of the series.</param>
+    /// <param name="r">The result of the series run, for its dither analysis; not null.</param>
     /// <returns>
     /// The intervals, shortest first, joined by "; "; `no move` without a move, `a single move`
-    /// when no interval was counted.
+    /// when no interval was counted; `- (why)` in the words of <see cref="TooFewAligned"/> when
+    /// fewer than two frames have a position, where `no move` would say the mount stood still
+    /// (R-103).
     /// </returns>
-    private static string HowOften(DitherAnalysis d)
+    private static string HowOften(SeriesResult r)
     {
+        DitherAnalysis d = r.Dither;
+        if (d.Registered < 2)
+        {
+            return $"- ({TooFewAligned(r)})";
+        }
+
         if (d.Moves == 0)
         {
             return T("no move", "nicio miscare");
