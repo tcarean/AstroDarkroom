@@ -2452,6 +2452,71 @@ public partial class DarkSeriesTests
         Assert.True(worst.RowP2p > worst.ColP2p, "the pattern is on the rows");
     }
 
+    /// <summary>The verdict row of check 7, in the language in use.</summary>
+    private static string PatternVerdict(DarkSeriesResult r) =>
+        DarkReport.Sections(r).Single(x => x.Check == ReportCheck.Pattern).Rows.Single(x => x.Label == "verdict").Value;
+
+    /// <summary>
+    /// CR-037: check 7 warns when the edge's whole difference to the centre passes the limit, and its words
+    /// named only the part of it that grows with the warming. An edge that is brighter by the same amount in
+    /// every dark, cold or warm, has a glow part near 0: the verdict read `ATENTIE: ; fara dark-uri, desenul
+    /// acesta ramane in lights`, a warning that named nothing. It now names the edge and says it is not glow.
+    /// </summary>
+    [Fact]
+    public void R040_AnEdgeOverTheLimitThatIsNotGlowIsNamedInTheVerdict()
+    {
+        // R-029's leak: the left edge 3 ADU up in every dark, fading to nothing over 64 columns so that no
+        // column stands out from its neighbours, and absent from the flat biases
+        static double Edge(int x) => x < 64 ? 3.0 * (64 - x) / 64 : 0;
+        using SessionFixture leak = new SessionFixture().WithDarkSeries(8, i => new SyntheticDark { Seed = 100 + i, Hot = TenHot, HotFactor = WarmFactor(i), Extra = (x, y) => Edge(x) }, biases: 4);
+        DarkSeriesResult r = Run(leak);
+        PatternVerdict p = r.Verdicts.Pattern;
+        LeakVerdict l = r.Verdicts.Leak;
+        Assert.Equal(Verdict.Warning, p.Verdict);
+        Assert.True(Math.Abs(l.OffsetAdu) > Th.LeakAdu, $"offset {l.OffsetAdu}");
+        Assert.True(Math.Abs(p.GlowAdu) <= Th.LeakAdu, $"glow {p.GlowAdu}");
+        Assert.True(p.BandingP2pAdu <= Th.BandingAdu, $"banding {p.BandingP2pAdu}");
+        Assert.Equal(MapRegion.Left, l.Where);
+
+        string offset = DarkReport.Signed(l.OffsetAdu, 2);
+        Assert.Equal($"ATENTIE: {offset} ADU la stanga fata de centru, care nu cresc cand senzorul se incalzeste, deci nu e glow: verificarea 3 spune ce e", PatternVerdict(r));
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal($"WARNING: {offset} ADU at the left against the centre, which does not grow as the sensor warms, so it is not glow: check 3 says what it is", PatternVerdict(r));
+        }
+
+        // with banding over its limit too: the banding keeps its sentence and its tail, the edge follows it
+        using SessionFixture both = new SessionFixture().WithDarkSeries(8, i => new SyntheticDark { Seed = 100 + i, Hot = TenHot, HotFactor = WarmFactor(i), Extra = (x, y) => Edge(x) + (y % 8 == 0 ? 5 : 0) }, biases: 4);
+        DarkSeriesResult rb = Run(both);
+        Assert.True(rb.Verdicts.Pattern.BandingP2pAdu > Th.BandingAdu, $"banding {rb.Verdicts.Pattern.BandingP2pAdu}");
+        Assert.True(Math.Abs(rb.Verdicts.Pattern.GlowAdu) <= Th.LeakAdu, $"glow {rb.Verdicts.Pattern.GlowAdu}");
+        string banding = rb.Verdicts.Pattern.BandingP2pAdu.ToString("0.00", CultureInfo.InvariantCulture);
+        string edge = DarkReport.Signed(rb.Verdicts.Leak.OffsetAdu, 2);
+        Assert.Equal(
+            $"ATENTIE: benzi fixe de {banding} ADU intre cel mai luminos si cel mai intunecat rand; fara dark-uri, desenul acesta ramane in lights; "
+            + $"in plus, {edge} ADU la {DarkReport.RegionName(rb.Verdicts.Leak.Where)} fata de centru, care nu cresc cand senzorul se incalzeste, deci nu e glow: verificarea 3 spune ce e",
+            PatternVerdict(rb));
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal(
+                $"WARNING: fixed banding of {banding} ADU between the brightest and the darkest row; without darks this pattern stays in the lights; "
+                + $"also {edge} ADU at the {DarkReport.RegionName(rb.Verdicts.Leak.Where)} against the centre, which does not grow as the sensor warms, so it is not glow: check 3 says what it is",
+                PatternVerdict(rb));
+        }
+
+        // an edge that grows with the warming is glow, and keeps its words and the tail
+        using SessionFixture glow = new SessionFixture().WithDarkSeries(8, i => new SyntheticDark { Seed = 100 + i, Hot = TenHot, HotFactor = WarmFactor(i), Extra = (x, y) => Edge(x) * WarmFactor(i) });
+        DarkSeriesResult rg = Run(glow);
+        Assert.True(Math.Abs(rg.Verdicts.Pattern.GlowAdu) > Th.LeakAdu, $"glow {rg.Verdicts.Pattern.GlowAdu}");
+        Assert.Equal($"ATENTIE: glow de {DarkReport.Signed(rg.Verdicts.Pattern.GlowAdu, 2)} ADU; fara dark-uri, desenul acesta ramane in lights", PatternVerdict(rg));
+
+        // an edge no split could be measured on (the series did not warm) is named as before, by its whole offset
+        using SessionFixture still = new SessionFixture().WithDarkSeries(8, i => new SyntheticDark { Seed = 100 + i, Hot = TenHot, Extra = (x, y) => Edge(x) });
+        DarkSeriesResult rs = Run(still);
+        Assert.Null(rs.Verdicts.Leak.Split);
+        Assert.Equal($"ATENTIE: glow de {DarkReport.Signed(rs.Verdicts.Leak.OffsetAdu, 2)} ADU; fara dark-uri, desenul acesta ramane in lights", PatternVerdict(rs));
+    }
+
     [Fact]
     public void R041_TheBiasesGiveTheReadNoiseTheClippingAndTheDarkCurrent()
     {

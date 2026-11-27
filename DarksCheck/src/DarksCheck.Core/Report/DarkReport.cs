@@ -239,7 +239,7 @@ internal static class DarkReport
             [
                 new(T("fixed banding", "benzi fixe"), StructuredBanding(d)),
                 new("glow", Glow(v.Leak, v.Pattern, eq)),
-                new("verdict", Pattern(v.Pattern, eq)),
+                new("verdict", Pattern(v.Leak, v.Pattern, eq)),
             ]),
             new(ReportCheck.DeadSaturated, T("8. DEAD AND SATURATED PIXELS", "8. PIXELI MORTI SI SATURATI"),
             [
@@ -1994,25 +1994,45 @@ internal static class DarkReport
                 $"{Signed(p.GlowAdu, 2)} {eq} la {RegionName(l.Where)} fata de centru ({source})");
     }
 
-    /// <summary>The verdict row of check 7.</summary>
+    /// <summary>
+    /// The verdict row of check 7. A warning names what is over its limit (R-040): the banding,
+    /// the glow, and an edge whose whole difference to the centre is over the limit while its glow
+    /// part is not, which is said not to be glow and left to check 3.
+    /// </summary>
+    /// <param name="l">Check 3's verdict, for the edge's offset and its region.</param>
     /// <param name="p">Check 7's verdict.</param>
     /// <param name="eq">The unit word of the figures.</param>
     /// <returns>The verdict's words, opening with OK, WARNING or UNMEASURED (OK, ATENTIE or
     /// NEMASURAT in Romanian).</returns>
-    private static string Pattern(PatternVerdict p, string eq)
+    private static string Pattern(LeakVerdict l, PatternVerdict p, string eq)
     {
         bool banding = p.BandingP2pAdu > Th.BandingAdu;
         bool glow = Math.Abs(p.GlowAdu) > Th.LeakAdu;
-        return p.Verdict switch
+        // the verdict judges the edge's whole offset (R-040); where the split is measured the glow is only a part
+        // of it, and an offset over the limit whose glow part is under it had no words at all
+        bool edge = !glow && Math.Abs(l.OffsetAdu) > Th.LeakAdu;
+        if (p.Verdict == Verdict.Unmeasured)
         {
-            Verdict.Unmeasured => T("UNMEASURED: the frames are too small for the map or the banding", "NEMASURAT: cadrele sunt prea mici pentru harta sau pentru benzi"),
-            Verdict.Ok => T(
+            return T("UNMEASURED: the frames are too small for the map or the banding", "NEMASURAT: cadrele sunt prea mici pentru harta sau pentru benzi");
+        }
+
+        if (p.Verdict == Verdict.Ok)
+        {
+            return T(
                 $"OK: the fixed banding stays under {F(Th.BandingAdu, 1)} {eq} between the brightest and the darkest row, and the edges under {F(Th.LeakAdu, 1)} from the centre",
-                $"OK: benzile fixe raman sub {F(Th.BandingAdu, 1)} {eq} intre cel mai luminos si cel mai intunecat rand, iar marginile sub {F(Th.LeakAdu, 1)} fata de centru"),
-            _ => T(
-                $"WARNING: {(banding ? $"fixed banding of {F(p.BandingP2pAdu, 2)} {eq} between the brightest and the darkest row" : "")}{(banding && glow ? " and " : "")}{(glow ? $"glow of {Signed(p.GlowAdu, 2)} {eq}" : "")}; without darks this pattern stays in the lights",
-                $"ATENTIE: {(banding ? $"benzi fixe de {F(p.BandingP2pAdu, 2)} {eq} intre cel mai luminos si cel mai intunecat rand" : "")}{(banding && glow ? " si " : "")}{(glow ? $"glow de {Signed(p.GlowAdu, 2)} {eq}" : "")}; fara dark-uri, desenul acesta ramane in lights"),
-        };
+                $"OK: benzile fixe raman sub {F(Th.BandingAdu, 1)} {eq} intre cel mai luminos si cel mai intunecat rand, iar marginile sub {F(Th.LeakAdu, 1)} fata de centru");
+        }
+
+        // what the sensor does in every frame, which darks take out of the lights: it carries the tail
+        string sensor = !banding && !glow ? "" : T(
+            $"{(banding ? $"fixed banding of {F(p.BandingP2pAdu, 2)} {eq} between the brightest and the darkest row" : "")}{(banding && glow ? " and " : "")}{(glow ? $"glow of {Signed(p.GlowAdu, 2)} {eq}" : "")}; without darks this pattern stays in the lights",
+            $"{(banding ? $"benzi fixe de {F(p.BandingP2pAdu, 2)} {eq} intre cel mai luminos si cel mai intunecat rand" : "")}{(banding && glow ? " si " : "")}{(glow ? $"glow de {Signed(p.GlowAdu, 2)} {eq}" : "")}; fara dark-uri, desenul acesta ramane in lights");
+        // the edge that is not glow may be light that got into the camera with the darks, and is then not in the
+        // lights: no tail, and check 3 is the one that says what it is
+        string notGlow = !edge ? "" : T(
+            $"{Signed(l.OffsetAdu, 2)} {eq} at the {RegionName(l.Where)} against the centre, which does not grow as the sensor warms, so it is not glow: check 3 says what it is",
+            $"{Signed(l.OffsetAdu, 2)} {eq} la {RegionName(l.Where)} fata de centru, care nu cresc cand senzorul se incalzeste, deci nu e glow: verificarea 3 spune ce e");
+        return VerdictWord(Verdict.Warning) + ": " + sensor + (sensor.Length > 0 && edge ? T("; also ", "; in plus, ") : "") + notGlow;
     }
 
     /// <summary>The verdict row of check 8.</summary>

@@ -366,6 +366,12 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- Check 7 no longer prints a warning that names nothing, `WARNING: ; without darks this pattern
+  stays in the lights`, when an edge is over the limit but does not grow as the sensor warms.
+  It names the edge: `WARNING: +3.00 ADU-eq at the left against the centre, which does not grow
+  as the sensor warms, so it is not glow: check 3 says what it is` (R-040, ADR 0082; CR-037 of
+  the code review).
+
 - Lights whose sky sits at the black or under it (very short or narrowband lights, FITS lights
   that take the darks' black) no longer get a `sky` row with `the sky is at 0.0 ADU above the
   black` beside a paragraph that says the session has no lights. Both say `the sky does not

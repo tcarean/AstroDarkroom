@@ -250,7 +250,12 @@ the frames with a ratio are off the end of the series, since the median master i
 them (ADR 0038, ADR 0043), else `ATENTIE` only when the master is not near the end or a frame
 leaves 0.7 .. 1.4 of the master (the frames off the end are otherwise information, in the
 `de aruncat` row, the table's `sfarsit` column and a note on their rows); the noise from the residual sigma outliers, with the temporal noise
-over the read noise beside it; the pattern from the worst structured banding and the glow;
+over the read noise beside it; the pattern from the worst structured banding and the leak
+map's offset, the whole of it (`PatternVerdict.GlowAdu` is only its glow part once the split is
+measured, so `DarkReport.Pattern` reads check 3's `LeakVerdict` too: a warning names the
+banding and the glow, which carry the tail on what stays in the lights without darks, and an
+offset over `Th.LeakAdu` whose glow part is under it as an edge that is not glow, left to
+check 3, R-040, ADR 0082);
 the dead and saturated counts; and whether the frames are enough, the next section. The hot levels have a floor of `Th.MinHotAdu` raw ADU
 (`DarkSeriesAnalyzer.HotLevel`), and a text that names a level names it as it was counted:
 `HotLevelEq` gives the level in ADU-eq, the floor over the factor where `HotLifted` says the
