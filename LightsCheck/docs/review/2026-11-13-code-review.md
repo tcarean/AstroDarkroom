@@ -113,11 +113,11 @@ rule "Golden files").
 | CR-034 | 3 | some setups | confirmed | `that is 0 s of exposure` when the frames carry no exposure | fixed 120ef495 |
 | CR-035 | 3 | some setups | to measure | Bars hang outside the plot on a short session; two guide labels overlap | fixed 19eb0598 |
 | CR-036 | 3 | some setups | owner | With the camera turned 25 to 65 degrees no trail reads `on RA` | fixed 6a847a5f |
-| CR-037 | 3 | some setups | to measure | Restore Down can put the title bar above a low screen | open |
-| CR-038 | 3 | rare | confirmed | `the biases are missing` and `the sky could not be measured` when they are there | open |
-| CR-039 | 3 | rare | confirmed | The series header has no `WARNING` line for a light whose pixels cannot be read | open |
-| CR-040 | 3 | rare | confirmed | A figure rounded at a limit contradicts the word beside it | open |
-| CR-041 | 3 | rare | to measure | One light, or nothing aligned: sentences that do not fit | open |
+| CR-037 | 3 | some setups | to measure | Restore Down can put the title bar above a low screen | fixed d9b00081 |
+| CR-038 | 3 | rare | confirmed | `the biases are missing` and `the sky could not be measured` when they are there | fixed 18bac293 |
+| CR-039 | 3 | rare | confirmed | The series header has no `WARNING` line for a light whose pixels cannot be read | fixed 8b962ed4 |
+| CR-040 | 3 | rare | confirmed | A figure rounded at a limit contradicts the word beside it | fixed 0d3ad45c |
+| CR-041 | 3 | rare | to measure | One light, or nothing aligned: sentences that do not fit | fixed 57ffaf7e |
 | CR-042 | 3 | rare | confirmed | The tooltips say `frame 1` when another frame is the reference | open |
 | CR-043 | 3 | rare | confirmed | The progress line can go backwards and stay on `86 / 87` | open |
 | CR-044 | 3 | rare | to measure | A raw stamped in the hour the clocks skip comes back an hour off | open |
@@ -145,6 +145,9 @@ rule "Golden files").
 | CR-066 | 3 | rare | confirmed | A shot noise barely above the read noise prints `the read noise adds 3063.9 %` | open |
 | CR-067 | 4 | crafted | to measure | A FITS with an exposure beyond the calendar's range ends the run | open |
 | CR-068 | 3 | some setups | owner | With the camera turned, the `RA axis` text and the `RA` / `DEC` labels name the nearest image axis | open |
+| CR-069 | 3 | rare | confirmed | `how often` counts across frames without a position; `pattern in the stack` reads 100 % with one frame aligned | open |
+| CR-070 | 3 | rare | confirmed | A short exposure at the limit reads `exposure 60.0 s, under half the usual 120.0 s` | open |
+| CR-071 | 4 | - | to measure | The test of F1 after the window comes back to the front failed once in a gate run | open |
 
 After the entries: the six findings in the files copied from FlatCheck (CP-1 to CP-6), fixed
 there first, and the cleanup list, which holds what is not a defect.
@@ -766,7 +769,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Should: restored bounds inside the work area, as the About window is fitted (R-076).
 - Test: none.
 - Evidence: to measure (a run on such a display; it rests on the centring not clamping).
-- Status: open
+- Status: fixed d9b00081 (measured first, and not as this entry supposed: WPF does not centre a window that opens maximised, and Windows gives the restored bounds a default place of its own, (52, 52) to (234, 234) in six runs, so the title bar is on the screen and it is the bottom that falls below a low work area, 330 and 382 units below on a window asked 200 units taller than an area of 1040; the restored bounds are fitted into the work area of the window's screen once the window has a handle, before it is shown, no wider and no taller than the area: R-104; measured on a window with a handle and never shown, since WPF does not show a maximised window without giving it the keyboard, so what Restore Down does on a shown window was not seen; the same entry of DarksCheck's list is open there)
 
 ### CR-038 `the biases are missing` and `the sky could not be measured` when they are there
 
@@ -783,7 +786,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Should: the sentence that names what is missing.
 - Test: only the fixture without biases.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 18bac293 (the `exposure` row says which biases are missing, none, one where two are needed, or the first two by their names when they cannot be read or differ in size, and the `read noise` row names those two as well, the texts the owner approved with the plan of 2026-11-27; the read noise is still taken from the first two biases alone, the owner's answer; with under two good frames the two rows say there are too few to compare the sky's two ends: R-024; with biases and no light measured, the case ADR 0047 left to this entry, the row ends `the shot/read ratio could not be measured (no frame read)`, put together from two sentences the report had, which the owner was not shown first)
 
 ### CR-039 The series header has no `WARNING` line for a light whose pixels cannot be read
 
@@ -800,7 +803,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Should: the line whenever the run counts a frame as unreadable.
 - Test: `R071_AFrameThatCannotBeMeasuredButWhoseMetadataIsReadSaysSo` checks the log alone.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 8b962ed4 (the session lines count every frame whose measurement failed, in the console and in the window's session card, both through `SeriesReport.WriteSessionLines`: R-026; such a light keeps its time and its exposure, so the total exposure and the pauses still count it, and the `leave out of stack` row does not)
 
 ### CR-040 A figure rounded at a limit contradicts the word beside it
 
@@ -819,7 +822,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Test: none at a limit. `SeriesReport.Reason(new FrameFlag(FlagKind.MarginalTrail, 1.597,
   1.35))`.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 0d3ad45c (the owner's answer of 2026-11-27: a verdict beside a written figure is taken on the figure as it is written, ADR 0074, which extends ADR 0067: a frame's class by its elongation and the wide-stars flag with two decimals, the dash that shows, the share of streaked frames and the pattern that piles with one, the RA drift against the alignment's share with one; the limit of `too few stars` is written as the whole count a frame must reach, which changes no frame: R-022, R-084, R-050; the thresholds of this entry's cases, 1.60 and 1.35, were 1.73 and 1.45 by then; validation after it: 14 of 14 cases on the three recorded sessions, no recorded figure moved; not covered, CR-070: a short exposure against half the usual one)
 
 ### CR-041 One light, or nothing aligned: sentences that do not fit
 
@@ -840,7 +843,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Should: sentences that say there was too little to align.
 - Test: none.
 - Evidence: to measure (a run on one light confirms the first; the lines were read).
-- Status: open
+- Status: fixed 57ffaf7e (shown first on generated sessions of one light, of six with the first alone aligned and of six with two unaligned in the middle; with fewer than two frames that have a position every row that needs the positions says why, a single frame, no frame aligned, or no other frame aligned with the reference, and with every frame left out the row ends `no frame stays`, the texts the owner approved with the plan of 2026-11-27; a frame without a position ends the longest stretch and belongs to none, the owner's answer: R-103, R-019; the golden `series-classes.txt` reads `frames 11-13 (3 frames in a row, 4 min)` where it read `frames 7-10 (4 frames in a row, 8 min)`, its frame 9 being unread; validation after it: 14 of 14 cases on the three recorded sessions, no recorded figure moved, though none of them holds the longest stretch itself; left, CR-069: the intervals of `how often` across frames without a position, and `pattern in the stack` with one frame aligned)
 
 ### CR-042 The tooltips say `frame 1` when another frame is the reference
 
@@ -1366,6 +1369,66 @@ In `tests/LightsCheck.Wpf.Tests/`:
   solves).
 - Test: none with a turned solve but those of CR-036, which assert `Axis.X` for it.
 - Evidence: owner (read while fixing CR-036 on 2026-11-27, not run).
+- Status: open
+
+### CR-069 `how often` counts across frames without a position; `pattern in the stack` reads 100 % with one frame aligned
+
+- Added 2026-11-27 by the task that fixed CR-037 to CR-041, what CR-041 left (ADR 0046,
+  point 7); not one of the 61 entries of the review. Severity 3, reach `rare`: it stands here,
+  at the end, as a new entry does, and is taken in the table's order.
+- Where: `src/LightsCheck.Core/Analysis/Dithering.cs` (`DitherAnalyzer.Analyze`, the loop that
+  fills `FramesBetweenMoves`); `src/LightsCheck.Core/Report/SeriesReport.cs` (`SurvivingRow`).
+- Case 1: moves at frames 3 and 12, frames 5 to 9 without a position (clouds). `how often`
+  reads `every 9 frames: 1 time`, though the mount may have moved in between: a move is seen
+  only between two frames that both have a position. Since CR-041 the longest stretch stops
+  at such a frame; the intervals do not.
+- Case 2: several frames of which the reference alone has a position. Every other row now
+  says `no other frame could be aligned with frame 1` (R-103), and `pattern in the stack`
+  still reads `100.0 % of one frame's pattern stays in the stack (ideally 100.0 %, with 1
+  frame; ...)`, a figure of one frame given for the session.
+- Should: an interval that is not counted across frames of which nothing is known, or a row
+  that says how many frames it rests on; the sentence of R-103 in case 2. The second is a
+  text the owner sees first.
+- Test: none. `R103_WhenOnlyTheReferenceHasAPositionTheRowsSaySo` does not read that row.
+- Evidence: confirmed (the lines were read; case 2 was printed by the run that showed CR-041).
+- Status: open
+
+### CR-070 A short exposure at the limit reads `exposure 60.0 s, under half the usual 120.0 s`
+
+- Added 2026-11-27 by the task that fixed CR-037 to CR-041, seen while fixing CR-040 (ADR
+  0046, point 7); not one of the 61 entries of the review. Severity 3, reach `rare`.
+- Where: `src/LightsCheck.Core/Analysis/SeriesAnalyzer.cs` (`Analyze`, the `ShortExposure` and
+  `OtherExposure` flags); `src/LightsCheck.Core/Report/SeriesReport.cs` (`Reason`).
+- Case: a usual exposure of 120.0 s and a frame of 59.96 s. The frame is under half and is
+  bad, and its reason writes its exposure with one decimal: `exposure 60.0 s, under half the
+  usual 120.0 s: too short to be worth stacking`. ADR 0074 took the other figures written
+  beside their limit on the figure as written; this one compares the measured exposure.
+  The case needs an exposure within 0.05 s under the limit.
+- Should: the rule of ADR 0074, or one more decimal: the owner's call if it is ever met.
+- Test: none at the limit.
+- Evidence: confirmed (the lines were read, not run).
+- Status: open
+
+### CR-071 The test of F1 after the window comes back to the front failed once in a gate run
+
+- Added 2026-11-27 by the task that fixed CR-037 to CR-041 (ADR 0046, point 7); not one of
+  the 61 entries of the review. Severity 4.
+- Where: `tests/LightsCheck.Wpf.Tests/HelpTests.cs`
+  (`R091_F1OpensTheManualAgainOnceTheWindowIsBackInFront`).
+- What happened: one run of `scripts/verify.ps1`, the two test projects running side by side
+  as they always do, ended `Failed: 1, Passed: 199` on this test; the line with what it
+  expected was not kept. The same tree passed the gate twice after it and the whole window
+  project twice, and the four gate runs of that day before it passed. The test gives
+  its window no handle, so it does not reach the code that task changed (`MainWindow`'s fit
+  on `SourceInitialized`).
+- Not established: the cause. One thing to look at: the test raises a key event and lets
+  WPF's command manager turn F1 into the Help command, and a key gesture is matched against
+  the modifier keys as the keyboard device reports them at that moment, which may be the real
+  keyboard's (a Shift or Ctrl held in another window while the tests run). Read from how such
+  a gesture is matched in general, not from a run.
+- Should: a test that does not depend on what the keyboard is doing, if that is the cause.
+- Test: itself.
+- Evidence: to measure.
 - Status: open
 
 ## The files copied from FlatCheck

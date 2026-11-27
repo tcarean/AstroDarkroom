@@ -130,7 +130,9 @@ puts a `+` before whatever `F` wrote without a minus, `+0.00` for such a figure.
 trail in a frame's flag (`SeriesAnalyzer`) and the labels along the value axis of the window's
 charts (`ChartElement.Num`) are written by `F` too. `Shown(value, decimals)` is the figure as the
 user reads it, the text of `F` read back, for a word that is decided beside its figure (ADR
-0067). `LevelDecimals(scale)` is how many decimals a level in ADU gets, 0 on a scale of 10 ADU
+0067); `ShownAtLeast` and `ShownAbove` compare a figure with its limit that way, both read
+back at the same decimals, and are what the series analysis and the RA drift row call (ADR
+0074). `LevelDecimals(scale)` is how many decimals a level in ADU gets, 0 on a scale of 10 ADU
 or more and 5 on the 0..1 of a float FITS (R-101, ADR 0071); `FrameReport` asks it for the
 frame it writes, `SeriesReport.FrameRows` for each frame, and the rows of the whole session
 for the first measured frame (`SeriesReport.LevelDecimals`); a noise gets one decimal more.
