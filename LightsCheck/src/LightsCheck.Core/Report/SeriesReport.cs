@@ -292,8 +292,8 @@ internal static class SeriesReport
     internal static IReadOnlyList<ReportParagraph> RejectedExplanation => IsRomanian
     ?
     [
-        new($"Alungirea spune de cate ori sunt stelele unui cadru mai lungi decat late, in medie (1 = rotunde). De la {RunReport.F(Th.ElongationBad, 2)} cadrul e slab si iese din stiva.", false),
-        new($"Intre {RunReport.F(Th.ElongationMarginal, 2)} si {RunReport.F(Th.ElongationBad, 2)} cadrul e la limita si ramane in stiva, daca nu hotarasti altfel. Aceste cadre sunt pe randul 'la limita' din CADRE MISCATE, pe tabul Rezumat; un cadru la limita din cauza stelelor late sau a stelelor prea putine e pe randul de sub el, 'la limita din alt motiv'. Pe tabul Cadre, orice cadru la limita are clasa galbena.", false),
+        new($"Alungirea spune de cate ori sunt stelele unui cadru mai lungi decat late, in medie (1 = rotunde). De la {Elongation(Th.ElongationBad)} cadrul e slab si iese din stiva.", false),
+        new($"Intre {Elongation(Th.ElongationMarginal)} si {Elongation(Th.ElongationBad)} cadrul e la limita si ramane in stiva, daca nu hotarasti altfel. Aceste cadre sunt pe randul 'la limita' din CADRE MISCATE, pe tabul Rezumat; un cadru la limita din cauza stelelor late sau a stelelor prea putine e pe randul de sub el, 'la limita din alt motiv'. Pe tabul Cadre, orice cadru la limita are clasa galbena.", false),
         new("Un cadru in care stelele au o dara sau o a doua copie langa un miez bun e la limita, oricat de mare i-ar fi alungirea: doar o parte mica din lumina fiecarei stele e in afara locului ei, iar la stivuire respingerea (rejection) o scoate la cele mai multe stele. Cand cadrul vine imediat dupa o miscare a monturii, motivul o spune: montura probabil inca se aseza cand a inceput expunerea, iar o pauza mai lunga dupa dithering evita dara. Aceste cadre sunt pe randul 'dara sau dublura' din CADRE MISCATE.", false),
         new("Dara e directia in care s-au intins stelele in timpul expunerii, data ca unghi fata de orizontala imaginii. Cand se stie care axa a imaginii e RA si stelele cadrului s-au intins toate cam in aceeasi directie, motivul spune si pe ce axa a monturii cade dara.", false),
         new("O dara pe RA vine de la urmarire: eroarea periodica a monturii, o viteza de urmarire gresita sau jocul din angrenaje (backlash) pe RA. O dara pe DEC vine de la alinierea polara, de la vant sau de la o atingere a monturii. Una oblica vine de la amandoua sau de la o lovitura.", true),
@@ -301,8 +301,8 @@ internal static class SeriesReport
     ]
     :
     [
-        new($"The elongation says how many times longer than wide the stars of a frame are, on average (1 = round). From {RunReport.F(Th.ElongationBad, 2)} the frame is bad and leaves the stack.", false),
-        new($"Between {RunReport.F(Th.ElongationMarginal, 2)} and {RunReport.F(Th.ElongationBad, 2)} the frame is marginal and stays in the stack unless you decide otherwise. These frames are on the 'marginal' row of TRAILED FRAMES, on the Summary tab; a frame that is marginal for wide stars or too few stars is on the row under it, 'marginal for another reason'. On the Frames tab every marginal frame has a yellow class.", false),
+        new($"The elongation says how many times longer than wide the stars of a frame are, on average (1 = round). From {Elongation(Th.ElongationBad)} the frame is bad and leaves the stack.", false),
+        new($"Between {Elongation(Th.ElongationMarginal)} and {Elongation(Th.ElongationBad)} the frame is marginal and stays in the stack unless you decide otherwise. These frames are on the 'marginal' row of TRAILED FRAMES, on the Summary tab; a frame that is marginal for wide stars or too few stars is on the row under it, 'marginal for another reason'. On the Frames tab every marginal frame has a yellow class.", false),
         new("A frame whose stars have a tail or a second copy beside a sharp core is marginal whatever its elongation: only a small part of each star's light is out of place, and stacking with rejection removes it on most stars. When the frame comes right after a move of the mount, the reason says so: the mount was probably still settling when the exposure began, and a longer wait after dithering avoids the tail. These frames are on the 'tail or double' row of TRAILED FRAMES.", false),
         new("The trail is the direction the stars were stretched in during the exposure, given as an angle to the image's horizontal. When it is known which image axis is RA and the frame's stars were all stretched about the same way, the reason also says which mount axis the trail falls on.", false),
         new("A trail on RA comes from the tracking: the mount's periodic error, a wrong tracking rate or the play in the gears (backlash) on RA. A trail on DEC comes from the polar alignment, the wind or a touch on the mount. An oblique one comes from both, or from a knock.", true),
@@ -628,7 +628,7 @@ internal static class SeriesReport
     {
         ArgumentNullException.ThrowIfNull(r);
         SeriesAnalysis s = r.Series;
-        string bad = RunReport.F(Th.ElongationBad, 2), marginal = RunReport.F(Th.ElongationMarginal, 2);
+        string bad = Elongation(Th.ElongationBad), marginal = Elongation(Th.ElongationMarginal);
         string direction = s.TrailAngleDeg is double ta
             ? T(RunReport.F(ta, 0) + " degrees from the horizontal, on the bad frames", RoCount(RunReport.F(ta, 0)) + "grade fata de orizontala, pe cadrele slabe") + (s.TrailOn == TrailAxis.Unknown ? "" : T(", that is ", ", adica ") + AxisWord(s.TrailOn))
             // A frame too short to stack has no vote though the `bad` row lists it when trailed
@@ -1070,8 +1070,10 @@ internal static class SeriesReport
     /// </summary>
     /// <param name="r">The result of the series run; not null.</param>
     /// <returns>
-    /// The `pattern in the stack` (`pattern in stiva`) row; `- (no frame could be aligned)`
-    /// when no frame has a position (R-103).
+    /// The `pattern in the stack` (`pattern in stiva`) row; when no frame has a position,
+    /// `-` with the sentence of <see cref="TooFewAligned"/>, `- (no frame could be aligned)`
+    /// or, for a session of one frame, that a single frame has nothing to be aligned with
+    /// (R-103).
     /// </returns>
     private static ReportRow SurvivingRow(SeriesResult r)
     {
@@ -1129,7 +1131,7 @@ internal static class SeriesReport
         {
             PatternStatus.Measured => MeasuredPattern(p, LevelDecimals(r) + 1),
             PatternStatus.TooFewFrames => T($"cannot be measured (fewer than {Th.PatternMinFrames.ToString(Inv)} frames measured)", $"nu se poate masura (mai putin de {RoCount(Th.PatternMinFrames)}cadre masurate)"),
-            // Fewer than two frames with a position (PatternAnalyzer): said as every such row says it (R-103).
+            // Fewer than two frames with a position (PatternAnalyzer): said in the words of R-103.
             PatternStatus.Unregistered => T($"cannot be measured ({TooFewAligned(r)})", $"nu se poate masura ({TooFewAligned(r)})"),
             PatternStatus.FramesDidNotMove => T(
                 $"cannot be measured (the frames stayed in place too much and the stars cannot be told apart from the pattern; {StayedGroup(r)})",
@@ -1917,7 +1919,7 @@ internal static class SeriesReport
     /// <summary>
     /// Why the frames' positions say nothing, in plain words, when fewer than two frames have
     /// one (R-103): a session of one frame, no frame with a position, or the reference frame
-    /// alone. Every row that needs the positions says it in these words.
+    /// alone. The rows R-103 lists say it in these words; the rows of counts keep their zeros.
     /// </summary>
     /// <param name="r">
     /// The result of a series run in which fewer than two frames have a position; not null.

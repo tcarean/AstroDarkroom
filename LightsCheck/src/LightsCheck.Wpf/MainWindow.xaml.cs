@@ -78,8 +78,8 @@ public partial class MainWindow : Window
     /// has no such bounds and is left as it is.
     /// </summary>
     /// <param name="workArea">
-    /// The work area of the window's screen, in device-independent pixels, from
-    /// <see cref="ScreenArea.WorkAreaOf"/>; not empty.
+    /// The work area of the window's screen, in device-independent pixels, as
+    /// <see cref="WorkArea"/> gives it; not empty.
     /// </param>
     internal void FitRestoredInto(Rect workArea)
     {

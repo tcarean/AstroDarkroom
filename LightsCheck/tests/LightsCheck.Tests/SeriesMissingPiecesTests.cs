@@ -251,7 +251,7 @@ public class SeriesMissingPiecesTests
         Assert.Equal(1, r.ReferenceIndex);
         Assert.Equal(0, r.Dither.Registered);
         Assert.EndsWith(english ? "; the frames were not aligned" : "; cadrele nu s-au aliniat", SeriesReport.ScaleLine(r), StringComparison.Ordinal);
-        AssertTooFewAligned(r, english, english ? "no frame could be aligned" : "niciun cadru nu s-a putut alinia", patternStatus: false);
+        AssertTooFewAligned(r, english, english ? "no frame could be aligned" : "niciun cadru nu s-a putut alinia");
     }
 
     /// <summary>
@@ -314,11 +314,9 @@ public class SeriesMissingPiecesTests
     /// <summary>
     /// The rows that say why the frames' positions are not known (R-103): the summary's
     /// dithering and polar alignment, `how often` in the console's row and in the window's
-    /// table, the longest stretch, the section's verdict, and the fixed pattern unless
-    /// <paramref name="patternStatus"/> is false, for a session whose pattern is refused for
-    /// another reason first.
+    /// table, the longest stretch, the fixed pattern and the section's verdict.
     /// </summary>
-    private static void AssertTooFewAligned(SeriesResult r, bool english, string why, bool patternStatus = true)
+    private static void AssertTooFewAligned(SeriesResult r, bool english, string why)
     {
         IReadOnlyList<ReportRow> summary = SeriesReport.SummaryRows(r);
         ReportRow dithering = Row(summary, english, "dithering", "dithering");
@@ -328,13 +326,9 @@ public class SeriesMissingPiecesTests
         IReadOnlyList<ReportRow> rows = SeriesReport.DitherRows(r);
         Assert.Equal("- (" + why + ")", Row(rows, english, "how often", "cat de des").Value);
         Assert.Equal("- (" + why + ")", Row(rows, english, "longest stretch without a move", "cel mai lung sir fara miscare").Value);
-        if (patternStatus)
-        {
-            Assert.StartsWith(
-                (english ? "cannot be measured (" : "nu se poate masura (") + why + "); ",
-                Row(rows, english, "fixed pattern", "pattern fix").Value, StringComparison.Ordinal);
-        }
-
+        Assert.StartsWith(
+            (english ? "cannot be measured (" : "nu se poate masura (") + why + "); ",
+            Row(rows, english, "fixed pattern", "pattern fix").Value, StringComparison.Ordinal);
         Assert.Equal(why, Row(rows, english, "verdict", "verdict").Value);
         Assert.Equal(["- (" + why + ")", "-"], SeriesReport.DitherTables(r)[0].Rows[0]);
         Assert.Equal("- (" + why + ")", Row(SeriesReport.DitherScalarRows(r), english, "longest stretch without a move", "cel mai lung sir fara miscare").Value);

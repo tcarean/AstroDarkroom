@@ -608,9 +608,9 @@ public class SeriesAnalyzerTests
 
     /// <summary>
     /// A frame is classed by its elongation as the table and its reason write it, with two
-    /// decimals: 1.726 is written `1.73` and is bad, where it was marginal beside `from 1.73
-    /// the frame is bad`; 1.447 is written `1.45` and is marginal, where it was good (R-022,
-    /// ADR 0074; CR-040 of the review of 2026-11-13).
+    /// decimals: 1.726 is written `1.73` and is bad, where it was marginal with `1.73` in its
+    /// reason, the figure from which a frame is bad; 1.447 is written `1.45` and is marginal,
+    /// where it was good (R-022, ADR 0074; CR-040 of the review of 2026-11-13).
     /// </summary>
     [Theory]
     [InlineData(1.7249, false, true, "elongation 1.72 (from 1.45 the frame is marginal)")]

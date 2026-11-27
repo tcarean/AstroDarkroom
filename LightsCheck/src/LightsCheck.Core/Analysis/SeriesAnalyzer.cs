@@ -553,8 +553,8 @@ internal static class SeriesAnalyzer
             // frame too short to stack leaves it anyway: it keeps the plain elongation flag.
             double coreEl = m.CoreElongationMedian ?? el;
             // An elongation meets a limit as the table and the reason write it, with two
-            // decimals, so `1.73` never stands beside `from 1.73 the frame is bad` on a
-            // marginal frame (ADR 0074).
+            // decimals, so a marginal frame never reads `1.73`, the figure from which a frame
+            // is bad (ADR 0074).
             bool bad = RunReport.ShownAtLeast(el, Th.ElongationBad, ElongationDecimals), marginal = RunReport.ShownAtLeast(el, Th.ElongationMarginal, ElongationDecimals);
             bool coreBad = RunReport.ShownAtLeast(coreEl, Th.ElongationBad, ElongationDecimals);
             if (!shortExposure[i] && marginal && !coreBad && el >= Th.TailCoreRatio * coreEl)

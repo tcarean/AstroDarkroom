@@ -25,8 +25,8 @@ namespace LightsCheck.Wpf.Tests;
 /// screen (R-104; CR-037 of the review of 2026-11-13). No test here shows a window: the
 /// arithmetic is tested apart, and the window is given a handle, which is when it fits itself,
 /// and asked for its restored bounds, which a maximised window has before it is ever shown. The
-/// work area is a low screen's, given through the window's own seam, so the tests do not rest
-/// on the screen they run on.
+/// first two window tests give a low screen's work area through the window's own seam, so they
+/// do not rest on the screen they run on; the last asks Windows, and does.
 /// </summary>
 [Collection("window")]
 public class MainWindowFitTests
@@ -96,7 +96,7 @@ public class MainWindowFitTests
     /// without throwing; with one, a second fit into the same area changes nothing (R-104).
     /// </summary>
     [Fact]
-    public void R104_TheFitNeedsAHandleAndIsDoneOnce()
+    public void R104_TheFitNeedsAHandleAndASecondFitChangesNothing()
         => _sta.Invoke(() =>
         {
             MainWindow window = new(new MainViewModel()) { WorkArea = _ => Low };

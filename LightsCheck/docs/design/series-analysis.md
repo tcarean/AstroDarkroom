@@ -406,7 +406,7 @@ for the no-move words, `AverageWord` before the median move, and `NearestWords`,
 the runs table has its own `RunRows` and `MinutesCell` beside the rows' `Runs` and `Minutes`,
 which differ in shape, not in words. With fewer than two frames that have a position
 (`DitherAnalysis.Registered` under 2) the figures of the moves say nothing, and one function,
-`TooFewAligned`, words why for every producer that needs the positions: `DitherVerdict`,
+`TooFewAligned`, words why for the producers that say it: `DitherVerdict`,
 `PolarReason`, `HowOften`, `LongestRow`, `PatternRow` for `PatternStatus.Unregistered`,
 `SurvivingRow` when no frame has one, and `ScaleLine` for a session of one frame; with
 several frames and none with a position `ScaleLine` says the frames were not aligned, a

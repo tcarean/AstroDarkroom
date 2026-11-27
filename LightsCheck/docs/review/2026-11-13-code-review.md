@@ -145,7 +145,7 @@ rule "Golden files").
 | CR-066 | 3 | rare | confirmed | A shot noise barely above the read noise prints `the read noise adds 3063.9 %` | open |
 | CR-067 | 4 | crafted | to measure | A FITS with an exposure beyond the calendar's range ends the run | open |
 | CR-068 | 3 | some setups | owner | With the camera turned, the `RA axis` text and the `RA` / `DEC` labels name the nearest image axis | open |
-| CR-069 | 3 | rare | confirmed | `how often` counts across frames without a position; `pattern in the stack` reads 100 % with one frame aligned | open |
+| CR-069 | 3 | rare | confirmed | What CR-041 left: `how often` across frames without a position, `pattern in the stack` with one frame aligned, the rows of counts | open |
 | CR-070 | 3 | rare | confirmed | A short exposure at the limit reads `exposure 60.0 s, under half the usual 120.0 s` | open |
 | CR-071 | 4 | - | to measure | The test of F1 after the window comes back to the front failed once in a gate run | open |
 
@@ -843,7 +843,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Should: sentences that say there was too little to align.
 - Test: none.
 - Evidence: to measure (a run on one light confirms the first; the lines were read).
-- Status: fixed 57ffaf7e (shown first on generated sessions of one light, of six with the first alone aligned and of six with two unaligned in the middle; with fewer than two frames that have a position every row that needs the positions says why, a single frame, no frame aligned, or no other frame aligned with the reference, and with every frame left out the row ends `no frame stays`, the texts the owner approved with the plan of 2026-11-27; a frame without a position ends the longest stretch and belongs to none, the owner's answer: R-103, R-019; the golden `series-classes.txt` reads `frames 11-13 (3 frames in a row, 4 min)` where it read `frames 7-10 (4 frames in a row, 8 min)`, its frame 9 being unread; validation after it: 14 of 14 cases on the three recorded sessions, no recorded figure moved, though none of them holds the longest stretch itself; left, CR-069: the intervals of `how often` across frames without a position, and `pattern in the stack` with one frame aligned)
+- Status: fixed 57ffaf7e (shown first on generated sessions of one light, of six with the first alone aligned and of six with two unaligned in the middle; with fewer than two frames that have a position the rows R-103 lists say why, a single frame, no frame aligned, or no other frame aligned with the reference, and with every frame left out the row ends `no frame stays`, the texts the owner approved with the plan of 2026-11-27; a frame without a position ends the longest stretch and belongs to none, the owner's answer: R-103, R-019; the golden `series-classes.txt` reads `frames 11-13 (3 frames in a row, 4 min)` where it read `frames 7-10 (4 frames in a row, 8 min)`, its frame 9 being unread; validation after it: 14 of 14 cases on the three recorded sessions, no recorded figure moved, though none of them holds the longest stretch itself; left, CR-069: the intervals of `how often` across frames without a position, `pattern in the stack` with one frame aligned, and the rows of counts, which still print zeros)
 
 ### CR-042 The tooltips say `frame 1` when another frame is the reference
 
@@ -1371,19 +1371,20 @@ In `tests/LightsCheck.Wpf.Tests/`:
 - Evidence: owner (read while fixing CR-036 on 2026-11-27, not run).
 - Status: open
 
-### CR-069 `how often` counts across frames without a position; `pattern in the stack` reads 100 % with one frame aligned
+### CR-069 What CR-041 left: `how often` across frames without a position, `pattern in the stack` with one frame aligned, the rows of counts
 
 - Added 2026-11-27 by the task that fixed CR-037 to CR-041, what CR-041 left (ADR 0046,
   point 7); not one of the 61 entries of the review. Severity 3, reach `rare`: it stands here,
   at the end, as a new entry does, and is taken in the table's order.
 - Where: `src/LightsCheck.Core/Analysis/Dithering.cs` (`DitherAnalyzer.Analyze`, the loop that
-  fills `FramesBetweenMoves`); `src/LightsCheck.Core/Report/SeriesReport.cs` (`SurvivingRow`).
+  fills `FramesBetweenMoves`); `src/LightsCheck.Core/Report/SeriesReport.cs` (`SurvivingRow`;
+  for case 3 `PausesRow`, `DitherRows`, `DitherTables`, `TooFewAligned`).
 - Case 1: moves at frames 3 and 12, frames 5 to 9 without a position (clouds). `how often`
   reads `every 9 frames: 1 time`, though the mount may have moved in between: a move is seen
   only between two frames that both have a position. Since CR-041 the longest stretch stops
   at such a frame; the intervals do not.
-- Case 2: several frames of which the reference alone has a position. Every other row now
-  says `no other frame could be aligned with frame 1` (R-103), and `pattern in the stack`
+- Case 2: several frames of which the reference alone has a position. The rows R-103 lists
+  now say `no other frame could be aligned with frame 1`, and `pattern in the stack`
   still reads `100.0 % of one frame's pattern stays in the stack (ideally 100.0 %, with 1
   frame; ...)`, a figure of one frame given for the session.
 - Case 3: the same session. The first row of DITHERING still reads `moves of at least 5 px:

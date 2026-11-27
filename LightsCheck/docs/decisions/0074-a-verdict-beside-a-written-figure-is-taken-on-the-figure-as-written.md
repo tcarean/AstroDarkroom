@@ -55,10 +55,10 @@ one session shot back to back differs by more.
 
 ## Alternatives rejected
 
-- **The measured value, with one more decimal at the limit** (`elongation 1.726 (from 1.73
-  the frame is bad)`, marginal). It changes no class, but it gives one row two formats, and
-  the frame table still shows `1.73` on a marginal frame; the owner rejected the same for the
-  exposure verdict (ADR 0067).
+- **The measured value, with one more decimal at the limit** (`elongation 1.726 (from 1.45
+  the frame is marginal)`, visibly under the 1.73 from which a frame is bad). It changes no
+  class, but it gives one row two formats, and the frame table still shows `1.73` on a
+  marginal frame; the owner rejected the same for the exposure verdict (ADR 0067).
 - **Rounding with `Math.Round` in the analysis.** The formatter and `Math.Round` do not round
   every binary value alike at a midpoint; reading the written digits back cannot disagree
   with them (ADR 0067).
@@ -71,7 +71,8 @@ text that writes one of these figures with other decimals must change the rule's
 thresholds of `Thresholds.cs` are as they were. Figures decided in the report and not in the
 analysis stay CR-057 of the review.
 
-The CSV keeps every digit of each measurement (R-028), so a row of it can read an elongation
-of 1.726 beside the class `BAD` and the reason `elongation 1.73 (from 1.73 the frame is bad)`,
-or a width of 3.904 against a limit of 3.90 and no wide-stars reason. The file holds the
-measurement, the class is taken on what the report writes; nothing is rounded in the file.
+The CSV of R-028 writes each measurement with every digit (`SeriesOutputs.Csv`), so a row of
+it can read an elongation of 1.726 beside the class `BAD` and the reason `elongation 1.73
+(from 1.73 the frame is bad)`, or a width of 3.904 and no wide-stars reason, the limit, 3.90
+as the report writes it, being in no column. The file holds the measurement, the class is
+taken on what the report writes; nothing is rounded in the file.
