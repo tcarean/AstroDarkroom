@@ -955,8 +955,10 @@ the waiting screen says what it is waiting for. On a 24-megapixel master one ana
 about 1.25 GB of memory.
 
 The master flat, `pp_flat_stacked.fit`, is looked for in `process/` and in `masters/`, the two
-places Siril's scripts leave it. If it is in both, the **newest** is taken, and the Structure tab
-shows a warning with both paths. If it is in neither, the window does not open the folder and
+places Siril's scripts leave it. If your Siril is set to write `.fits` or `.fts` files, the master
+is found under that name too, and the lights of the end-to-end test are taken with the master's
+extension. If there is more than one master, the **newest** is taken, and the Structure tab
+shows a warning with its path and the next one's. If it is in neither, the window does not open the folder and
 says what to do: run the preprocessing script, in Siril or from the window (below). If one of the
 folder's subfolders cannot be read (a permission, a drive that is gone), a card says so, with the
 folder and the system's message, instead of empty tabs; the details are in the log (see "Logs").

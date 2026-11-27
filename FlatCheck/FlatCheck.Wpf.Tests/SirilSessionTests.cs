@@ -39,10 +39,10 @@ public class SirilSessionTests
         return new SirilSession(ws.Dir);
     }
 
-    static string WriteMaster(TempWorkspace ws, string folder, double k = 0.45)
+    static string WriteMaster(TempWorkspace ws, string folder, double k = 0.45, string name = SirilSession.FlatMasterName)
     {
         Directory.CreateDirectory(Path.Combine(ws.Dir, folder));
-        string path = Path.Combine(ws.Dir, folder, SirilSession.FlatMasterName);
+        string path = Path.Combine(ws.Dir, folder, name);
         File.WriteAllBytes(path, FitsTestData.BuildFits(32, 32, FitsTestData.Radial(32, 32, k: k)));
         return path;
     }
@@ -158,11 +158,95 @@ public class SirilSessionTests
 
         Assert.Null(s.FlatMasterPath);
         Assert.Equal(SessionProblem.NoFlatMaster, s.Check());
+        // both places, under each extension Siril can be set to write (the review's CR-034)
         Assert.Equal(new[] { Path.Combine(ws.Dir, "masters", "pp_flat_stacked.fit"),
-                             Path.Combine(ws.Dir, "process", "pp_flat_stacked.fit") },
+                             Path.Combine(ws.Dir, "masters", "pp_flat_stacked.fits"),
+                             Path.Combine(ws.Dir, "masters", "pp_flat_stacked.fts"),
+                             Path.Combine(ws.Dir, "process", "pp_flat_stacked.fit"),
+                             Path.Combine(ws.Dir, "process", "pp_flat_stacked.fits"),
+                             Path.Combine(ws.Dir, "process", "pp_flat_stacked.fts") },
                      s.FlatMasterCandidates);
         Assert.Contains("masters", SessionMessages.Explain(s, SessionProblem.NoFlatMaster));
         Assert.Contains("process", SessionMessages.Explain(s, SessionProblem.NoFlatMaster));
+    }
+
+    /// <summary>
+    /// R-080, the review's CR-034: a Siril whose FITS extension is set to .fits or .fts writes
+    /// the master as pp_flat_stacked.fits or .fts (measured with Siril 1.4.4, ADR 0126), and the
+    /// window finds it. It looked for .fit alone: after "Run in Siril" ended well, the folder
+    /// reopened on the same "the flat master is missing" card.
+    /// </summary>
+    [Theory]
+    [InlineData("process", "pp_flat_stacked.fits")]
+    [InlineData("masters", "pp_flat_stacked.fits")]
+    [InlineData("process", "pp_flat_stacked.fts")]
+    [InlineData("process", "PP_FLAT_STACKED.FITS")]
+    public void R080_AMasterWrittenWithAnotherFitsExtensionIsFound(string folder, string name)
+    {
+        using var ws = new TempWorkspace();
+        var s = Session(ws, master: false);
+        string written = WriteMaster(ws, folder, name: name);
+
+        Assert.Equal(SessionProblem.None, s.Check());
+        Assert.Equal(written, s.FlatMasterPath, ignoreCase: true);
+        Assert.False(s.FindFlatMaster().Ambiguous);
+        Assert.EndsWith("_synthetic" + Path.GetExtension(s.FlatMasterPath), s.SyntheticMasterPath);
+    }
+
+    /// <summary>
+    /// R-080: two masters in the same folder, one per extension, are two runs like two masters
+    /// in two folders: the newer is taken and the other named.
+    /// </summary>
+    [Fact]
+    public void R080_AFitAndAFitsMasterInOneFolder_TheNewerWinsAndTheOtherIsNamed()
+    {
+        using var ws = new TempWorkspace();
+        var s = Session(ws);
+        string fit = s.FlatMasterPath;
+        string fits = WriteMaster(ws, "process", k: 0.5, name: "pp_flat_stacked.fits");
+
+        File.SetLastWriteTimeUtc(fit, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        File.SetLastWriteTimeUtc(fits, new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc));
+        var lookup = s.FindFlatMaster();
+
+        Assert.Equal(fits, lookup.Path);
+        Assert.Equal(fit, lookup.Other);
+        string warning = SessionMessages.TwoFlatMasters(lookup);
+        Assert.Contains("MAI MULTE", warning);
+        Assert.Contains(fits, warning);
+        Assert.Contains(fit, warning);
+        Assert.DoesNotContain("in masters/ si in process/", warning);
+    }
+
+    /// <summary>R-080: the synthetic flat is never the master, under any extension: the names
+    /// looked for are exact.</summary>
+    [Fact]
+    public void R080_ASyntheticFlatAloneIsNotAMaster_WhateverItsExtension()
+    {
+        using var ws = new TempWorkspace();
+        var s = Session(ws, master: false);
+        WriteMaster(ws, "process", name: "pp_flat_stacked_synthetic.fits");
+        WriteMaster(ws, "process", name: "pp_flat_stacked_synthetic.fit");
+
+        Assert.Equal(SessionProblem.NoFlatMaster, s.Check());
+    }
+
+    /// <summary>R-080: the card of a folder without a master names the three endings and the
+    /// two folders, in both languages.</summary>
+    [Fact]
+    public void R080_TheMissingMasterCardNamesTheThreeExtensionsAndTheTwoFolders()
+    {
+        using var ws = new TempWorkspace();
+        var s = Session(ws, master: false);
+
+        string ro = SessionMessages.Explain(s, SessionProblem.NoFlatMaster);
+        string en;
+        using (Ui.Use(UiLanguage.English)) en = SessionMessages.Explain(s, SessionProblem.NoFlatMaster);
+
+        Assert.Contains("pp_flat_stacked.fit (sau .fits / .fts, dupa extensia FITS setata in Siril)", ro);
+        Assert.Contains("pp_flat_stacked.fit (or .fits / .fts, as Siril's FITS extension is set)", en);
+        Assert.Contains(s.MastersDir + "\n" + s.ProcessDir + "\n", ro);
+        Assert.Contains(s.MastersDir + "\n" + s.ProcessDir + "\n", en);
     }
 
     /// <summary>"Nothing was run" means both folders are missing, not only process/.</summary>
@@ -219,6 +303,41 @@ public class SirilSessionTests
 
         Assert.Equal(new[] { "pp_light_00001.fit" },
                      s.LightSeries().Select(Path.GetFileName).ToArray());
+    }
+
+    /// <summary>
+    /// R-083, the review's CR-034: the lights taken are the ones with the master's extension,
+    /// since one Siril run writes every file with one extension (ADR 0126). A session written
+    /// as .fits gets its .fits lights, which the fixed pattern pp_light_*.fit never found; a
+    /// frame left by another run under another extension stays out, and so do the registered
+    /// frames.
+    /// </summary>
+    [Theory]
+    [InlineData(".fits")]
+    [InlineData(".fts")]
+    public void R083_TheLightsAreTheOnesWithTheMastersExtension(string ext)
+    {
+        using var ws = new TempWorkspace();
+        var s = Session(ws, master: false);
+        WriteMaster(ws, "process", name: "pp_flat_stacked" + ext);
+        foreach (string name in new[] { "pp_light_00001" + ext, "pp_light_00002" + ext, "pp_light_00003.fit", "r_pp_light_00001" + ext })
+            File.WriteAllText(Path.Combine(s.ProcessDir, name), "x");
+
+        Assert.Equal("pp_light_*" + ext, s.LightPattern);
+        Assert.Equal(new[] { "pp_light_00001" + ext, "pp_light_00002" + ext },
+                     s.LightSeries().Select(Path.GetFileName).ToArray());
+    }
+
+    /// <summary>R-083: without a master the pattern is the console's default, and with a .fit
+    /// master it is the same one.</summary>
+    [Fact]
+    public void R083_TheLightPatternIsTheConsolesDefaultForAFitMasterAndWithoutOne()
+    {
+        using var a = new TempWorkspace();
+        using var b = new TempWorkspace();
+
+        Assert.Equal(SeriesFinder.DefaultPattern, Session(a).LightPattern);
+        Assert.Equal(SeriesFinder.DefaultPattern, Session(b, master: false).LightPattern);
     }
 
     /// <summary>

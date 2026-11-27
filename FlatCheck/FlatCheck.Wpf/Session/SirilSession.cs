@@ -60,12 +60,12 @@ namespace FlatCheck.Wpf
 
     /// <summary>
     /// The result of the search for the master: the path chosen (null = it is nowhere) and,
-    /// when it exists in both places, the path of the older one, which nobody measures.
+    /// when more than one exists, the path of the next newest, which nobody measures.
     /// </summary>
-    /// <param name="Path">The master to measure, the newer when there are two; null when
+    /// <param name="Path">The master to measure, the newest when there are several; null when
     /// there is none.</param>
-    /// <param name="Other">The older master when both places hold one, otherwise
-    /// null.</param>
+    /// <param name="Other">The newest of the older masters when more than one exists (in the
+    /// two folders, or under two extensions), otherwise null.</param>
     internal readonly record struct FlatMasterLookup(string Path, string Other)
     {
         internal bool Ambiguous => Other != null;
@@ -92,8 +92,14 @@ namespace FlatCheck.Wpf
     /// </summary>
     internal sealed class SirilSession
     {
-        /// <summary>The name the OSC_Preprocessing.ssf script gives the flat master.</summary>
-        internal const string FlatMasterName = "pp_flat_stacked.fit";
+        /// <summary>The name the Siril scripts give the flat master, without its extension:
+        /// the stack of the sequence pp_flat.</summary>
+        internal const string FlatMasterStem = "pp_flat_stacked";
+
+        /// <summary>The master's name under Siril's default FITS extension, the one the texts
+        /// name; the file itself is looked for under each extension Siril can be set to write
+        /// (<see cref="FlatMasterCandidates"/>).</summary>
+        internal const string FlatMasterName = FlatMasterStem + ".fit";
 
         /// <summary>
         /// The preprocessing script named in the messages and proposed by default by the run
@@ -133,22 +139,25 @@ namespace FlatCheck.Wpf
         /// coexist: the repository's scripts (WithoutDark and its siblings) leave it in
         /// process/, beside the calibrated frames; the scripts of the 1.4 installation
         /// (OSC_Preprocessing.ssf) write it in masters/. Both exist in the real archive, so
-        /// both are accepted.
+        /// both are accepted. In each place the name is <see cref="FlatMasterStem"/> plus one
+        /// of the extensions the FITS reader reads (.fit, .fits, .fts): Siril writes its files
+        /// with the extension its preferences name, and a Siril set to .fits leaves
+        /// pp_flat_stacked.fits (measured with Siril 1.4.4, ADR 0126). Exact names, not a
+        /// pattern, so the synthetic flat beside the master is never one of them.
         /// </summary>
-        internal IReadOnlyList<string> FlatMasterCandidates => new[]
-        {
-            Path.Combine(MastersDir, FlatMasterName),
-            Path.Combine(ProcessDir, FlatMasterName),
-        };
+        internal IReadOnlyList<string> FlatMasterCandidates
+            => new[] { MastersDir, ProcessDir }
+                .SelectMany(dir => FitsReader.FitsExtensions.Select(ext => Path.Combine(dir, FlatMasterStem + ext)))
+                .ToList();
 
         /// <summary>
-        /// Mode 1's input: the master found in one of the two places, or null. When it exists
-        /// in both, THE NEWEST is taken - it is what the last preprocessing produced - and
-        /// <see cref="FlatMasterLookup.Other"/> names the other, so the tab can warn: two
-        /// masters in the same folder mean two runs, and the user must know which one is
-        /// measured.
+        /// Mode 1's input: the master found among <see cref="FlatMasterCandidates"/>, or null.
+        /// When more than one exists, THE NEWEST is taken - it is what the last preprocessing
+        /// produced - and <see cref="FlatMasterLookup.Other"/> names the next newest, so the tab
+        /// can warn: several masters in the same folder mean several runs, and the user must
+        /// know which one is measured.
         /// </summary>
-        /// <returns>The master chosen and the older one, each null when absent.</returns>
+        /// <returns>The master chosen and the next newest, each null when absent.</returns>
         internal FlatMasterLookup FindFlatMaster()
         {
             var existing = FlatMasterCandidates.Where(File.Exists).ToList();
@@ -258,15 +267,34 @@ namespace FlatCheck.Wpf
         }
 
         /// <summary>
-        /// The calibrated frames for the end-to-end test. The same default pattern as the
-        /// console's, so also the same exclusion of the registered frames (r_pp_light_*) - see
+        /// The pattern of the calibrated lights of this session: the console's default,
+        /// <see cref="SeriesFinder.DefaultPattern"/>, with the extension of the master found.
+        /// One Siril run writes every file with one extension, so the lights that belong with
+        /// the master carry its extension, and a frame another run left under another extension
+        /// is not mixed into the series (R-083, ADR 0126). Without a master, the default.
+        /// </summary>
+        internal string LightPattern
+        {
+            get
+            {
+                string master = FlatMasterPath;
+                return master == null
+                    ? SeriesFinder.DefaultPattern
+                    : Path.ChangeExtension(SeriesFinder.DefaultPattern, Path.GetExtension(master).ToLowerInvariant());
+            }
+        }
+
+        /// <summary>
+        /// The calibrated frames for the end-to-end test: those matching
+        /// <see cref="LightPattern"/>. The pattern is anchored at the start like the console's
+        /// default, so the registered frames (r_pp_light_*) stay out - see
         /// SeriesFinder.DefaultPattern for why it matters.
         /// </summary>
         /// <returns>The lights of process/, ordinal by name; empty when process/ does not
         /// exist.</returns>
         internal IReadOnlyList<string> LightSeries()
             => Directory.Exists(ProcessDir)
-                ? SeriesFinder.Find(ProcessDir, SeriesFinder.DefaultPattern)
+                ? SeriesFinder.Find(ProcessDir, LightPattern)
                 : Array.Empty<string>();
 
         /// <summary>

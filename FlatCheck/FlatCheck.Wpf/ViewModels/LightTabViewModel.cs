@@ -163,8 +163,11 @@ namespace FlatCheck.Wpf
                     return;
                 }
 
-                Source = T($"{session.ProcessDir}   ({files.Count} frames, pattern {SeriesFinder.DefaultPattern})",
-                           $"{session.ProcessDir}   ({files.Count} cadre, tipar {SeriesFinder.DefaultPattern})");
+                // The pattern is the session's: the console's default with the master's
+                // extension (R-083). Asked once, so the line, the run and the list agree.
+                string pattern = session.LightPattern;
+                Source = T($"{session.ProcessDir}   ({files.Count} frames, pattern {pattern})",
+                           $"{session.ProcessDir}   ({files.Count} cadre, tipar {pattern})");
 
                 _ui = UiDispatcher();
                 OnUi(Frames.Clear);
@@ -172,7 +175,7 @@ namespace FlatCheck.Wpf
 
                 var text = new StringWriter();
                 var outcome = await Task.Run(() => LightSeriesRun.Execute(
-                    session.ProcessDir, SeriesFinder.DefaultPattern, null, text,
+                    session.ProcessDir, pattern, null, text,
                     onFrame: OnFrame, ct: ct), ct).ConfigureAwait(true);
 
                 Report = text.ToString();

@@ -237,6 +237,13 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The window opens a session that Siril wrote with the FITS extension `.fits` or `.fts`: the
+  master is looked for as `pp_flat_stacked.fit`, `.fits` and `.fts` in `masters/` and `process/`,
+  and the lights of the end-to-end test are taken with the master's extension (R-080, R-083, ADR
+  0126). Such a folder showed `The flat master is missing`, and `Run in Siril` from that card
+  ended well and came back to it. The warning for more than one master now reads `There is MORE
+  THAN ONE flat master in this folder`, since two can sit in one folder. The console is
+  unchanged.
 - The window's list of Siril scripts (on the card of a folder without a master and on the Split
   tab) is the list of Siril's own scripts menu: the scripts ticked in Siril and those at the top
   level of each script folder (R-088, ADR 0125). It also took every script in the subfolders of
