@@ -123,11 +123,11 @@ each pair has the same defect unless the entry says otherwise.
 | CR-033 | 3 | some setups | confirmed | An export into a folder that holds an earlier export leaves that export's files beside the new ones | fixed b6659bc0 |
 | CR-034 | 3 | some setups | confirmed | Frames without a colour order: the CSV header breaks and `CFA[0,1]` reaches the texts | fixed 549b570d |
 | CR-035 | 3 | some setups | confirmed | A float FITS is described as "16 bits"; the float wording of R-080 can never appear | fixed 2fcae329 |
-| CR-036 | 3 | some setups | confirmed | With a sky at or under the black, the sky row gives figures while the paragraph says the session has no lights | open |
-| CR-037 | 3 | some setups | confirmed | Check 7 prints an empty warning when an edge is over the threshold but is not glow | open |
-| CR-038 | 3 | some setups | confirmed | Check 7 calls the worst banding "row" when it is the columns' | open |
-| CR-039 | 3 | some setups | confirmed | The doubling-rule sentence rounds the user's setting to a whole degree | open |
-| CR-040 | 3 | some setups | confirmed | A small factor prints as "0.00 ADU" | open |
+| CR-036 | 3 | some setups | confirmed | With a sky at or under the black, the sky row gives figures while the paragraph says the session has no lights | fixed 07d49c8f |
+| CR-037 | 3 | some setups | confirmed | Check 7 prints an empty warning when an edge is over the threshold but is not glow | fixed 4fb36c63 |
+| CR-038 | 3 | some setups | confirmed | Check 7 calls the worst banding "row" when it is the columns' | fixed 1c7188a0 |
+| CR-039 | 3 | some setups | confirmed | The doubling-rule sentence rounds the user's setting to a whole degree | fixed 389b7c79 |
+| CR-040 | 3 | some setups | confirmed | A small factor prints as "0.00 ADU" | fixed fa29c04d |
 | CR-041 | 3 | some setups | confirmed | File names over 20 characters are cut in the inventory tables | open |
 | CR-042 | 3 | some setups | to measure | A folder name with letters outside the console's code page prints as `?`, the label included | open |
 | CR-043 | 3 | some setups | to measure | Guide labels of the charts are drawn over one another when their lines come close | open |
@@ -178,6 +178,7 @@ each pair has the same defect unless the entry says otherwise.
 | CR-088 | 1 | common | owner | The noise of a light that check 9 judges by reads 2 to 9 % above the noise from one frame to the next, so check 9 asks for a few darks too few | rejected: the owner keeps the figure; check 9 already counts the worst case, without dithering |
 | CR-089 | 3 | some setups | confirmed | A FITS with decimals is still told that its file's values go up 1 by 1 ADU, and a folder that mixes float and whole-number FITS is described by its first frame | open |
 | CR-090 | 3 | some setups | confirmed | Biases without a colour order beside darks with one get `P1` to `P4` with no word on what they are; the lights' CSV is named by the darks' positions; the unreadable-biases warning names `--out` in the window | open |
+| CR-091 | 3 | some setups | confirmed | On a short series the limits of the scale section, given in the file's ADU, print as `0.0 ADU` | open |
 
 The files copied from LightsCheck have their own entries, CP-1 to CP-12, in their own section;
 five of them are of severity 1.
@@ -792,7 +793,7 @@ five of them are of severity 1.
   the reference plane (frames of one flat value) leave `StackNoise.Of` null, and the row says `no
   lights in the session`; before, it gave their sky with a noise of 0.0. No real light does it.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 07d49c8f (the row and the paragraph decide by one test, `ScaleReport.SkyShows`, on the sky as the two print it: a sky that prints `0.0` or under it reads `the sky does not come out above the black (0.0 ADU against it)` in both, the row keeping the noise of a light and the paragraph going on with the stack's sentences, in the words the owner approved; shown by a run on synthetic lights with a sky of 0 and of -3 over the pedestal, whose row read `the sky is at 0.0 ADU above the black` and `-3.0`; R-080, ADR 0081. Left: the second case of the note above, lights none of which gives a noise, still reads `no lights in the session`: it is CR-051 (c)'s)
 
 ### CR-037 Check 7 prints an empty warning when an edge is over the threshold but is not glow
 
@@ -807,7 +808,7 @@ five of them are of severity 1.
 - Should: name what exceeds (R-040), or not warn.
 - Test: `R040_FixedRowBandingOnEveryFrameIsAPattern` covers the banding only.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 4fb36c63 (the verdict stays a WARNING, as R-040 has it, and names the edge: `WARNING: +3.00 ADU-eq at the left against the centre, which does not grow as the sensor warms, so it is not glow: check 3 says what it is`, without the tail on what stays in the lights, which follows only the banding or the glow; with banding over its limit too the edge comes last, after `; also `; texts approved by the owner; shown by a run: eight darks warming 0.8 to 1.2 whose left edge is 3 ADU up and fades over 64 columns, with flat biases, read `ATENTIE: ; fara dark-uri, desenul acesta ramane in lights`. `DarkReport.Pattern` reads check 3's `LeakVerdict` for the offset; R-040, ADR 0082)
 
 ### CR-038 Check 7 calls the worst banding "row" when it is the columns'
 
@@ -817,7 +818,7 @@ five of them are of severity 1.
   the brightest and the darkest row`, the row above showing 1.00 for the rows. In every
   synthetic golden the columns are already the larger.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 1c7188a0 (the analysis says which of the two the worst figure is, `PatternVerdict.BandingOnColumns`, and the words follow, `between the brightest and the darkest column`; when both are over the limit the larger is named, the `fixed banding` row above giving both; the OK line says the limit holds for both, `... between the brightest and the darkest row, and the same between columns, ...`, which changes that one line in each of the ten golden texts and nothing else in them; texts approved by the owner; shown by a run: every eighth column 5 ADU up read `intre cel mai luminos si cel mai intunecat rand`; R-040, ADR 0082)
 
 ### CR-039 The doubling-rule sentence rounds the user's setting to a whole degree
 
@@ -826,7 +827,7 @@ five of them are of severity 1.
   of the report is worked out with 5.5. The gain setting beside it prints two decimals and
   "(your setting)".
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 389b7c79 (the setting is written as it was set, to two decimals at most, and one that is not the default 6 is marked as the owner's, as the gain's is: `the thermal signal doubles every 5.5 degrees (your setting)`; the default's sentence is unchanged; texts approved by the owner; R-076, ADR 0083)
 
 ### CR-040 A small factor prints as "0.00 ADU"
 
@@ -835,7 +836,7 @@ five of them are of severity 1.
   present but 0 makes `NormOf` return 1 and the row reads `1.00 ADU in the file at ISO 0`
   instead of the "files do not give" sentence (line 890 tests only for null).
 - Evidence: confirmed.
-- Status: open
+- Status: fixed fa29c04d (a factor under 0.1 is written with its first two digits that count, a half going up, `DarkReport.Small`: `0.0042 ADU in the file at ISO 400, 0.5 s`, `1 ADU-eq = 0.0042 ADU = 0.0086 electrons`; from 0.1 up two decimals, as before; in the `1 ADU-eq` rows of the header and of the scale section, the section's first paragraph, the `electrons` row and the line of the lights that do not give their settings; shown by a run on six darks at ISO 400 and 0.5 s, whose row read `0.00 ADU din fisier`. The second case cannot happen: `FitsReader` and `RawReader` take an ISO or an exposure that is not above 0 as not given, so the row reads `the files do not give the ISO or the exposure ...`; nothing was changed for it. Left: the limits in the file's ADU, CR-091; R-080, ADR 0083)
 
 ### CR-041 File names over 20 characters are cut in the inventory tables
 
@@ -970,6 +971,10 @@ five of them are of severity 1.
   G2 -  B - ADU (from 0 pairs of biases ...)`; biases of another size read `UNMEASURED: the
   session has no biases` under a header that warns they could not be used (`:1547-1550`, also
   `:984`).
+- Note of 2026-11-27: CR-036 is fixed for lights whose sky does not come out above the black. The
+  second case of its note, lights none of which gives a noise on the reference plane, reads `no
+  lights in the session` in the `sky` row, in the `master noise` row and in the third paragraph,
+  as case (c) here does, and stays with this entry.
 - Evidence: confirmed.
 - Status: open
 
@@ -1940,6 +1945,27 @@ Entries added after the review, by the task that met them (ADR 0052, point 7).
 - Test: none; `NoColourOrderTests` leaves the order out of darks, biases and lights together.
 - Found by the review of the branch that fixed CR-031 and CR-034, 2026-11-27. The first is
   new with `P1` to `P4` (before, the row read `CFA[0,0] ..`); the other two are older.
+- Evidence: confirmed (read; not run).
+- Status: open
+
+### CR-091 On a short series the limits of the scale section, given in the file's ADU, print as `0.0 ADU`
+
+- Where: `Report/ScaleReport.cs` (`Rows`, the row `this set's limits`: `F(Th.LeakAdu * g.Norm, 1)`,
+  `F(Th.LeakConstantAdu * g.Norm, 2)`, `F(Th.LeakFrameAdu * g.Norm, 2)`; `Paragraphs`, the fourth:
+  the same two products in `at ... ADU in the file it would barely show, at ... ADU it shows`).
+- What happens: each limit in ADU-eq is multiplied by the set's factor and printed with one or
+  two decimals. CR-040 gave the factor itself the digits that count; these products were left.
+- Case: a set whose factor is small enough that a product rounds to nothing at its decimals: the
+  leak limit under a factor of 0.05, the constant-light limit under about 0.03, the frame limit
+  under 0.05. The row then names a limit of `0.0 ADU` or `0.00 ADU` in the file, and the
+  paragraph says light barely shows at `0.00 ADU` and shows at `0.0 ADU`.
+- Should: the rule of CR-040 (`DarkReport.Small`). It changes figures at ordinary short settings
+  too, wherever a product is under 0.1 ADU: `R033_TheScaleSectionNamesTheHotLimitTheSetWasCountedAt`
+  pins the row at ISO 400 and 20 s and is rewritten with the rule, so the owner sees the figures
+  first.
+- Not this entry: the measured figures given in the file's ADU (`in the file: glow +0.00,
+  constant +0.00 ADU`, `= +0.00 ADU in the file`), which are small there in fact.
+- Found by the task that fixed CR-040, 2026-11-27.
 - Evidence: confirmed (read; not run).
 - Status: open
 
