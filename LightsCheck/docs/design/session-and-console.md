@@ -19,7 +19,11 @@ that cannot be read counts none, so the file stays a light and its row says the 
 0048), with a log line per file left out. `FramesIn(dir)` lists one folder's frames: the
 camera raws (`RawReader.IsRawPath`) when there are any, else the FITS files
 (`FitsReader.IsFitsPath`), sorted by file name with an ordinal case-insensitive compare, so
-`DSC_0010` follows `DSC_0009` and a lower-case extension changes nothing. No frames at all
+`DSC_0010` follows `DSC_0009` and a lower-case extension changes nothing. It reads the folder
+once, as `FileInfo` entries, and leaves out the files `IsHidden` names: those whose name starts
+with a dot and those with the Hidden attribute, both read from the listing itself, so no file
+is opened; each is a Debug line in the log and the folder's count an Info line (ADR 0072). A
+folder of sidecar raws alone therefore falls back to its FITS files. No frames at all
 throws `InvalidOperationException` naming the folder and the extensions looked for.
 `biases/` and `darks/` go through the same `FramesIn`; `BiasesDir` and `DarksDir` are null
 when the folder is absent or empty, and the report prints `(missing)`. The darks are only
@@ -90,7 +94,7 @@ end, span, integration, timed frame count and duty; after it, when the cadence h
 `Backwards` pair, a `WARNING` line names the two files, the one taken first and the one listed
 before it, and says what follows the names (R-089), with no change of the exit code, unlike
 the `WARNING` of the frames that could not be read, which comes after it. The table prints one row per light with
-`-` for a missing field and `error: <message>` in place of the fields for a frame that
+`-` for a missing field, without the unit (`mm`, `s`) a figure there would carry, and `error: <message>` in place of the fields for a frame that
 could not be read. File names are cut at 20 characters.
 
 ## The console's tables (`TextTable`)

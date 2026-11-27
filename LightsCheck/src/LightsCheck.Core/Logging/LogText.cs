@@ -261,7 +261,7 @@ internal static class LogText
     internal static string Solve(Wcs? w) =>
         w is null ? "none"
         : "cdelt=" + Num(w.Cdelt1) + "/" + Num(w.Cdelt2) + " pc=" + List([Num(w.Pc11), Num(w.Pc12), Num(w.Pc21), Num(w.Pc22)])
-            + " dec=" + Num(w.DecDeg) + " framesFlipped=" + Yes(w.FramesFlipped) + " raAxis=" + w.RaAxis;
+            + " dec=" + Num(w.DecDeg) + " framesFlipped=" + Yes(w.FramesFlipped) + " raAxis=" + w.RaAxis + " raDirection=" + Num(w.RaDirectionDeg);
 
     /// <summary>
     /// Every figure of the series analysis the verdicts rest on: the class counts, the session's

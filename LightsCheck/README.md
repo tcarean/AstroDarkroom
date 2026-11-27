@@ -51,7 +51,9 @@ MySessionFolder\
   as a light. An empty `lights\` is an error, never a fall-back to the root of the
   session, where `result.fit` and the other results of the stacking sit.
 - The frames are the camera raws (`.nef`, `.cr2`, `.cr3`, `.arw`, `.dng`, `.raf`, `.pef`) when the folder
-  has any, otherwise its FITS files (`.fit`, `.fits`, `.fts`); the two kinds are never mixed. They
+  has any, otherwise its FITS files (`.fit`, `.fits`, `.fts`); the two kinds are never mixed. A
+  file whose name starts with a dot (the `._DSC_0001.NEF` a Mac leaves beside each file on a
+  card) and a hidden file are not frames. They
   are taken in the order of their file names. When that is not the order they were shot in (a
   camera whose counter passed from `DSC_9999` to `DSC_0001` during the night, or names without
   leading zeros), the session lines carry a `WARNING` that names the first two files out of

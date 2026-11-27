@@ -49,6 +49,30 @@ internal sealed record Wcs(double Cdelt1, double Cdelt2, double Pc11, double Pc1
     internal Axis RaAxis => Math.Abs(Pc12) > Math.Abs(Pc11) ? Axis.Y : Axis.X;
 
     /// <summary>
+    /// The direction RA runs along in the lights, in degrees from the image's x axis with y
+    /// down, -90 (exclusive) to 90, the convention of a frame's trail angle: the direction along
+    /// which DEC does not change, read from the DEC row of the matrix, with the y term reversed
+    /// when the lights' rows run the other way from the solve's (<see cref="FramesFlipped"/>). A
+    /// trail is judged against it (R-033, ADR 0073). A solve whose DEC row is zero gives the
+    /// image axis of <see cref="RaAxis"/>.
+    /// </summary>
+    internal double RaDirectionDeg
+    {
+        get
+        {
+            if (Pc21 == 0 && Pc22 == 0)
+            {
+                return RaAxis == Axis.Y ? 90 : 0;
+            }
+
+            // Pc21 * dx + Pc22 * dy = 0 in the solved frame's pixels: (dx, dy) = (Pc22, -Pc21).
+            double dx = Pc22, dy = FramesFlipped ? Pc21 : -Pc21;
+            double deg = Math.Atan2(dy, dx) * 180 / Math.PI;
+            return deg > 90 ? deg - 180 : deg <= -90 ? deg + 180 : deg;
+        }
+    }
+
+    /// <summary>
     /// The handedness of the pixel frame against the sky: +1 or -1, the sign of the determinant
     /// of the map from a star's pixel shift (X, Y) to its motion on the sky (east, north)
     /// through <see cref="PointingOffsetDeg"/>, the lights' flip included (ADR 0013, ADR 0023).

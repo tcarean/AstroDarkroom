@@ -499,7 +499,9 @@ internal static class Th
     internal const double TrailAxisCoherence = 0.8;
 
     /// <summary>
-    /// ... and their mean direction must be within this many degrees of an image axis.
+    /// ... and their mean direction must be within this many degrees of an image axis. Also how
+    /// far a trail may lie from the direction RA runs along, or from the one across it, to be
+    /// read as on RA or on DEC (R-033).
     /// </summary>
     internal const double TrailAxisTolerance = 25.0;
 }

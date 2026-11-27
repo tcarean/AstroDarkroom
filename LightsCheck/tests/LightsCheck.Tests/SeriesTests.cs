@@ -997,6 +997,54 @@ public class SeriesTests
     }
 
     /// <summary>
+    /// The `leave out of stack` row of SUMMARY gives the exposure of the frames that stay only
+    /// where one is known (R-078, CR-034 of the review of 2026-11-13): with FITS lights that
+    /// carry no `EXPTIME` it read `6 frames stay, that is 0 s of exposure`, a duration nobody
+    /// measured, and now says the exposure is not known and why, in the singular for one frame.
+    /// As soon as one frame that stays carries an exposure the row gives the sum, as before. The
+    /// pattern session's result, its frames' exposures taken away.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R078_TheStayRowGivesNoDurationWhereNoFrameCarriesAnExposure(bool english)
+    {
+        using IDisposable _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        SeriesResult pattern = RunPattern();
+        string Row(SeriesResult x) => Assert.Single(SeriesReport.SummaryRows(x), y => y.Label == (english ? "leave out of stack" : "de scos din stiva")).Value;
+        SeriesResult Without(Func<int, bool> keeps) => pattern with
+        {
+            Frames = pattern.Frames.Select((f, i) => keeps(i) ? f : f with { Info = f.Info with { ExposureSeconds = null } }).ToList(),
+        };
+
+        Assert.Equal(
+            english ? "2 frames (the list is under REJECTED); 6 frames stay, that is 12 min of exposure" : "2 cadre (lista e la RESPINSE); raman 6 cadre, adica 12 min de expunere",
+            Row(pattern));
+        Assert.Equal(
+            english
+                ? "2 frames (the list is under REJECTED); 6 frames stay (their total exposure is not known: the frames carry no exposure time)"
+                : "2 cadre (lista e la RESPINSE); raman 6 cadre (expunerea lor totala nu se stie: cadrele nu au timpul de expunere)",
+            Row(Without(_ => false)));
+
+        // One frame that stays still carries its exposure: the row gives what is known.
+        int stays = Enumerable.Range(0, pattern.Frames.Count).First(i => pattern.Series.Classes[i] is FrameClass.Good or FrameClass.Marginal);
+        Assert.Equal(
+            english ? "2 frames (the list is under REJECTED); 6 frames stay, that is 2 min of exposure" : "2 cadre (lista e la RESPINSE); raman 6 cadre, adica 2 min de expunere",
+            Row(Without(i => i == stays)));
+
+        // A frame left out that carries one changes nothing: its exposure is not the stack's.
+        int leaves = Enumerable.Range(0, pattern.Frames.Count).First(i => pattern.Series.Classes[i] is FrameClass.Bad);
+        Assert.EndsWith(english ? "(their total exposure is not known: the frames carry no exposure time)" : "(expunerea lor totala nu se stie: cadrele nu au timpul de expunere)", Row(Without(i => i == leaves)), StringComparison.Ordinal);
+
+        // One frame alone stays: the singular.
+        SeriesResult none = Without(_ => false);
+        SeriesResult one = none with { Series = none.Series with { GoodCount = 1, MarginalCount = 0 } };
+        Assert.EndsWith(
+            english ? "; 1 frame stays (its exposure is not known: the frame carries no exposure time)" : "; ramane 1 cadru (expunerea lui nu se stie: cadrul nu are timpul de expunere)",
+            Row(one), StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// A channel whose noise is not above the biases' has a ratio at or under zero and no
     /// figure for what the read noise adds (`NoiseAnalyzer.Swamping`): the exposure row of
     /// SUMMARY then says so in words and never writes `NaN %` (R-024, CR-029 of the review of

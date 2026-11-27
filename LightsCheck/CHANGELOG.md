@@ -418,6 +418,28 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   column of the window's Frames tab, 8 px wider so that such a level fits, a longer one cut
   with `…` and shown whole in its tooltip (R-101, ADR 0071; CR-030 of the review of
   2026-11-13).
+- A light without a focal length (a telescope, a lens without a chip) read `- mm` in the
+  `focal` column of the frames' table; it reads `-`, as every field a file does not carry
+  (R-003; CR-033 of the review of 2026-11-13).
+- With lights that carry no exposure time (FITS files without `EXPTIME`) the summary's
+  `leave out of stack` row read `65 frames stay, that is 0 s of exposure`; it now reads `65
+  frames stay (their total exposure is not known: the frames carry no exposure time)` (R-078;
+  CR-034 of the review of 2026-11-13).
+- A hidden file and a file whose name starts with a dot are no longer taken as frames. A card
+  or disk a Mac has written to carries a `._DSC_0001.NEF` beside each file: `lights\` with 87
+  raws gave 174 lights, the first 87 unreadable, and two such files in `biases\` left the
+  session without its read noise (R-002, ADR 0072; CR-032 of the review of 2026-11-13).
+- On the Dithering tab's two bar charts the first and the last frame's bars stood half outside
+  the plot, over the axis's labels and past the chart's edge; on a session of two frames each
+  bar was a third of the chart wide. Every bar now stands inside the plot, 40 px wide at most. On a
+  session with a very large step (a re-centring, a meridian flip) the label of the 10 px line
+  was painted over that of the 5 px line; the two are now written side by side (R-102;
+  CR-035 of the review of 2026-11-13).
+- With a plate solve, a trail is judged against the direction of RA the solve gives, no longer
+  against the image axis nearest to it: with the camera turned 25 to 65 degrees from RA a
+  trail that lay exactly along RA read `oblique`, the word for a knock. Nothing changes for a
+  camera mounted square to the axes, nor without a plate solve (R-033, ADR 0073; CR-036 of
+  the review of 2026-11-13).
 
 ### Internal
 

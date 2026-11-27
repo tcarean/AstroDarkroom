@@ -108,11 +108,11 @@ rule "Golden files").
 | CR-029 | 3 | some setups | confirmed | The summary can say `the read noise adds NaN %` | fixed 651ebcd7 |
 | CR-030 | 3 | some setups | confirmed | On a float FITS every level prints as 0 | fixed eba62ae7 |
 | CR-031 | 3 | some setups | confirmed | `--help` says `--pixel` comes before the file's `XPIXSZ` | fixed b53e191d |
-| CR-032 | 3 | some setups | confirmed | Hidden and sidecar files are taken as frames | open |
-| CR-033 | 3 | some setups | confirmed | A frame without a focal length prints `- mm` | open |
-| CR-034 | 3 | some setups | confirmed | `that is 0 s of exposure` when the frames carry no exposure | open |
-| CR-035 | 3 | some setups | to measure | Bars hang outside the plot on a short session; two guide labels overlap | open |
-| CR-036 | 3 | some setups | owner | With the camera turned 25 to 65 degrees no trail reads `on RA` | open |
+| CR-032 | 3 | some setups | confirmed | Hidden and sidecar files are taken as frames | fixed 2642befe |
+| CR-033 | 3 | some setups | confirmed | A frame without a focal length prints `- mm` | fixed 7d0565e0 |
+| CR-034 | 3 | some setups | confirmed | `that is 0 s of exposure` when the frames carry no exposure | fixed 120ef495 |
+| CR-035 | 3 | some setups | to measure | Bars hang outside the plot on a short session; two guide labels overlap | fixed 19eb0598 |
+| CR-036 | 3 | some setups | owner | With the camera turned 25 to 65 degrees no trail reads `on RA` | fixed 6a847a5f |
 | CR-037 | 3 | some setups | to measure | Restore Down can put the title bar above a low screen | open |
 | CR-038 | 3 | rare | confirmed | `the biases are missing` and `the sky could not be measured` when they are there | open |
 | CR-039 | 3 | rare | confirmed | The series header has no `WARNING` line for a light whose pixels cannot be read | open |
@@ -144,6 +144,7 @@ rule "Golden files").
 | CR-065 | 2 | slip | to measure | The export dialog is given the session folder as it was typed, which can close the window | open |
 | CR-066 | 3 | rare | confirmed | A shot noise barely above the read noise prints `the read noise adds 3063.9 %` | open |
 | CR-067 | 4 | crafted | to measure | A FITS with an exposure beyond the calendar's range ends the run | open |
+| CR-068 | 3 | some setups | owner | With the camera turned, the `RA axis` text and the `RA` / `DEC` labels name the nearest image axis | open |
 
 After the entries: the six findings in the files copied from FlatCheck (CP-1 to CP-6), fixed
 there first, and the cleanup list, which holds what is not a defect.
@@ -702,7 +703,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Test: none. A `._DSC_0001.NEF`, or a file with the Hidden attribute, in the folder of
   `R002_RawsWinOverFitsInTheSameFolderAndSortByName`.
 - Evidence: confirmed (the reviewer's listing returned such a file, first).
-- Status: open
+- Status: fixed 2642befe (a file whose name starts with a dot, the `._` file of macOS among them, and a file with Windows' Hidden attribute are left out of the lights, the biases and the darks, whatever their extension; each is named in the log and the report says nothing of them: ADR 0072, R-002; a folder of such raws alone falls back to its FITS files; the plate solve at the session root is searched as before: a `._` file there is already skipped as one that cannot be read, and a solved FITS that is hidden is still read)
 
 ### CR-033 A frame without a focal length prints `- mm`
 
@@ -712,7 +713,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Should: `-`.
 - Test: none; every fixture carries a focal length.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 7d0565e0 (the focal cell of a light without a focal length is `-` alone, the unit written only beside a figure: R-003)
 
 ### CR-034 `that is 0 s of exposure` when the frames carry no exposure
 
@@ -722,7 +723,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Should: no duration where none is known.
 - Test: none.
 - Evidence: confirmed.
-- Status: open
+- Status: fixed 120ef495 (when frames stay and none of them carries an exposure time the row ends `(their total exposure is not known: the frames carry no exposure time)`, the words the owner chose on 2026-11-26, and for one frame `(its exposure is not known: the frame carries no exposure time)`, a singular the owner was not shown first; as soon as one frame that stays carries an exposure the row gives the sum, as before: R-078; `0 frames stay, that is 0 s of exposure`, with every frame left out, is as it was, and is case 3 of CR-041 since this task)
 
 ### CR-035 Bars hang outside the plot on a short session; two guide labels overlap
 
@@ -738,7 +739,7 @@ there first, and the cleanup list, which holds what is not a defect.
 - Test: `TheChartsRenderWithGapsAndGuides` asserts nothing about position.
 - Evidence: to measure (the geometry was read; a screenshot settles the look; the smoke tests'
   `tab-dither.png` has 8 frames).
-- Status: open
+- Status: fixed 19eb0598 (shown first on renders of the chart alone at 600 x 200 px: with 8 frames the first bar over the y axis's labels and the last past the plot, with 2 frames bars 190 px wide and half outside it, with a largest step of 130 px one guide label painted over the other; on a bar chart every frame now has a slot of its own inside the plot and its bar is 70 % of the slot wide, 40 px at most, the tooltip following the slot, and a guide label that would cover another is written to its left: R-102; the line charts are as they were)
 
 ### CR-036 With the camera turned 25 to 65 degrees no trail reads `on RA`
 
@@ -753,7 +754,7 @@ there first, and the cleanup list, which holds what is not a defect.
   follows them.
 - Test: `R033_TheTrailAxisIsTheImageAxisWithinTheTolerance` pins the rule.
 - Evidence: owner.
-- Status: open
+- Status: fixed 6a847a5f (the owner's answer of 2026-11-26: with a plate solve a trail is judged against the direction RA runs along as the solve gives it, `Wcs.RaDirectionDeg`, with the same 25 degrees, and without one against the image axis the trails gave, as before: ADR 0073, R-033, R-025; measured first: the two recorded solves put RA 0.23 and 0.39 degrees from the image's Y axis, so no recorded word changes; the old test's cases stay, against the directions 90 and 0 degrees, as `R033_AgainstAnImageAxisTheTrailAxisIsWithinTheTolerance`; the `RA axis` text and the `RA` / `DEC` labels still name the nearest image axis, CR-068)
 
 ### CR-037 Restore Down can put the title bar above a low screen
 
@@ -832,6 +833,10 @@ there first, and the cleanup list, which holds what is not a defect.
   `longest stretch without a move: frames 1-12 (12 frames in a row, 24 min)`, which reads as
   "the mount never moved". A frame without a position is not a move, so ten clouded frames
   also lengthen the longest stretch, though nothing is known of them.
+- Case 3, added 2026-11-27 by the task that fixed CR-034: with every frame bad or unread the
+  summary's `leave out of stack` row ends `0 frames stay, that is 0 s of exposure`
+  (`SeriesReport.Keep`), a duration of nothing. CR-034 left it: its words are not the owner's
+  yet.
 - Should: sentences that say there was too little to align.
 - Test: none.
 - Evidence: to measure (a run on one light confirms the first; the lines were read).
@@ -1335,6 +1340,32 @@ In `tests/LightsCheck.Wpf.Tests/`:
 - Should: an exposure that cannot be one treated as missing, as a frame without `EXPTIME` is.
 - Test: none.
 - Evidence: to measure (read; not run).
+- Status: open
+
+### CR-068 With the camera turned, the `RA axis` text and the `RA` / `DEC` labels name the nearest image axis
+
+- Added 2026-11-27 by the task that fixed CR-032 to CR-036, seen while fixing CR-036 (ADR
+  0046, point 7); not one of the 61 entries of the review. Severity 3, reach `some setups`: it
+  stands here, at the end, as a new entry does, and is taken in the table's order.
+- Where: `src/LightsCheck.Core/Analysis/Wcs.cs` (`RaAxis`);
+  `src/LightsCheck.Core/Report/SeriesReport.cs` (`AxisLine`, `AxisLabels`, `PositionHeaders`,
+  `DriftAxisWord`).
+- What happens: the plate solve is reduced to the image axis nearest to RA. Since ADR 0073
+  (CR-036) a trail is judged against the solve's own direction; everything else that names an
+  axis still reads `RaAxis`.
+- Case: a solve whose RA runs 35 degrees from the image's X axis. The `trail direction` row
+  ends `RA is the image's X axis, DEC the Y axis (found from plate solve (WCS))`; the window's
+  Frames table is headed `dX (RA)` and `dY (DEC)` (the console's `dX`, `dY`) and the direction
+  table of DITHERING `X = RA`, `Y = DEC`; the
+  drift over one exposure and the walking-noise streak are said to be `along RA` when the
+  larger component is along X. Each of those is a mix of the two mount axes. The mount's moves
+  (R-038) and the stars' drift on the sky go through the matrix and are right.
+- Should: the owner's call: say the angle (`RA runs 35 degrees from the image's X axis`) and
+  drop the labels when the solve is turned past some angle, or leave it: the setups the tool
+  was written on have the camera square to the axes (0.23 and 0.39 degrees on the two recorded
+  solves).
+- Test: none with a turned solve but those of CR-036, which assert `Axis.X` for it.
+- Evidence: owner (read while fixing CR-036 on 2026-11-27, not run).
 - Status: open
 
 ## The files copied from FlatCheck

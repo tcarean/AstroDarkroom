@@ -283,13 +283,21 @@ null when no frame carries an exposure. The RA axis comes from the WCS
 when a solved FITS sits at the root (Siril's result: `PC1_2` dominates `PC1_1`, so RA runs
 along Y on the D3300 frames), else from the vector mean of the trail angles of the trailed
 frames, stated as an assumption; a frame flagged `ShortExposure` is not among them, though it
-keeps its `Trailed` flag (ADR 0061). Once the axis is known, the trailing flag (bad or marginal)
+keeps its `Trailed` flag (ADR 0061). Beside the axis, `Analyze` works out, for this step alone (the result does not carry it; the log's
+line of the solve does), the direction RA runs
+along in the image, in degrees from x with y down, the convention of a frame's trail angle:
+with a solve `Wcs.RaDirectionDeg`, the direction along which DEC does not change (from the DEC
+row of the matrix, `(Pc22, -Pc21)` in the solved frame's pixels, the y term reversed for raws
+as in `PointingOffsetDeg`, folded into -90 to 90), which need not lie on an image axis; with
+the axis from the trails, 90 for Y and 0 for X. Once it is known, the trailing flag (bad or marginal)
 of every frame whose coherence clears the same `Th.TrailAxisCoherence` is rewritten with the
-axis its trail runs along (`TrailAxisOf`: RA within `Th.TrailAxisTolerance` of the image axis
-that is RA, DEC within it of the other, oblique otherwise), and the series' mean angle gets
+axis its trail runs along (`TrailAxisOf`: RA within `Th.TrailAxisTolerance` of that direction,
+DEC within it of the direction across, oblique otherwise, the difference of the two angles
+taken as between two lines, so 88 and -88 degrees are 4 degrees apart), and the series' mean angle gets
 its own word (`TrailOn`); the flag keeps the angle as its `Detail`, so a frame without an axis
-still reads its angle (R-033, ADR 0011). The per-frame axis is derived, not measured again: a
-change of the axis rule moves every frame's word with it.
+still reads its angle (R-033, ADR 0011, ADR 0073). The per-frame axis is derived, not measured again: a
+change of the axis rule moves every frame's word with it. `RaAxis` stays the image axis nearest
+to RA and is what the report names and labels the drift and the dithering with.
 
 `SeriesRun.ReadWcs` lists the root (a root it can no longer list gives no solve, with a Warn
 line), tries its FITS files in the order of their names and skips one it cannot read, whatever
@@ -341,6 +349,9 @@ therefore has one label column; a label longer than the field pushes its colon r
 A level in ADU has the decimals of its scale (`RunReport.LevelDecimals`, R-101, in the note
 of the console): the `bg` cell of `FrameRows` those of its own frame, the rows of the whole
 session those of the first measured frame.
+The summary's `leave out of stack` row (`Keep`) adds up the exposures of the frames that stay,
+good and marginal, and writes no duration when frames stay and none of them carries an
+exposure time (R-078).
 `FrameRows` formats the table's cells once for the console and the window; the console's
 `Write` hands them to `TextTable` (the note of the console), the window has its own columns (`SpotCell` the
 `k/n from f` cell of a run, `-` outside one), `RejectedRows` and `RejectedHeading` the

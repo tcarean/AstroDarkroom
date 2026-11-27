@@ -245,6 +245,37 @@ public class InventoryReportTests
         Assert.Equal(table[1].IndexOf("x.raw", StringComparison.Ordinal), table[4].IndexOf("x.raw", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// A light without a focal length (a telescope, a lens without a chip) has `-` alone in its
+    /// focal cell, as every field the file does not carry (R-003, CR-033): the cell read `- mm`,
+    /// the unit of a figure that is not there. The cell still ends under its header, and a
+    /// light that carries a focal length keeps the unit.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R003_AFrameWithoutAFocalLengthPrintsADashAlone(bool english)
+    {
+        using IDisposable _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        List<FrameInfo> frames = Shots(120.2, 120.2);
+        frames[1] = frames[1] with { FocalMm = null };
+        using SessionFixture s = new SessionFixture().WithLights(1);
+        var inv = new Inventory(SessionFolder.Open(s.Root), frames, CadenceAnalyzer.Analyze(frames));
+        using var w = new StringWriter();
+        InventoryReport.WriteTable(inv, w);
+        string[] lines = w.ToString().Split(Environment.NewLine);
+        string header = lines.Single(l => l.Contains(" ISO ", StringComparison.Ordinal));
+        string[] rows = lines.Where(l => l.Contains("x.raw", StringComparison.Ordinal)).ToArray();
+
+        Assert.Equal(2, rows.Length);
+        string title = english ? "focal" : "focala";
+        int end = header.IndexOf(" " + title + " ", StringComparison.Ordinal) + 1 + title.Length;
+        Assert.Equal("135 mm", rows[0][(end - 6)..end]);
+        Assert.DoesNotContain("mm", rows[1], StringComparison.Ordinal);
+        Assert.Equal(" -", rows[1][(end - 2)..end]);
+        Assert.EndsWith("  30 s", rows[1], StringComparison.Ordinal);
+    }
+
     [Fact]
     public void R086_WithoutAFrameWithATimeAndAnExposure_TheTotalIsUnknown()
     {

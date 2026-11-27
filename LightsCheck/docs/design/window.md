@@ -243,8 +243,20 @@ million times shorter than its distance from zero gets no line;
 the lines of the last drawing, value, label and place, for the tests: what the chart drew, not
 what `Ticks` would give.
 
+Along the frame axis a line chart puts its first point on the y axis and its last on the plot's
+right edge. A bar chart cannot: a bar centred on an end would be half outside the plot. There
+every frame has a slot, the plot's width divided by the count of frame indices from the first
+to the last, the first slot starting at the y axis, and `XOf` puts the frame in the middle of
+its slot; the frame numbers under the axis go through the same mapping. A bar is 70 % of its
+slot wide, never under 2 px nor over 40 px, and is cut at the plot's edges when the least width
+is more than the slot (more frames than pixels). A guide's label is written above the right
+end of its line; one whose box would meet a label already written is moved to that label's
+left, 4 px away, again until it meets none, unless that would take it out of the plot (R-102).
+`PlotArea`, `BarRects` and `GuideLabelRects` keep the plot, the bars and the labels' boxes of
+the last drawing for the tests.
+
 `SeriesChart` keeps its last
-layout (`_xMin`, `_xMax`, `_plotW`, the points drawn) and owns one `ToolTip` placed at the
+layout (`_xMin`, `_xMax`, `_plotW`, whether it drew bars, the points drawn) and owns one `ToolTip` placed at the
 mouse: on `OnMouseMove` it finds the point whose slot holds the cursor (`PointAt`) and, when
 that point changes, closes the tip and reopens it with the point's `Tip` (none for a point
 without one), closing it on leave. It opens and closes the tip itself because a tooltip the
