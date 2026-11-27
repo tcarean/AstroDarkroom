@@ -366,6 +366,12 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- Lights whose sky sits at the black or under it (very short or narrowband lights, FITS lights
+  that take the darks' black) no longer get a `sky` row with `the sky is at 0.0 ADU above the
+  black` beside a paragraph that says the session has no lights. Both say `the sky does not
+  come out above the black (0.0 ADU against it)`, and keep the noise of a light and of the
+  stack, which do not depend on the sky (R-080, ADR 0081; CR-036 of the code review).
+
 - A FITS with decimals is no longer described as `values from 0 to 65535 ADU (16 bits)`. The
   `file` row of the ADU scale section and its first paragraph say which way the file was read:
   `values with decimals (floating point), from 0 to 1 in the file; here they are multiplied by

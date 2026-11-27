@@ -1208,6 +1208,103 @@ public partial class DarkSeriesTests
     }
 
     /// <summary>
+    /// CR-036: lights whose sky sits at the black or under it (very short or narrowband lights, FITS lights that
+    /// take the darks' black) had a `cer` row with figures, `cerul e la 0.0 ADU peste negru`, beside a third
+    /// paragraph that said the session had no lights. Both now say the sky does not come out above the black,
+    /// and keep the noise figures, which do not rest on the sky.
+    /// </summary>
+    [Theory]
+    [InlineData(0, "0.0")]
+    [InlineData(-3, "-3.0")]
+    public void R080_ASkyThatDoesNotComeOutAboveTheBlackIsSaidSoInTheRowAndTheParagraph(double sky, string shown)
+    {
+        using SessionFixture s = new SessionFixture()
+            .WithDarkSeries(6, i => new SyntheticDark { Seed = 100 + i, Hot = SyntheticLight.Lattice })
+            .WithLights(4, i => new SyntheticLight { Seed = 300 + i, Sky = sky, Hot = SyntheticLight.Lattice });
+        DarkSeriesResult r = Run(s);
+        StackNoise stack = StackNoise.Of(r.Lights, r.Darks, r.ReferencePlane, r.Darks.Noise.MasterNoise)!;
+        Assert.Equal(shown, stack.SkyAdu.ToString("0.0", CultureInfo.InvariantCulture));
+        string noise = stack.LightNoiseAdu.ToString("0.0", CultureInfo.InvariantCulture);
+        string mean = stack.MeanStackAdu.ToString("0.00", CultureInfo.InvariantCulture), median = stack.MedianStackAdu.ToString("0.00", CultureInfo.InvariantCulture);
+
+        Assert.Equal(
+            $"pe un light, cerul nu iese peste negru ({shown} ADU fata de el), deci 1 ADU nu se poate compara cu cerul; un light are {noise} ADU de zgomot pe pixel (pixelii verzi G1, din 4 lights)",
+            ScaleReport.Rows(r).Single(x => x.Label == "cer").Value);
+        string p = ScaleReport.Paragraphs(r)[2];
+        Assert.StartsWith(
+            $"Fata de cer: pe un light al acestei sesiuni cerul nu iese peste negru ({shown} ADU fata de el), deci nu se poate spune cat inseamna 1 ADU fata de cerul tau. "
+            + $"In stack-ul celor 4 lights zgomotul pe pixel scade la {mean} ADU daca il faci cu media ({median} cu mediana). In cifra asta intra doua zgomote. ",
+            p,
+            StringComparison.Ordinal);
+        Assert.EndsWith("Iar o greseala de 1 ADU din master ramane 1 ADU in stack.", p, StringComparison.Ordinal);
+        Assert.DoesNotContain("nu are lights", p, StringComparison.Ordinal);
+        Assert.DoesNotContain("% din cer", p, StringComparison.Ordinal);
+        // the stack's row is the one of any session with lights
+        Assert.Contains("; stack-ul celor 4 lights are ", ScaleReport.Rows(r).Single(x => x.Label == "zgomot in master").Value, StringComparison.Ordinal);
+
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal(
+                $"on a light, the sky does not come out above the black ({shown} ADU against it), so 1 ADU cannot be set against the sky; a light has {noise} ADU of noise per pixel (the green pixels G1, from 4 lights)",
+                ScaleReport.Rows(r).Single(x => x.Label == "sky").Value);
+            string pe = ScaleReport.Paragraphs(r)[2];
+            Assert.StartsWith(
+                $"Against the sky: on a light of this session the sky does not come out above the black ({shown} ADU against it), so there is no saying how much 1 ADU is against your sky. "
+                + $"In the stack of the 4 lights the noise per pixel falls to {mean} ADU if you make it with the mean ({median} with the median). Two noises go into this figure. ",
+                pe,
+                StringComparison.Ordinal);
+            Assert.EndsWith("And an error of 1 ADU in the master stays 1 ADU in the stack.", pe, StringComparison.Ordinal);
+            Assert.DoesNotContain("has no lights", pe, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    /// CR-036: the row and the paragraph decide by one test, the sky as it prints: a sky that reads `0.0` is not
+    /// above the black for either, and the first figure that prints above it, `0.1`, is a sky for both. Before,
+    /// the row had no test and the paragraph asked for a sky above 0, so a sky of 0.04 ADU read `0.0 ADU peste
+    /// negru` and `1 ADU e 2500.00 % din cer`. The sky is set by hand: no fixture lands a median on a fraction.
+    /// </summary>
+    [Fact]
+    public void R080_TheSkyRowAndTheThirdParagraphDecideByTheSkyAsItPrints()
+    {
+        using SessionFixture s = new SessionFixture()
+            .WithDarkSeries(6, i => new SyntheticDark { Seed = 100 + i, Hot = SyntheticLight.Lattice })
+            .WithLights(4, i => new SyntheticLight { Seed = 300 + i, Hot = SyntheticLight.Lattice });
+        DarkSeriesResult r = Run(s);
+        int rp = r.ReferencePlane;
+        DarkSeriesResult WithSky(double sky) => r with
+        {
+            Lights = r.Lights! with
+            {
+                Frames = [.. r.Lights.Frames.Select(f => f with { SkyMedian = [.. f.SkyMedian.Select((v, p) => p == rp ? sky : v)] })],
+            },
+        };
+        string Row(DarkSeriesResult x) => ScaleReport.Rows(x).Single(y => y.Label == "cer").Value;
+        string Paragraph(DarkSeriesResult x) => ScaleReport.Paragraphs(x)[2];
+
+        // a sky of 500 keeps the texts every session with lights has
+        Assert.StartsWith("pe un light, cerul e la 500.0 ADU peste negru, cu ", Row(WithSky(500)), StringComparison.Ordinal);
+        Assert.StartsWith("Fata de cer: pe un light al acestei sesiuni cerul e la 500.0 ADU peste negru, deci 1 ADU e 0.20 % din cer, ", Paragraph(WithSky(500)), StringComparison.Ordinal);
+
+        foreach (double hidden in new[] { 0.04, 0.049, 0, -0.04, double.NaN })
+        {
+            Assert.StartsWith("pe un light, cerul nu iese peste negru", Row(WithSky(hidden)), StringComparison.Ordinal);
+            Assert.StartsWith("Fata de cer: pe un light al acestei sesiuni cerul nu iese peste negru", Paragraph(WithSky(hidden)), StringComparison.Ordinal);
+            Assert.DoesNotContain("% din cer", Paragraph(WithSky(hidden)), StringComparison.Ordinal);
+        }
+
+        // a sky no light gives has no figure to show: the bracket is left out
+        Assert.StartsWith("pe un light, cerul nu iese peste negru, deci 1 ADU nu se poate compara cu cerul; un light are ", Row(WithSky(double.NaN)), StringComparison.Ordinal);
+        Assert.StartsWith("Fata de cer: pe un light al acestei sesiuni cerul nu iese peste negru, deci nu se poate spune ", Paragraph(WithSky(double.NaN)), StringComparison.Ordinal);
+
+        foreach (double shown in new[] { 0.06, 0.1, 0.14 })
+        {
+            Assert.StartsWith("pe un light, cerul e la 0.1 ADU peste negru, cu ", Row(WithSky(shown)), StringComparison.Ordinal);
+            Assert.StartsWith("Fata de cer: pe un light al acestei sesiuni cerul e la 0.1 ADU peste negru, deci 1 ADU e ", Paragraph(WithSky(shown)), StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
     /// CR-029: one report gave two noises of a light, check 9 the noise against the neighbours and the scale
     /// section the spread of the whole plane, so the two stacks it described did not agree. The section's `cer`
     /// row, its third paragraph and its stack are now check 9's.

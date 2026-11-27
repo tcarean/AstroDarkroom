@@ -335,7 +335,10 @@ program gives it either way, so the `fisier` row and the first paragraph tell it
 `DarkSeriesAnalysis.FloatScale` and say which way it was read (`FloatFile`; until 2026-11-27 by
 a white under 255, which no file has, so a float FITS read `16 biti`); the settings from the first decoded dark's `FrameInfo`, the sky and
 the stack noise from `StackNoise.Of` (below: the lights' `SkyMedian` and their noise against
-the neighbours on the reference plane, that noise `/ sqrt(N)`), the thresholds from `Th` times the normalisation, what was
+the neighbours on the reference plane, that noise `/ sqrt(N)`; `SkyShows` decides for the `cer`
+row and the third paragraph alike whether there is a sky to set 1 ADU against, on the sky as
+the two print it, one decimal above `0.0`, and `SkyHidden` gives both the clause for a sky that
+does not come out above the black, R-080, ADR 0081), the thresholds from `Th` times the normalisation, what was
 found from `LeakVerdict` (`ConstantLight`, the lit frames, the offset). `CameraFacts.For` maps
 a camera name to its published figures (one entry, the D3300; a name containing `D3300` in any
 case) and `GainAt` interpolates the gain on the log2 scale between the listed ISO stops,
