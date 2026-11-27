@@ -830,7 +830,7 @@ maps, `--smooth`, had an outcome type of its own and left too (ADR 0080).
 | Run and signature | Returns | `Png` |
 | --- | --- | --- |
 | `StructureRun.Execute(path, report, query = null)`; `StructureRun.Compare(result, reference, query, rawRead = null)` for the second half alone (`rawRead`: the raw's metadata when `Analyze` read a required raw before the master) | `RunOutcome<StructureOutcome>`; `StructureOutcome` | `Structure.Residual` map |
-| `ExposureRun.Execute(path, sat?, black?, sky, report, withPreview = false)` | `RunOutcome<ExposureResult>` | null |
+| `ExposureRun.Execute(path, sat?, black?, sky, report, withPreview = false, load = null)` | `RunOutcome<ExposureResult>` | null |
 | `HistEqRun.Execute(path, report)`; `EncodeChannel(result, i)` and `EncodeMosaic(result)` on demand | `RunOutcome<HistEqResult>` | `CompositeRgb` as PNG |
 | `AgainstRun.Execute(pathA, pathB, report)` | `RunOutcome<AgainstResult>` | `Structure.Residual` map (the ratio's residual) |
 

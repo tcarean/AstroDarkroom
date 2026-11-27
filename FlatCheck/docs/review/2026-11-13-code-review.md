@@ -796,20 +796,23 @@ twice.
 - Case: a float light where more than 15 % of one tile is NaN.
 - Fix direction: start `keep[i]` from `double.IsFinite(V[i])`.
 - Evidence: confirmed by the trace; no real file is known to produce it.
-- Status: fixed e3036ce5 (R-030). The failing tests showed it: one NaN or infinite tile value
+- Status: fixed e3036ce5, completed by bad740fe (R-030). The failing tests showed it: one NaN or infinite tile value
   gave no coefficients at all, and a light with a 60 x 50 patch of NaN pixels was refused with
   `too few usable tiles`. `LightAnalyzer.FitBackground` keeps a tile without a finite value
   out of every round's mask (the branch's review found that a tile at minus infinity, left out
-  of the first round alone, passed the clip and came back in the second). On the fixture made for it
-  (`light nan patch`, a 41st parity scenario, a snapshot) the radial figure is the `+45.57 %`
-  of the same frame without the patch, on 1684 instead of 1712 of 1764 tiles.
+  of the first round alone, passed the clip and came back in the second; that is bad740fe).
+  On the fixture made for it (`light nan patch`, a 41st parity scenario, a snapshot) the radial
+  figure is the `+45.57 %` of the same scene without the patch (`light undercorrected`, written
+  as 16-bit where this one is float), on 1684 instead of 1712 of 1764 tiles.
   `R030_ATileWithoutAValueIsLeftOutOfTheFit`, `R030_ALightWithAPatchWithoutValues_IsMeasuredOnTheRest`
   and `R030_ALightWithNoValueAnywhere_IsRefusedWithTheExplanation` in `LightAnalyzerTests`. No
   existing golden changed. Left as it is: the line `tiles used : 1684 / 1764 (the rest =
   nebulosity/stars, rejected)` counts the tiles without a value in "the rest", under words that
   name nebulosity and stars only; and a tile where fewer than about 15 % of the pixels are NaN
-  keeps a value, its 15th percentile taken with the NaN pixels sorted first, so a little low
-  (2 of the 30 tiles the fixture's patch touches). No real file is known to have such tiles.
+  keeps a value, its 15th percentile taken with the NaN pixels sorted first, so at or a little
+  below its true one (2 of the 30 tiles the fixture's patch touches keep a value so; in one of
+  them the pixels lost were its darkest, and the value is the same). No real file is known to
+  have such tiles.
 
 ### CR-032 The raw's colour order is shifted by libraw's margins
 

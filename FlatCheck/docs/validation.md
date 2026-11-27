@@ -210,6 +210,12 @@ Every case also prints its measured figures as a JSON line, and appends it to th
 
 ## History
 
+- 2026-11-27: re-measured at the wrap-up of the review's CR-031 to CR-035 (`Analysis/LightAnalyzer.cs`
+  and `Report/ExposureReport.cs` were touched), on the five fix commits and again on bad740fe,
+  after the branch's first review: 54 passed both times (the 36 cases, the 8 lens rows, the 9
+  colour-order rows and the X-Trans case), each of the 262 figures of the 36 cases equal to its
+  record to the last digit, 4.2 and 5.6 min. No figure moved.
+
 - 2026-11-27: V-051 added, an X-Trans raw (Fujifilm X-T2) that `--expo` refuses by name, with
   the fix of the review's CR-033 (ADR 0124); no figure of V-001 to V-050 touched.
 

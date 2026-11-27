@@ -193,8 +193,8 @@ where a line names these), checked with `scripts/check-design.ps1 -Since main`; 
 ## What deviated (written at wrap-up, 2026-11-27)
 
 - **The commits.** e3036ce5 (CR-031), 0b659fe6 (CR-032), af16ef5a (CR-033), ada6d835 (CR-035),
-  d128b55d (CR-034); the commit after them closes the entries in the list and applies the
-  first review.
+  d128b55d (CR-034); bad740fe closes the entries in the list and applies the first review;
+  the commit after it applies the second.
 - **The order and the ADR numbers.** CR-035 was done before CR-034, which waited for a second
   answer from the owner, so CR-035's record is ADR 0125 and CR-034's is ADR 0126, the other way
   round from this plan.
@@ -214,7 +214,7 @@ where a line names these), checked with `scripts/check-design.ps1 -Since main`; 
   `TheTableHasTheThirtyNineScenariosLeftOfTheCrossCheckAndNoTwoShareAGolden` is 41.
 - **Goldens.** One new file, `parity_light_nan_patch.txt`, a snapshot judged like any golden:
   its radial figure, `+45.57 %`, is the one of `parity_light_undercorrected.txt`, the same
-  frame without the patch, on 1684 instead of 1712 of 1764 tiles. No existing golden changed.
+  scene without the patch, on 1684 instead of 1712 of 1764 tiles. No existing golden changed.
 - **CR-032, the evidence.** As the plan said: no raw with an odd margin exists among the nine
   at hand or the three Canon files tried, so the fix rests on libraw's source. The cases in
   `docs/validation.md` are rows of `RawSampleTests` (V-050, V-051), like V-041 to V-048;
@@ -235,10 +235,22 @@ where a line names these), checked with `scripts/check-design.ps1 -Since main`; 
   story; the README on the script list and on the synthetic flat's name; the supersession marks
   between ADR 0034 and ADR 0126; and three "left as it is" lines in the entries (a tile with
   a few NaN pixels reads a little low, the Exposure tab's card title, a FITS made from an
-  X-Trans raw). Not applied: a window test of the Exposure tab's card for the refusal (the tab
-  shows any exception's message the same way, R-041's included), and a test that
+  X-Trans raw); the greens of the two D3300 raws in `validation.md`; and two lines in the
+  consequences of ADR 0126 (R-087 names the synthetic flat as `.fit` too; with three or more
+  masters the warning names two). Not applied: a window test of the Exposure tab's card for
+  the refusal (the tab shows any exception's message the same way, R-041's included), and a test that
   `RawReader.Decode` sets the mosaic, which needs a real raw and is the validation case V-051.
-- **`/validate`**, run on the five fix commits before the review's fixes: 38 of 38 large files
-  present and their hashes right, 54 of 54 passed (the 36 cases, the 8 lens rows, the 9
-  colour-order rows and the X-Trans case), 4.2 min; all 262 figures of the 36 cases equal to
-  their records to the last digit.
+- **The second review** (a subagent, read-only, 2026-11-27, of bad740fe alone) found no
+  defect of behaviour and worked out the patch test's count by hand: 30 tiles touched, 28
+  without a value, the 28 of the goldens. Applied in the commit after bad740fe, documents
+  only: `ExposureRun.Execute`'s signature in `code-map.md`; bad740fe named in CR-031's Status
+  beside e3036ce5; "the same scene", not "the same frame", for the two parity fixtures (one is
+  16-bit, the other float); a tile with a few NaN pixels reads "at or a little below" its
+  value, not always below; the README's sentence on scripts in subfolders says what happens
+  when the config names no script; this section's lists completed.
+- **`/validate`**, run twice: on the five fix commits, and again on bad740fe, since the first
+  review's fix touched `Analysis/LightAnalyzer.cs`. Both times 38 of 38 large files present
+  and their hashes right, and 54 of 54 passed (the 36 cases, the 8 lens rows, the 9
+  colour-order rows and the X-Trans case), in 4.2 and 5.6 min; all 262 figures of the 36 cases
+  equal to their records to the last digit both times. The commit after bad740fe changes
+  documents only.

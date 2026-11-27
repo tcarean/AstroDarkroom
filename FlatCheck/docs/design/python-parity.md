@@ -43,7 +43,7 @@ it is a snapshot judged like any golden, and with two decimals printed it shows 
 branch runs rather than pins the rule, which `R131_*` in `MetricsTests` does. A 41st, `light
 nan patch`, was added on 2026-11-27 for the tiles without a value that the background fit
 leaves out, R-030 and the review's CR-031: a snapshot too. What confirms it: its radial
-figure, `+45.57 %`, is the one of `light undercorrected`, the same frame without the patch,
+figure, `+45.57 %`, is the one of `light undercorrected`, the same scene without the patch,
 and `R030_ATileWithoutAValueIsLeftOutOfTheFit` in `LightAnalyzerTests` pins the rule. The
 prototype would have refused that file, as the C# did until then.)
 

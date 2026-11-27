@@ -969,7 +969,8 @@ When the master is missing, the screen that says so has a **Run in Siril** butto
 script without opening Siril: it starts `siril-cli.exe` from your installation on the session
 folder, with a script from the list of Siril's own script menu (the `.ssf` files ticked in
 *Preferences › Scripts*, plus those at the top level of the script folders set there, read from
-`config.1.4.ini`; a script in a subfolder shows only when it is ticked, as in Siril).
+`config.1.4.ini`; a script in a subfolder shows only when it is ticked, as in Siril. If that
+file names no script at all, every script under Siril's own script folders is listed).
 The one proposed is **`OSC_Preprocessing_WithoutDark.ssf`**, from the scripts repository Siril
 downloads: the script for a camera without darks. `OSC_Preprocessing.ssf` from the installation
 works as well; it leaves the master in `masters/`. The window brings no script with it and changes
