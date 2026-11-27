@@ -2453,6 +2453,34 @@ public partial class DarkSeriesTests
     }
 
     /// <summary>
+    /// CR-039: check 4's verdict names the doubling rule the degrees were worked out with, and rounded the
+    /// setting to a whole degree: 5.5 read `la fiecare 6 grade`, the default's own words, over degrees worked
+    /// out with 5.5. The setting is now written as it was set, and marked as the owner's when it is not 6.
+    /// </summary>
+    [Theory]
+    [InlineData(6, "6 grade;", "6 degrees;")]
+    [InlineData(5.5, "5.5 grade (setarea ta);", "5.5 degrees (your setting);")]
+    [InlineData(5.25, "5.25 grade (setarea ta);", "5.25 degrees (your setting);")]
+    [InlineData(12, "12 grade (setarea ta);", "12 degrees (your setting);")]
+    [InlineData(20, "20 de grade (setarea ta);", "20 degrees (your setting);")]
+    [InlineData(6.4, "6.4 grade (setarea ta);", "6.4 degrees (your setting);")]
+    public void R076_TheDriftVerdictNamesTheDoublingAsItWasSet(double doubling, string romanian, string english)
+    {
+        // a series that hardly warms: the master is near its end and no frame is far, so the verdict is the OK that names the rule
+        using SessionFixture s = new SessionFixture().WithDarkSeries(8, i => new SyntheticDark { Seed = 100 + i, Hot = TenHot, HotFactor = 1 + 0.005 * i });
+        DarkSeriesResult r = DarkSeriesRun.Run(s.Root, new DarkOptions(Threads: 2, DoublingCelsius: doubling));
+        Assert.Equal(Verdict.Ok, r.Verdicts.Drift.Verdict);
+        Assert.True(r.Verdicts.Drift.Warming.HasEnd);
+        string Verdict4() => DarkReport.Sections(r).Single(x => x.Check == ReportCheck.Warming).Rows.Single(x => x.Label == "verdict").Value;
+
+        Assert.Contains("; gradele sunt socotite cu regula: semnalul termic se dubleaza la fiecare " + romanian + " niciun cadru de aruncat", Verdict4(), StringComparison.Ordinal);
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Contains("; the degrees are reckoned with the rule that the thermal signal doubles every " + english + " no frame to discard", Verdict4(), StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
     /// CR-038: the verdict's banding figure is the larger of the rows' and the columns', and its words said
     /// `intre cel mai luminos si cel mai intunecat rand` whichever held it, so banding on the columns was
     /// reported as the rows' under a `benzi fixe` row that showed the rows quiet. The words now follow the

@@ -1567,7 +1567,9 @@ internal static class DarkReport
     /// frames are off it, and the frames too far from the master.
     /// </summary>
     /// <param name="v">Check 4's verdict.</param>
-    /// <param name="nz">The normalisation, whose doubling rule the words name.</param>
+    /// <param name="nz">The normalisation, whose doubling rule the words name: the degrees as they
+    /// were set, to two decimals at most, marked as the owner's setting when they are not
+    /// <see cref="Th.DoublingCelsius"/> (R-076).</param>
     /// <returns>The verdict's words, opening with OK, WARNING, REDO or UNMEASURED (OK, ATENTIE,
     /// REFA or NEMASURAT in Romanian).</returns>
     private static string Drift(DriftVerdict v, Normalisation nz)
@@ -1595,9 +1597,13 @@ internal static class DarkReport
                     $"OK: {within}; sunt mai putin de {RoCount(Th.WarmingFitMinFrames)}cadre, deci sfarsitul seriei nu se masoara");
             }
 
+            // the setting as it was set, not rounded to a whole degree: every degree of the report is worked out
+            // with it; one that is not the default is marked as the owner's, as the gain's is (R-076)
+            string doubling = nz.DoublingCelsius.ToString("0.##", CultureInfo.InvariantCulture);
+            string yours = nz.DoublingCelsius == Th.DoublingCelsius ? "" : T(" (your setting)", " (setarea ta)");
             string rule = T(
-                $"the degrees are reckoned with the rule that the thermal signal doubles every {F(nz.DoublingCelsius, 0)} degrees",
-                $"gradele sunt socotite cu regula: semnalul termic se dubleaza la fiecare {RoCount(F(nz.DoublingCelsius, 0))}grade");
+                $"the degrees are reckoned with the rule that the thermal signal doubles every {doubling} degrees{yours}",
+                $"gradele sunt socotite cu regula: semnalul termic se dubleaza la fiecare {RoCount(doubling)}grade{yours}");
             string off = discard
                 ? T("the frames to discard are in the row above", "cadrele de aruncat sunt in randul de mai sus")
                 : T("no frame to discard", "niciun cadru de aruncat");

@@ -366,6 +366,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- Check 4's verdict names the doubling rule as it was set: a setting of 5.5 reads `the thermal
+  signal doubles every 5.5 degrees (your setting)`, where it read `every 6 degrees`, the
+  default's words, over degrees worked out with 5.5 (R-076, ADR 0083; CR-039 of the code
+  review).
+
 - Check 7's warning says where the fixed banding is: `between the brightest and the darkest
   column` when the columns hold the worst figure, where it always said `row`. Its OK line says
   the limit holds for both: `... between the brightest and the darkest row, and the same between
