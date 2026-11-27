@@ -538,6 +538,37 @@ public class SeriesTests
         Assert.Equal("scris in fisier (XPIXSZ)", r.PixelSizeSource);
     }
 
+    /// <summary>
+    /// A light whose header reads and whose pixels do not, a FITS cut in half during a copy, is
+    /// a frame the run could not read: the session lines count it, as they count a file whose
+    /// header cannot be read either (R-026; CR-039 of the review of 2026-11-13). Its exposure
+    /// stays in the session's total, eight frames of 120 s, and is not in what stays: the cut
+    /// frame is unread, frame 6 is trailed, six frames stay.
+    /// </summary>
+    [Theory]
+    [InlineData(true, "    WARNING            : 1 frame could not be read (see the list of frames)", "    total exposure     : 16 min 0 s", "6 frames stay, that is 12 min of exposure")]
+    [InlineData(false, "    ATENTIE            : 1 cadru nu s-a putut citi (vezi lista cadrelor)", "    expunere totala    : 16 min 0 s", "raman 6 cadre, adica 12 min de expunere")]
+    public void R026_ALightWhosePixelsCannotBeReadIsCountedInTheSessionLines(bool english, string warning, string total, string stay)
+    {
+        using IDisposable _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern);
+        string cut = Path.Combine(f.LightsDir, "DSC_0003.fit");
+        byte[] whole = File.ReadAllBytes(cut);
+        File.WriteAllBytes(cut, whole[..(whole.Length / 2)]);
+
+        SeriesResult r = SeriesRun.Run(f.Root, new SeriesOptions(Threads: 2));
+        using StringWriter sw = new();
+        SeriesReport.Write(r, sw);
+        string text = sw.ToString();
+
+        Assert.Null(r.Frames[2].Info.Error);   // the header was read
+        Assert.NotNull(r.Frames[2].Error);     // the pixels were not
+        Assert.True(r.HasErrors);
+        Assert.Contains(warning + Environment.NewLine, text, StringComparison.Ordinal);
+        Assert.Contains(total + Environment.NewLine, text, StringComparison.Ordinal);
+        Assert.Contains(stay, text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void R022_TrailedFramesAreBadAndCarryTheirReason()
     {

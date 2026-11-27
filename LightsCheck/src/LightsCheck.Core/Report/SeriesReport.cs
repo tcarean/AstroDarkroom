@@ -104,8 +104,7 @@ internal static class SeriesReport
         ArgumentNullException.ThrowIfNull(w);
         SeriesAnalysis s = r.Series;
         DitherAnalysis d = r.Dither;
-        List<FrameInfo> infos = r.Frames.Select(f => f.Info).ToList();
-        InventoryReport.WriteHeader(new Inventory(r.Session, infos, r.Cadence), w);
+        WriteSessionLines(r, w);
         w.WriteLine($"    {ScaleLabel,-19}: {ScaleLine(r)}");
 
         Section(w, T("SUMMARY", "REZUMAT"), SummaryRows(r));
@@ -139,6 +138,22 @@ internal static class SeriesReport
         }
 
         table.Write(w, "    ");
+    }
+
+    /// <summary>
+    /// Writes the session lines of a series, the inventory's (<see cref="InventoryReport.WriteHeader(Inventory, TextWriter, int)"/>),
+    /// their warning counting every light the run could not read: one whose metadata could not
+    /// be read and one whose metadata reads and whose pixels do not, a FITS cut short during a
+    /// copy (R-026). The console's report and the window's session card are both made of them.
+    /// </summary>
+    /// <param name="r">The result of the series run; not null.</param>
+    /// <param name="w">Where the lines go; not null.</param>
+    internal static void WriteSessionLines(SeriesResult r, TextWriter w)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        ArgumentNullException.ThrowIfNull(w);
+        // The frames the run counts as unreadable, the ones its exit code answers for.
+        InventoryReport.WriteHeader(new Inventory(r.Session, r.Frames.Select(f => f.Info).ToList(), r.Cadence), w, r.Frames.Count(f => f.Error is not null));
     }
 
     /// <summary>

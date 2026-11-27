@@ -80,7 +80,11 @@ returns `Inventory(Session, Lights, Cadence)`; `HasErrors` is true when any ligh
 error, which is what makes the console exit 1. `InventoryReport.Write` prints the header and
 the table. `WriteHeader` is shared: the series report opens with the same session lines
 (the total exposure, folders with their frame counts and extension, camera, lens, exposure,
-interval, and a `WARNING` line when frames could not be read). The first line, labelled
+interval, and a `WARNING` line when frames could not be read). The count of that line is the
+caller's: the inventory passes the lights whose metadata carries an error, and the series
+report, through `SeriesReport.WriteSessionLines`, the frames whose measurement failed
+(`AnalyzedFrame.Error`), which also holds a light whose header reads and whose pixels do not
+(R-026). The first line, labelled
 `TotalLabel`, is the cadence's `IntegrationSeconds` through `RunReport.DurationToTheSecond`, the
 same figure the interval line gives in minutes, and an `unknown` sentence when no frame is timed
 (R-086); the window's session card finds that row by its label. The lens line puts the shot's focal length

@@ -119,7 +119,7 @@ awaits; the window's log lines and the two logger names of `Loggers` are in `log
 `Populate(SeriesResult)` arranges, it does not compute:
 
 - the section cards take `SeriesReport.SummaryRows(r)` and the other row producers as
-  `RowVm(Label, Value, Verdict)`; the session card takes the lines `InventoryReport.WriteHeader`
+  `RowVm(Label, Value, Verdict)`; the session card takes the lines `SeriesReport.WriteSessionLines`
   prints (split on `" : "`) plus `SeriesReport.ScaleLine`, and marks `Emphasis` on the one whose
   label is `InventoryReport.TotalLabel`, the total exposure that opens them, which `SummaryView`'s
   row template draws bold, its label at 14 px and its value at 15 px, 2 px over the other rows
