@@ -537,24 +537,31 @@ internal static class SeriesReport
     /// <param name="r">The result of the series run; not null.</param>
     /// <returns>
     /// The rows in the console's order; only the background and a `could not be measured`
-    /// read-noise row when the session has no two biases.
+    /// read-noise row, which says why (<see cref="NoReadNoise"/>), when the session has no
+    /// read noise. The background row says there are too few good frames when fewer than two
+    /// leave no two ends to compare.
     /// </returns>
     internal static IReadOnlyList<ReportRow> NoiseRows(SeriesResult r)
     {
         ArgumentNullException.ThrowIfNull(r);
         SeriesAnalysis s = r.Series;
         int d = LevelDecimals(r);
-        string first = Opt(s.Background.First, d), last = Opt(s.Background.Last, d);
+        // Under two good frames there are no two ends to compare; every frame's own sky is in
+        // the table, so the row says what is missing, not two dashes (R-024).
+        string sky = s.Background.First is double first && s.Background.Last is double last
+            ? T($"{RunReport.F(first, d)} -> {RunReport.F(last, d)} ADU on green, above the black level{ChangeWord(s.Background)}",
+                $"{RunReport.F(first, d)} -> {RunReport.F(last, d)} ADU pe verde, peste nivelul de negru{ChangeWord(s.Background)}")
+            : T("- (too few good frames to compare the start with the end)", "- (prea putine cadre bune ca sa se compare inceputul cu sfarsitul)");
         List<ReportRow> rows =
         [
-            new(T("sky background (good frames, first -> last)", "fondul cerului (cadrele bune, primele -> ultimele)"), T(
-                $"{first} -> {last} ADU on green, above the black level{ChangeWord(s.Background)}",
-                $"{first} -> {last} ADU pe verde, peste nivelul de negru{ChangeWord(s.Background)}")),
+            new(T("sky background (good frames, first -> last)", "fondul cerului (cadrele bune, primele -> ultimele)"), sky),
         ];
         string readNoise = T("read noise", "zgomot de citire");
         if (s.ReadNoise is null)
         {
-            rows.Add(new(readNoise, T("could not be measured (at least two biases are needed in biases\\)", "nu s-a putut masura (trebuie cel putin doua bias-uri in biases\\)")));
+            // True with no bias and with one; with two or more the pair itself failed (R-024).
+            string why = r.Session.Biases.Count >= 2 ? NoReadNoise(r) : T("at least two biases are needed in biases\\", "trebuie cel putin doua bias-uri in biases\\");
+            rows.Add(new(readNoise, T($"could not be measured ({why})", $"nu s-a putut masura ({why})")));
             return rows;
         }
 
@@ -1597,8 +1604,10 @@ internal static class SeriesReport
     /// <returns>
     /// GOOD (BUNA) when that ratio, as the text shows it with one decimal, reaches
     /// <see cref="Th.SwampingRatioOk"/>, MARGINAL (LA LIMITA) under it (ADR 0067), NOT MEASURED
-    /// (NEMASURAT) without biases or without a finite ratio; the text opens with the sky on
-    /// green of the first and last good frames in ADU and ends with what the read noise adds,
+    /// (NEMASURAT) without a read noise, the text then saying which biases are missing
+    /// (<see cref="NoReadNoise"/>), without a sampled frame or without a finite ratio; the
+    /// text opens with the sky on green of the first and last good frames in ADU, or says
+    /// there are too few good frames to compare, and ends with what the read noise adds,
     /// in percent with one decimal, or, for a channel whose noise is not above the biases'
     /// and so has no such figure, with `the sky's own noise does not show above the read
     /// noise` (`zgomotul cerului nu se vede peste zgomotul de citire`).
@@ -1608,10 +1617,14 @@ internal static class SeriesReport
         int d = LevelDecimals(r);
         string bg = s.Background.First is double bf && s.Background.Last is double bl
             ? T($"the sky on green: {RunReport.F(bf, d)} -> {RunReport.F(bl, d)} ADU", $"cerul pe verde: {RunReport.F(bf, d)} -> {RunReport.F(bl, d)} ADU")
-            : T("the sky could not be measured", "cerul nu s-a putut masura");
+            : T("too few good frames to compare the sky at the start and at the end", "prea putine cadre bune ca sa se compare cerul de la inceput cu cel de la sfarsit");
         if (s.Swamping is null || s.Swamping.Count == 0)
         {
-            return (T("NOT MEASURED", "NEMASURAT"), bg + T("; the read noise could not be measured (the biases are missing)", "; zgomotul de citire nu s-a putut masura (lipsesc bias-urile)"));
+            // Without a read noise the row says which biases are missing; with one, no light
+            // was measured to set against it.
+            return (T("NOT MEASURED", "NEMASURAT"), bg + (s.ReadNoise is null
+                ? T($"; the read noise could not be measured ({NoReadNoise(r)})", $"; zgomotul de citire nu s-a putut masura ({NoReadNoise(r)})")
+                : T("; the shot/read ratio could not be measured (no frame read)", "; raportul shot/citire nu s-a putut masura (niciun cadru citit)")));
         }
 
         ChannelNoise? worst = s.Swamping.SelectMany(x => x).Where(c => !double.IsNaN(c.SwampingRatio) && !double.IsInfinity(c.SwampingRatio)).MinBy(c => c.SwampingRatio);
@@ -1630,6 +1643,33 @@ internal static class SeriesReport
         return (RunReport.Shown(worst.SwampingRatio, 1) >= Th.SwampingRatioOk ? T("GOOD", "BUNA") : T("MARGINAL", "LA LIMITA"), T(
             $"{bg}; the weakest is channel {worst.Name}: shot/read {ratio} (good from {ok}), {adds}",
             $"{bg}; cel mai slab e canalul {worst.Name}: shot/citire {ratio} (bine e de la {ok}), {adds}"));
+    }
+
+    /// <summary>
+    /// Why the session has no read noise, in plain words (R-024): no bias at all, one bias
+    /// where two are needed, or, with two or more, the first two, by their file names, which
+    /// could not be read or are not the same size (the read noise is taken from those two
+    /// alone).
+    /// </summary>
+    /// <param name="r">The result of a series run without a read noise; not null.</param>
+    /// <returns>
+    /// `the biases are missing`, `there is only one bias, and two are needed`, or `the first
+    /// two biases, A.NEF and B.NEF, could not be read or are not the same size`.
+    /// </returns>
+    private static string NoReadNoise(SeriesResult r)
+    {
+        IReadOnlyList<string> biases = r.Session.Biases;
+        if (biases.Count < 2)
+        {
+            return biases.Count == 0
+                ? T("the biases are missing", "lipsesc bias-urile")
+                : T("there is only one bias, and two are needed", "e un singur bias, si trebuie doua");
+        }
+
+        string first = Path.GetFileName(biases[0]), second = Path.GetFileName(biases[1]);
+        return T(
+            $"the first two biases, {first} and {second}, could not be read or are not the same size",
+            $"primele doua bias-uri, {first} si {second}, nu s-au putut citi sau nu au aceeasi marime");
     }
 
     /// <summary>

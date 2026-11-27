@@ -337,7 +337,12 @@ writes `-` for it and `Exposure` ends its row in words, never with `NaN %` (R-02
 measured frames, those flagged `ShortExposure` left out (unless every measured frame is,
 when they are sampled all the same), since a frame with almost no sky
 reads a ratio near zero that the summary's verdict, the weakest channel of the sample, would
-take for the session's (ADR 0047).
+take for the session's (ADR 0047). When a piece is missing the two producers say which:
+`SeriesReport.NoReadNoise` reads the session's bias list (none, one, or two and more, whose
+first two are then named, since `SeriesRun.ReadNoise` reads those two alone and returns
+nothing when they cannot be read or differ in size); an empty sample beside a read noise
+means no light was measured; and a sky trend without its two ends means fewer than two good
+frames (`TrendOf`), not a sky that was not measured (R-024).
 
 ## The report and the files (`SeriesReport`, `SeriesOutputs`)
 
