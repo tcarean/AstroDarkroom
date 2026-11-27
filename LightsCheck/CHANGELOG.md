@@ -430,14 +430,14 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   raws gave 174 lights, the first 87 unreadable, and two such files in `biases\` left the
   session without its read noise (R-002, ADR 0072; CR-032 of the review of 2026-11-13).
 - On the Dithering tab's two bar charts the first and the last frame's bars stood half outside
-  the plot, over the axis's labels and past the chart's edge, a quarter of the chart on a
-  session of two frames; every bar now stands inside the plot, 40 px wide at most. On a
+  the plot, over the axis's labels and past the chart's edge; on a session of two frames each
+  bar was a third of the chart wide. Every bar now stands inside the plot, 40 px wide at most. On a
   session with a very large step (a re-centring, a meridian flip) the label of the 10 px line
   was painted over that of the 5 px line; the two are now written side by side (R-102;
   CR-035 of the review of 2026-11-13).
 - With a plate solve, a trail is judged against the direction of RA the solve gives, no longer
-  against the image axis nearest to it: with the camera turned 25 to 65 degrees from RA no
-  frame could read `trail on RA`, and a tracking trail read `oblique`. Nothing changes for a
+  against the image axis nearest to it: with the camera turned 25 to 65 degrees from RA a
+  trail that lay exactly along RA read `oblique`, the word for a knock. Nothing changes for a
   camera mounted square to the axes, nor without a plate solve (R-033, ADR 0073; CR-036 of
   the review of 2026-11-13).
 

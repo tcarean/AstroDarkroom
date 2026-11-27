@@ -11,7 +11,7 @@ DEC` or `oblique` (R-033), and the `trail direction` row says the same of the se
 angle. The rule compared the trail's angle with the image axis nearest to RA, within
 `Th.TrailAxisTolerance` (25 degrees): `Wcs.RaAxis` reduces the plate solve to `X` or `Y`, though
 the solve read a moment before holds the true direction of RA in the image. With the camera
-turned 25 to 65 degrees from RA no trail could read `on RA`: on a solve turned by 35 degrees a
+turned 25 to 65 degrees from RA a trail along RA could not read `on RA`: on a solve turned by 35 degrees a
 frame trailed exactly along RA has a trail at 35 degrees, 35 from one image axis and 55 from
 the other, and read `oblique`, the word for a knock or for both axes at once. The review of
 2026-11-13 (CR-036, `owner`: R-025 and R-033 stated the rule on the image's axes and the code

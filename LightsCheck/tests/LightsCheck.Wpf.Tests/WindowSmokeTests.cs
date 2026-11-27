@@ -644,6 +644,22 @@ public class WindowSmokeTests
                 Assert.True(bars[i].Width > 0 && bars[i].Width <= 40 + 1e-6, $"bar {i + 1} of {frames} is {bars[i].Width:F1} px wide");
             }
 
+            // 70 % of its slot wide, 2 px at least and 40 at most, in the middle of the slot. With
+            // 600 frames a slot is under a pixel: the 2 px bars of the first and the last frame
+            // are the two cut at the plot's edges.
+            double slot = plot.Width / frames, width = Math.Clamp(0.7 * slot, 2, 40);
+            for (int i = 0; i < bars.Count; i++)
+            {
+                if (frames == 600 && (i == 0 || i == bars.Count - 1))
+                {
+                    Assert.True(bars[i].Width < 2, $"bar {i + 1} of 600 is {bars[i].Width:F2} px wide, not cut");
+                    continue;
+                }
+
+                Assert.Equal(width, bars[i].Width, 6);
+                Assert.Equal(plot.Left + (i + 0.5) * slot, (bars[i].Left + bars[i].Right) / 2, 6);
+            }
+
             if (frames <= 87)
             {
                 for (int i = 1; i < bars.Count; i++)
@@ -682,11 +698,12 @@ public class WindowSmokeTests
     /// few pixels apart and the second label was painted over the first, which could not be
     /// read; from about 58 px they touched. The second label is then written to the left of the
     /// first, still above its own line and inside the plot. With lines far enough apart both
-    /// stay at the right end, as before.
+    /// stay at the right end, as before. The middle case is 80 px, where the boxes overlap by
+    /// a few pixels, not the 60 px at which they only touch and another font could part them.
     /// </summary>
     [Theory]
     [InlineData(130.0, true)]
-    [InlineData(60.0, true)]
+    [InlineData(80.0, true)]
     [InlineData(22.0, false)]
     public void R102_TwoGuideLabelsNeverCoverEachOther(double largestStep, bool beside)
         => _sta.Invoke(() =>
@@ -713,6 +730,26 @@ public class WindowSmokeTests
             {
                 Assert.Equal(move.Right, spot.Right, 6);
             }
+        });
+
+    /// <summary>
+    /// A guide label is moved beside another only while it stays inside the plot (R-102): on a
+    /// chart too narrow for the two side by side, 200 px, the second label stays at the right
+    /// end, over the first, rather than run out over the axis's labels.
+    /// </summary>
+    [Fact]
+    public void R102_AGuideLabelWithNoRoomBesideAnotherStaysInsideThePlot()
+        => _sta.Invoke(() =>
+        {
+            List<GuideLine> guides = [new(5, "move >= 5 px", VerdictPalette.Warn), new(10, "10 px: another spot", VerdictPalette.Good)];
+            List<ChartPoint> pts = [new(1, 1.5, "1", VerdictPalette.Neutral), new(2, 130, "2", VerdictPalette.Neutral), new(3, 1.5, "3", VerdictPalette.Neutral)];
+            SeriesChart chart = new() { Points = pts, Guides = guides, Bars = true, Minimum = 0 };
+            Render(chart, 200, 200);
+
+            Rect plot = chart.PlotArea, move = chart.GuideLabelRects[0], spot = chart.GuideLabelRects[1];
+            Assert.True(move.Width + spot.Width > plot.Width, "the chart has room for both labels side by side: the case shows nothing");
+            Assert.True(move.Left >= plot.Left && spot.Left >= plot.Left, $"a guide label starts at {Math.Min(move.Left, spot.Left):F1}, the plot at {plot.Left:F1}");
+            Assert.Equal(move.Right, spot.Right, 6);
         });
 
     /// <summary>

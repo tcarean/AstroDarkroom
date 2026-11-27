@@ -283,7 +283,8 @@ null when no frame carries an exposure. The RA axis comes from the WCS
 when a solved FITS sits at the root (Siril's result: `PC1_2` dominates `PC1_1`, so RA runs
 along Y on the D3300 frames), else from the vector mean of the trail angles of the trailed
 frames, stated as an assumption; a frame flagged `ShortExposure` is not among them, though it
-keeps its `Trailed` flag (ADR 0061). Beside the axis the analysis keeps the direction RA runs
+keeps its `Trailed` flag (ADR 0061). Beside the axis, `Analyze` works out, for this step alone (the result does not carry it; the log's
+line of the solve does), the direction RA runs
 along in the image, in degrees from x with y down, the convention of a frame's trail angle:
 with a solve `Wcs.RaDirectionDeg`, the direction along which DEC does not change (from the DEC
 row of the matrix, `(Pc22, -Pc21)` in the solved frame's pixels, the y term reversed for raws

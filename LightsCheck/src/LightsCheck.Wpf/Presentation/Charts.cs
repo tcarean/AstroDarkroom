@@ -44,7 +44,10 @@ public sealed record ChartPoint(double X, double Y, string Label, Color Colour, 
 
 /// <summary>A horizontal guide line at a value, with its label.</summary>
 /// <param name="Value">The value on the y axis the line is drawn at, in the chart's unit.</param>
-/// <param name="Label">The text drawn above the line's right end.</param>
+/// <param name="Label">
+/// The text drawn above the line's right end, or to the left of another guide's label it would
+/// cover there (R-102).
+/// </param>
 /// <param name="Colour">The colour of the dashed line and of its label.</param>
 public sealed record GuideLine(double Value, string Label, Color Colour);
 

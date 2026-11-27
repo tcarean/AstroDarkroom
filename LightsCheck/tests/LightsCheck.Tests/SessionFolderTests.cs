@@ -116,9 +116,17 @@ public class SessionFolderTests
         Assert.Equal(2, f.Biases.Count);
         Assert.Single(f.Darks);
         Assert.DoesNotContain(f.Lights.Concat(f.Biases).Concat(f.Darks), p => Path.GetFileName(p).StartsWith('.'));
-        string first = Path.GetFileName(f.Lights[0]);
-        Assert.Contains(log.Messages, m => m.Contains("._" + first, StringComparison.Ordinal) && m.Contains("left out", StringComparison.Ordinal));
-        Assert.Contains(log.Messages, m => m.Contains(f.LightsDir, StringComparison.Ordinal) && m.Contains("2 files left out", StringComparison.Ordinal));
+        // A Debug line for each file left out, the second as well as the first, which the
+        // folder's own line names too; an Info line for each folder with its count.
+        foreach (string light in f.Lights)
+        {
+            string sidecar = Path.Combine(f.LightsDir, "._" + Path.GetFileName(light));
+            Assert.Contains(log.Events, e => e.Level == NLog.LogLevel.Debug && e.Message.StartsWith(sidecar + " left out of the frames", StringComparison.Ordinal));
+        }
+
+        Assert.Contains(log.Events, e => e.Level == NLog.LogLevel.Info && e.Message.StartsWith(f.LightsDir + ": 2 files left out of the frames", StringComparison.Ordinal));
+        Assert.Contains(log.Events, e => e.Level == NLog.LogLevel.Info && e.Message.StartsWith(f.BiasesDir + ": 2 files left out of the frames", StringComparison.Ordinal));
+        Assert.Contains(log.Events, e => e.Level == NLog.LogLevel.Info && e.Message.StartsWith(f.DarksDir + ": 1 file left out of the frames", StringComparison.Ordinal));
 
         // biases\ with sidecar files alone is a session without biases; lights\ with them alone has no frame.
         foreach (string bias in f.Biases)
