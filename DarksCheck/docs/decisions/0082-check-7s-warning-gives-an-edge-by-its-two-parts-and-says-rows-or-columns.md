@@ -1,4 +1,4 @@
-# 0082. Check 7's warning names the edge that is not glow, and rows or columns
+# 0082. Check 7's warning gives an edge by its two parts, and says rows or columns
 
 Date: 2026-11-27
 Status: accepted 2026-11-27
@@ -30,14 +30,24 @@ The owner approved the texts on 2026-11-27, with the plan
 (`docs/plans/2026-11-27-fix-cr-036-to-cr-040.md`).
 
 1. **The verdict stays as R-040 has it**, on the whole offset. No verdict changes.
-2. **The words name the edge**: when the offset is over `Th.LeakAdu` and the glow part is not,
-   `ATENTIE: +3.00 ADU-eq la stanga fata de centru, care nu cresc cand senzorul se incalzeste,
-   deci nu e glow: verificarea 3 spune ce e`. Check 3 holds the split, the cause and the advice
-   (R-029); check 7 does not repeat them.
+2. **The words name the edge by its two parts**, when the offset is over `Th.LeakAdu` and the
+   glow part is not: `ATENTIE: +1.26 ADU-eq la stanga fata de centru: partea care creste cand
+   senzorul se incalzeste (glow) e +1.00, partea care nu creste e +0.30; verificarea 3 spune ce
+   e`. The two figures are the split's glow and constant, the ones check 3's verdict and the
+   `glow` row print. Check 3 holds the cause and the advice (R-029); check 7 does not repeat
+   them.
+
+   The words the owner first approved with the plan said of the whole edge `care nu cresc cand
+   senzorul se incalzeste, deci nu e glow`. The review of the branch showed, and a run
+   confirmed, an edge that is partly glow: offset +1.26, glow +1.00, constant +0.30. Check 3
+   read `creste cand senzorul se incalzeste (glow +1.00, constant +0.30): e glow-ul senzorului,
+   dark-urile raman bune` and check 7, three sections down, `nu e glow`. Asked which of the two
+   is right, the owner was shown that the split measures both parts and that the new sentence
+   was the wrong one, and chose on 2026-11-27 the sentence that gives the two parts.
 3. **The tail goes with what the sensor does.** `; fara dark-uri, desenul acesta ramane in
-   lights` follows the banding or the glow. An edge that does not grow with the warming may be
-   light that got into the camera while the darks were taken; that light is not in the lights,
-   so the tail would be false of it.
+   lights` follows the banding or the glow. The part of an edge that does not grow with the
+   warming may be light that got into the camera while the darks were taken; that light is not
+   in the lights, so the tail would be false of it.
 4. With banding over its limit too, the banding keeps its sentence and its tail and the edge
    comes last, after `; in plus, `.
 5. A glow part over the limit keeps `glow de +3.00 ADU-eq`, and so does an offset no split could
@@ -59,6 +69,9 @@ The owner approved the texts on 2026-11-27, with the plan
   verdict would change without a requirement asking for it.
 - **Repeating check 3's cause here** (`e lumina intrata in aparat`): two rows to keep in step
   for one finding; check 3 is three sections up.
+- **Calling the edge `not glow`, or `glow` when check 3's cause is glow**: either word is said
+  of the whole edge and is false of a part of it whenever both parts are there. The split
+  gives the two figures; the verdict prints them.
 
 ## Consequences
 

@@ -32,8 +32,9 @@ The owner approved the texts on 2026-11-27, with the plan
    (setarea ta)`, as the gain's is. With the default the sentence is as it was, `la fiecare 6
    grade`.
 3. **A factor under 0.1 keeps its first two digits that count** (`DarkReport.Small`): `0.0042`,
-   `0.050`, `0.063`, a half going up. From 0.1 up it is printed as before, two decimals, so no
-   report of a set at ordinary settings changes. The rule is used wherever the factor is
+   `0.050`, `0.063`, a half going up. From 0.1 up it is printed as before, two decimals. Under
+   it, which is ISO 400 under 12 s and ISO 100 under 48 s, a factor that had two decimals gains
+   a digit (`0.06` becomes `0.063`), also where it did not read as zero. The rule is used wherever the factor is
    printed: the `1 ADU-eq` row of the header and of the scale section, the section's first
    paragraph, the `electroni` row (the factor, and the electrons of 1 ADU-eq from their one
    decimal: `0.0086 electroni`), and the line of the lights that do not give their settings.
@@ -54,7 +55,10 @@ The owner approved the texts on 2026-11-27, with the plan
 ## Consequences
 
 - A setting with more than two decimals (5.123) prints rounded to two, `5.12`: the box takes
-  any positive number, and two decimals of a degree are more than the rule is known to.
+  any positive number, and two decimals of a degree are more than the rule is known to. Two
+  readings follow from it, both of settings no one means: 6.004 reads `la fiecare 6 grade
+  (setarea ta)`, the default's figure with the mark, and a setting under 0.005 reads `la fiecare
+  0 grade (setarea ta)`. The second is the range of the box, CR-065 of the review, open.
 - The entry's second case, `1.00 ADU din fisier la ISO 0`, cannot happen: `FitsReader` and
   `RawReader` take an ISO or an exposure that is not above 0 as not given, so the row reads
   `fisierele nu spun ISO-ul sau expunerea ...`. Nothing was changed for it.

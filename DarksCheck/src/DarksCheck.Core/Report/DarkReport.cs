@@ -2004,9 +2004,10 @@ internal static class DarkReport
     /// The verdict row of check 7. A warning names what is over its limit (R-040): the banding,
     /// as the rows' or the columns' by <see cref="PatternVerdict.BandingOnColumns"/>, the glow,
     /// and an edge whose whole difference to the centre is over the limit while its glow
-    /// part is not, which is said not to be glow and left to check 3.
+    /// part is not, which is given by its two measured parts, the one that grows with the warming
+    /// and the one that does not, and left to check 3.
     /// </summary>
-    /// <param name="l">Check 3's verdict, for the edge's offset and its region.</param>
+    /// <param name="l">Check 3's verdict, for the edge's offset, its region and its split.</param>
     /// <param name="p">Check 7's verdict.</param>
     /// <param name="eq">The unit word of the figures.</param>
     /// <returns>The verdict's words, opening with OK, WARNING or UNMEASURED (OK, ATENTIE or
@@ -2039,12 +2040,15 @@ internal static class DarkReport
         string sensor = !banding && !glow ? "" : T(
             $"{(banding ? $"fixed banding of {F(p.BandingP2pAdu, 2)} {eq} {between}" : "")}{(banding && glow ? " and " : "")}{(glow ? $"glow of {Signed(p.GlowAdu, 2)} {eq}" : "")}; without darks this pattern stays in the lights",
             $"{(banding ? $"benzi fixe de {F(p.BandingP2pAdu, 2)} {eq} {between}" : "")}{(banding && glow ? " si " : "")}{(glow ? $"glow de {Signed(p.GlowAdu, 2)} {eq}" : "")}; fara dark-uri, desenul acesta ramane in lights");
-        // the edge that is not glow may be light that got into the camera with the darks, and is then not in the
-        // lights: no tail, and check 3 is the one that says what it is
-        string notGlow = !edge ? "" : T(
-            $"{Signed(l.OffsetAdu, 2)} {eq} at the {RegionName(l.Where)} against the centre, which does not grow as the sensor warms, so it is not glow: check 3 says what it is",
-            $"{Signed(l.OffsetAdu, 2)} {eq} la {RegionName(l.Where)} fata de centru, care nu cresc cand senzorul se incalzeste, deci nu e glow: verificarea 3 spune ce e");
-        return VerdictWord(Verdict.Warning) + ": " + sensor + (sensor.Length > 0 && edge ? T("; also ", "; in plus, ") : "") + notGlow;
+        // the edge over the limit whose glow part is under it: its two parts as the split measured them, the
+        // figures of check 3 and of the glow row, so the verdict says neither "glow" nor "not glow" of the whole.
+        // The part that does not grow may be light that got into the camera with the darks, which is not in the
+        // lights: no tail, and check 3 is the one that says what it is. An edge here always has a split: without
+        // one the glow figure is the whole offset, which is over the limit
+        string parts = !edge || l.Split is not EdgeSplit s ? "" : T(
+            $"{Signed(l.OffsetAdu, 2)} {eq} at the {RegionName(l.Where)} against the centre: the part that grows as the sensor warms (glow) is {Signed(p.GlowAdu, 2)}, the part that does not is {Signed(s.ConstantAdu, 2)}; check 3 says what it is",
+            $"{Signed(l.OffsetAdu, 2)} {eq} la {RegionName(l.Where)} fata de centru: partea care creste cand senzorul se incalzeste (glow) e {Signed(p.GlowAdu, 2)}, partea care nu creste e {Signed(s.ConstantAdu, 2)}; verificarea 3 spune ce e");
+        return VerdictWord(Verdict.Warning) + ": " + sensor + (sensor.Length > 0 && parts.Length > 0 ? T("; also ", "; in plus, ") : "") + parts;
     }
 
     /// <summary>The verdict row of check 8.</summary>

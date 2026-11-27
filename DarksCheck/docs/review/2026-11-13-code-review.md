@@ -179,6 +179,7 @@ each pair has the same defect unless the entry says otherwise.
 | CR-089 | 3 | some setups | confirmed | A FITS with decimals is still told that its file's values go up 1 by 1 ADU, and a folder that mixes float and whole-number FITS is described by its first frame | open |
 | CR-090 | 3 | some setups | confirmed | Biases without a colour order beside darks with one get `P1` to `P4` with no word on what they are; the lights' CSV is named by the darks' positions; the unreadable-biases warning names `--out` in the window | open |
 | CR-091 | 3 | some setups | confirmed | On a short series the limits of the scale section, given in the file's ADU, print as `0.0 ADU` | open |
+| CR-092 | 1 | some setups | to measure | At the ends of the fixed banding's profiles the running median is the first or last value: a lone row or column there is not seen, a repeating pattern that includes it reads about twice its size | open |
 
 The files copied from LightsCheck have their own entries, CP-1 to CP-12, in their own section;
 five of them are of severity 1.
@@ -808,7 +809,7 @@ five of them are of severity 1.
 - Should: name what exceeds (R-040), or not warn.
 - Test: `R040_FixedRowBandingOnEveryFrameIsAPattern` covers the banding only.
 - Evidence: confirmed.
-- Status: fixed 4fb36c63 (the verdict stays a WARNING, as R-040 has it, and names the edge: `WARNING: +3.00 ADU-eq at the left against the centre, which does not grow as the sensor warms, so it is not glow: check 3 says what it is`, without the tail on what stays in the lights, which follows only the banding or the glow; with banding over its limit too the edge comes last, after `; also `; texts approved by the owner; shown by a run: eight darks warming 0.8 to 1.2 whose left edge is 3 ADU up and fades over 64 columns, with flat biases, read `ATENTIE: ; fara dark-uri, desenul acesta ramane in lights`. `DarkReport.Pattern` reads check 3's `LeakVerdict` for the offset; R-040, ADR 0082)
+- Status: fixed 4fb36c63 (the verdict stays a WARNING, as R-040 has it, and names the edge by its two parts as check 3's split measured them: `WARNING: +1.26 ADU-eq at the left against the centre: the part that grows as the sensor warms (glow) is +1.00, the part that does not is +0.30; check 3 says what it is`, without the tail on what stays in the lights, which follows only the banding or the glow; with banding over its limit too the edge comes last, after `; also `. The words first approved said of the whole edge that it does not grow, `so it is not glow`; the review of the branch showed an edge that is partly glow, which check 3 calls the sensor's glow, and the owner chose the two parts on 2026-11-27, in the commit that applies that review; shown by a run: eight darks warming 0.8 to 1.2 whose left edge is 3 ADU up and fades over 64 columns, with flat biases, read `ATENTIE: ; fara dark-uri, desenul acesta ramane in lights`. `DarkReport.Pattern` reads check 3's `LeakVerdict` for the offset; R-040, ADR 0082)
 
 ### CR-038 Check 7 calls the worst banding "row" when it is the columns'
 
@@ -1005,6 +1006,10 @@ five of them are of severity 1.
 - What happens: the test is on the exact value, the text prints it rounded. Two such cases are
   already guarded (`EndDegrees`, `StackPercent`; R-023 and R-024 ask for it there).
 - Test: none at these edges.
+- Note of 2026-11-27: one more of the kind, in check 7's verdict (`Report/DarkReport.cs`,
+  `Pattern`): a banding a hair over `Th.BandingAdu` reads `fixed banding of 2.00 ADU-eq`, a
+  warning over a limit of 2.0; and a glow part a hair under `Th.LeakAdu` reads `(glow) is +1.00`
+  in the sentence of an edge whose glow part is under the limit.
 - Evidence: confirmed. Same as LightsCheck's CR-017 and CR-040.
 - Status: open
 
@@ -1143,6 +1148,10 @@ five of them are of severity 1.
 - Where: `MainViewModel.cs:773` (`ParseDouble`: parses and `v > 0`), `:459-461`.
 - Case: `1e999` in `SIGNAL / ISO STOP` with darks at ISO 800: an infinite factor, every ADU-eq
   0, the index and the verdicts follow; no red border. No upper range either (`20` for `2.0`).
+- Note of 2026-11-27: since CR-039 the drift verdict writes the doubling as it was set, to two
+  decimals. A setting under 0.005 then reads `doubles every 0 degrees (your setting)`, and 6.004
+  reads `every 6 degrees (your setting)`, the default's figure with the mark. Both go with the
+  range the box takes.
 - Evidence: confirmed for the parse; the figures downstream were not traced.
 - Status: open
 
@@ -1963,11 +1972,42 @@ Entries added after the review, by the task that met them (ADR 0052, point 7).
   too, wherever a product is under 0.1 ADU: `R033_TheScaleSectionNamesTheHotLimitTheSetWasCountedAt`
   pins the row at ISO 400 and 20 s and is rewritten with the rule, so the owner sees the figures
   first.
+- Also: `Report/DarkReport.cs` (`LightsRows`: `in the files {F(o.RatioInFiles, 2)} times`, and the
+  two REDO verdicts of sets at other settings, which print the same ratio): lights or a partner
+  at much shorter settings than the darks have a ratio in the files under 0.005, printed `0.00
+  times`. Seen by the review of the branch that fixed CR-040; read, not run.
 - Not this entry: the measured figures given in the file's ADU (`in the file: glow +0.00,
   constant +0.00 ADU`, `= +0.00 ADU in the file`), which are small there in fact.
 - Found by the task that fixed CR-040, 2026-11-27.
 - Evidence: confirmed (read; not run).
 - Status: open
+
+### CR-092 At the ends of the fixed banding's profiles the running median is the first or last value: a lone row or column there is not seen, a repeating pattern that includes it reads about twice its size
+
+- Where: `Analysis/Planes.cs` (`MedianFilter`: the ends are padded by repeating the first and the
+  last value); used for the master's row and column profiles with `Th.BandingWindow` (101) in
+  `Analysis/DarkSeriesAnalyzer.cs`, whose peak to peak check 7 judges (`DarkVerdicts.cs`,
+  `Judge`: `p2p`).
+- What happens: at index 0 the window of 101 holds 51 copies of the first value, more than half,
+  so the running median there is the first value itself and the first row or column reads 0
+  against it, whatever it is. Two cases follow, both read from the code. (a) A first row that
+  alone sits X off the rest: from index 1 on its copies are under half the window, the median
+  is the rest's level, and the row is not seen at all. (b) A pattern that repeats and includes
+  the first row: near the start the copies of the first value and the pattern's own rows
+  together are over half the window, the median is the high level there, and the ordinary rows
+  read about -X; further in the pattern's rows read +X. The peak to peak is about 2X where the
+  pattern is X.
+- Case: (b) on the run of ADR 0082, four synthetic darks whose every eighth column, the first
+  among them, is 5 ADU up read a column peak to peak of 10.64. (a) was not run. Neither was
+  looked for on a real master.
+- Deliberate: the padding is scipy's `mode='nearest'`, as the prototype has it (ADR 0003).
+- Should: measured first on the real masters, with the first and last rows and columns looked
+  at; then the owner's choice (a window that shrinks at the ends, or another padding). A formula change: `/validate`, and R-040's Smida figures (0.39 and 0.17).
+- Found by the review of the branch that fixed CR-038, 2026-11-27; the mechanism was read, the
+  figure of 10.64 is from a run.
+- Evidence: to measure.
+- Status: open
+
 
 ## How the list is used
 

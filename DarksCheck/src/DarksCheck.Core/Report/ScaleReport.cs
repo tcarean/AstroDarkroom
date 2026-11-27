@@ -173,7 +173,8 @@ internal static class ScaleReport
     /// <summary>
     /// The words for a sky that does not come out above the black (<see cref="SkyShows"/> is
     /// false), with where it reads against the black; a sky no light gives has no figure, and the
-    /// bracket is left out.
+    /// bracket is left out. That last case is kept for the record's sake: <see cref="StackNoise"/>
+    /// allows a sky of NaN, and every light that decodes has a sky today.
     /// </summary>
     /// <param name="st">The lights' figures; not null.</param>
     /// <returns>The clause, in the run's language, without a capital or a full stop.</returns>

@@ -255,8 +255,8 @@ map's offset, the whole of it (`PatternVerdict.GlowAdu` is only its glow part on
 measured, so `DarkReport.Pattern` reads check 3's `LeakVerdict` too: a warning names the
 banding, as the rows' or the columns' by `PatternVerdict.BandingOnColumns`, which `Judge` sets
 where it takes the larger of the two peak to peaks, and the glow, which carry the tail on what stays in the lights without darks, and an
-offset over `Th.LeakAdu` whose glow part is under it as an edge that is not glow, left to
-check 3, R-040, ADR 0082);
+offset over `Th.LeakAdu` whose glow part is under it by its two parts, the split's glow and
+constant, the figures check 3 prints, and leaves what they are to check 3, R-040, ADR 0082);
 the dead and saturated counts; and whether the frames are enough, the next section. The hot levels have a floor of `Th.MinHotAdu` raw ADU
 (`DarkSeriesAnalyzer.HotLevel`), and a text that names a level names it as it was counted:
 `HotLevelEq` gives the level in ADU-eq, the floor over the factor where `HotLifted` says the
