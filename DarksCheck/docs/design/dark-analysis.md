@@ -254,9 +254,15 @@ over the read noise beside it; the pattern from the worst structured banding and
 the dead and saturated counts; and whether the frames are enough, the next section. The hot levels have a floor of `Th.MinHotAdu` raw ADU
 (`DarkSeriesAnalyzer.HotLevel`), and a text that names a level names it as it was counted:
 `HotLevelEq` gives the level in ADU-eq, the floor over the factor where `HotLifted` says the
-set's settings raise it, and `DarkReport.HotLimit` is that for `Th.HotAdu`. Levels raised to
-one floor were counted alike, so `DarkReport.Levels` and `OverlapRow` print that limit once
-(`SameLimit`), and `ScaleReport.HotLimitWords` says why it is not 20 (R-033, ADR 0078). The dead
+set's settings raise it, and `DarkReport.HotLimit` is that for `Th.HotAdu`. `DarkReport.LimitText`
+prints a limit: the level's own number when it is not raised, a raised one to the whole ADU-eq,
+with one or two decimals when the whole number would read as one of the thresholds (`19.7`,
+`20.1`), and as the threshold when two decimals cannot tell it from one. Every text takes the
+figure from it, so `DarkReport.Levels` and `OverlapRow` drop an entry whose label is the next
+one's (levels raised to one floor were counted alike), and `ToldAsRaised`, a level raised whose
+limit prints as another number than its own, decides the note of `Levels` and whether
+`ScaleReport.HotLimitWords` and the fourth paragraph say why the limit is not 20 (R-033, ADR
+0078). The dead
 limit is raw, and the biases' plane figures are not normalised. `DarkReport` prints the
 words; `DarkOutputs` writes the report, two CSV files and three grey PNG maps of the
 reference plane, refuses a folder inside the session (the console checks that before the

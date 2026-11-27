@@ -695,7 +695,11 @@ public partial class LoggingTests
         }
         finally
         {
-            File.SetAttributes(kept, FileAttributes.Normal);
+            // a file the product removed after all has no attribute to reset: the assertion above says so
+            if (File.Exists(kept))
+            {
+                File.SetAttributes(kept, FileAttributes.Normal);
+            }
         }
     }
 

@@ -424,8 +424,9 @@ internal static class DarkReport
         {
             OverlapAtLevel o = overlap[k];
 
-            // levels the darks' settings raise to one limit were counted alike: that limit stands once (R-033)
-            if (k + 1 < overlap.Count && SameLimit(o.UsedAdu, overlap[k + 1].UsedAdu))
+            // levels the darks' settings raise to one limit were counted alike, and so were levels whose
+            // limits no decimal shown tells apart: that limit stands once, with the last one's count (R-033)
+            if (k + 1 < overlap.Count && LimitText(o.UsedAdu, o.LevelAdu) == LimitText(overlap[k + 1].UsedAdu, overlap[k + 1].LevelAdu))
             {
                 continue;
             }
@@ -593,11 +594,12 @@ internal static class DarkReport
     internal static string FrameTableHeader(DarkSeriesResult r)
     {
         ArgumentNullException.ThrowIfNull(r);
-        // the last column is named by the limit the frames were counted at (R-033), right-aligned over its figures
+        // the last column is named by the limit the frames were counted at (R-033), right-aligned over its
+        // figures; a name longer than five characters (`>20.04`) keeps its space and stands that much to the right
         string hot = HotColumnHeader(r);
         return T(
-            $"     no  file                  time        mean   noise   diff.   bands      hot     end   light    side{hot,6}   {FrameTableNote(r)}",
-            $"     nr  fisier                ora        medie  zgomot    dif.   benzi   fierb. sfarsit  lumina  latura{hot,6}   {FrameTableNote(r)}");
+            $"     no  file                  time        mean   noise   diff.   bands      hot     end   light    side {hot,5}   {FrameTableNote(r)}",
+            $"     nr  fisier                ora        medie  zgomot    dif.   benzi   fierb. sfarsit  lumina  latura {hot,5}   {FrameTableNote(r)}");
     }
 
     /// <summary>
@@ -671,7 +673,10 @@ internal static class DarkReport
     /// A hot-pixel limit as the texts print it (R-033): the level itself when the set's settings
     /// do not raise it; a raised limit to the whole ADU-eq, unless that reads as one of the
     /// thresholds' own numbers (5 ADU in the file can come to 19.7 or 20.1 ADU-eq, which are not
-    /// the threshold of 20), and then with the one or two decimals that tell it apart.
+    /// the threshold of 20), and then with the one or two decimals that tell it apart. A limit
+    /// that two decimals cannot tell from a threshold (within 0.005 of it) is that threshold's
+    /// for every text: it prints as the threshold, entries that print alike stand once, and
+    /// <see cref="ToldAsRaised"/> does not call a level raised to its own number raised.
     /// </summary>
     /// <param name="used">The limit the pixels were counted at, in ADU equivalent
     /// (<see cref="DarkSeriesAnalyzer.HotLevelEq"/>).</param>
@@ -680,14 +685,12 @@ internal static class DarkReport
     /// <returns>The figure, invariant culture.</returns>
     internal static string LimitText(double used, double level)
     {
-        // not raised, or raised exactly onto a threshold (10 ADU-eq at a factor of 0.25 is counted at
-        // the very 5 ADU that 20 is): the threshold's own number is the truth
-        if (used == level || Th.HotLevelsAdu.Any(l => SameLimit(used, l)))
+        if (used == level)
         {
-            return F(used, 0);
+            return F(level, 0);
         }
 
-        for (int decimals = 0; decimals < 2; decimals++)
+        for (int decimals = 0; decimals <= 2; decimals++)
         {
             string text = F(used, decimals);
             if (!Th.HotLevelsAdu.Any(l => F(l, decimals) == text))
@@ -696,8 +699,21 @@ internal static class DarkReport
             }
         }
 
-        return F(used, 2);
+        // raised onto a threshold (10 ADU-eq at a factor of 0.25 is counted at the very 5 ADU that 20
+        // is), or so near it that no decimal shown tells them apart: the threshold's own number
+        return F(used, 0);
     }
+
+    /// <summary>
+    /// Whether the texts say of a level that the set's settings raise it (R-033): it is raised
+    /// (<see cref="DarkSeriesAnalyzer.HotLifted"/>) and its limit prints as another number than
+    /// its own. A level raised by less than a text can show is not said to be raised.
+    /// </summary>
+    /// <param name="level">The level, in ADU equivalent.</param>
+    /// <param name="norm">The set's normalisation factor, above 0.</param>
+    /// <returns>True when the texts name another limit for it than the level.</returns>
+    internal static bool ToldAsRaised(double level, double norm) =>
+        DarkSeriesAnalyzer.HotLifted(level, norm) && LimitText(DarkSeriesAnalyzer.HotLevelEq(level, norm), level) != F(level, 0);
 
     /// <summary>
     /// <see cref="HotLimit"/> as the texts print it (<see cref="LimitText"/>): <c>20</c>, or the
@@ -1820,18 +1836,20 @@ internal static class DarkReport
         List<string> parts = [];
         for (int k = 0; k < Th.HotLevelsAdu.Count; k++)
         {
-            double used = DarkSeriesAnalyzer.HotLevelEq(Th.HotLevelsAdu[k], d.Norm);
-            if (k + 1 < Th.HotLevelsAdu.Count && SameLimit(used, DarkSeriesAnalyzer.HotLevelEq(Th.HotLevelsAdu[k + 1], d.Norm)))
+            // levels that print as one limit stand once, with the last one's count: raised to one floor
+            // they were counted alike, and a floor no decimal shown tells from the next threshold is that
+            // threshold's
+            string limit = LimitText(DarkSeriesAnalyzer.HotLevelEq(Th.HotLevelsAdu[k], d.Norm), Th.HotLevelsAdu[k]);
+            if (k + 1 < Th.HotLevelsAdu.Count && limit == LimitText(DarkSeriesAnalyzer.HotLevelEq(Th.HotLevelsAdu[k + 1], d.Norm), Th.HotLevelsAdu[k + 1]))
             {
                 continue;
             }
 
             int total = d.Master.Sum(m => m.Above[k]);
-            string limit = LimitText(used, Th.HotLevelsAdu[k]);
             parts.Add(T($"above {limit}: {total}", $"peste {limit}: {total}"));
         }
 
-        double[] raisedLevels = Th.HotLevelsAdu.Where(l => DarkSeriesAnalyzer.HotLifted(l, d.Norm)).ToArray();
+        double[] raisedLevels = Th.HotLevelsAdu.Where(l => ToldAsRaised(l, d.Norm)).ToArray();
         string[] raised = raisedLevels.Select(l => F(l, 0)).ToArray();
         // the floor as the raised levels print it, with a decimal when it rounds onto a threshold's own number
         string floor = raisedLevels.Length == 0 ? "" : LimitText(Th.MinHotAdu / d.Norm, raisedLevels[0]);
@@ -1840,15 +1858,6 @@ internal static class DarkReport
             $"; pe acest set niciun prag nu coboara sub {floor} ADU-eq ({F(Th.MinHotAdu, 0)} ADU in fisier), ca zgomotul sa nu fie numarat: {AndList(raised, "si")} se numara ca {floor}");
         return string.Join("; ", parts) + T($"  [the master's pixels, {Eq(d)} above the black, all colours{raisedNote}]", $"  [pixeli ai masterului, {Eq(d)} peste negru, toate culorile{raisedNote}]");
     }
-
-    /// <summary>
-    /// Whether two limits in ADU equivalent are one limit: levels raised to the same floor, or a
-    /// level that falls exactly on it, were counted at the same value of the file.
-    /// </summary>
-    /// <param name="a">One limit, in ADU equivalent.</param>
-    /// <param name="b">The other.</param>
-    /// <returns>True when they differ by less than a billionth of their size.</returns>
-    private static bool SameLimit(double a, double b) => Math.Abs(a - b) <= 1e-9 * Math.Max(Math.Abs(a), Math.Abs(b));
 
     /// <summary>A list in words: <c>10</c>, <c>10 and 20</c>, <c>10, 20 and 50</c>.</summary>
     /// <param name="items">The items, at least one.</param>

@@ -162,10 +162,24 @@ internal static class ScaleReport
     /// <param name="g">The set's figures.</param>
     /// <returns>The words after <c>hot pixel:</c>, in the run's language.</returns>
     private static string HotLimitWords(Figures g) =>
-        DarkSeriesAnalyzer.HotLifted(Th.HotAdu, g.Norm)
+        DarkReport.ToldAsRaised(Th.HotAdu, g.Norm)
             ? T($"above {DarkReport.HotLimitText(g.Darks)} ADU-eq ({F(Th.MinHotAdu, 0)} ADU in the file: the limit is {F(Th.HotAdu, 0)} ADU-eq, but never under {F(Th.MinHotAdu, 0)} ADU in the file, so that noise is not counted as hot pixels)",
                 $"peste {DarkReport.HotLimitText(g.Darks)} ADU-eq ({F(Th.MinHotAdu, 0)} ADU in fisier: pragul e {F(Th.HotAdu, 0)} ADU-eq, dar niciodata sub {F(Th.MinHotAdu, 0)} ADU in fisier, ca zgomotul sa nu fie numarat ca pixeli fierbinti)")
-            : T($"above {F(Th.HotAdu, 0)} ADU-eq ({F(Th.HotAdu * g.Norm, 0)} ADU in the file)", $"peste {F(Th.HotAdu, 0)} ADU-eq ({F(Th.HotAdu * g.Norm, 0)} ADU in fisier)");
+            : T($"above {F(Th.HotAdu, 0)} ADU-eq ({InFile(g.Norm)} ADU in the file)", $"peste {F(Th.HotAdu, 0)} ADU-eq ({InFile(g.Norm)} ADU in fisier)");
+
+    /// <summary>
+    /// The hot limit, when it is not raised, in ADU of the file: whole, unless that reads as the
+    /// floor of <see cref="Th.MinHotAdu"/> while the limit is above it (at ISO 400 and 30.5 s it
+    /// is 5.08 ADU, and check 6 names 5 ADU as the floor of another limit), and then with a
+    /// decimal.
+    /// </summary>
+    /// <param name="norm">The set's normalisation factor, above 0.</param>
+    /// <returns>The figure, invariant culture.</returns>
+    private static string InFile(double norm)
+    {
+        double file = Th.HotAdu * norm;
+        return F(file, 0) == F(Th.MinHotAdu, 0) && F(file, 1) != F(Th.MinHotAdu, 1) ? F(file, 1) : F(file, 0);
+    }
 
     /// <summary>
     /// The pixels a figure on the reference position was measured on, for the rows: its colour and
@@ -235,7 +249,7 @@ internal static class ScaleReport
         // the paragraph is read in the console and in the written report too, which have no tab: the
         // maps are named as the window shows them and as the export writes them (CR-027)
         // on a set whose settings raise the hot limit the paragraph says so, and what it comes to (R-033)
-        string raised = !DarkSeriesAnalyzer.HotLifted(Th.HotAdu, g.Norm) ? "" : T(
+        string raised = !DarkReport.ToldAsRaised(Th.HotAdu, g.Norm) ? "" : T(
             $", but never under {F(Th.MinHotAdu, 0)} ADU in the file, so that noise is not counted: on this set that makes {DarkReport.HotLimitText(d)} ADU-eq",
             $", dar niciodata sub {F(Th.MinHotAdu, 0)} ADU in fisier, ca zgomotul sa nu fie numarat: pe acest set asta inseamna {DarkReport.HotLimitText(d)} ADU-eq");
         string p4 = T(

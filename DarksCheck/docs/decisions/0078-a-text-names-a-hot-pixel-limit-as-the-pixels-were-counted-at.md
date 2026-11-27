@@ -38,7 +38,7 @@ The owner approved the texts with the plan of 2026-11-26.
    numarat ca pixeli fierbinti)`, and the fourth paragraph `un pixel e fierbinte peste 20
    ADU-eq, dar niciodata sub 5 ADU in fisier, ca zgomotul sa nu fie numarat: pe acest set asta
    inseamna 30 ADU-eq`.
-4. **The window's sentence under the Hot pixels tab's title**, shown for every set, says that
+4. **The window's sentence on the Hot pixels tab**, under its rows, shown for every set, says that
    the lowest thresholds are raised on a short or low-ISO series, and no longer names 20.
 5. **The CSVs keep their column names** (`G1_above10`, ...). A data file whose columns are
    renamed from set to set is harder to read by program; R-026 says what the low columns hold
@@ -68,9 +68,16 @@ point 4.
   row reads `above 17`. Unless that would read as one of the thresholds' own numbers: at ISO 400
   and 30.5 s, 10 ADU-eq is raised to 19.7, which beside the real 20 printed `above 20` twice
   in one row, and at 29.8 s 20 ADU-eq is raised to 20.1, a raise from 20 to `20`. Such a
-  limit keeps the one or two decimals that tell it apart (`DarkReport.LimitText`); one raised
-  exactly onto a threshold is that threshold's limit and prints as it. Found by the review of
-  the branch, 2026-11-27.
-- The frames table's column name is as wide as its limit: `>9999` still fits the console's
-  column; a wider one (a factor under 1/2000, an exposure of a fraction of a second at a low
-  ISO) pushes the header one character.
+  limit keeps the one or two decimals that tell it apart (`DarkReport.LimitText`). One that two
+  decimals cannot tell from a threshold, raised exactly onto it or within 0.005 of it, is that
+  threshold's limit for every text: it prints as the threshold, entries that print alike stand
+  once, and a level whose limit prints as its own number is not said to be raised
+  (`DarkReport.ToldAsRaised`). The limit in the file follows: 20 ADU-eq that is 5.08 ADU reads
+  `(5.1 ADU in fisier)`, not the 5 ADU of the floor. Found by the two reviews of the branch,
+  2026-11-27.
+- The frames table's column name is as wide as its limit. Up to five characters (`>20`,
+  `>20.1`, `>9999`) it ends over its figures in the console. A longer one, a limit with two
+  decimals (`>20.04`) or with one decimal past 100 (`>100.3`), keeps its space after the
+  column before it and stands that much to the right of the figures. In the window the
+  column is 48 px wide; whether a name of six or seven characters is cut there was not
+  rendered.

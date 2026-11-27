@@ -32,8 +32,14 @@ public class HotLimitTests
     private static DarkSeriesResult Run(SessionFixture s, string? against = null) => DarkSeriesRun.Run(s.Root, new DarkOptions(Threads: 2, Against: against));
 
     /// <summary>Six quiet darks (noise 0.5 ADU, so no pixel passes 5 ADU by chance) with <see cref="Five"/>.</summary>
-    private static SessionFixture Short(double exposure, double iso = 400) =>
-        new SessionFixture().WithDarkSeries(6, i => new SyntheticDark { Seed = 100 + i, Noise = 0.5, Hot = Five }, exposure: exposure, iso: iso);
+    private static SessionFixture Short(double exposure, double iso = 400, IReadOnlyList<(int X, int Y, double Adu)>? hot = null) =>
+        new SessionFixture().WithDarkSeries(6, i => new SyntheticDark { Seed = 100 + i, Noise = 0.5, Hot = hot ?? Five }, exposure: exposure, iso: iso);
+
+    /// <summary>
+    /// <see cref="Five"/> with 11 ADU for 12: around 30 s the limit of 50 ADU-eq is 12.4 to 12.7 ADU in the file, and
+    /// a pixel of 12 would sit within the noise of it.
+    /// </summary>
+    private static readonly IReadOnlyList<(int X, int Y, double Adu)> ClearOfFifty = [(10, 10, 4), (21, 20, 7), (30, 31, 11), (41, 41, 40), (50, 50, 200)];
 
     private static string RowOf(IReadOnlyList<ReportRow> rows, string label) => rows.Single(r => r.Label == label).Value;
 
@@ -79,6 +85,61 @@ public class HotLimitTests
         // raised exactly onto a threshold: it is that threshold's limit
         Assert.Equal("20", DarkReport.LimitText(20, 10));
         Assert.Equal("50", DarkReport.LimitText(5 / 0.1, 20));
+        // and so is one that two decimals cannot tell from a threshold: no `20.00` beside `20`
+        Assert.Equal("20", DarkReport.LimitText(19.9967, 10));
+        Assert.Equal("20", DarkReport.LimitText(20.0033, 20));
+        Assert.Equal("10", DarkReport.LimitText(10.0033, 10));
+        Assert.Equal("20", DarkReport.LimitText(Math.BitIncrement(20.0), 20));
+        Assert.Equal("19.99", DarkReport.LimitText(19.99, 10));
+    }
+
+    /// <summary>
+    /// The second review: a limit raised to within 0.005 of a threshold printed `20.00` beside `20`. Two decimals
+    /// cannot tell it from the threshold, so it is that threshold's: the entries stand once, and a level is said to
+    /// be raised only when its limit prints as another number than its own.
+    /// </summary>
+    [Fact]
+    public void R033_ALimitTwoDecimalsCannotTellFromAThresholdIsThatThreshold()
+    {
+        // ISO 400 and 30.005 s: 10 ADU-eq is raised to 19.997, 20 is not raised
+        using SessionFixture over = Short(exposure: 30.005, hot: ClearOfFifty);
+        DarkSeriesResult o = Run(over);
+        Assert.True(DarkSeriesAnalyzer.HotLifted(10, o.Darks.Norm));
+        Assert.False(DarkSeriesAnalyzer.HotLifted(20, o.Darks.Norm));
+        Assert.Equal(
+            "peste 20: 4; peste 50: 2; peste 100: 2; peste 500: 1  [pixeli ai masterului, ADU-eq peste negru, toate culorile; pe acest set niciun prag nu coboara sub 20 ADU-eq (5 ADU in fisier), ca zgomotul sa nu fie numarat: 10 se numara ca 20]",
+            Check(o, ReportCheck.HotPixels)[0].Value);
+
+        // ISO 400 and 29.995 s: 20 ADU-eq is raised to 20.003, which no text can show as other than 20
+        using SessionFixture under = Short(exposure: 29.995, hot: ClearOfFifty);
+        DarkSeriesResult u = Run(under);
+        Assert.True(DarkSeriesAnalyzer.HotLifted(20, u.Darks.Norm));
+        IReadOnlyList<ReportRow> hot = Check(u, ReportCheck.HotPixels);
+        Assert.Equal(
+            "peste 20: 4; peste 50: 2; peste 100: 2; peste 500: 1  [pixeli ai masterului, ADU-eq peste negru, toate culorile; pe acest set niciun prag nu coboara sub 20 ADU-eq (5 ADU in fisier), ca zgomotul sa nu fie numarat: 10 se numara ca 20]",
+            hot[0].Value);
+        Assert.Equal("pe culori, peste 20", hot[1].Label);
+        Assert.Equal(">20", DarkReport.HotColumnHeader(u));
+        // no raise from 20 to 20 is explained
+        Assert.StartsWith("pixel fierbinte: peste 20 ADU-eq (5 ADU in fisier); ", RowOf(ScaleReport.Rows(u), "praguri pe set"), StringComparison.Ordinal);
+        Assert.StartsWith("Pragurile: un pixel e fierbinte peste 20 ADU-eq. Pe harti ", ScaleReport.Paragraphs(u)[3], StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The second review: the decimals of a raised limit in check 2's tables, which the tests saw only as `30`.
+    /// At ISO 400 and 30.5 s the master's 10 ADU-eq is counted at 19.7 and its 20 at 20: two rows, two names.
+    /// </summary>
+    [Fact]
+    public void R033_Check2KeepsTheDecimalOfARaisedLimitBesideAThreshold()
+    {
+        using SessionFixture s = new SessionFixture()
+            .WithDarkSeries(6, i => new SyntheticDark { Seed = 100 + i, Noise = 0.5, Hot = SyntheticLight.Lattice }, exposure: 30.5)
+            .WithLights(4, i => new SyntheticLight { Seed = 300 + i, Hot = SyntheticLight.Lattice }, exposure: 30.5);
+        DarkSeriesResult r = Run(s);
+        foreach (string label in new[] { "in masterul dark", "masterul in lights" })
+        {
+            Assert.Equal(["peste 19.7", "peste 20", "peste 50", "peste 100"], Check(r, ReportCheck.Lights).Single(x => x.Label == label).Table!.Rows.Select(c => c[0]));
+        }
     }
 
     [Fact]
@@ -148,7 +209,7 @@ public class HotLimitTests
     [Fact]
     public void R033_ARaisedLimitThatRoundsOntoAThresholdKeepsADecimal()
     {
-        using SessionFixture above = Short(exposure: 30.5);
+        using SessionFixture above = Short(exposure: 30.5, hot: ClearOfFifty);
         DarkSeriesResult a = Run(above);
         Assert.Equal(
             "peste 19.7: 4; peste 20: 4; peste 50: 2; peste 100: 2; peste 500: 1  [pixeli ai masterului, ADU-eq peste negru, toate culorile; pe acest set niciun prag nu coboara sub 19.7 ADU-eq (5 ADU in fisier), ca zgomotul sa nu fie numarat: 10 se numara ca 19.7]",
@@ -156,8 +217,10 @@ public class HotLimitTests
         // 20 itself is not raised there
         Assert.Equal("pe culori, peste 20", Check(a, ReportCheck.HotPixels)[1].Label);
         Assert.Equal(">20", DarkReport.HotColumnHeader(a));
+        // 20 ADU-eq is 5.08 ADU in the file there, not the 5 ADU of the floor that the row above names
+        Assert.StartsWith("pixel fierbinte: peste 20 ADU-eq (5.1 ADU in fisier); ", RowOf(ScaleReport.Rows(a), "praguri pe set"), StringComparison.Ordinal);
 
-        using SessionFixture under = Short(exposure: 29.8);
+        using SessionFixture under = Short(exposure: 29.8, hot: ClearOfFifty);
         DarkSeriesResult u = Run(under);
         IReadOnlyList<ReportRow> hot = Check(u, ReportCheck.HotPixels);
         Assert.Equal(

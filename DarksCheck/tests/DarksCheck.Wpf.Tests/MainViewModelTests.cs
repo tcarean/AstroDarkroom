@@ -799,8 +799,8 @@ public class MainViewModelTests
 
     /// <summary>
     /// CR-032: the frames table's last column was named `>20` whatever limit the frames were counted at. On a short
-    /// series the limit is raised, and the column and its hint name the one used; the sentence under the Hot pixels
-    /// tab's title, shown for every set, names no fixed limit for "hot".
+    /// series the limit is raised, and the column and its hint name the one used; the sentence on the Hot pixels
+    /// tab, under its rows, shown for every set, names no fixed limit for "hot".
     /// </summary>
     [Fact]
     public async Task R033_TheWindowNamesTheHotLimitTheSetWasCountedAt()

@@ -732,7 +732,7 @@ five of them are of severity 1.
   10: 800; above 20: 800`, the same count twice.
 - Test: `R080_TheScaleSectionExplainsTheAduOfTheOpenSet` runs at factor 1 only.
 - Evidence: confirmed.
-- Status: fixed 2aad898e (a text that names a hot-pixel limit names the one the pixels were counted at, `DarkSeriesAnalyzer.HotLevelEq`: the scale section's row and fourth paragraph say why it is not 20, check 6 gives limits counted alike once and says which levels they stand for, and the row's name, the verdict, the frames table's last column and its hint, check 2's `not in the master` row and its two tables, and the partner's `shared pixels` row follow, each limit as counted on its own set; the window's sentence under the Hot pixels tab's title no longer names 20; texts approved by the owner; no count and no constant changed, no golden changed; R-033, ADR 0078. Completed by the review of the branch: a raised limit that rounds onto a threshold's own number, 19.7 or 20.1 for 20, printed as that threshold, twice in one row at ISO 400 and 30.5 s; it keeps a decimal, `DarkReport.LimitText`. Left: the CSVs' column names `_above10` .. `_above500`, which R-026 now explains)
+- Status: fixed 2aad898e (a text that names a hot-pixel limit names the one the pixels were counted at, `DarkSeriesAnalyzer.HotLevelEq`: the scale section's row and fourth paragraph say why it is not 20, check 6 gives limits counted alike once and says which levels they stand for, and the row's name, the verdict, the frames table's last column and its hint, check 2's `not in the master` row and its two tables, and the partner's `shared pixels` row follow, each limit as counted on its own set; the window's sentence on the Hot pixels tab no longer names 20; texts approved by the owner; no count and no constant changed, no golden changed; R-033, ADR 0078. Completed by the review of the branch: a raised limit that rounds onto a threshold's own number, 19.7 or 20.1 for 20, printed as that threshold, twice in one row at ISO 400 and 30.5 s; it keeps a decimal, `DarkReport.LimitText`, and one that two decimals cannot tell from a threshold is that threshold's for every text. Left: the CSVs' column names `_above10` .. `_above500`, which R-026 now explains)
 
 ### CR-033 An export into a folder that holds an earlier export leaves that export's files beside the new ones
 
@@ -1910,8 +1910,8 @@ Entries added after the review, by the task that met them (ADR 0052, point 7).
   values have decimals, and that the program multiplies them or takes them as ADU. The step is
   read after the values are rounded to whole numbers (`ToUshort`), so it is the program's, yet
   the row and the paragraph, two sentences on, call it the file's.
-- Also: whole-number FITS and float FITS in one folder, or float frames of which some read as
-  on 0 .. 1 and some as in ADU, all have a white of 65535 and no black, so `SameScale` keeps
+- Also: FITS of 16 or 32 bits in whole numbers and float FITS in one folder, or float frames of
+  which some read as on 0 .. 1 and some as in ADU, all have a white of 65535 and no black, so `SameScale` keeps
   them in one stack; the scale section then describes the whole set by the frame that set the
   geometry (`16 bits`, or `from 0 to 1 in the file`).
 - Should: for a float file the step said to be the program's, or left out; a mixed folder
