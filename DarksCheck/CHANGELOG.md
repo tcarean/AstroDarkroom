@@ -366,6 +366,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- Check 7's warning says where the fixed banding is: `between the brightest and the darkest
+  column` when the columns hold the worst figure, where it always said `row`. Its OK line says
+  the limit holds for both: `... between the brightest and the darkest row, and the same between
+  columns, ...` (R-040, ADR 0082; CR-038 of the code review).
+
 - Check 7 no longer prints a warning that names nothing, `WARNING: ; without darks this pattern
   stays in the lights`, when an edge is over the limit but does not grow as the sensor warms.
   It names the edge: `WARNING: +3.00 ADU-eq at the left against the centre, which does not grow

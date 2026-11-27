@@ -147,7 +147,10 @@ internal sealed record NoiseVerdict(Verdict Verdict, double MedianSigma, IReadOn
 /// in ADU equivalent.</param>
 /// <param name="GlowAdu">The glow of the verdict region, or check 3's offset, in ADU
 /// equivalent.</param>
-internal sealed record PatternVerdict(Verdict Verdict, double BandingP2pAdu, double GlowAdu);
+/// <param name="BandingOnColumns">True when <paramref name="BandingP2pAdu"/> is the columns':
+/// their largest peak to peak over the four positions is above the rows'. False when the rows
+/// hold it, on a tie, and when the banding is unmeasured.</param>
+internal sealed record PatternVerdict(Verdict Verdict, double BandingP2pAdu, double GlowAdu, bool BandingOnColumns);
 
 /// <summary>Check 8: dead and saturated pixels on the master (R-032).</summary>
 /// <param name="Verdict">Ok when there are none of either.</param>
@@ -315,7 +318,9 @@ internal static class DarkVerdictAnalyzer
         double p2p = d.Banding.Max(x => Math.Max(x.RowP2p, x.ColP2p)) / norm;
         Verdict patternVerdict = double.IsNaN(p2p) || double.IsNaN(offset) ? Verdict.Unmeasured
             : p2p <= Th.BandingAdu && Math.Abs(offset) <= Th.LeakAdu ? Verdict.Ok : Verdict.Warning;
-        PatternVerdict pattern = new(patternVerdict, p2p, leak.Split?.GlowAdu ?? offset);
+        // which of the two the worst figure is, so the words can say rows or columns (R-040)
+        bool onColumns = d.Banding.Max(x => x.ColP2p) > d.Banding.Max(x => x.RowP2p);
+        PatternVerdict pattern = new(patternVerdict, p2p, leak.Split?.GlowAdu ?? offset, onColumns);
 
         // 7. dead and saturated
         int dead = d.Master.Sum(m => m.Low), sat = d.Master.Sum(m => m.Saturated);

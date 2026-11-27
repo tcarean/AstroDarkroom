@@ -56,7 +56,7 @@ Copyright (C) 2026 Tudor Carean
   7. FIXED PATTERN: WHAT IS THE SAME IN EVERY FRAME
     fixed banding      : the master's rows differ from one another by 0.204 ADU (1.14 between the brightest and the darkest, on R), the columns by 0.215 (1.43, on R)  [once the slow changes are taken out, over 101 rows or columns at a time]
     glow               : +0.13 ADU at the top-right against the centre (on the dark master)
-    verdict            : OK: the fixed banding stays under 2.0 ADU between the brightest and the darkest row, and the edges under 1.0 from the centre
+    verdict            : OK: the fixed banding stays under 2.0 ADU between the brightest and the darkest row, and the same between columns, and the edges under 1.0 from the centre
 
   8. DEAD AND SATURATED PIXELS
     master             : 0 dead pixels (below the black minus 50 ADU), 0 saturated (at the white, 65535)

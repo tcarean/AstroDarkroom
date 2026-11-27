@@ -253,7 +253,8 @@ leaves 0.7 .. 1.4 of the master (the frames off the end are otherwise informatio
 over the read noise beside it; the pattern from the worst structured banding and the leak
 map's offset, the whole of it (`PatternVerdict.GlowAdu` is only its glow part once the split is
 measured, so `DarkReport.Pattern` reads check 3's `LeakVerdict` too: a warning names the
-banding and the glow, which carry the tail on what stays in the lights without darks, and an
+banding, as the rows' or the columns' by `PatternVerdict.BandingOnColumns`, which `Judge` sets
+where it takes the larger of the two peak to peaks, and the glow, which carry the tail on what stays in the lights without darks, and an
 offset over `Th.LeakAdu` whose glow part is under it as an edge that is not glow, left to
 check 3, R-040, ADR 0082);
 the dead and saturated counts; and whether the frames are enough, the next section. The hot levels have a floor of `Th.MinHotAdu` raw ADU

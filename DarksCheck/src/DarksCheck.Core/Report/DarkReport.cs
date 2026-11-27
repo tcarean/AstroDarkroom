@@ -1996,7 +1996,8 @@ internal static class DarkReport
 
     /// <summary>
     /// The verdict row of check 7. A warning names what is over its limit (R-040): the banding,
-    /// the glow, and an edge whose whole difference to the centre is over the limit while its glow
+    /// as the rows' or the columns' by <see cref="PatternVerdict.BandingOnColumns"/>, the glow,
+    /// and an edge whose whole difference to the centre is over the limit while its glow
     /// part is not, which is said not to be glow and left to check 3.
     /// </summary>
     /// <param name="l">Check 3's verdict, for the edge's offset and its region.</param>
@@ -2018,15 +2019,20 @@ internal static class DarkReport
 
         if (p.Verdict == Verdict.Ok)
         {
+            // the limit holds for the rows and the columns alike, and the line says so
             return T(
-                $"OK: the fixed banding stays under {F(Th.BandingAdu, 1)} {eq} between the brightest and the darkest row, and the edges under {F(Th.LeakAdu, 1)} from the centre",
-                $"OK: benzile fixe raman sub {F(Th.BandingAdu, 1)} {eq} intre cel mai luminos si cel mai intunecat rand, iar marginile sub {F(Th.LeakAdu, 1)} fata de centru");
+                $"OK: the fixed banding stays under {F(Th.BandingAdu, 1)} {eq} between the brightest and the darkest row, and the same between columns, and the edges under {F(Th.LeakAdu, 1)} from the centre",
+                $"OK: benzile fixe raman sub {F(Th.BandingAdu, 1)} {eq} intre cel mai luminos si cel mai intunecat rand, la fel si intre coloane, iar marginile sub {F(Th.LeakAdu, 1)} fata de centru");
         }
 
+        // the figure is the larger of the rows' and the columns': the words name the one it is
+        string between = p.BandingOnColumns
+            ? T("between the brightest and the darkest column", "intre cea mai luminoasa si cea mai intunecata coloana")
+            : T("between the brightest and the darkest row", "intre cel mai luminos si cel mai intunecat rand");
         // what the sensor does in every frame, which darks take out of the lights: it carries the tail
         string sensor = !banding && !glow ? "" : T(
-            $"{(banding ? $"fixed banding of {F(p.BandingP2pAdu, 2)} {eq} between the brightest and the darkest row" : "")}{(banding && glow ? " and " : "")}{(glow ? $"glow of {Signed(p.GlowAdu, 2)} {eq}" : "")}; without darks this pattern stays in the lights",
-            $"{(banding ? $"benzi fixe de {F(p.BandingP2pAdu, 2)} {eq} intre cel mai luminos si cel mai intunecat rand" : "")}{(banding && glow ? " si " : "")}{(glow ? $"glow de {Signed(p.GlowAdu, 2)} {eq}" : "")}; fara dark-uri, desenul acesta ramane in lights");
+            $"{(banding ? $"fixed banding of {F(p.BandingP2pAdu, 2)} {eq} {between}" : "")}{(banding && glow ? " and " : "")}{(glow ? $"glow of {Signed(p.GlowAdu, 2)} {eq}" : "")}; without darks this pattern stays in the lights",
+            $"{(banding ? $"benzi fixe de {F(p.BandingP2pAdu, 2)} {eq} {between}" : "")}{(banding && glow ? " si " : "")}{(glow ? $"glow de {Signed(p.GlowAdu, 2)} {eq}" : "")}; fara dark-uri, desenul acesta ramane in lights");
         // the edge that is not glow may be light that got into the camera with the darks, and is then not in the
         // lights: no tail, and check 3 is the one that says what it is
         string notGlow = !edge ? "" : T(

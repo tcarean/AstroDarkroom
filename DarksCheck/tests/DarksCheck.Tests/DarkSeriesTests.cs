@@ -2452,6 +2452,49 @@ public partial class DarkSeriesTests
         Assert.True(worst.RowP2p > worst.ColP2p, "the pattern is on the rows");
     }
 
+    /// <summary>
+    /// CR-038: the verdict's banding figure is the larger of the rows' and the columns', and its words said
+    /// `intre cel mai luminos si cel mai intunecat rand` whichever held it, so banding on the columns was
+    /// reported as the rows' under a `benzi fixe` row that showed the rows quiet. The words now follow the
+    /// direction, and the OK line says the limit holds for both.
+    /// </summary>
+    [Fact]
+    public void R040_TheVerdictSaysRowsOrColumnsByWhereTheBandingIs()
+    {
+        const string Tail = "; fara dark-uri, desenul acesta ramane in lights";
+        const string TailEn = "; without darks this pattern stays in the lights";
+
+        // every eighth column 5 ADU up in every frame
+        using SessionFixture columns = new SessionFixture().WithDarkSeries(4, i => new SyntheticDark { Seed = 100 + i, Extra = (x, y) => x % 8 == 0 ? 5 : 0 });
+        DarkSeriesResult rc = Run(columns);
+        Assert.Equal(Verdict.Warning, rc.Verdicts.Pattern.Verdict);
+        Assert.True(rc.Verdicts.Pattern.BandingOnColumns);
+        Assert.Equal(rc.Darks.Banding.Max(b => b.ColP2p) / rc.Darks.Norm, rc.Verdicts.Pattern.BandingP2pAdu, 9);
+        Assert.True(rc.Darks.Banding.Max(b => b.RowP2p) / rc.Darks.Norm <= Th.BandingAdu, "the rows are quiet");
+        string onColumns = rc.Verdicts.Pattern.BandingP2pAdu.ToString("0.00", CultureInfo.InvariantCulture);
+        Assert.Equal($"ATENTIE: benzi fixe de {onColumns} ADU intre cea mai luminoasa si cea mai intunecata coloana{Tail}", PatternVerdict(rc));
+
+        // every eighth row: the words of before
+        using SessionFixture rows = new SessionFixture().WithDarkSeries(4, i => new SyntheticDark { Seed = 100 + i, Extra = (x, y) => y % 8 == 0 ? 5 : 0 });
+        DarkSeriesResult rr = Run(rows);
+        Assert.False(rr.Verdicts.Pattern.BandingOnColumns);
+        Assert.Equal(rr.Darks.Banding.Max(b => b.RowP2p) / rr.Darks.Norm, rr.Verdicts.Pattern.BandingP2pAdu, 9);
+        string onRows = rr.Verdicts.Pattern.BandingP2pAdu.ToString("0.00", CultureInfo.InvariantCulture);
+        Assert.Equal($"ATENTIE: benzi fixe de {onRows} ADU intre cel mai luminos si cel mai intunecat rand{Tail}", PatternVerdict(rr));
+
+        // no banding: the limit is said of both
+        using SessionFixture plain = new SessionFixture().WithDarkSeries(4, Plain);
+        DarkSeriesResult rp = Run(plain);
+        Assert.Equal("OK: benzile fixe raman sub 2.0 ADU intre cel mai luminos si cel mai intunecat rand, la fel si intre coloane, iar marginile sub 1.0 fata de centru", PatternVerdict(rp));
+
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal($"WARNING: fixed banding of {onColumns} ADU between the brightest and the darkest column{TailEn}", PatternVerdict(rc));
+            Assert.Equal($"WARNING: fixed banding of {onRows} ADU between the brightest and the darkest row{TailEn}", PatternVerdict(rr));
+            Assert.Equal("OK: the fixed banding stays under 2.0 ADU between the brightest and the darkest row, and the same between columns, and the edges under 1.0 from the centre", PatternVerdict(rp));
+        }
+    }
+
     /// <summary>The verdict row of check 7, in the language in use.</summary>
     private static string PatternVerdict(DarkSeriesResult r) =>
         DarkReport.Sections(r).Single(x => x.Check == ReportCheck.Pattern).Rows.Single(x => x.Label == "verdict").Value;
