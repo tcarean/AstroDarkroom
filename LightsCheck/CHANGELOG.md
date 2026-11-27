@@ -459,13 +459,13 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   lengthening it. With every frame left out the `leave out of stack` row ends `no frame stays`,
   not `0 frames stay, that is 0 s of exposure` (R-103, R-019; CR-041 of the review of
   2026-11-13).
-- A word could stand against the figure beside it at a limit: `elongation 1.73 (from 1.73 the
-  frame is bad)` on a marginal frame, `streaks of at most 3.0 px (under 3 px they do not
-  show)`, `the pattern adds up in place: 1.7 % ... (fine up to 1.7 %)`, `1.3"/min; at most
+- A word could stand against the figure beside it at a limit: an elongation written `1.73` on
+  a marginal frame, where the report says a frame is bad from 1.73, `streaks of at most 3.0 px
+  (under 3 px they do not show)`, `the pattern adds up in place: 1.7 % ... (fine up to 1.7 %)`, `1.3"/min; at most
   1.3"/min comes from the alignment, the rest comes from the tracking`, `too few stars: 599,
   under 599`. The verdict is now taken on the figure as it is written, as the exposure verdict
-  already was, so a frame whose elongation is written `1.73` is bad; a limit moves by at most
-  half of its last written digit. The star limit is written as the whole count a frame must
+  already was, so a frame whose elongation is written `1.73` is bad; a limit moves by less
+  than its last written digit. The star limit is written as the whole count a frame must
   reach (R-022, R-084, R-050, ADR 0074; CR-040 of the review of 2026-11-13).
 - The window opens maximised, and the size it took at Restore Down, 1360 x 820, was not fitted
   to the screen: on a screen lower than that its bottom lay under the taskbar and below. The

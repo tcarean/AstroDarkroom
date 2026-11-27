@@ -9,9 +9,10 @@ ADR 0067 took the exposure verdict on the shot/read ratio as the row writes it, 
 other figures written beside a limit to CR-040 of the review of 2026-11-13. They were decided
 on the measured value and written rounded, so the word could stand against its own figure:
 
-- a frame's elongation of 1.726 read `elongation 1.73` in the table and in its reason, beside
-  `from 1.73 the frame is bad`, and the frame was marginal; 1.447 read `1.45` and the frame
-  was good;
+- a frame's elongation of 1.726 read `1.73` in the table and `elongation 1.73 (from 1.45 the
+  frame is marginal)` in its reason, under a row headed `bad (elongation of at least 1.73)`
+  and an explanation that says `From 1.73 the frame is bad`, and the frame was marginal;
+  1.447 read `1.45` and the frame was good;
 - `wide stars: width (FWHM) 3.90 px, over 3.90`;
 - `too few stars: 599, under 599`;
 - a streak of 2.96 px read `streaks of at most 3.0 px (under 3 px they do not show)`;
@@ -43,9 +44,14 @@ The limit of the `too few stars` reason is no rounding matter: a star count is w
 frame is flagged under 599.4 exactly when it is under 600, and the reason writes the limit as
 that whole count, the smallest a frame may have and not be flagged. No frame changes there.
 
-A limit moves by at most half of its last written digit: 0.005 of an elongation, 0.05 px of a
-streak, 0.05 of a percent. Each is far below what the measurement tells apart: the median
-elongation of two frames of one session shot back to back differs by more.
+Where the limit is a constant (1.73, 1.45, 3 px, 25 %) it moves by at most half of the last
+written digit: 0.005 of an elongation, 0.05 px of a streak, 0.05 of a percent. Where the limit
+is itself a figure of the session, rounded like the value beside it (the pattern's limit, the
+wide stars' limit, the alignment's share of the RA drift), the two can differ by almost one
+whole last digit and read alike: with 90 frames and 25 pairs on the same pixels the stack
+keeps 1.728 % against a limit of 1.667 %, both written `1.7`, and the pattern does not pile.
+Each is far below what the measurement tells apart: the median elongation of two frames of
+one session shot back to back differs by more.
 
 ## Alternatives rejected
 
@@ -64,3 +70,8 @@ trail's angle (R-092): the decimals a figure is written with are now part of its
 text that writes one of these figures with other decimals must change the rule's too. The
 thresholds of `Thresholds.cs` are as they were. Figures decided in the report and not in the
 analysis stay CR-057 of the review.
+
+The CSV keeps every digit of each measurement (R-028), so a row of it can read an elongation
+of 1.726 beside the class `BAD` and the reason `elongation 1.73 (from 1.73 the frame is bad)`,
+or a width of 3.904 against a limit of 3.90 and no wide-stars reason. The file holds the
+measurement, the class is taken on what the report writes; nothing is rounded in the file.

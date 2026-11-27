@@ -408,7 +408,9 @@ which differ in shape, not in words. With fewer than two frames that have a posi
 (`DitherAnalysis.Registered` under 2) the figures of the moves say nothing, and one function,
 `TooFewAligned`, words why for every producer that needs the positions: `DitherVerdict`,
 `PolarReason`, `HowOften`, `LongestRow`, `PatternRow` for `PatternStatus.Unregistered`,
-`SurvivingRow` when no frame has one, and `ScaleLine` for a session of one frame (R-103).
+`SurvivingRow` when no frame has one, and `ScaleLine` for a session of one frame; with
+several frames and none with a position `ScaleLine` says the frames were not aligned, a
+reference chosen or not (R-103). The rows of counts are not guarded and print their zeros.
 `Keep` says `no frame stays` when every frame is left out. Every one of these texts is in plain words (R-077):
 `PlainWords` in the tests holds the method's words they must not use.
 `DitherScalarRows` is the DITHERING rows that are not tables, plus the `axes` row that names

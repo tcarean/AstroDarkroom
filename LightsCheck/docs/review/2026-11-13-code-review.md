@@ -1386,11 +1386,19 @@ In `tests/LightsCheck.Wpf.Tests/`:
   says `no other frame could be aligned with frame 1` (R-103), and `pattern in the stack`
   still reads `100.0 % of one frame's pattern stays in the stack (ideally 100.0 %, with 1
   frame; ...)`, a figure of one frame given for the session.
+- Case 3: the same session. The first row of DITHERING still reads `moves of at least 5 px:
+  0; ...; frames aligned: 1 of 6`, `how far` reads `5-10 px: 0; 10-20 px: 0; 20+ px: 0`,
+  `direction` `on X only: 0; ...`, and the window's tables hold the same zeros: counts of
+  nothing, which read as a mount that did not move, the reading CR-041 took out of `how
+  often`. And `no other frame could be aligned with frame 1` is said whatever kept the
+  others without a position: frames that could not be read, or taken after a meridian flip,
+  which the `meridian flip` row above already says.
 - Should: an interval that is not counted across frames of which nothing is known, or a row
-  that says how many frames it rests on; the sentence of R-103 in case 2. The second is a
-  text the owner sees first.
-- Test: none. `R103_WhenOnlyTheReferenceHasAPositionTheRowsSaySo` does not read that row.
-- Evidence: confirmed (the lines were read; case 2 was printed by the run that showed CR-041).
+  that says how many frames it rests on; the sentence of R-103 in cases 2 and 3. Those are
+  texts the owner sees first.
+- Test: none. `R103_WhenOnlyTheReferenceHasAPositionTheRowsSaySo` does not read those rows.
+- Evidence: confirmed (the lines were read; cases 2 and 3 were printed by the run that showed
+  CR-041; case 3 was named by the review of that branch).
 - Status: open
 
 ### CR-070 A short exposure at the limit reads `exposure 60.0 s, under half the usual 120.0 s`

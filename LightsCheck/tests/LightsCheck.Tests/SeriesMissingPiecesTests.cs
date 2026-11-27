@@ -231,6 +231,30 @@ public class SeriesMissingPiecesTests
     }
 
     /// <summary>
+    /// Three frames with three stars each: the first measured frame is the reference, and not
+    /// even it has a position, too few stars to align anything on. The `scale` line then says
+    /// the frames were not aligned, as it does without a reference, not `the frames are aligned
+    /// on frame 1` above rows that say no frame could be aligned (R-103; the review of the
+    /// branch, 2026-11-27).
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R103_WhenNotEvenTheReferenceHasAPositionTheScaleLineSaysSo(bool english)
+    {
+        using IDisposable _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        SeriesFrame[] frames = [new(0, 0, 1.0, 0, StarsKept: 3), new(0.5, 0.2, 1.0, 1, StarsKept: 3), new(12, 0, 1.0, 30, StarsKept: 3)];
+        using SessionFixture f = new SessionFixture().WithStarSeries(frames);
+
+        SeriesResult r = Run(f);
+
+        Assert.Equal(1, r.ReferenceIndex);
+        Assert.Equal(0, r.Dither.Registered);
+        Assert.EndsWith(english ? "; the frames were not aligned" : "; cadrele nu s-au aliniat", SeriesReport.ScaleLine(r), StringComparison.Ordinal);
+        AssertTooFewAligned(r, english, english ? "no frame could be aligned" : "niciun cadru nu s-a putut alinia", patternStatus: false);
+    }
+
+    /// <summary>
     /// Two frames that cannot be read: no frame has a position and none stays. The rows say
     /// no frame could be aligned, and the `leave out of stack` row says no frame stays, where
     /// it read `0 frames stay, that is 0 s of exposure` (R-103, CR-041).
@@ -288,11 +312,13 @@ public class SeriesMissingPiecesTests
     }
 
     /// <summary>
-    /// The rows that need the frames' positions, each saying why there are none (R-103): the
-    /// summary's dithering and polar alignment, `how often` in the console's row and in the
-    /// window's table, the longest stretch, the fixed pattern and the section's verdict.
+    /// The rows that say why the frames' positions are not known (R-103): the summary's
+    /// dithering and polar alignment, `how often` in the console's row and in the window's
+    /// table, the longest stretch, the section's verdict, and the fixed pattern unless
+    /// <paramref name="patternStatus"/> is false, for a session whose pattern is refused for
+    /// another reason first.
     /// </summary>
-    private static void AssertTooFewAligned(SeriesResult r, bool english, string why)
+    private static void AssertTooFewAligned(SeriesResult r, bool english, string why, bool patternStatus = true)
     {
         IReadOnlyList<ReportRow> summary = SeriesReport.SummaryRows(r);
         ReportRow dithering = Row(summary, english, "dithering", "dithering");
@@ -302,9 +328,13 @@ public class SeriesMissingPiecesTests
         IReadOnlyList<ReportRow> rows = SeriesReport.DitherRows(r);
         Assert.Equal("- (" + why + ")", Row(rows, english, "how often", "cat de des").Value);
         Assert.Equal("- (" + why + ")", Row(rows, english, "longest stretch without a move", "cel mai lung sir fara miscare").Value);
-        Assert.StartsWith(
-            (english ? "cannot be measured (" : "nu se poate masura (") + why + "); ",
-            Row(rows, english, "fixed pattern", "pattern fix").Value, StringComparison.Ordinal);
+        if (patternStatus)
+        {
+            Assert.StartsWith(
+                (english ? "cannot be measured (" : "nu se poate masura (") + why + "); ",
+                Row(rows, english, "fixed pattern", "pattern fix").Value, StringComparison.Ordinal);
+        }
+
         Assert.Equal(why, Row(rows, english, "verdict", "verdict").Value);
         Assert.Equal(["- (" + why + ")", "-"], SeriesReport.DitherTables(r)[0].Rows[0]);
         Assert.Equal("- (" + why + ")", Row(SeriesReport.DitherScalarRows(r), english, "longest stretch without a move", "cel mai lung sir fara miscare").Value);

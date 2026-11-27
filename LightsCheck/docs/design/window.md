@@ -36,11 +36,13 @@ the keyboard or the pointer, whatever its `BorderBrush`. The thread field keeps 
 maximised and asks for 1360 x 820, and Windows, not WPF, places those bounds: `CenterScreen`
 moves only a window that opens in its normal state. On `SourceInitialized`, when the window
 has a handle and is not yet shown, `FitRestoredInto` reads `RestoreBounds`, passes them
-through `ScreenArea.FitInside` with the work area of the window's screen, and, when that
+through `ScreenArea.FitInside` with the work area of the window's screen (the `WorkArea`
+property, `ScreenArea.WorkAreaOf` unless a test sets a low screen's), and, when that
 changes them, sets `Left`, `Top`, `Width` and `Height`: on a maximised window these are the
 restored bounds, so nothing moves on the screen. `FitInside` caps each side at the area's and
-places each axis with `TopInside`. `MainWindowFitTests` gives the window a handle
-(`EnsureHandle`), which shows nothing, and reads `RestoreBounds`.
+places each axis with `TopInside`. `MainWindowFitTests` gives the window the work area of a
+1366 x 768 screen and a handle (`EnsureHandle`), which shows nothing, and reads
+`RestoreBounds`.
 
 `AboutWindow` fits its screen (R-076, ADR 0031), as AstroPhotoAnalyzer's does. `MainWindow`
 passes the work area of its own screen, `ScreenArea.WorkAreaOf`. That asks Windows for the screen

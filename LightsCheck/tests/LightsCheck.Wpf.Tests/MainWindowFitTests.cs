@@ -24,11 +24,16 @@ namespace LightsCheck.Wpf.Tests;
 /// The size and the place the main window takes at Restore Down lie inside the work area of its
 /// screen (R-104; CR-037 of the review of 2026-11-13). No test here shows a window: the
 /// arithmetic is tested apart, and the window is given a handle, which is when it fits itself,
-/// and asked for its restored bounds, which a maximised window has before it is ever shown.
+/// and asked for its restored bounds, which a maximised window has before it is ever shown. The
+/// work area is a low screen's, given through the window's own seam, so the tests do not rest
+/// on the screen they run on.
 /// </summary>
 [Collection("window")]
 public class MainWindowFitTests
 {
+    /// <summary>The work area of a 1366 x 768 screen with a taskbar of 40 units at its bottom.</summary>
+    private static readonly Rect Low = new(0, 0, 1366, 728);
+
     private readonly StaFixture _sta;
 
     public MainWindowFitTests(StaFixture sta) => _sta = sta;
@@ -42,6 +47,7 @@ public class MainWindowFitTests
     [InlineData(130.0, 130.0, 1360.0, 820.0, 0.0, 0.0, 1366.0, 728.0, 6.0, 0.0, 1360.0, 728.0)]             // a 1366 x 768 screen: cut to the area's height, moved in (R-104's example)
     [InlineData(3.0, -46.0, 1360.0, 820.0, 0.0, 0.0, 1366.0, 728.0, 3.0, 0.0, 1360.0, 728.0)]               // centred, its top above the screen: down to the area's top
     [InlineData(130.0, 130.0, 1360.0, 820.0, 0.0, 0.0, 1280.0, 680.0, 0.0, 0.0, 1280.0, 680.0)]             // 1920 x 1080 at 150 %: wider and taller than the area
+    [InlineData(130.0, 130.0, 1360.0, 820.0, 0.0, 0.0, 1000.0, 500.0, 0.0, 0.0, 1000.0, 500.0)]             // an area under the window's least size: the area itself
     [InlineData(130.0, 300.0, 1360.0, 820.0, 0.0, 0.0, 1920.0, 1040.0, 130.0, 220.0, 1360.0, 820.0)]        // past the bottom: up until its bottom is the area's
     [InlineData(700.0, 100.0, 1360.0, 820.0, 0.0, 0.0, 1920.0, 1040.0, 560.0, 100.0, 1360.0, 820.0)]        // past the right edge: left until its right is the area's
     [InlineData(-1790.0, 130.0, 1360.0, 820.0, -1920.0, 0.0, 1920.0, 1040.0, -1790.0, 130.0, 1360.0, 820.0)] // on a screen left of the primary, at negative coordinates: unchanged
@@ -54,30 +60,30 @@ public class MainWindowFitTests
             ScreenArea.FitInside(new Rect(left, top, width, height), new Rect(areaLeft, areaTop, areaWidth, areaHeight)));
 
     /// <summary>
-    /// The window, maximised as it opens, restores inside a work area lower than the 820 units
-    /// it asks for: 1360 x 728 at the top of a 1366 x 728 area, where Restore Down gave 1360 x
-    /// 820 from the place Windows chose, its bottom under the taskbar and off the screen
-    /// (R-104). It stays maximised.
+    /// The window fits itself as soon as it has a handle, before it is shown: on a screen whose
+    /// work area is lower than the 820 units it asks for, here 1366 x 728, it restores 728
+    /// high at the area's top, inside the area, where Restore Down gave 1360 x 820 from the
+    /// place Windows chose, its bottom under the taskbar and off the screen (R-104). It stays
+    /// maximised. The edges are compared within one unit: Windows keeps them in whole pixels,
+    /// which are not whole units on a screen scaled to 125 %.
     /// </summary>
     [Fact]
-    public void R104_TheWindowRestoresInsideALowWorkArea()
+    public void R104_TheWindowRestoresInsideALowWorkAreaOnceItHasAHandle()
         => _sta.Invoke(() =>
         {
-            MainWindow window = new(new MainViewModel());
+            MainWindow window = new(new MainViewModel()) { WorkArea = _ => Low };
+            Assert.True(window.RestoreBounds.IsEmpty);   // no handle yet: nothing to fit
+
             new WindowInteropHelper(window).EnsureHandle();
             try
             {
-                Rect low = new(0, 0, 1366, 728);
-
-                window.FitRestoredInto(low);
-
                 Rect restored = window.RestoreBounds;
                 Assert.Equal(WindowState.Maximized, window.WindowState);
-                Assert.Equal(1360, restored.Width);
-                Assert.Equal(728, restored.Height);
-                Assert.Equal(0, restored.Top);
-                Assert.InRange(restored.Left, 0, 6);
-                Assert.True(low.Contains(restored), restored.ToString());
+                Assert.Equal(1360, restored.Width, 1.0);
+                Assert.Equal(728, restored.Height, 1.0);
+                Assert.Equal(0, restored.Top, 1.0);
+                Assert.InRange(restored.Left, -1, 7);
+                Assert.InRange(restored.Right, 1359, 1367);
             }
             finally
             {
@@ -86,27 +92,49 @@ public class MainWindowFitTests
         });
 
     /// <summary>
-    /// The window fits itself as soon as it has a handle, before it is shown, to the work area
-    /// of its own screen: its restored bounds lie inside that area whatever place Windows gave
-    /// them (R-104). On a screen where 1360 x 820 fits, its size is the one it asks for.
+    /// Without a handle the window has no restored bounds, and the fit leaves it as it is,
+    /// without throwing; with one, a second fit into the same area changes nothing (R-104).
     /// </summary>
     [Fact]
-    public void R104_TheWindowFitsItsOwnScreenOnceItHasAHandle()
+    public void R104_TheFitNeedsAHandleAndIsDoneOnce()
+        => _sta.Invoke(() =>
+        {
+            MainWindow window = new(new MainViewModel()) { WorkArea = _ => Low };
+            window.FitRestoredInto(Low);
+            Assert.True(window.RestoreBounds.IsEmpty);
+
+            new WindowInteropHelper(window).EnsureHandle();
+            try
+            {
+                Rect fitted = window.RestoreBounds;
+
+                window.FitRestoredInto(Low);
+
+                Assert.Equal(fitted, window.RestoreBounds);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    /// <summary>
+    /// Left to itself the window asks Windows for the work area of its own screen: its restored
+    /// bounds lie inside that area (R-104). On a screen where 1360 x 820 fits wherever Windows
+    /// puts it, this holds without the fit too; the test above is the one that needs it.
+    /// </summary>
+    [Fact]
+    public void R104_TheWindowFitsItsOwnScreen()
         => _sta.Invoke(() =>
         {
             MainWindow window = new(new MainViewModel());
-            Assert.True(window.RestoreBounds.IsEmpty);   // no handle yet
-            window.FitRestoredInto(new Rect(0, 0, 1366, 728));   // and nothing to fit: no throw
             new WindowInteropHelper(window).EnsureHandle();
             try
             {
                 Rect area = ScreenArea.WorkAreaOf(window), restored = window.RestoreBounds;
+                area.Inflate(1, 1);   // whole pixels against units, as above
 
                 Assert.True(area.Contains(restored), $"{restored} in {area}");
-                if (area.Width >= 1360 && area.Height >= 820)
-                {
-                    Assert.Equal(new Size(1360, 820), restored.Size);
-                }
             }
             finally
             {

@@ -637,6 +637,63 @@ public class SeriesAnalyzerTests
     }
 
     /// <summary>
+    /// The tail rule reads the cores' elongation as its reason writes it, with two decimals:
+    /// cores of 1.726 are written `1.73`, the bad limit, so the frame is bad by its elongation
+    /// and no tail, where its reason would read `2.20 with it, 1.73 without it` on a frame
+    /// kept; cores of 1.7249, written `1.72`, leave it a tail (R-090, ADR 0074; CR-040 of the
+    /// review of 2026-11-13).
+    /// </summary>
+    [Theory]
+    [InlineData(1.7249, true)]
+    [InlineData(1.726, false)]
+    public void R090_TheCoresMeetTheBadLimitAsTheyAreWritten(double cores, bool tail)
+    {
+        SeriesAnalysis s = Analyze(
+            Frame(1, Measurement(3.0, 1.1, 10000, 120)),
+            Frame(2, Measurement(3.0, 2.2, 10000, 120) with { CoreElongationMedian = cores }),
+            Frame(3, Measurement(3.0, 1.1, 10000, 120)));
+
+        Assert.Equal(tail ? FrameClass.Marginal : FrameClass.Bad, s.Classes[1]);
+        Assert.Equal(tail ? FlagKind.Tail : FlagKind.Trailed, Assert.Single(s.Flags[1]).Kind);
+    }
+
+    /// <summary>
+    /// The share of the frames in streaked stretches reaches the limit as the verdict writes
+    /// it, a percent with one decimal: 126 of 505 frames are 24.95 %, written `25.0 %` beside
+    /// `from 25 % they show in the stack`, and the verdict is INSUFFICIENT, where it was OK;
+    /// 126 of 507, written `24.9 %`, stay OK (R-084, ADR 0074, CR-040). 63 pairs of frames
+    /// 4.5 px apart, each drawing a dash of 3.8 px, the other frames alone, 30 px apart.
+    /// </summary>
+    [Theory]
+    [InlineData(505, "25.0", true)]
+    [InlineData(507, "24.9", false)]
+    public void R084_TheShareOfStreakedFramesReachesItsLimitAsItIsWritten(int count, string written, bool insufficient)
+    {
+        const int Pairs = 63;
+        double?[] x = new double?[count], y = new double?[count];
+        int spot = 0;
+        for (int i = 0; i < count; i++)
+        {
+            bool second = i < 2 * Pairs && i % 2 == 1;
+            spot += second ? 0 : 1;
+            x[i] = 30.0 * spot;
+            y[i] = second ? 4.5 : 0;
+        }
+
+        AnalyzedFrame[] frames = Enumerable.Range(1, count).Select(i => Frame(i, Measurement(3.0, 1.1, 10000, 120))).ToArray();
+        Cadence c = CadenceAnalyzer.Analyze(frames.Select(f => f.Info).ToList());
+        DitherAnalysis d = DitherAnalyzer.Analyze(x, y, c.PauseSeconds);
+
+        SeriesAnalysis s = SeriesAnalyzer.Analyze(frames, c, d, null, null);
+
+        Assert.Equal(2 * Pairs, s.WalkingSharedFrames);
+        Assert.True(s.WalkingSharedFraction < Th.WalkingSharedFraction, "under the limit as measured");
+        Assert.Equal(written, RunReport.F(100 * s.WalkingSharedFraction, SeriesAnalyzer.PercentDecimals));
+        Assert.False(s.PatternPiles);
+        Assert.Equal(insufficient ? WalkingNoise.Insufficient : WalkingNoise.Ok, s.WalkingNoise);
+    }
+
+    /// <summary>
     /// A frame's stars are wide when their width, as its reason writes it, is over the limit as
     /// the reason writes it: 3.904 px against 1.3 x 3.00 px are both `3.90`, and the frame is
     /// good, where its reason read `width (FWHM) 3.90 px, over 3.90` (R-022, ADR 0074, CR-040).

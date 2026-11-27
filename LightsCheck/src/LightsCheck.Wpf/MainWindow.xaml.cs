@@ -61,7 +61,7 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) =>
         {
             DarkTitleBar.Apply(this);
-            FitRestoredInto(ScreenArea.WorkAreaOf(this));
+            FitRestoredInto(WorkArea(this));
         };
         PreviewKeyDown += IgnoreHeldF1;
         Activated += (_, _) => _f1Through = false;
@@ -178,6 +178,13 @@ public partial class MainWindow : Window
     /// that no browser starts.
     /// </summary>
     internal Action<Uri> OpenAddress { get; set; } = ExternalLink.Open;
+
+    /// <summary>
+    /// Gives the work area the window fits its restored bounds to once it has a handle
+    /// (R-104): that of the window's own screen, <see cref="ScreenArea.WorkAreaOf"/>, unless a
+    /// test gives another screen's, set before the window has a handle.
+    /// </summary>
+    internal Func<Window, Rect> WorkArea { get; set; } = ScreenArea.WorkAreaOf;
 
     /// <summary>
     /// The Help command (the "Help" button or F1, see MainWindow.xaml): opens the manual at the
