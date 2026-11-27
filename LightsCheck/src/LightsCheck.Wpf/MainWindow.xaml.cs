@@ -18,6 +18,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using LightsCheck.Core;
 using NLog;
 
 namespace LightsCheck.Wpf;
@@ -47,8 +48,9 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// The window over a given view-model (the tests pass their own): binds it, asks for the dark
-    /// title bar once the window has a handle, keeps F1 held down from opening the manual again
-    /// and again, and stops the run in flight when the window closes.
+    /// title bar once the window has a handle and fits its restored bounds to its screen then
+    /// (R-104), keeps F1 held down from opening the manual again and again, and stops the run in
+    /// flight when the window closes.
     /// </summary>
     /// <param name="vm">The view-model the window binds.</param>
     internal MainWindow(MainViewModel vm)
@@ -56,10 +58,55 @@ public partial class MainWindow : Window
         _vm = vm;
         InitializeComponent();
         DataContext = _vm;
-        SourceInitialized += (_, _) => DarkTitleBar.Apply(this);
+        SourceInitialized += (_, _) =>
+        {
+            DarkTitleBar.Apply(this);
+            FitRestoredInto(ScreenArea.WorkAreaOf(this));
+        };
         PreviewKeyDown += IgnoreHeldF1;
         Activated += (_, _) => _f1Through = false;
         Closed += (_, _) => _vm.CancelPending();
+    }
+
+    /// <summary>
+    /// Keeps the size and the place the window takes at Restore Down inside a work area
+    /// (R-104). The window opens maximised and asks for 1360 x 820, which is taller than the
+    /// work area of a low screen, and Windows chooses where those bounds stand: WPF centres only
+    /// a window that opens in its normal state. Called once the window has a handle, before it
+    /// is shown. While the window is maximised, its Left, Top, Width and Height are its
+    /// restored bounds, so setting them moves nothing on the screen. A window without a handle
+    /// has no such bounds and is left as it is.
+    /// </summary>
+    /// <param name="workArea">
+    /// The work area of the window's screen, in device-independent pixels, from
+    /// <see cref="ScreenArea.WorkAreaOf"/>; not empty.
+    /// </param>
+    internal void FitRestoredInto(Rect workArea)
+    {
+        Rect restored = RestoreBounds;
+        if (restored.IsEmpty)
+        {
+            return;
+        }
+
+        Rect fit = ScreenArea.FitInside(restored, workArea);
+        if (fit == restored)
+        {
+            return;
+        }
+
+        Left = fit.Left;
+        Top = fit.Top;
+        Width = fit.Width;
+        Height = fit.Height;
+        if (Log.IsDebugEnabled)
+        {
+            Log.Debug("restored bounds fitted to the work area: " + LogText.Num(restored.Width) + "x" + LogText.Num(restored.Height)
+                + " at (" + LogText.Num(restored.Left) + "," + LogText.Num(restored.Top) + ") set to "
+                + LogText.Num(fit.Width) + "x" + LogText.Num(fit.Height) + " at (" + LogText.Num(fit.Left) + "," + LogText.Num(fit.Top)
+                + "); work area " + LogText.Num(workArea.Width) + "x" + LogText.Num(workArea.Height)
+                + " at (" + LogText.Num(workArea.Left) + "," + LogText.Num(workArea.Top) + ")");
+        }
     }
 
     /// <summary>
