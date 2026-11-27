@@ -64,7 +64,9 @@ the first decoded frame's settings decide. A float FITS on 0 .. 1 is brought to 
 65535, one already in ADU is kept with 65535 as the presumed white; `ToUshort` takes a float
 frame as in ADU when more than `Th.FloatAduMinShare` of its values are over 1, each frame on
 its own, the lights' through `DecodeOne` too, so one value just over 1 does not turn a frame on
-0 .. 1 into zeros. A FITS carries no black
+0 .. 1 into zeros. Which way the frame that set the scale was read stays with the stack
+(`FloatScale`: `Unit`, `Adu`, or `None` for whole numbers) and reaches
+`DarkSeriesAnalysis.FloatScale`, for the scale section's words. A FITS carries no black
 level, so the black of a FITS stack is the median of
 the first decoded frame's reference plane, or the black the biases' stack established when
 `DarkSeriesRun` read the biases first (a dark's median would overstate the pedestal by the
@@ -322,7 +324,10 @@ under `Th.MinDarks`, enough from the frames needed, few between.
 
 `ScaleReport` ends the report with `EXPLICATII SCARA ADU` (R-080, ADR 0015): eleven rows and
 four paragraphs built from the result alone. The bits come from the white level
-(`ceil(log2(white + 1))`), the settings from the first decoded dark's `FrameInfo`, the sky and
+(`ceil(log2(white + 1))`), and a FITS with decimals has none: its white is the 65535 the
+program gives it either way, so the `fisier` row and the first paragraph tell it by
+`DarkSeriesAnalysis.FloatScale` and say which way it was read (`FloatFile`; until 2026-11-27 by
+a white under 255, which no file has, so a float FITS read `16 biti`); the settings from the first decoded dark's `FrameInfo`, the sky and
 the stack noise from `StackNoise.Of` (below: the lights' `SkyMedian` and their noise against
 the neighbours on the reference plane, that noise `/ sqrt(N)`), the thresholds from `Th` times the normalisation, what was
 found from `LeakVerdict` (`ConstantLight`, the lit frames, the offset). `CameraFacts.For` maps

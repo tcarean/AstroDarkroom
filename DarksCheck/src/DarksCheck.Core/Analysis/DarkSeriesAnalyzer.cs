@@ -385,6 +385,14 @@ internal sealed record DarkSeriesAnalysis(
     internal IReadOnlyList<string> PlaneNames => Master.Select(m => m.Name).ToList();
 
     /// <summary>
+    /// How the series' files were read when they are FITS with decimals (R-020): on 0 .. 1 and
+    /// multiplied by 65535, or already in ADU with 65535 taken as the white. Either way
+    /// <see cref="White"/> is 65535, so the scale section tells a float file by this, not by its
+    /// white (R-080).
+    /// </summary>
+    internal FloatScale FloatScale { get; init; }
+
+    /// <summary>
     /// True when the series says its ISO and its exposure, so <see cref="Norm"/> is read from
     /// them; false when the first stacked frame, whose settings every stacked frame shares, does
     /// not, and <see cref="Norm"/> is the 1 that stands for "unknown" (ADR 0053).
@@ -503,7 +511,10 @@ internal static class DarkSeriesAnalyzer
         HotStability hot = Stability(decoded, excess, tstd, w, h, black, hotT, refPlane, noise.SigmaFrame);
         Warming warming = WarmingOf(frames, ampIdx.Count, stack.Normalisation);
         return new DarkSeriesAnalysis(w, h, black, stack.White, stack.ScaleSource, stack.Cfa?.Letters, norm, stack.Normalisation, quantStep, unique,
-            frames, n, master, median, mean, hot, noise, maps, banding, warming);
+            frames, n, master, median, mean, hot, noise, maps, banding, warming)
+        {
+            FloatScale = stack.FloatScale,
+        };
     }
 
     /// <summary>

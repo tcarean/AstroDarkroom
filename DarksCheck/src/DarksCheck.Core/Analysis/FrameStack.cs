@@ -45,6 +45,22 @@ internal sealed record StackFrame(FrameInfo Info, ushort[]? Pixels, string? Erro
 internal sealed record FitsBlack(double Black, int Width, int Height);
 
 /// <summary>
+/// How the values of a FITS with decimals were read into ADU (R-020, ADR 0066), which the scale
+/// section says in words (R-080).
+/// </summary>
+internal enum FloatScale
+{
+    /// <summary>No float file: a raw, or a FITS of whole numbers, read as it is.</summary>
+    None,
+
+    /// <summary>A float FITS on 0 .. 1, multiplied by 65535.</summary>
+    Unit,
+
+    /// <summary>A float FITS already in ADU, kept as it is, with 65535 taken as its white.</summary>
+    Adu,
+}
+
+/// <summary>
 /// A group of frames decoded into memory as 16-bit mosaics (24 MP = 48 MB each; ADR 0007),
 /// with the settings, the geometry and the scale they share: every frame must have the setting
 /// most of the group's frames have (the dominant one, which check 1 names) and the size, the
@@ -88,6 +104,12 @@ internal sealed class FrameStack
     internal bool BlackEstimated { get; }
 
     /// <summary>
+    /// How the frame that set the stack's scale was read when it is a FITS with decimals;
+    /// <see cref="FloatScale.None"/> for whole numbers and for a stack with no frame.
+    /// </summary>
+    internal FloatScale FloatScale { get; }
+
+    /// <summary>
     /// A stack with its frames, geometry and scale, as <see cref="Load"/> found them.
     /// </summary>
     /// <param name="frames">Every file of the group, in file order, decoded or not.</param>
@@ -103,8 +125,11 @@ internal sealed class FrameStack
     /// <param name="normalisation">The settings the factor was read with.</param>
     /// <param name="blackEstimated">True when the black is an estimate or a value handed in
     /// (a FITS).</param>
-    private FrameStack(IReadOnlyList<StackFrame> frames, int w, int h, double black, double white, CfaPattern? cfa, string scaleSource, double norm, Normalisation normalisation, bool blackEstimated = false)
+    /// <param name="floatScale">How the frame that set the scale was read when it is a FITS with
+    /// decimals.</param>
+    private FrameStack(IReadOnlyList<StackFrame> frames, int w, int h, double black, double white, CfaPattern? cfa, string scaleSource, double norm, Normalisation normalisation, bool blackEstimated = false, FloatScale floatScale = FloatScale.None)
     {
+        FloatScale = floatScale;
         Frames = frames;
         Width = w;
         Height = h;
@@ -211,7 +236,7 @@ internal sealed class FrameStack
         int n = paths.Count;
         bool[] chosen = Chosen(n, maxFrames);
         StackFrame[] frames = new StackFrame[n];
-        (int W, int H, double Black, double White, CfaPattern? Cfa, string Source, double Norm)? geometry = null;
+        (int W, int H, double Black, double White, CfaPattern? Cfa, string Source, double Norm, FloatScale Float)? geometry = null;
 
         // The setting the group's frames must have is the one most of them have, read from every
         // file's metadata before a pixel is decoded, the files the cap skips included: the one
@@ -246,7 +271,7 @@ internal sealed class FrameStack
             {
                 LoadedFrame f = ImageLoader.Load(path);
                 FrameInfo info = FrameInfo.From(i + 1, path, f);
-                (ushort[] px, double black, double white, string source) = ToUshort(f);
+                (ushort[] px, double black, double white, string source, FloatScale floats) = ToUshort(f);
                 // The frame's settings as the metadata read gave them, the reading the group's
                 // setting came from and check 1 judged, so like is compared with like (the two
                 // readers of a FITS header can part on an odd card); the decoder's when that
@@ -263,7 +288,7 @@ internal sealed class FrameStack
                     if (sameSettings)
                     {
                         // a frame at another setting sets nothing: neither the size nor the scale
-                        geometry ??= (f.Image.W, f.Image.H, black, white, f.Cfa, source, nz.NormOf(info));
+                        geometry ??= (f.Image.W, f.Image.H, black, white, f.Cfa, source, nz.NormOf(info), floats);
                     }
                 }
 
@@ -328,8 +353,8 @@ internal sealed class FrameStack
             return new FrameStack(frames, 0, 0, 0, 0, null, T("no frame decoded", "niciun cadru decodat"), 1, nz);
         }
 
-        (int gw, int gh, double gb, double gwhite, CfaPattern? gcfa, string gsource, double gnorm) = geometry.Value;
-        FrameStack stack = new(frames, gw, gh, gb, gwhite, gcfa, gsource, gnorm, nz);
+        (int gw, int gh, double gb, double gwhite, CfaPattern? gcfa, string gsource, double gnorm, FloatScale gfloat) = geometry.Value;
+        FrameStack stack = new(frames, gw, gh, gb, gwhite, gcfa, gsource, gnorm, nz, floatScale: gfloat);
 
         // A black read on frames of another size is not this stack's: such biases are left out of
         // every figure, the black included (R-041).
@@ -338,7 +363,7 @@ internal sealed class FrameStack
         {
             if (known is not null)
             {
-                stack = new FrameStack(frames, gw, gh, known.Black, gwhite, gcfa, gsource + T(", the black taken from the biases", ", negrul luat din bias-uri"), gnorm, nz, blackEstimated: true);
+                stack = new FrameStack(frames, gw, gh, known.Black, gwhite, gcfa, gsource + T(", the black taken from the biases", ", negrul luat din bias-uri"), gnorm, nz, blackEstimated: true, floatScale: gfloat);
             }
             else
             {
@@ -346,7 +371,7 @@ internal sealed class FrameStack
                 // plane
                 StackFrame first = frames.First(f => f.Pixels is not null);
                 double black = Planes.Median(Planes.Extract(first.Pixels!, gw, gh, stack.ReferencePlane));
-                stack = new FrameStack(frames, gw, gh, black, gwhite, gcfa, gsource + T($", the black taken from the average value of frame {first.Info.Index}", $", negrul luat din valoarea medie a cadrului {first.Info.Index}"), gnorm, nz, blackEstimated: true);
+                stack = new FrameStack(frames, gw, gh, black, gwhite, gcfa, gsource + T($", the black taken from the average value of frame {first.Info.Index}", $", negrul luat din valoarea medie a cadrului {first.Info.Index}"), gnorm, nz, blackEstimated: true, floatScale: gfloat);
             }
         }
 
@@ -479,7 +504,7 @@ internal sealed class FrameStack
     {
         LoadedFrame f = ImageLoader.Load(path);
         FrameInfo info = FrameInfo.From(index, path, f);
-        (ushort[] px, double black, double white, _) = ToUshort(f);
+        (ushort[] px, double black, double white, _, _) = ToUshort(f);
         if (f.Image.W == w && f.Image.H == h)
         {
             return (new StackFrame(info, px, null), black, white);
@@ -651,10 +676,11 @@ internal sealed class FrameStack
     /// <see cref="Th.FloatAduMinShare"/> of its values are over 1 (ADR 0066).
     /// </summary>
     /// <param name="f">The decoded frame.</param>
-    /// <returns>The mosaic, the black (NaN when the file has none), the white, and the scale's
-    /// source in the run's language, for the report.</returns>
-    private static (ushort[] Pixels, double Black, double White, string Source) ToUshort(LoadedFrame f)
+    /// <returns>The mosaic, the black (NaN when the file has none), the white, the scale's source
+    /// in the run's language, for the report, and which way a float FITS was read.</returns>
+    private static (ushort[] Pixels, double Black, double White, string Source, FloatScale Float) ToUshort(LoadedFrame f)
     {
+        FloatScale floats = FloatScale.None;
         Img img = f.Image;
         // NaN marks a missing black level; Load replaces it with the first frame's median
         double black = f.Scale?.Black ?? double.NaN;
@@ -683,11 +709,13 @@ internal sealed class FrameStack
             {
                 factor = 65535;
                 white = 65535;
+                floats = FloatScale.Unit;
                 source += T(", scaled to 0 .. 65535", ", adus la 0 .. 65535");
             }
             else
             {
                 white = 65535;
+                floats = FloatScale.Adu;
                 source += T(", values in ADU, the white assumed 65535", ", valori in ADU, albul presupus 65535");
             }
         }
@@ -699,6 +727,6 @@ internal sealed class FrameStack
             px[i] = (ushort)Math.Clamp(v, 0, 65535);
         }
 
-        return (px, black, white, source);
+        return (px, black, white, source, floats);
     }
 }

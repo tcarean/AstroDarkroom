@@ -35,20 +35,15 @@ internal static class ScaleReport
     /// <summary>The console's wrap width for the paragraphs.</summary>
     private const int WrapColumns = 96;
 
-    /// <summary>
-    /// Under this white level the file's values are floats (a scaled FITS), not integer ADU, and no
-    /// bit depth is read from it.
-    /// </summary>
-    private const double MinIntegerWhite = 255;
-
     /// <summary>The figures of the set the rows and the paragraphs share, computed once.</summary>
     /// <param name="Darks">The dark series.</param>
     /// <param name="ReferencePlane">The reference CFA position.</param>
     /// <param name="Plane">The reference position's name.</param>
     /// <param name="Norm">The normalisation factor: raw ADU per ADU-eq.</param>
     /// <param name="Eq">The unit word of the figures, "ADU" or "ADU-eq".</param>
-    /// <param name="Bits">The file's bit depth read from its white level, or null for a float
-    /// file.</param>
+    /// <param name="Bits">The file's bit depth read from its white level, or null for a FITS with
+    /// decimals (<see cref="DarkSeriesAnalysis.FloatScale"/>), whose white is the 65535 the
+    /// program gives it.</param>
     /// <param name="First">The first readable dark's metadata, or null when none was read.</param>
     /// <param name="Settings">That dark's ISO and exposure in words, or the words for unknown, in
     /// the run's language.</param>
@@ -95,7 +90,7 @@ internal static class ScaleReport
             double? gain = first?.Iso is double iso ? facts?.GainAt(iso) : null;
             double? biasIso = r.Biases?.Frames.FirstOrDefault(b => b.Error is null && !b.Skipped)?.Info.Iso;
             return new Figures(d, rp, d.PlaneNames[rp], d.Norm, DarkReport.Eq(d),
-                d.White >= MinIntegerWhite ? (int)Math.Ceiling(Math.Log2(d.White + 1)) : null,
+                d.FloatScale == FloatScale.None ? (int)Math.Ceiling(Math.Log2(d.White + 1)) : null,
                 first, settings, known, facts, gain, biasIso, StackNoise.Of(r.Lights, d, rp, d.Noise.MasterNoise), d.Noise.MasterNoise);
         }
     }
@@ -114,8 +109,7 @@ internal static class ScaleReport
             new(T("file", "fisier"), g.Bits is int bits
                 ? T($"values from 0 to {F(d.White, 0)} ADU ({bits} bits); the camera's black is at {F(d.Black, 0)} and the white at {F(d.White, 0)}, so 0 .. {F(d.White - d.Black, 0)} ADU are left for light",
                     $"valori de la 0 la {F(d.White, 0)} ADU ({bits} biti); negrul camerei e la {F(d.Black, 0)} si albul la {F(d.White, 0)}, deci pentru lumina raman 0 .. {F(d.White - d.Black, 0)} ADU")
-                : T($"values with decimals (floating point), from 0 to {F(d.White, 3)}; the black at {F(d.Black, 3)}",
-                    $"valori cu zecimale (virgula mobila), de la 0 la {F(d.White, 3)}; negrul la {F(d.Black, 3)}")),
+                : FloatFile(d)),
             new("1 ADU-eq", !g.SettingsKnown
                 ? T("the files do not give the ISO or the exposure, so 1 ADU-eq is taken equal to 1 ADU in the file", "fisierele nu spun ISO-ul sau expunerea, deci 1 ADU-eq e luat egal cu 1 ADU din fisier")
                 : DarkReport.AtReference(g.First!.Iso!.Value, g.First.ExposureSeconds!.Value)
@@ -143,6 +137,21 @@ internal static class ScaleReport
                 + (g.Facts is null ? "" : T($"; per the source, a pixel holds {F(g.Facts.FullWellElectrons, 0)} electrons (full well)", $"; dupa sursa, intr-un pixel incap {F(g.Facts.FullWellElectrons, 0)} electroni (full well)"))),
         ];
     }
+
+    /// <summary>
+    /// The <c>file</c> row (<c>fisier</c>) for a FITS with decimals (R-080): which of the two ways
+    /// its values were read (R-020), on 0 .. 1 and multiplied, or already in ADU with a white the
+    /// file does not give; then the black and what is left for light, as for whole numbers.
+    /// </summary>
+    /// <param name="d">The dark series, whose <see cref="DarkSeriesAnalysis.FloatScale"/> is not
+    /// <see cref="FloatScale.None"/>.</param>
+    /// <returns>The row's value, in the run's language.</returns>
+    private static string FloatFile(DarkSeriesAnalysis d) =>
+        d.FloatScale == FloatScale.Unit
+            ? T($"values with decimals (floating point), from 0 to 1 in the file; here they are multiplied by {F(d.White, 0)}, so they read as ADU from 0 to {F(d.White, 0)}; the black is at {F(d.Black, 0)} and the white at {F(d.White, 0)}, so 0 .. {F(d.White - d.Black, 0)} ADU are left for light",
+                $"valori cu zecimale (virgula mobila), de la 0 la 1 in fisier; aici sunt inmultite cu {F(d.White, 0)}, deci se citesc ca ADU de la 0 la {F(d.White, 0)}; negrul e la {F(d.Black, 0)} si albul la {F(d.White, 0)}, deci pentru lumina raman 0 .. {F(d.White - d.Black, 0)} ADU")
+            : T($"values with decimals (floating point), already in ADU; the file gives no white, so {F(d.White, 0)} is taken; the black is at {F(d.Black, 0)}, so 0 .. {F(d.White - d.Black, 0)} ADU are left for light",
+                $"valori cu zecimale (virgula mobila), deja in ADU; fisierul nu spune albul, asa ca se ia {F(d.White, 0)}; negrul e la {F(d.Black, 0)}, deci pentru lumina raman 0 .. {F(d.White - d.Black, 0)} ADU");
 
     /// <summary>
     /// The hot-pixel limit of the <c>this set's limits</c> row (<c>praguri pe set</c>), in ADU
@@ -181,7 +190,11 @@ internal static class ScaleReport
         DarkSeriesAnalysis d = g.Darks;
         string scale = g.Bits is int bits
             ? T($"here whole numbers from 0 to {F(d.White, 0)} ({bits} bits), with the camera's black at {F(d.Black, 0)}", $"aici numere intregi de la 0 la {F(d.White, 0)} ({bits} biti), cu negrul camerei la {F(d.Black, 0)}")
-            : T($"here values with decimals (floating point) from 0 to {F(d.White, 3)}, with the black at {F(d.Black, 3)}", $"aici valori cu zecimale (virgula mobila) de la 0 la {F(d.White, 3)}, cu negrul la {F(d.Black, 3)}");
+            : d.FloatScale == FloatScale.Unit
+                ? T($"here values with decimals (floating point) from 0 to 1, which the program multiplies by {F(d.White, 0)} to read them as ADU, with the black at {F(d.Black, 0)}",
+                    $"aici valori cu zecimale (virgula mobila) de la 0 la 1, pe care programul le inmulteste cu {F(d.White, 0)} ca sa le citeasca in ADU, cu negrul la {F(d.Black, 0)}")
+                : T($"here values with decimals (floating point), already in ADU, with the black at {F(d.Black, 0)} and the white taken as {F(d.White, 0)}",
+                    $"aici valori cu zecimale (virgula mobila), deja in ADU, cu negrul la {F(d.Black, 0)} si albul luat {F(d.White, 0)}");
         // The camera the table does not know: the paragraph says so, not only the electrons row (ADR 0023).
         string unknownCamera = g.Facts is not null ? "" : T(
             (g.First?.Camera is string cameraEn ? $" {cameraEn} is not in the application's table" : " The files do not say which camera took them")
