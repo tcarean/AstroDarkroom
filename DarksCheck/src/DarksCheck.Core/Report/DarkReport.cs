@@ -239,7 +239,7 @@ internal static class DarkReport
             [
                 new(T("fixed banding", "benzi fixe"), StructuredBanding(d)),
                 new("glow", Glow(v.Leak, v.Pattern, eq)),
-                new("verdict", Pattern(v.Pattern, eq)),
+                new("verdict", Pattern(v.Leak, v.Pattern, eq)),
             ]),
             new(ReportCheck.DeadSaturated, T("8. DEAD AND SATURATED PIXELS", "8. PIXELI MORTI SI SATURATI"),
             [
@@ -289,8 +289,8 @@ internal static class DarkReport
         if (l.AssumedSettings > 0)
         {
             rows.Add(new(T("WARNING", "ATENTIE"), T(
-                $"{l.AssumedSettings} {(l.AssumedSettings == 1 ? "light does not give its ISO or exposure; the darks' were taken" : "lights do not give their ISO or exposure; the darks' were taken")} (1 ADU-eq = {F(l.AssumedNorm, 2)} ADU)",
-                $"{RoCount(l.AssumedSettings)}{(l.AssumedSettings == 1 ? "light nu spune ISO-ul sau expunerea; s-au luat cele ale dark-urilor" : "lights nu spun ISO-ul sau expunerea; s-au luat cele ale dark-urilor")} (1 ADU-eq = {F(l.AssumedNorm, 2)} ADU)")));
+                $"{l.AssumedSettings} {(l.AssumedSettings == 1 ? "light does not give its ISO or exposure; the darks' were taken" : "lights do not give their ISO or exposure; the darks' were taken")} (1 ADU-eq = {Small(l.AssumedNorm, 2)} ADU)",
+                $"{RoCount(l.AssumedSettings)}{(l.AssumedSettings == 1 ? "light nu spune ISO-ul sau expunerea; s-au luat cele ale dark-urilor" : "lights nu spun ISO-ul sau expunerea; s-au luat cele ale dark-urilor")} (1 ADU-eq = {Small(l.AssumedNorm, 2)} ADU)")));
         }
 
         if (l.DarksSilent > 0)
@@ -1126,7 +1126,7 @@ internal static class DarkReport
         string reference = $"ISO {F(Th.NormIso, 0)}" + T(" and ", " si ") + $"{F(Th.NormExposureSeconds, 0)} s";
         return (AtReference(iso, e)
             ? T($"1 ADU in the file: the set was taken at the reference settings themselves, {settings}", $"1 ADU din fisier: setul e facut chiar la setarile de referinta, {settings}")
-            : T($"{F(d.Norm, 2)} ADU in the file at {settings} (ADU-eq is the ADU as it would be at {reference})", $"{F(d.Norm, 2)} ADU din fisier la {settings} (ADU-eq e ADU-ul recalculat ca pentru {reference})")) + gain;
+            : T($"{Small(d.Norm, 2)} ADU in the file at {settings} (ADU-eq is the ADU as it would be at {reference})", $"{Small(d.Norm, 2)} ADU din fisier la {settings} (ADU-eq e ADU-ul recalculat ca pentru {reference})")) + gain;
     }
 
     /// <summary>
@@ -1567,7 +1567,9 @@ internal static class DarkReport
     /// frames are off it, and the frames too far from the master.
     /// </summary>
     /// <param name="v">Check 4's verdict.</param>
-    /// <param name="nz">The normalisation, whose doubling rule the words name.</param>
+    /// <param name="nz">The normalisation, whose doubling rule the words name: the degrees as they
+    /// were set, to two decimals at most, marked as the owner's setting when they are not
+    /// <see cref="Th.DoublingCelsius"/> (R-076).</param>
     /// <returns>The verdict's words, opening with OK, WARNING, REDO or UNMEASURED (OK, ATENTIE,
     /// REFA or NEMASURAT in Romanian).</returns>
     private static string Drift(DriftVerdict v, Normalisation nz)
@@ -1595,9 +1597,13 @@ internal static class DarkReport
                     $"OK: {within}; sunt mai putin de {RoCount(Th.WarmingFitMinFrames)}cadre, deci sfarsitul seriei nu se masoara");
             }
 
+            // the setting as it was set, not rounded to a whole degree: every degree of the report is worked out
+            // with it; one that is not the default is marked as the owner's, as the gain's is (R-076)
+            string doubling = nz.DoublingCelsius.ToString("0.##", CultureInfo.InvariantCulture);
+            string yours = nz.DoublingCelsius == Th.DoublingCelsius ? "" : T(" (your setting)", " (setarea ta)");
             string rule = T(
-                $"the degrees are reckoned with the rule that the thermal signal doubles every {F(nz.DoublingCelsius, 0)} degrees",
-                $"gradele sunt socotite cu regula: semnalul termic se dubleaza la fiecare {RoCount(F(nz.DoublingCelsius, 0))}grade");
+                $"the degrees are reckoned with the rule that the thermal signal doubles every {doubling} degrees{yours}",
+                $"gradele sunt socotite cu regula: semnalul termic se dubleaza la fiecare {RoCount(doubling)}grade{yours}");
             string off = discard
                 ? T("the frames to discard are in the row above", "cadrele de aruncat sunt in randul de mai sus")
                 : T("no frame to discard", "niciun cadru de aruncat");
@@ -1994,25 +2000,57 @@ internal static class DarkReport
                 $"{Signed(p.GlowAdu, 2)} {eq} la {RegionName(l.Where)} fata de centru ({source})");
     }
 
-    /// <summary>The verdict row of check 7.</summary>
+    /// <summary>
+    /// The verdict row of check 7. A warning names what is over its limit (R-040): the banding,
+    /// as the rows' or the columns' by <see cref="PatternVerdict.BandingOnColumns"/>, the glow,
+    /// and an edge whose whole difference to the centre is over the limit while its glow
+    /// part is not, which is given by its two measured parts, the one that grows with the warming
+    /// and the one that does not, and left to check 3.
+    /// </summary>
+    /// <param name="l">Check 3's verdict, for the edge's offset, its region and its split.</param>
     /// <param name="p">Check 7's verdict.</param>
     /// <param name="eq">The unit word of the figures.</param>
     /// <returns>The verdict's words, opening with OK, WARNING or UNMEASURED (OK, ATENTIE or
     /// NEMASURAT in Romanian).</returns>
-    private static string Pattern(PatternVerdict p, string eq)
+    private static string Pattern(LeakVerdict l, PatternVerdict p, string eq)
     {
         bool banding = p.BandingP2pAdu > Th.BandingAdu;
         bool glow = Math.Abs(p.GlowAdu) > Th.LeakAdu;
-        return p.Verdict switch
+        // the verdict judges the edge's whole offset (R-040); where the split is measured the glow is only a part
+        // of it, and an offset over the limit whose glow part is under it had no words at all
+        bool edge = !glow && Math.Abs(l.OffsetAdu) > Th.LeakAdu;
+        if (p.Verdict == Verdict.Unmeasured)
         {
-            Verdict.Unmeasured => T("UNMEASURED: the frames are too small for the map or the banding", "NEMASURAT: cadrele sunt prea mici pentru harta sau pentru benzi"),
-            Verdict.Ok => T(
-                $"OK: the fixed banding stays under {F(Th.BandingAdu, 1)} {eq} between the brightest and the darkest row, and the edges under {F(Th.LeakAdu, 1)} from the centre",
-                $"OK: benzile fixe raman sub {F(Th.BandingAdu, 1)} {eq} intre cel mai luminos si cel mai intunecat rand, iar marginile sub {F(Th.LeakAdu, 1)} fata de centru"),
-            _ => T(
-                $"WARNING: {(banding ? $"fixed banding of {F(p.BandingP2pAdu, 2)} {eq} between the brightest and the darkest row" : "")}{(banding && glow ? " and " : "")}{(glow ? $"glow of {Signed(p.GlowAdu, 2)} {eq}" : "")}; without darks this pattern stays in the lights",
-                $"ATENTIE: {(banding ? $"benzi fixe de {F(p.BandingP2pAdu, 2)} {eq} intre cel mai luminos si cel mai intunecat rand" : "")}{(banding && glow ? " si " : "")}{(glow ? $"glow de {Signed(p.GlowAdu, 2)} {eq}" : "")}; fara dark-uri, desenul acesta ramane in lights"),
-        };
+            return T("UNMEASURED: the frames are too small for the map or the banding", "NEMASURAT: cadrele sunt prea mici pentru harta sau pentru benzi");
+        }
+
+        if (p.Verdict == Verdict.Ok)
+        {
+            // the limit holds for the rows and the columns alike, and the line says so
+            return T(
+                $"OK: the fixed banding stays under {F(Th.BandingAdu, 1)} {eq} between the brightest and the darkest row, and the same between columns, and the edges under {F(Th.LeakAdu, 1)} from the centre",
+                $"OK: benzile fixe raman sub {F(Th.BandingAdu, 1)} {eq} intre cel mai luminos si cel mai intunecat rand, la fel si intre coloane, iar marginile sub {F(Th.LeakAdu, 1)} fata de centru");
+        }
+
+        // the figure is the larger of the rows' and the columns': the words name the one it is
+        string between = p.BandingOnColumns
+            ? T("between the brightest and the darkest column", "intre cea mai luminoasa si cea mai intunecata coloana")
+            : T("between the brightest and the darkest row", "intre cel mai luminos si cel mai intunecat rand");
+        // what the sensor does in every frame, which darks take out of the lights: it carries the tail
+        string sensor = !banding && !glow ? "" : T(
+            $"{(banding ? $"fixed banding of {F(p.BandingP2pAdu, 2)} {eq} {between}" : "")}{(banding && glow ? " and " : "")}{(glow ? $"glow of {Signed(p.GlowAdu, 2)} {eq}" : "")}; without darks this pattern stays in the lights",
+            $"{(banding ? $"benzi fixe de {F(p.BandingP2pAdu, 2)} {eq} {between}" : "")}{(banding && glow ? " si " : "")}{(glow ? $"glow de {Signed(p.GlowAdu, 2)} {eq}" : "")}; fara dark-uri, desenul acesta ramane in lights");
+        // the edge over the limit whose glow part is under it: its two parts as the split measured them, so the
+        // verdict says neither "glow" nor "not glow" of the whole. The part that does not grow is the split's
+        // remainder: with biases the offset is read on dark minus bias, and the remainder is the constant with the
+        // bias's own edge taken out (the split holds glow + remainder against the offset too); without biases it is
+        // the constant itself. That part may be light that got into the camera with the darks, which is not in the
+        // lights: no tail, and check 3 is the one that says what it is. An edge here always has a split: without
+        // one the glow figure is the whole offset, which is over the limit
+        string parts = !edge || l.Split is not EdgeSplit s ? "" : T(
+            $"{Signed(l.OffsetAdu, 2)} {eq} at the {RegionName(l.Where)} against the centre: the part that grows as the sensor warms (glow) is {Signed(p.GlowAdu, 2)}, the part that does not is {Signed(s.RemainderAdu, 2)}; check 3 says what it is",
+            $"{Signed(l.OffsetAdu, 2)} {eq} la {RegionName(l.Where)} fata de centru: partea care creste cand senzorul se incalzeste (glow) e {Signed(p.GlowAdu, 2)}, partea care nu creste e {Signed(s.RemainderAdu, 2)}; verificarea 3 spune ce e");
+        return VerdictWord(Verdict.Warning) + ": " + sensor + (sensor.Length > 0 && parts.Length > 0 ? T("; also ", "; in plus, ") : "") + parts;
     }
 
     /// <summary>The verdict row of check 8.</summary>
@@ -2361,6 +2399,31 @@ internal static class DarkReport
     /// <param name="t">The timestamp, or null.</param>
     /// <returns>The formatted time.</returns>
     private static string Time(DateTime? t) => t is DateTime d ? d.ToString("HH:mm:ss", CultureInfo.InvariantCulture) : "-";
+
+    /// <summary>
+    /// A figure that may be far under 1, such as the factor between 1 ADU-eq and the file's ADU on
+    /// a short series (R-080): from 0.1 up it is <see cref="F"/> with the decimals asked for, and
+    /// under 0.1 it keeps its first two digits that count, so 0.0042 does not print as
+    /// <c>0.00</c> (<c>0.0042</c>, <c>0.050</c>, <c>0.063</c>).
+    /// </summary>
+    /// <param name="v">The figure; NaN prints "-", and 0 prints as <see cref="F"/> has it.</param>
+    /// <param name="decimals">The decimals of a figure from 0.1 up, and the fewest of any.</param>
+    /// <returns>The formatted figure, with the invariant culture.</returns>
+    internal static string Small(double v, int decimals)
+    {
+        double size = Math.Abs(v);
+        if (double.IsNaN(v) || size == 0 || size >= 0.1)
+        {
+            return F(v, decimals);
+        }
+
+        // the place of the first digit that counts, and one more: 0.0042 has its first at the third decimal.
+        // No more than 15: a double holds no digit past them
+        int twoDigits = (int)Math.Ceiling(-Math.Log10(size)) + 1;
+        int shown = Math.Max(decimals, Math.Min(twoDigits, 15));
+        // a half goes up, as Signed has it: 0.0625, the factor of ISO 100 and 30 s, reads 0.063
+        return F(Math.Round(v, shown, MidpointRounding.AwayFromZero), shown);
+    }
 
     /// <summary>
     /// A figure with fixed decimals; a value that rounds to zero prints without a minus sign.

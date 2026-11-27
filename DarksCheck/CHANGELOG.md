@@ -366,6 +366,33 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- On a short series the factor between 1 ADU-eq and the file's ADU no longer prints as `0.00
+  ADU`: darks at ISO 400 and 0.5 s read `0.0042 ADU in the file`, and `1 ADU-eq = 0.0042 ADU =
+  0.0086 electrons`. A factor under 0.1 keeps its first two digits that count; from 0.1 up it
+  has two decimals, as before (R-080, ADR 0083; CR-040 of the code review).
+
+- Check 4's verdict names the doubling rule as it was set: a setting of 5.5 reads `the thermal
+  signal doubles every 5.5 degrees (your setting)`, where it read `every 6 degrees`, the
+  default's words, over degrees worked out with 5.5 (R-076, ADR 0083; CR-039 of the code
+  review).
+
+- Check 7's warning says where the fixed banding is: `between the brightest and the darkest
+  column` when the columns hold the worst figure, where it always said `row`. Its OK line says
+  the limit holds for both: `... between the brightest and the darkest row, and the same between
+  columns, ...` (R-040, ADR 0082; CR-038 of the code review).
+
+- Check 7 no longer prints a warning that names nothing, `WARNING: ; without darks this pattern
+  stays in the lights`, when an edge is over the limit but does not grow as the sensor warms.
+  It names the edge by its two measured parts: `WARNING: +1.26 ADU-eq at the left against the
+  centre: the part that grows as the sensor warms (glow) is +1.00, the part that does not is
+  +0.30; check 3 says what it is` (R-040, ADR 0082; CR-037 of the code review).
+
+- Lights whose sky sits at the black or under it (very short or narrowband lights, FITS lights
+  that take the darks' black) no longer get a `sky` row with `the sky is at 0.0 ADU above the
+  black` beside a paragraph that says the session has no lights. Both say `the sky does not
+  come out above the black (0.0 ADU against it)`, and keep the noise of a light and of the
+  stack, which do not depend on the sky (R-080, ADR 0081; CR-036 of the code review).
+
 - A FITS with decimals is no longer described as `values from 0 to 65535 ADU (16 bits)`. The
   `file` row of the ADU scale section and its first paragraph say which way the file was read:
   `values with decimals (floating point), from 0 to 1 in the file; here they are multiplied by

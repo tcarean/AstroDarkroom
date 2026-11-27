@@ -1208,6 +1208,148 @@ public partial class DarkSeriesTests
     }
 
     /// <summary>
+    /// CR-036: lights whose sky sits at the black or under it (very short or narrowband lights, FITS lights that
+    /// take the darks' black) had a `cer` row with figures, `cerul e la 0.0 ADU peste negru`, beside a third
+    /// paragraph that said the session had no lights. Both now say the sky does not come out above the black,
+    /// and keep the noise figures, which do not rest on the sky.
+    /// </summary>
+    [Theory]
+    [InlineData(0, "0.0")]
+    [InlineData(-3, "-3.0")]
+    public void R080_ASkyThatDoesNotComeOutAboveTheBlackIsSaidSoInTheRowAndTheParagraph(double sky, string shown)
+    {
+        using SessionFixture s = new SessionFixture()
+            .WithDarkSeries(6, i => new SyntheticDark { Seed = 100 + i, Hot = SyntheticLight.Lattice })
+            .WithLights(4, i => new SyntheticLight { Seed = 300 + i, Sky = sky, Hot = SyntheticLight.Lattice });
+        DarkSeriesResult r = Run(s);
+        StackNoise stack = StackNoise.Of(r.Lights, r.Darks, r.ReferencePlane, r.Darks.Noise.MasterNoise)!;
+        Assert.Equal(shown, stack.SkyAdu.ToString("0.0", CultureInfo.InvariantCulture));
+        string noise = stack.LightNoiseAdu.ToString("0.0", CultureInfo.InvariantCulture);
+        string mean = stack.MeanStackAdu.ToString("0.00", CultureInfo.InvariantCulture), median = stack.MedianStackAdu.ToString("0.00", CultureInfo.InvariantCulture);
+
+        Assert.Equal(
+            $"pe un light, cerul nu iese peste negru ({shown} ADU fata de el), deci 1 ADU nu se poate compara cu cerul; un light are {noise} ADU de zgomot pe pixel (pixelii verzi G1, din 4 lights)",
+            ScaleReport.Rows(r).Single(x => x.Label == "cer").Value);
+        string p = ScaleReport.Paragraphs(r)[2];
+        Assert.StartsWith(
+            $"Fata de cer: pe un light al acestei sesiuni cerul nu iese peste negru ({shown} ADU fata de el), deci nu se poate spune cat inseamna 1 ADU fata de cerul tau. "
+            + $"In stack-ul celor 4 lights zgomotul pe pixel scade la {mean} ADU daca il faci cu media ({median} cu mediana). In cifra asta intra doua zgomote. ",
+            p,
+            StringComparison.Ordinal);
+        Assert.EndsWith("Iar o greseala de 1 ADU din master ramane 1 ADU in stack.", p, StringComparison.Ordinal);
+        Assert.DoesNotContain("nu are lights", p, StringComparison.Ordinal);
+        Assert.DoesNotContain("% din cer", p, StringComparison.Ordinal);
+        // the stack's row is the one of any session with lights
+        Assert.Contains("; stack-ul celor 4 lights are ", ScaleReport.Rows(r).Single(x => x.Label == "zgomot in master").Value, StringComparison.Ordinal);
+
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal(
+                $"on a light, the sky does not come out above the black ({shown} ADU against it), so 1 ADU cannot be set against the sky; a light has {noise} ADU of noise per pixel (the green pixels G1, from 4 lights)",
+                ScaleReport.Rows(r).Single(x => x.Label == "sky").Value);
+            string pe = ScaleReport.Paragraphs(r)[2];
+            Assert.StartsWith(
+                $"Against the sky: on a light of this session the sky does not come out above the black ({shown} ADU against it), so there is no saying how much 1 ADU is against your sky. "
+                + $"In the stack of the 4 lights the noise per pixel falls to {mean} ADU if you make it with the mean ({median} with the median). Two noises go into this figure. ",
+                pe,
+                StringComparison.Ordinal);
+            Assert.EndsWith("And an error of 1 ADU in the master stays 1 ADU in the stack.", pe, StringComparison.Ordinal);
+            Assert.DoesNotContain("has no lights", pe, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    /// CR-036: a sky that does not come out above the black keeps the rest of its row and of its paragraph: the
+    /// note of lights at other settings than the darks, and the count of one light.
+    /// </summary>
+    [Fact]
+    public void R080_AHiddenSkyKeepsTheNoteOfOtherSettingsAndCountsOneLight()
+    {
+        static SyntheticDark D(int i) => new() { Seed = 100 + i, Hot = SyntheticLight.Lattice };
+        string Row(DarkSeriesResult x) => ScaleReport.Rows(x).Single(y => y.Label == Ui.T("sky", "cer")).Value;
+
+        // lights at twice the darks' ISO, their sky at the black
+        using SessionFixture twice = new SessionFixture().WithDarkSeries(6, D).WithLights(4, i => new SyntheticLight { Seed = 300 + i, Sky = 0, Noise = 12, Hot = SyntheticLight.Lattice, HotFactor = 2 }, iso: 800);
+        DarkSeriesResult rt = Run(twice);
+        Assert.True(StackNoise.Of(rt.Lights, rt.Darks, rt.ReferencePlane, rt.Darks.Noise.MasterNoise)!.Scaled);
+        Assert.StartsWith("pe un light, cerul nu iese peste negru (0.0 ADU fata de el), deci 1 ADU nu se poate compara cu cerul; un light are ", Row(rt), StringComparison.Ordinal);
+        Assert.EndsWith(" (pixelii verzi G1, din 4 lights); lights-urile sunt la alte setari decat dark-urile, asa ca cifrele sunt socotite pentru ISO-ul si expunerea dark-urilor", Row(rt), StringComparison.Ordinal);
+        Assert.StartsWith(
+            "Fata de cer: lights-urile sunt la alte setari decat dark-urile, asa ca cifrele lor sunt socotite aici pentru ISO-ul si expunerea dark-urilor. "
+            + "Pe un light al acestei sesiuni cerul nu iese peste negru (0.0 ADU fata de el), deci nu se poate spune cat inseamna 1 ADU fata de cerul tau. In stack-ul celor 4 lights ",
+            ScaleReport.Paragraphs(rt)[2],
+            StringComparison.Ordinal);
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.StartsWith(
+                "Against the sky: the lights are at other settings than the darks, so their figures are worked out here for the darks' ISO and exposure. "
+                + "On a light of this session the sky does not come out above the black (0.0 ADU against it), so there is no saying how much 1 ADU is against your sky. In the stack of the 4 lights ",
+                ScaleReport.Paragraphs(rt)[2],
+                StringComparison.Ordinal);
+            Assert.EndsWith(" (the green pixels G1, from 4 lights); the lights are at other settings than the darks, so the figures are worked out for the darks' ISO and exposure", Row(rt), StringComparison.Ordinal);
+        }
+
+        // one light
+        using SessionFixture one = new SessionFixture().WithDarkSeries(6, D).WithLights(1, i => new SyntheticLight { Seed = 300 + i, Sky = 0, Hot = SyntheticLight.Lattice });
+        DarkSeriesResult ro = Run(one);
+        Assert.StartsWith("pe un light, cerul nu iese peste negru (0.0 ADU fata de el), ", Row(ro), StringComparison.Ordinal);
+        Assert.EndsWith(" (pixelii verzi G1, din 1 light)", Row(ro), StringComparison.Ordinal);
+        Assert.StartsWith("Fata de cer: pe un light al acestei sesiuni cerul nu iese peste negru (0.0 ADU fata de el), deci nu se poate spune ", ScaleReport.Paragraphs(ro)[2], StringComparison.Ordinal);
+        Assert.DoesNotContain("nu are lights", ScaleReport.Paragraphs(ro)[2], StringComparison.Ordinal);
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.EndsWith(" (the green pixels G1, from 1 light)", Row(ro), StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    /// CR-036: the row and the paragraph decide by one test, the sky as it prints: a sky that reads `0.0` is not
+    /// above the black for either, and the first figure that prints above it, `0.1`, is a sky for both. Before,
+    /// the row had no test and the paragraph asked for a sky above 0, so a sky of 0.04 ADU read `0.0 ADU peste
+    /// negru` and `1 ADU e 2500.00 % din cer`. The sky is set by hand: no fixture lands a median on a fraction.
+    /// </summary>
+    [Fact]
+    public void R080_TheSkyRowAndTheThirdParagraphDecideByTheSkyAsItPrints()
+    {
+        using SessionFixture s = new SessionFixture()
+            .WithDarkSeries(6, i => new SyntheticDark { Seed = 100 + i, Hot = SyntheticLight.Lattice })
+            .WithLights(4, i => new SyntheticLight { Seed = 300 + i, Hot = SyntheticLight.Lattice });
+        DarkSeriesResult r = Run(s);
+        int rp = r.ReferencePlane;
+        DarkSeriesResult WithSky(double sky) => r with
+        {
+            Lights = r.Lights! with
+            {
+                Frames = [.. r.Lights.Frames.Select(f => f with { SkyMedian = [.. f.SkyMedian.Select((v, p) => p == rp ? sky : v)] })],
+            },
+        };
+        string Row(DarkSeriesResult x) => ScaleReport.Rows(x).Single(y => y.Label == "cer").Value;
+        string Paragraph(DarkSeriesResult x) => ScaleReport.Paragraphs(x)[2];
+
+        // a sky of 500 keeps the texts every session with lights has
+        Assert.StartsWith("pe un light, cerul e la 500.0 ADU peste negru, cu ", Row(WithSky(500)), StringComparison.Ordinal);
+        Assert.StartsWith("Fata de cer: pe un light al acestei sesiuni cerul e la 500.0 ADU peste negru, deci 1 ADU e 0.20 % din cer, ", Paragraph(WithSky(500)), StringComparison.Ordinal);
+
+        // 0.05 itself prints `0.0`: the report's formatter takes a half at the first decimal down to nothing
+        foreach (double hidden in new[] { 0.04, 0.049, 0.05, 0, -0.04, -0.06, double.NaN })
+        {
+            Assert.StartsWith("pe un light, cerul nu iese peste negru", Row(WithSky(hidden)), StringComparison.Ordinal);
+            Assert.StartsWith("Fata de cer: pe un light al acestei sesiuni cerul nu iese peste negru", Paragraph(WithSky(hidden)), StringComparison.Ordinal);
+            Assert.DoesNotContain("% din cer", Paragraph(WithSky(hidden)), StringComparison.Ordinal);
+        }
+
+        // a sky no light gives has no figure to show: the bracket is left out
+        Assert.StartsWith("pe un light, cerul nu iese peste negru, deci 1 ADU nu se poate compara cu cerul; un light are ", Row(WithSky(double.NaN)), StringComparison.Ordinal);
+        Assert.StartsWith("Fata de cer: pe un light al acestei sesiuni cerul nu iese peste negru, deci nu se poate spune ", Paragraph(WithSky(double.NaN)), StringComparison.Ordinal);
+
+        foreach (double shown in new[] { 0.06, 0.1, 0.14 })
+        {
+            Assert.StartsWith("pe un light, cerul e la 0.1 ADU peste negru, cu ", Row(WithSky(shown)), StringComparison.Ordinal);
+            Assert.StartsWith("Fata de cer: pe un light al acestei sesiuni cerul e la 0.1 ADU peste negru, deci 1 ADU e ", Paragraph(WithSky(shown)), StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
     /// CR-029: one report gave two noises of a light, check 9 the noise against the neighbours and the scale
     /// section the spread of the whole plane, so the two stacks it described did not agree. The section's `cer`
     /// row, its third paragraph and its stack are now check 9's.
@@ -2353,6 +2495,277 @@ public partial class DarkSeriesTests
         Assert.Equal(Verdict.Warning, r.Verdicts.Pattern.Verdict);
         BandingFigures worst = r.Darks.Banding.MaxBy(b => b.RowP2p)!;
         Assert.True(worst.RowP2p > worst.ColP2p, "the pattern is on the rows");
+    }
+
+    /// <summary>
+    /// CR-039: check 4's verdict names the doubling rule the degrees were worked out with, and rounded the
+    /// setting to a whole degree: 5.5 read `la fiecare 6 grade`, the default's own words, over degrees worked
+    /// out with 5.5. The setting is now written as it was set, and marked as the owner's when it is not 6.
+    /// </summary>
+    [Theory]
+    [InlineData(6, "6 grade;", "6 degrees;")]
+    [InlineData(5.5, "5.5 grade (setarea ta);", "5.5 degrees (your setting);")]
+    [InlineData(5.25, "5.25 grade (setarea ta);", "5.25 degrees (your setting);")]
+    [InlineData(12, "12 grade (setarea ta);", "12 degrees (your setting);")]
+    [InlineData(20, "20 de grade (setarea ta);", "20 degrees (your setting);")]
+    [InlineData(6.4, "6.4 grade (setarea ta);", "6.4 degrees (your setting);")]
+    public void R076_TheDriftVerdictNamesTheDoublingAsItWasSet(double doubling, string romanian, string english)
+    {
+        // a series that hardly warms: the master is near its end and no frame is far, so the verdict is the OK that names the rule
+        using SessionFixture s = new SessionFixture().WithDarkSeries(8, i => new SyntheticDark { Seed = 100 + i, Hot = TenHot, HotFactor = 1 + 0.005 * i });
+        DarkSeriesResult r = DarkSeriesRun.Run(s.Root, new DarkOptions(Threads: 2, DoublingCelsius: doubling));
+        Assert.Equal(Verdict.Ok, r.Verdicts.Drift.Verdict);
+        Assert.True(r.Verdicts.Drift.Warming.HasEnd);
+        string Verdict4() => DarkReport.Sections(r).Single(x => x.Check == ReportCheck.Warming).Rows.Single(x => x.Label == "verdict").Value;
+
+        Assert.Contains("; gradele sunt socotite cu regula: semnalul termic se dubleaza la fiecare " + romanian + " niciun cadru de aruncat", Verdict4(), StringComparison.Ordinal);
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Contains("; the degrees are reckoned with the rule that the thermal signal doubles every " + english + " no frame to discard", Verdict4(), StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    /// CR-038: the verdict's banding figure is the larger of the rows' and the columns', and its words said
+    /// `intre cel mai luminos si cel mai intunecat rand` whichever held it, so banding on the columns was
+    /// reported as the rows' under a `benzi fixe` row that showed the rows quiet. The words now follow the
+    /// direction, and the OK line says the limit holds for both.
+    /// </summary>
+    [Fact]
+    public void R040_TheVerdictSaysRowsOrColumnsByWhereTheBandingIs()
+    {
+        const string Tail = "; fara dark-uri, desenul acesta ramane in lights";
+        const string TailEn = "; without darks this pattern stays in the lights";
+
+        // every eighth column 5 ADU up in every frame
+        using SessionFixture columns = new SessionFixture().WithDarkSeries(4, i => new SyntheticDark { Seed = 100 + i, Extra = (x, y) => x % 8 == 0 ? 5 : 0 });
+        DarkSeriesResult rc = Run(columns);
+        Assert.Equal(Verdict.Warning, rc.Verdicts.Pattern.Verdict);
+        Assert.True(rc.Verdicts.Pattern.BandingOnColumns);
+        Assert.Equal(rc.Darks.Banding.Max(b => b.ColP2p) / rc.Darks.Norm, rc.Verdicts.Pattern.BandingP2pAdu, 9);
+        Assert.True(rc.Darks.Banding.Max(b => b.RowP2p) / rc.Darks.Norm <= Th.BandingAdu, "the rows are quiet");
+        string onColumns = rc.Verdicts.Pattern.BandingP2pAdu.ToString("0.00", CultureInfo.InvariantCulture);
+        Assert.Equal($"ATENTIE: benzi fixe de {onColumns} ADU intre cea mai luminoasa si cea mai intunecata coloana{Tail}", PatternVerdict(rc));
+
+        // every eighth row: the words of before
+        using SessionFixture rows = new SessionFixture().WithDarkSeries(4, i => new SyntheticDark { Seed = 100 + i, Extra = (x, y) => y % 8 == 0 ? 5 : 0 });
+        DarkSeriesResult rr = Run(rows);
+        Assert.False(rr.Verdicts.Pattern.BandingOnColumns);
+        Assert.Equal(rr.Darks.Banding.Max(b => b.RowP2p) / rr.Darks.Norm, rr.Verdicts.Pattern.BandingP2pAdu, 9);
+        string onRows = rr.Verdicts.Pattern.BandingP2pAdu.ToString("0.00", CultureInfo.InvariantCulture);
+        Assert.Equal($"ATENTIE: benzi fixe de {onRows} ADU intre cel mai luminos si cel mai intunecat rand{Tail}", PatternVerdict(rr));
+
+        // the larger of the two decides, and a tie names the rows; the figures are set by hand, no fixture ties them
+        PatternVerdict Judged(double rowP2p, double colP2p) =>
+            DarkVerdictAnalyzer.Judge(rr.Darks with { Banding = [new BandingFigures("G1", 0.1, 0.1, rowP2p, colP2p)] }, null, null, rr.ReferencePlane).Pattern;
+        Assert.False(Judged(3.0, 3.0).BandingOnColumns);
+        Assert.True(Judged(3.0, 3.1).BandingOnColumns);
+        Assert.False(Judged(3.1, 3.0).BandingOnColumns);
+        Assert.Equal(3.1 / rr.Darks.Norm, Judged(3.0, 3.1).BandingP2pAdu, 9);
+
+        // no banding: the limit is said of both
+        using SessionFixture plain = new SessionFixture().WithDarkSeries(4, Plain);
+        DarkSeriesResult rp = Run(plain);
+        Assert.Equal("OK: benzile fixe raman sub 2.0 ADU intre cel mai luminos si cel mai intunecat rand, la fel si intre coloane, iar marginile sub 1.0 fata de centru", PatternVerdict(rp));
+
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal($"WARNING: fixed banding of {onColumns} ADU between the brightest and the darkest column{TailEn}", PatternVerdict(rc));
+            Assert.Equal($"WARNING: fixed banding of {onRows} ADU between the brightest and the darkest row{TailEn}", PatternVerdict(rr));
+            Assert.Equal("OK: the fixed banding stays under 2.0 ADU between the brightest and the darkest row, and the same between columns, and the edges under 1.0 from the centre", PatternVerdict(rp));
+        }
+    }
+
+    /// <summary>
+    /// The sentence check 7's verdict gives an edge over the limit whose glow part is under it, in the language in
+    /// use: the edge and its two parts as check 3's split measured them, the glow and what is left of the constant
+    /// once the bias's own edge is taken out (the constant itself without biases).
+    /// </summary>
+    private static string EdgeParts(DarkSeriesResult r)
+    {
+        LeakVerdict l = r.Verdicts.Leak;
+        string offset = DarkReport.Signed(l.OffsetAdu, 2), where = DarkReport.RegionName(l.Where);
+        string glow = DarkReport.Signed(l.Split!.GlowAdu, 2), constant = DarkReport.Signed(l.Split.RemainderAdu, 2);
+        return Ui.T(
+            $"{offset} ADU at the {where} against the centre: the part that grows as the sensor warms (glow) is {glow}, the part that does not is {constant}; check 3 says what it is",
+            $"{offset} ADU la {where} fata de centru: partea care creste cand senzorul se incalzeste (glow) e {glow}, partea care nu creste e {constant}; verificarea 3 spune ce e");
+    }
+
+    /// <summary>The verdict row of check 7, in the language in use.</summary>
+    private static string PatternVerdict(DarkSeriesResult r) =>
+        DarkReport.Sections(r).Single(x => x.Check == ReportCheck.Pattern).Rows.Single(x => x.Label == "verdict").Value;
+
+    /// <summary>
+    /// CR-037: check 7 warns when the edge's whole difference to the centre passes the limit, and its words
+    /// named only the part of it that grows with the warming. An edge that is brighter by the same amount in
+    /// every dark, cold or warm, has a glow part near 0: the verdict read `ATENTIE: ; fara dark-uri, desenul
+    /// acesta ramane in lights`, a warning that named nothing. It now names the edge and gives its two parts as
+    /// check 3 measured them, the one that grows with the warming and the one that does not. (The first words of
+    /// the fix said of the whole edge that it was not glow; the review of the branch showed an edge that is
+    /// partly glow, the test after this one, and the owner chose the two parts.)
+    /// </summary>
+    [Fact]
+    public void R040_AnEdgeOverTheLimitThatIsNotGlowIsNamedInTheVerdict()
+    {
+        // R-029's leak: the left edge 3 ADU up in every dark, fading to nothing over 64 columns so that no
+        // column stands out from its neighbours, and absent from the flat biases
+        static double Edge(int x) => x < 64 ? 3.0 * (64 - x) / 64 : 0;
+        using SessionFixture leak = new SessionFixture().WithDarkSeries(8, i => new SyntheticDark { Seed = 100 + i, Hot = TenHot, HotFactor = WarmFactor(i), Extra = (x, y) => Edge(x) }, biases: 4);
+        DarkSeriesResult r = Run(leak);
+        PatternVerdict p = r.Verdicts.Pattern;
+        LeakVerdict l = r.Verdicts.Leak;
+        Assert.Equal(Verdict.Warning, p.Verdict);
+        Assert.True(Math.Abs(l.OffsetAdu) > Th.LeakAdu, $"offset {l.OffsetAdu}");
+        Assert.True(Math.Abs(p.GlowAdu) <= Th.LeakAdu, $"glow {p.GlowAdu}");
+        Assert.True(p.BandingP2pAdu <= Th.BandingAdu, $"banding {p.BandingP2pAdu}");
+        Assert.Equal(MapRegion.Left, l.Where);
+
+        // the whole of this edge is there cold or warm: the part that does not grow is the edge, the glow near nothing
+        Assert.InRange(l.Split!.ConstantAdu, 1.5, 3.0);
+        Assert.InRange(l.Split.GlowAdu, -0.5, 0.5);
+        Assert.Equal(l.Split.GlowAdu, p.GlowAdu);
+        Assert.Equal("ATENTIE: " + EdgeParts(r), PatternVerdict(r));
+        Assert.StartsWith("ATENTIE: +", PatternVerdict(r), StringComparison.Ordinal);
+        Assert.Contains(" ADU la stanga fata de centru: partea care creste cand senzorul se incalzeste (glow) e ", PatternVerdict(r), StringComparison.Ordinal);
+        Assert.Matches(@", partea care nu creste e \+[12]\.\d\d; verificarea 3 spune ce e$", PatternVerdict(r));
+        Assert.DoesNotContain("ramane in lights", PatternVerdict(r), StringComparison.Ordinal);
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal("WARNING: " + EdgeParts(r), PatternVerdict(r));
+            Assert.Contains(" ADU at the left against the centre: the part that grows as the sensor warms (glow) is ", PatternVerdict(r), StringComparison.Ordinal);
+            Assert.Matches(@", the part that does not is \+[12]\.\d\d; check 3 says what it is$", PatternVerdict(r));
+        }
+
+        // the same edge darker than the centre: the figures carry their sign
+        using SessionFixture dark = new SessionFixture().WithDarkSeries(8, i => new SyntheticDark { Seed = 100 + i, Hot = TenHot, HotFactor = WarmFactor(i), Extra = (x, y) => -Edge(x) }, biases: 4);
+        DarkSeriesResult rd = Run(dark);
+        Assert.True(rd.Verdicts.Leak.OffsetAdu < -Th.LeakAdu, $"offset {rd.Verdicts.Leak.OffsetAdu}");
+        Assert.Equal("ATENTIE: " + EdgeParts(rd), PatternVerdict(rd));
+        Assert.StartsWith("ATENTIE: -", PatternVerdict(rd), StringComparison.Ordinal);
+        Assert.Matches(@", partea care nu creste e -[12]\.\d\d; verificarea 3 spune ce e$", PatternVerdict(rd));
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal("WARNING: " + EdgeParts(rd), PatternVerdict(rd));
+            // the corner or the side of the left edge, whichever departs most
+            Assert.Matches(@"^WARNING: -[12]\.\d\d ADU at the (top-|bottom-)?left against the centre: .*, the part that does not is -[12]\.\d\d; check 3 says what it is$", PatternVerdict(rd));
+        }
+
+        // with banding over its limit too: the banding keeps its sentence and its tail, the edge follows it
+        using SessionFixture both = new SessionFixture().WithDarkSeries(8, i => new SyntheticDark { Seed = 100 + i, Hot = TenHot, HotFactor = WarmFactor(i), Extra = (x, y) => Edge(x) + (y % 8 == 0 ? 5 : 0) }, biases: 4);
+        DarkSeriesResult rb = Run(both);
+        Assert.True(rb.Verdicts.Pattern.BandingP2pAdu > Th.BandingAdu, $"banding {rb.Verdicts.Pattern.BandingP2pAdu}");
+        Assert.True(Math.Abs(rb.Verdicts.Pattern.GlowAdu) <= Th.LeakAdu, $"glow {rb.Verdicts.Pattern.GlowAdu}");
+        string banding = rb.Verdicts.Pattern.BandingP2pAdu.ToString("0.00", CultureInfo.InvariantCulture);
+        Assert.Equal(
+            $"ATENTIE: benzi fixe de {banding} ADU intre cel mai luminos si cel mai intunecat rand; fara dark-uri, desenul acesta ramane in lights; in plus, " + EdgeParts(rb),
+            PatternVerdict(rb));
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal(
+                $"WARNING: fixed banding of {banding} ADU between the brightest and the darkest row; without darks this pattern stays in the lights; also " + EdgeParts(rb),
+                PatternVerdict(rb));
+        }
+
+        // the banding on the columns and the edge: each keeps its own words
+        using SessionFixture columns = new SessionFixture().WithDarkSeries(8, i => new SyntheticDark { Seed = 100 + i, Hot = TenHot, HotFactor = WarmFactor(i), Extra = (x, y) => Edge(x) + (x % 8 == 0 ? 5 : 0) }, biases: 4);
+        DarkSeriesResult rc = Run(columns);
+        Assert.True(rc.Verdicts.Pattern.BandingOnColumns);
+        Assert.True(Math.Abs(rc.Verdicts.Pattern.GlowAdu) <= Th.LeakAdu, $"glow {rc.Verdicts.Pattern.GlowAdu}");
+        Assert.True(Math.Abs(rc.Verdicts.Leak.OffsetAdu) > Th.LeakAdu, $"offset {rc.Verdicts.Leak.OffsetAdu}");
+        Assert.Equal(
+            $"ATENTIE: benzi fixe de {rc.Verdicts.Pattern.BandingP2pAdu.ToString("0.00", CultureInfo.InvariantCulture)} ADU intre cea mai luminoasa si cea mai intunecata coloana; fara dark-uri, desenul acesta ramane in lights; in plus, " + EdgeParts(rc),
+            PatternVerdict(rc));
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal(
+                $"WARNING: fixed banding of {rc.Verdicts.Pattern.BandingP2pAdu.ToString("0.00", CultureInfo.InvariantCulture)} ADU between the brightest and the darkest column; without darks this pattern stays in the lights; also " + EdgeParts(rc),
+                PatternVerdict(rc));
+        }
+
+        // an edge that grows with the warming is glow, and keeps its words and the tail
+        using SessionFixture glow = new SessionFixture().WithDarkSeries(8, i => new SyntheticDark { Seed = 100 + i, Hot = TenHot, HotFactor = WarmFactor(i), Extra = (x, y) => Edge(x) * WarmFactor(i) });
+        DarkSeriesResult rg = Run(glow);
+        Assert.True(Math.Abs(rg.Verdicts.Pattern.GlowAdu) > Th.LeakAdu, $"glow {rg.Verdicts.Pattern.GlowAdu}");
+        Assert.Equal($"ATENTIE: glow de {DarkReport.Signed(rg.Verdicts.Pattern.GlowAdu, 2)} ADU; fara dark-uri, desenul acesta ramane in lights", PatternVerdict(rg));
+
+        // an edge no split could be measured on (the series did not warm) is named as before, by its whole offset
+        using SessionFixture still = new SessionFixture().WithDarkSeries(8, i => new SyntheticDark { Seed = 100 + i, Hot = TenHot, Extra = (x, y) => Edge(x) });
+        DarkSeriesResult rs = Run(still);
+        Assert.Null(rs.Verdicts.Leak.Split);
+        Assert.Equal($"ATENTIE: glow de {DarkReport.Signed(rs.Verdicts.Leak.OffsetAdu, 2)} ADU; fara dark-uri, desenul acesta ramane in lights", PatternVerdict(rs));
+    }
+
+    /// <summary>
+    /// Found by the review of the CR-037 fix: an edge whose difference to the centre is over the limit, part of
+    /// it glow and part of it not, with the glow part under the limit but the larger of the two. Check 3 calls
+    /// such an edge the sensor's glow, and the fix's first words said of the whole of it `care nu cresc cand
+    /// senzorul se incalzeste, deci nu e glow`. The verdict gives the two parts as they were measured.
+    /// </summary>
+    [Fact]
+    public void R040_AnEdgeThatIsPartlyGlowIsGivenByItsTwoParts()
+    {
+        static double Edge(int x) => x < 64 ? 3.0 * (64 - x) / 64 : 0;
+        // a little over half of the edge grows with the warming, the rest is there cold or warm
+        using SessionFixture mixed = new SessionFixture().WithDarkSeries(8, i => new SyntheticDark { Seed = 100 + i, Hot = TenHot, HotFactor = WarmFactor(i), Extra = (x, y) => Edge(x) * (0.27 + 0.30 * WarmFactor(i)) });
+        DarkSeriesResult r = Run(mixed);
+        LeakVerdict l = r.Verdicts.Leak;
+        PatternVerdict p = r.Verdicts.Pattern;
+        Assert.InRange(l.OffsetAdu, 1.1, 1.5);
+        Assert.InRange(p.GlowAdu, 0.6, 0.95);
+        Assert.InRange(l.Split!.ConstantAdu, 0.25, 0.65);
+        Assert.Equal(LeakCause.Glow, l.Cause);
+        Assert.Equal(Verdict.Warning, p.Verdict);
+        // check 3's verdict calls the edge the sensor's glow and gives the two parts; check 7's verdict gives the same
+        // two figures, and calls the whole edge neither glow nor not glow
+        string glow = DarkReport.Signed(l.Split.GlowAdu, 2), constant = DarkReport.Signed(l.Split.ConstantAdu, 2);
+        string check3 = DarkReport.Sections(r).Single(x => x.Check == ReportCheck.Leaks).Rows.Single(x => x.Label == "verdict").Value;
+        Assert.EndsWith($"creste cand senzorul se incalzeste (glow {glow}, constant {constant}): e glow-ul senzorului, dark-urile raman bune", check3, StringComparison.Ordinal);
+        Assert.Equal(
+            $"ATENTIE: {DarkReport.Signed(l.OffsetAdu, 2)} ADU la stanga fata de centru: partea care creste cand senzorul se incalzeste (glow) e {glow}, partea care nu creste e {constant}; verificarea 3 spune ce e",
+            PatternVerdict(r));
+        Assert.DoesNotContain("nu e glow", PatternVerdict(r), StringComparison.Ordinal);
+        Assert.DoesNotContain("ramane in lights", PatternVerdict(r), StringComparison.Ordinal);
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal(
+                $"WARNING: {DarkReport.Signed(l.OffsetAdu, 2)} ADU at the left against the centre: the part that grows as the sensor warms (glow) is {glow}, the part that does not is {constant}; check 3 says what it is",
+                PatternVerdict(r));
+        }
+    }
+
+    /// <summary>
+    /// Found by the second review of the CR-037 fix: with biases the edge's difference to the centre is read on
+    /// dark minus bias, and the sentence gave beside it the split's constant, which is fitted on the darks
+    /// themselves and still holds the bias's own edge. Over a bias that dips by 3 at an edge the darks dip by 1 at,
+    /// it read `+1.91 ... partea care nu creste e -1.10`. The part that does not grow is what is left of the
+    /// constant once the bias's edge is taken out, the figure check 3 calls `raman`.
+    /// </summary>
+    [Fact]
+    public void R040_WithBiasesThePartThatDoesNotGrowIsWhatIsLeftAfterTheBias()
+    {
+        // R-029's dip: a readout dip of -3 in the biases under a dark edge of -1, so dark minus bias is +2 there
+        using SessionFixture dip = new SessionFixture().WithDarkSeries(8, i => new SyntheticDark { Seed = 100 + i, Hot = TenHot, HotFactor = WarmFactor(i), Extra = (x, y) => x < 32 ? -1 : 0 }, biases: 4, bias: i => new SyntheticDark { Seed = 500 + i, Extra = (x, y) => x < 32 ? -3 : 0 });
+        DarkSeriesResult r = Run(dip);
+        LeakVerdict l = r.Verdicts.Leak;
+        EdgeSplit s = l.Split!;
+        Assert.True(l.FromDarkMinusBias);
+        Assert.InRange(l.OffsetAdu, 1.5, 2.5);
+        Assert.InRange(s.RemainderAdu, 1.5, 2.5);
+        Assert.InRange(s.ConstantAdu, -1.5, -0.5);
+        Assert.True(Math.Abs(s.GlowAdu) <= Th.LeakAdu, $"glow {s.GlowAdu}");
+        // the two parts are parts of the figure they follow
+        Assert.InRange(s.GlowAdu + s.RemainderAdu - l.OffsetAdu, -0.3, 0.3);
+
+        Assert.Equal("ATENTIE: " + EdgeParts(r), PatternVerdict(r));
+        Assert.Matches(@"^ATENTIE: \+[12]\.\d\d ADU la stanga(-sus|-jos)? fata de centru: .*, partea care nu creste e \+[12]\.\d\d; verificarea 3 spune ce e$", PatternVerdict(r));
+        // check 3's own row has the same figure as what is left
+        string split = DarkReport.Sections(r).Single(x => x.Check == ReportCheck.Leaks).Rows.Single(x => x.Label == "glow / constant").Value;
+        Assert.Contains($" vine din bias, raman {DarkReport.Signed(s.RemainderAdu, 2)} ADU", split, StringComparison.Ordinal);
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal("WARNING: " + EdgeParts(r), PatternVerdict(r));
+            Assert.Matches(@", the part that does not is \+[12]\.\d\d; check 3 says what it is$", PatternVerdict(r));
+        }
     }
 
     [Fact]

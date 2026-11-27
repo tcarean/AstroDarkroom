@@ -59,7 +59,7 @@ Copyright (C) 2026 Tudor Carean
   7. MODEL FIX: CE E LA FEL IN TOATE CADRELE
     benzi fixe         : randurile masterului difera intre ele cu 0.206 ADU (1.17 intre cel mai luminos si cel mai intunecat, pe R), coloanele cu 0.222 (1.45, pe R)  [dupa ce se scot variatiile lente, pe cate 101 randuri sau coloane]
     glow               : -0.40 ADU la stanga-sus fata de centru (pe dark minus bias)
-    verdict            : OK: benzile fixe raman sub 2.0 ADU intre cel mai luminos si cel mai intunecat rand, iar marginile sub 1.0 fata de centru
+    verdict            : OK: benzile fixe raman sub 2.0 ADU intre cel mai luminos si cel mai intunecat rand, la fel si intre coloane, iar marginile sub 1.0 fata de centru
 
   8. PIXELI MORTI SI SATURATI
     master             : 0 pixeli morti (sub negru minus 50 ADU), 0 saturati (la alb, 65535)
