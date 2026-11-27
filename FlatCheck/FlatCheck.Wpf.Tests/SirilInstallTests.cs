@@ -17,7 +17,10 @@
 
 // SirilInstallTests.cs - what is read from the Siril configuration, from the scripts and
 // from siril-cli's stdout. All on text, without the registry and without Siril installed:
-// the texts are copied from the machine it was measured on (Siril 1.4.4), not invented.
+// the texts are copied from the machine it was measured on (Siril 1.4.4), not invented. The two
+// R088 tests of the folders' listing make their folders in a temporary workspace.
+
+using FlatCheck.Tests;
 
 namespace FlatCheck.Wpf.Tests;
 
@@ -73,6 +76,59 @@ public class SirilInstallTests
             "OSC_Preprocessing_WithoutDBF.ssf",
         }, scripts.Select(Path.GetFileName));
         Assert.All(scripts, p => Assert.False(p.Contains('/')));  // normalised paths
+    }
+
+    /// <summary>A GKeyFile value for a path: every backslash doubled.</summary>
+    static string Ini(string path) => path.Replace("\\", "\\\\");
+
+    /// <summary>
+    /// R-088, the review's CR-035: a folder of "script_path" is listed at its top level only, as
+    /// Siril's menu lists it (script_menu.c of Siril 1.4 reads a folder without entering its
+    /// subfolders); a ticked script is listed wherever it is. Until 2026-11-27 the subfolders
+    /// were searched too: on a machine whose "script_path" names the scripts repository, the
+    /// window listed its 17 scripts where Siril's menu showed the 3 ticked.
+    /// </summary>
+    [Fact]
+    public void R088_AScriptFolderIsListedAtItsTopLevel_AndATickedScriptWhereverItIs()
+    {
+        using var ws = new TempWorkspace();
+        string stock = Path.Combine(ws.Dir, "scripts"), repo = Path.Combine(ws.Dir, "siril-scripts");
+        Directory.CreateDirectory(Path.Combine(repo, "preprocessing"));
+        Directory.CreateDirectory(Path.Combine(repo, "processing"));
+        Directory.CreateDirectory(stock);
+        File.WriteAllText(Path.Combine(stock, "OSC_Preprocessing.ssf"), "");
+        string ticked = Path.Combine(repo, "preprocessing", "OSC_Preprocessing_WithoutDark.ssf");
+        File.WriteAllText(ticked, "");
+        File.WriteAllText(Path.Combine(repo, "preprocessing", "Seestar_Preprocessing.ssf"), "");
+        File.WriteAllText(Path.Combine(repo, "processing", "DSA-HubbleMatic.ssf"), "");
+        string config = "[gui]\nscript_path=" + Ini(stock) + ";" + Ini(repo) + ";\nselected_scripts=" + Ini(ticked) + ";\n";
+
+        var (scripts, fromConfig) = SirilInstall.ScriptsOf(config, new[] { Path.Combine(ws.Dir, "not-used") });
+
+        Assert.True(fromConfig);
+        Assert.Equal(new[] { "OSC_Preprocessing.ssf", "OSC_Preprocessing_WithoutDark.ssf" }, scripts.Select(Path.GetFileName));
+    }
+
+    /// <summary>
+    /// R-088: without a config, and with a config that gives no script, the fallback folders
+    /// are searched with their subfolders, where the scripts repository keeps its files.
+    /// </summary>
+    [Fact]
+    public void R088_WithoutScriptsFromTheConfigTheFallbackFoldersAreSearchedWithTheirSubfolders()
+    {
+        using var ws = new TempWorkspace();
+        string repo = Path.Combine(ws.Dir, "siril-scripts");
+        Directory.CreateDirectory(Path.Combine(repo, "preprocessing"));
+        File.WriteAllText(Path.Combine(repo, "preprocessing", "OSC_Preprocessing_WithoutDark.ssf"), "");
+
+        var none = SirilInstall.ScriptsOf(null, new[] { repo });
+        // a config whose only folder holds its script one level down, and nothing ticked
+        var empty = SirilInstall.ScriptsOf("[gui]\nscript_path=" + Ini(repo) + ";\n", new[] { repo });
+
+        Assert.False(none.FromConfig);
+        Assert.Equal(new[] { "OSC_Preprocessing_WithoutDark.ssf" }, none.Scripts.Select(Path.GetFileName));
+        Assert.False(empty.FromConfig);
+        Assert.Equal(new[] { "OSC_Preprocessing_WithoutDark.ssf" }, empty.Scripts.Select(Path.GetFileName));
     }
 
     [Fact]

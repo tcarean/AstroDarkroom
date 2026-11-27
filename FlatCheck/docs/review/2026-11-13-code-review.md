@@ -95,11 +95,11 @@ first" and "Test before fix"), and a formula change re-validates on the masters.
 | CR-028 | 3 | slip | owner | A `--raw` file that does not exist leaves the exit code at the verdict | fixed 6fda5254 |
 | CR-029 | 3 | some setups | confirmed | The header-only read and the full read parse the same FITS differently | fixed 01a403df |
 | CR-030 | 3 | common | confirmed | "tiles used" counts a mask the last fit never used | fixed 94cb088b |
-| CR-031 | 3 | rare | confirmed | A light with one NaN background tile is refused as "too few usable tiles" | open |
-| CR-032 | 3 | some setups | to measure | The raw's colour order is shifted by libraw's margins | open |
-| CR-033 | 3 | some setups | confirmed | An X-Trans or monochrome raw is refused as "debayered, saved from Siril" | open |
-| CR-034 | 3 | some setups | owner | The master is found only as `.fit`; a Siril set to `.fits` loops on the card | open |
-| CR-035 | 3 | common | confirmed | The script list recurses into subfolders where Siril's menu does not | open |
+| CR-031 | 3 | rare | confirmed | A light with one NaN background tile is refused as "too few usable tiles" | fixed e3036ce5 |
+| CR-032 | 3 | some setups | to measure | The raw's colour order is shifted by libraw's margins | fixed 0b659fe6 |
+| CR-033 | 3 | some setups | confirmed | An X-Trans or monochrome raw is refused as "debayered, saved from Siril" | fixed af16ef5a |
+| CR-034 | 3 | some setups | owner | The master is found only as `.fit`; a Siril set to `.fits` loops on the card | fixed d128b55d |
+| CR-035 | 3 | common | confirmed | The script list recurses into subfolders where Siril's menu does not | fixed ada6d835 |
 | CR-036 | 3 | some setups | to measure | The Siril command counter depends on a line Siril translates | open |
 | CR-037 | 3 | common | confirmed | Four window texts say something the code did not do | open |
 | CR-038 | 3 | common | confirmed | Mosaic to another view, at a manual zoom, shows another place at half the size | open |
@@ -796,6 +796,23 @@ twice.
 - Case: a float light where more than 15 % of one tile is NaN.
 - Fix direction: start `keep[i]` from `double.IsFinite(V[i])`.
 - Evidence: confirmed by the trace; no real file is known to produce it.
+- Status: fixed e3036ce5, completed by bad740fe (R-030). The failing tests showed it: one NaN or infinite tile value
+  gave no coefficients at all, and a light with a 60 x 50 patch of NaN pixels was refused with
+  `too few usable tiles`. `LightAnalyzer.FitBackground` keeps a tile without a finite value
+  out of every round's mask (the branch's review found that a tile at minus infinity, left out
+  of the first round alone, passed the clip and came back in the second; that is bad740fe).
+  On the fixture made for it (`light nan patch`, a 41st parity scenario, a snapshot) the radial
+  figure is the `+45.57 %` of the same scene without the patch (`light undercorrected`, written
+  as 16-bit where this one is float), on 1684 instead of 1712 of 1764 tiles.
+  `R030_ATileWithoutAValueIsLeftOutOfTheFit`, `R030_ALightWithAPatchWithoutValues_IsMeasuredOnTheRest`
+  and `R030_ALightWithNoValueAnywhere_IsRefusedWithTheExplanation` in `LightAnalyzerTests`. No
+  existing golden changed. Left as it is: the line `tiles used : 1684 / 1764 (the rest =
+  nebulosity/stars, rejected)` counts the tiles without a value in "the rest", under words that
+  name nebulosity and stars only; and a tile where fewer than about 15 % of the pixels are NaN
+  keeps a value, its 15th percentile taken with the NaN pixels sorted first, so at or a little
+  below its true one (2 of the 30 tiles the fixture's patch touches keep a value so; in one of
+  them the pixels lost were its darkest, and the value is the same). No real file is known to
+  have such tiles.
 
 ### CR-032 The raw's colour order is shifted by libraw's margins
 
@@ -810,6 +827,22 @@ twice.
 - Evidence: to measure. The libraw facts were recalled, not read. One `--expo` on such a raw
   with the Debug log on settles it: `RawReader.cs:358-364` prints the margins, `filters` and
   `cdesc`. `modes-expo.md` does not mention margins.
+- Status: fixed 0b659fe6 (R-044, ADR 0123). Read first in libraw's source at 0.21.1, the
+  version the package carries: `copy_bayer` colours the visible pixel `(row, col)` with
+  `fcol(row, col)` and adds the margins only to the index into the buffer, and `COLOR(row,
+  col)` is `FC(row, col)`. The mask describes the visible area, as the reviewer read it, and
+  `CfaPattern.FromLibRaw` no longer takes an offset. No file shows the fault: every raw at
+  hand has even margins (the six samples of V-041 to V-046, the D3300), and the three Canon
+  bodies looked up for a top margin of 51, downloaded from raw.pixls.us with the owner's yes
+  (EOS 600D `_MG_2587.CR2`, EOS 7D `_MG_0001.CR2`, EOS 5D Mark II `IMG_0051.CR2`), come out of
+  this libraw with `top=52` and `filters=0x4B4B4B4B`; ADR 0123 has the table. So the defect was
+  latent, and no report changes on any raw measured. `R044_TheLibRawMaskIsReadAtTheVisibleOrigin`
+  in `CfaPatternTests`; the old call was first seen giving GBRG for an RGGB mask at a top
+  margin of 51. `TheCropOriginShiftsTheMosaicPhase`, which pinned that an offset shifts the
+  order, was deleted with the parameters it tested. On real pixels,
+  `R044_TheSampleRawsGreensSitWhereTheOrderSaysTheyDo` in `RawSampleTests` checks on nine Bayer
+  raws (V-041 to V-048 and the EOS 7D file, kept as V-050) that the two positions named green
+  hold the same level. Left open: a raw with an odd margin was never run.
 
 ### CR-033 An X-Trans or monochrome raw is refused as "debayered, saved from Siril"
 
@@ -822,6 +855,21 @@ twice.
   Typical cause: you opened the NEF in Siril and pressed Save". R-004 lists `.raf`.
 - Should: an open refusal naming the sensor, as the reader gives a Foveon file.
 - Evidence: confirmed by the trace; a run on a RAF would show the exact text.
+- Status: fixed af16ef5a (R-042, ADR 0124). Measured first on a Fujifilm X-T2 RAF from
+  raw.pixls.us (downloaded with the owner's yes, kept as V-051): libraw's mask is 9, and
+  `--expo` printed `mono/processed image (no CFA)` and the text above, exit 1. The owner chose
+  a refusal by `--expo` alone over one in the reader: `RawReader.MosaicOf` keeps what the mask
+  says on the frame (`LoadedFrame.RawMosaic`), and `ExposureRun.RefuseUnlessBayer` refuses
+  before anything is measured, with `--expo: <file> comes from an X-Trans sensor, whose colour
+  mosaic is 6 x 6. The exposure check reads the four positions of a 2 x 2 Bayer mosaic, so it
+  cannot measure this file.`; a raw with no mosaic and one with another kind have a first
+  sentence of their own. The Exposure tab shows the sentence on its failure card. `--histeq`
+  still shows the file (run on the RAF: a grey picture, exit 0). `R042_...` in
+  `ExposureAnalyzerTests` and in `RawSampleTests`. Left as it is: a monochrome raw is refused,
+  not measured as one channel, which would be a feature with no file to measure it on; the
+  Exposure tab's card for the refusal carries the tab's title `The analysis failed`, as for
+  R-041's; and, read not run, a FITS converted from an X-Trans raw carries no mask, counts as
+  Bayer and still gets the "debayered" answer.
 
 ### CR-034 The master is found only as `.fit`; a Siril set to `.fits` loops on the card
 
@@ -831,6 +879,24 @@ twice.
   `pp_flat_stacked.fits`, the folder reopens and the same "master is missing" card returns.
 - Evidence: owner (R-080 names the file exactly), and Siril's side is to measure. Either the
   master is looked for under every FITS extension, or the card says the limit.
+- Status: fixed d128b55d (R-080, R-083, ADR 0126). Measured first with Siril 1.4.4, on a
+  generated session and a private copy of the config: with `extension=.fits` the script leaves
+  `process/pp_flat_stacked.fits` and every other frame as `.fits`. The owner chose to look for
+  the master under the three extensions (`.fit`, `.fits`, `.fts`: six exact names in the two
+  folders, the newest wins as before) over a card that states the limit. For the lights the
+  first plan, the three extensions together, met the test `TheSeriesDoesNotSwallowLongerExtensions`
+  (a `.fits` frame beside `.fit` frames is not part of the series: a folder preprocessed twice
+  under two extensions would give every light twice), and the owner chose the lights with the
+  master's extension (`SirilSession.LightPattern`). The warning for more than one master is
+  reworded at the owner's choice (`There is MORE THAN ONE flat master in this folder`), and the
+  card of a folder without a master names the three endings and the two folders. The console
+  is unchanged. The `.fits` session Siril wrote for the measurement opens with no card.
+  `R080_...` and `R083_...` in `SirilSessionTests` and `LightTabTests`; two existing tests
+  changed with the requirement, and ADR 0126 names them. Left as it is: lights whose extension
+  differs from the master's are not found (the message names the pattern looked for and says
+  why); the Synthetic tab's lead text says `pp_flat_stacked_synthetic.fit` whatever the
+  master's extension; `SeriesFinder.DefaultPattern` and the console's `--light <folder>` still
+  take `.fit` alone, with `--pattern` for anything else.
 
 ### CR-035 The script list recurses into subfolders where Siril's menu does not
 
@@ -841,6 +907,18 @@ twice.
   folder (the reviewer read `script_menu.c`).
 - Fix direction: top level for the configured folders, recursion only for the fallback.
 - Evidence: confirmed on FlatCheck's side.
+- Status: fixed ada6d835 (R-088, ADR 0125). Measured first on this machine: `script_path`
+  names three folders with 0, 6 and 0 `.ssf` at their top level and 17 in the subfolders of the
+  scripts repository, 3 of them ticked in `selected_scripts`; the window listed 23 scripts.
+  Read in `script_menu.c` of Siril 1.4: a folder is listed with `g_dir_open` and
+  `g_dir_read_name`, no recursion, and the ticked files are added by their full path.
+  `SirilInstall.ScriptsOf` lists each configured folder at its top level and adds the ticked
+  files; the fallback, used when the config gives no script, keeps the subfolders. Measured
+  after, with this machine's config: 9 scripts, the 6 of the installation and the 3 ticked,
+  `OSC_Preprocessing_WithoutDark.ssf` proposed. `R088_...` in `SirilInstallTests`; R-088 is
+  marked `implemented` now that tests carry its name. Left as it is: with
+  `use_scripts_repository=false` Siril leaves the ticked files out of its menu and the window
+  does not; part (b) of CR-037, about the same lead text, stays with that entry.
 
 ### CR-036 The Siril command counter depends on a line Siril translates
 

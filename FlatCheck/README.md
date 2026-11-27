@@ -454,6 +454,12 @@ difference is not cosmetic: on the same frame, 50.3 % against 53.9 %.
 or normalised) or if the four CFA positions are almost identical (the file is debayered). It
 catches exactly the mistake "I opened the raw in Siril and pressed Save".
 
+**Bayer sensors only.** A raw from a sensor without a 2 x 2 Bayer mosaic (Fujifilm's X-Trans, a
+monochrome camera) cannot be split into four colour positions, so `--expo` says so and measures
+nothing: `--expo: DSCF0001.RAF comes from an X-Trans sensor, whose colour mosaic is 6 x 6. The
+exposure check reads the four positions of a 2 x 2 Bayer mosaic, so it cannot measure this file.`
+`--histeq` still shows such a file.
+
 #### If you really need a raw FITS
 
 `--expo` does not need one: give it the camera's raw file. If you need the FITS for another
@@ -949,8 +955,10 @@ the waiting screen says what it is waiting for. On a 24-megapixel master one ana
 about 1.25 GB of memory.
 
 The master flat, `pp_flat_stacked.fit`, is looked for in `process/` and in `masters/`, the two
-places Siril's scripts leave it. If it is in both, the **newest** is taken, and the Structure tab
-shows a warning with both paths. If it is in neither, the window does not open the folder and
+places Siril's scripts leave it. If your Siril is set to write `.fits` or `.fts` files, the master
+is found under that name too, and the lights of the end-to-end test are taken with the master's
+extension. If there is more than one master, the **newest** is taken, and the Structure tab
+shows a warning with its path and the next one's. If it is in neither, the window does not open the folder and
 says what to do: run the preprocessing script, in Siril or from the window (below). If one of the
 folder's subfolders cannot be read (a permission, a drive that is gone), a card says so, with the
 folder and the system's message, instead of empty tabs; the details are in the log (see "Logs").
@@ -960,7 +968,9 @@ folder and the system's message, instead of empty tabs; the details are in the l
 When the master is missing, the screen that says so has a **Run in Siril** button. It runs the
 script without opening Siril: it starts `siril-cli.exe` from your installation on the session
 folder, with a script from the list of Siril's own script menu (the `.ssf` files ticked in
-*Preferences › Scripts*, plus those in the script folders set there, read from `config.1.4.ini`).
+*Preferences › Scripts*, plus those at the top level of the script folders set there, read from
+`config.1.4.ini`; a script in a subfolder shows only when it is ticked, as in Siril. If that
+file names no script at all, every script under Siril's own script folders is listed).
 The one proposed is **`OSC_Preprocessing_WithoutDark.ssf`**, from the scripts repository Siril
 downloads: the script for a camera without darks. `OSC_Preprocessing.ssf` from the installation
 works as well; it leaves the master in `masters/`. The window brings no script with it and changes
@@ -995,7 +1005,7 @@ The window writes these files of its own into the session folder:
 - **`Test result.txt`** and **`flatcheck.png`**, from the Structure tab: the console's output,
   identical (the version banner, the copyright, the report, the map's line), and the map on the
   automatic scale, the same bytes the console would write, whichever scale chip is pressed;
-- **`pp_flat_stacked_synthetic.fit`**, beside the master, when you press **Write synthetic
+- **`pp_flat_stacked_synthetic.fit`** (`.fits` or `.fts` beside such a master), beside the master, when you press **Write synthetic
   flat** in the Synthetic tab, which asks before it overwrites; the file does not become the
   session's master;
 - **`Split result.txt`** and **`flatcheck-split.png`**, from the Split tab: the version banner,

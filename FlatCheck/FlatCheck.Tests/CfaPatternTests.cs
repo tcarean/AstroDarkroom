@@ -33,7 +33,7 @@ public class CfaPatternTests
     [InlineData(0x61616161u, "GRBG")]
     [InlineData(0x49494949u, "GBRG")]
     public void DecodesTheTextbookMasks(uint filters, string expected)
-        => Assert.Equal(expected, CfaPattern.FromLibRaw(filters, "RGBG", 0, 0).Letters);
+        => Assert.Equal(expected, CfaPattern.FromLibRaw(filters, "RGBG").Letters);
 
     /// <summary>
     /// The case this decoder exists for. Measured on a real Nikon D3300 NEF: libraw
@@ -44,7 +44,7 @@ public class CfaPatternTests
     [Fact]
     public void DecodesTheNikonMaskWhoseSecondGreenIsCdescIndexThree()
     {
-        var p = CfaPattern.FromLibRaw(0xB4B4B4B4u, "RGBG", 0, 0);
+        var p = CfaPattern.FromLibRaw(0xB4B4B4B4u, "RGBG");
 
         Assert.Equal("RGGB", p.Letters);
         Assert.Equal("libraw", p.Source);
@@ -52,18 +52,17 @@ public class CfaPatternTests
     }
 
     /// <summary>
-    /// The visible area is cropped off the sensor, so the pattern must be evaluated at
-    /// that origin. An odd margin shifts the mosaic phase by one position - which would
-    /// swap R and G with no sign that anything went wrong.
+    /// R-044, the review's CR-032: libraw's mask describes the visible area from its own first
+    /// pixel, so it is read as given, whatever margins the file has. The rows are what libraw
+    /// 0.21.1 reports for real files (ADR 0123): three Canon bodies whose masked margins are
+    /// 52 rows and 142 or 158 columns, and the D3300. Until 2026-11-27 the margins were added
+    /// to the mask's rows and columns, and an odd one would have named a red position green.
     /// </summary>
     [Theory]
-    [InlineData(0, 0, "RGGB")]
-    [InlineData(1, 0, "GBRG")]
-    [InlineData(0, 1, "GRBG")]
-    [InlineData(1, 1, "BGGR")]
-    [InlineData(2, 2, "RGGB")]
-    public void TheCropOriginShiftsTheMosaicPhase(int row, int col, string expected)
-        => Assert.Equal(expected, CfaPattern.FromLibRaw(0x94949494u, "RGBG", row, col).Letters);
+    [InlineData(0x4B4B4B4Bu, "GBRG")]   // Canon EOS 7D, EOS 600D, EOS 5D Mark II
+    [InlineData(0xB4B4B4B4u, "RGGB")]   // Nikon D3300, Canon EOS 6D, Sony ILCE-7M3, Pentax K-70
+    public void R044_TheLibRawMaskIsReadAtTheVisibleOrigin(uint filters, string expected)
+        => Assert.Equal(expected, CfaPattern.FromLibRaw(filters, "RGBG").Letters);
 
     /// <summary>
     /// Masks that mean "not a 2x2 Bayer mosaic" are refused, not decoded into nonsense.
@@ -73,14 +72,14 @@ public class CfaPatternTests
     [InlineData(1u)]    // Leaf Catchlight
     [InlineData(9u)]    // X-Trans, a 6x6 mosaic
     public void RefusesTheNonBayerMasks(uint filters)
-        => Assert.Null(CfaPattern.FromLibRaw(filters, "RGBG", 0, 0));
+        => Assert.Null(CfaPattern.FromLibRaw(filters, "RGBG"));
 
     [Theory]
     [InlineData("RGB")]
     [InlineData("")]
     [InlineData(null)]
     public void RefusesAnUnusableCdesc(string cdesc)
-        => Assert.Null(CfaPattern.FromLibRaw(0x94949494u, cdesc, 0, 0));
+        => Assert.Null(CfaPattern.FromLibRaw(0x94949494u, cdesc));
 
     // ---------------------------------------------------------------- Parse
 

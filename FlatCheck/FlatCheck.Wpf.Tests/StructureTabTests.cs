@@ -68,7 +68,7 @@ public class StructureTabTests
         Assert.True(vm.HasSourceWarning);
         Assert.Contains(inProcess, vm.SourceWarning);
         Assert.Contains(inMasters, vm.SourceWarning);
-        Assert.Contains("DOUA", vm.SourceWarning);
+        Assert.Contains("MAI MULTE", vm.SourceWarning);
 
         vm.Reset();
         Assert.False(vm.HasSourceWarning);

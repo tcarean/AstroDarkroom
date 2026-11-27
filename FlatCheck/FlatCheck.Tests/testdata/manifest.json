@@ -288,6 +288,22 @@
       "sha256": "6a597497776a6abbfab8fcf12d0086ac7a3f8afea2879d61accf6bbf48d357d7",
       "source": "raw.pixls.us sample 7884, CC0, Canon EOS R5 Mark II (APS-C crop CRAW) with the RF 135mm F1.8 L IS USM",
       "demonstrates": "V-046: a body newer than libraw 0.21.1 still gives the name and the RF type 303; the lens's mount, not the camera's, says Canon RF (R-108)"
+    },
+    {
+      "name": "Samples/raw.pixls.us/Canon - EOS 7D - _MG_0001.CR2",
+      "location": "large",
+      "requiredInCi": false,
+      "sha256": "b303a596a7d8888b56a265d3b9ec78ae4f3fa3dd68c20c8276a50250393fdb39",
+      "source": "raw.pixls.us, data/Canon/EOS 7D/_MG_0001.CR2, CC0, downloaded 2026-11-27 (the site's file name after the camera's)",
+      "demonstrates": "V-050: libraw gives margins of 52 rows and 158 columns and the mask 0x4B4B4B4B, and the order reads GBRG with the two greens level (R-044, ADR 0123)"
+    },
+    {
+      "name": "Samples/raw.pixls.us/Fujifilm - X-T2 - 20170114_174341_TFW04727.RAF",
+      "location": "large",
+      "requiredInCi": false,
+      "sha256": "f756ad5be551a8b3e1b503a8a6f7e8e637fba519c0b0f8c79dd58e94b0287602",
+      "source": "raw.pixls.us, data/Fujifilm/X-T2/20170114_174341_TFW04727.RAF, CC0, downloaded 2026-11-27 (the site's file name after the camera's)",
+      "demonstrates": "V-051: an X-Trans raw (libraw's mask 9) is refused by --expo by name, exit 1 (R-042, ADR 0124)"
     }
   ]
 }

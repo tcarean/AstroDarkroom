@@ -212,6 +212,87 @@ public class LightAnalyzerTests
         Assert.True(r.KeptTiles < r.TotalTiles, "nothing was clipped");
     }
 
+    /// <summary>
+    /// R-030, the review's CR-031: a tile whose background is not a number is left out of the
+    /// fit in every round, so the fit is the one made without it. It used to enter the
+    /// first round's sums, which made every residual and the clip's threshold NaN: no tile
+    /// passed the clip, the second round had nothing to fit, and the light was refused as
+    /// having too few usable tiles. Minus infinity is the row that needs "every round": left
+    /// out of the first round alone, its residual passes any threshold and it comes back.
+    /// </summary>
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void R030_ATileWithoutAValueIsLeftOutOfTheFit(double bad)
+    {
+        const int Side = 20, Hole = 137;
+        int n = Side * Side;
+        var V = new double[n]; var X = new double[n]; var Y = new double[n]; var R2 = new double[n];
+        for (int i = 0; i < n; i++)
+        {
+            X[i] = (i % Side - (Side - 1) / 2.0) / Side;
+            Y[i] = (i / Side - (Side - 1) / 2.0) / Side;
+            R2[i] = X[i] * X[i] + Y[i] * Y[i];
+            V[i] = 1000 * (1 + 0.04 * X[i] - 0.02 * Y[i] - 0.1 * R2[i] + 0.03 * R2[i] * R2[i]);
+        }
+        var without = Enumerable.Range(0, n).Where(i => i != Hole).ToArray();
+        var (clean, _) = LightAnalyzer.FitBackground(without.Select(i => V[i]).ToArray(), without.Select(i => X[i]).ToArray(),
+                                                     without.Select(i => Y[i]).ToArray(), without.Select(i => R2[i]).ToArray());
+        V[Hole] = bad;
+
+        var (coef, used) = LightAnalyzer.FitBackground(V, X, Y, R2);
+
+        Assert.NotNull(coef);
+        Assert.False(used[Hole]);
+        for (int a = 0; a < 5; a++) Assert.Equal(clean[a], coef[a], 6);
+    }
+
+    /// <summary>
+    /// R-030, the review's CR-031, on a whole frame: a light with a patch of NaN pixels (a
+    /// float frame where a processing step left no value) gets its figures from the rest of
+    /// the frame, the figures of the same light without the patch, and none of the tiles the
+    /// patch leaves without a value is among the tiles used. The patch touches 30 tiles of
+    /// 6 x 6 prepared pixels; 28 have no value, and the two at its corner, with 2 and 4 NaN
+    /// pixels of 36, keep one.
+    /// </summary>
+    [Fact]
+    public void R030_ALightWithAPatchWithoutValues_IsMeasuredOnTheRest()
+    {
+        var scene = FitsTestData.Radial(N, N);
+        var whole = LightAnalyzer.Analyze(TestImages.From(N, N, scene));
+        Img patched = TestImages.From(N, N, (x, y) => x >= 300 && x < 360 && y >= 100 && y < 150 ? double.NaN : scene(x, y));
+
+        var r = LightAnalyzer.Analyze(patched);
+
+        Assert.Equal(whole.RadPct, r.RadPct, 1);
+        Assert.Equal(whole.Verdict, r.Verdict);
+        Assert.Equal(whole.TotalTiles, r.TotalTiles);
+
+        // the same tiles and the same fit as Analyze makes, to see which tiles it used
+        Img prepared = Img.Prepare(patched);
+        var (bg, bx, by, _, _, _) = Metrics.TileBackground(prepared);
+        double cx = Metrics.Centre(prepared.W), cy = Metrics.Centre(prepared.H), rCorner = Math.Sqrt(cx * cx + cy * cy);
+        double[] X = bx.Select(v => (v - cx) / rCorner).ToArray(), Y = by.Select(v => (v - cy) / rCorner).ToArray();
+        double[] R2 = X.Zip(Y, (a, b) => a * a + b * b).ToArray();
+        var (_, used) = LightAnalyzer.FitBackground(bg, X, Y, R2);
+        int[] withoutValue = Enumerable.Range(0, bg.Length).Where(i => !double.IsFinite(bg[i])).ToArray();
+
+        Assert.Equal(28, withoutValue.Length);
+        Assert.All(withoutValue, i => Assert.False(used[i]));
+        Assert.Equal(used.Count(u => u), r.KeptTiles);
+    }
+
+    /// <summary>R-030: a light with no value anywhere is still refused, with the sentence
+    /// about usable tiles.</summary>
+    [Fact]
+    public void R030_ALightWithNoValueAnywhere_IsRefusedWithTheExplanation()
+    {
+        var ex = Assert.Throws<Exception>(() => LightAnalyzer.Analyze(TestImages.From(N, N, (x, y) => double.NaN)));
+
+        Assert.Contains("Fitul fondului a esuat", ex.Message);
+    }
+
     [Fact]
     public void ClippingIsOneSided_SoDarkTilesAreNeverRejected()
     {

@@ -284,12 +284,13 @@ namespace FlatCheck
                 throw new InvalidOperationException(T($"{path}: invalid raw dimensions ({w}x{h}).",
                                                       $"{path}: dimensiuni raw invalide ({w}x{h})."));
 
-            // The colour order, evaluated at the origin of the VISIBLE area - the same margins
-            // the copy below skips. Locals only, no field: a field of a libraw type would force
+            // The colour order of the VISIBLE area. libraw's mask already starts at that
+            // area's first pixel, so the margins the copy below skips are not added to it
+            // (ADR 0123). Locals only, no field: a field of a libraw type would force
             // the assembly to load on FITS runs too (see the note at the top and
             // RawReaderTests.HoldsNoLibrawTypedFields).
             LibRawImageParams ip = d.RawData.IParams;
-            CfaPattern cfa = CfaPattern.FromLibRaw(ip.Filters, ip.Cdesc, s.TopMargin, s.LeftMargin);
+            CfaPattern cfa = CfaPattern.FromLibRaw(ip.Filters, ip.Cdesc);
 
             // The VISIBLE area, like raw_image_visible of rawpy: the masked margins (the
             // calibration pixels under the sensor's cover) are skipped, otherwise the medians
@@ -347,6 +348,7 @@ namespace FlatCheck
                 Header = NoHeader,
                 Scale = new ExposureScale(white, black, "libraw (exact)"),
                 Cfa = cfa,
+                RawMosaic = MosaicOf(ip.Filters),
                 Preview = preview,
             };
             FillShootingInfo(ctx, ip, frame);
@@ -364,6 +366,23 @@ namespace FlatCheck
                           + " thumbnails=" + LogText.Int(d.ThumbnailList.ThumbCount));
             return frame;
         }
+
+        /// <summary>
+        /// The sensor's colour mosaic from libraw's <c>filters</c> mask: its three special values
+        /// are 9 for X-Trans (measured on a Fujifilm X-T2 RAF), 0 for no mosaic and 1 for a
+        /// 16 x 16 table; every other value is the mask of a 2 x 2 mosaic. The same three values
+        /// <see cref="CfaPattern.FromLibRaw"/> gives no order for.
+        /// </summary>
+        /// <param name="filters">libraw's <c>filters</c> mask.</param>
+        /// <returns>The kind of mosaic.</returns>
+        internal static RawMosaic MosaicOf(uint filters)
+            => filters switch
+            {
+                9 => RawMosaic.XTrans,
+                0 => RawMosaic.None,
+                1 => RawMosaic.Other,
+                _ => RawMosaic.Bayer,
+            };
 
         /// <summary>
         /// Fills <paramref name="frame"/> with what libraw knows about the shot: the focal length,

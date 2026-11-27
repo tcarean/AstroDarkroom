@@ -88,17 +88,17 @@ namespace FlatCheck.Wpf
                 + "mai jos, sau din Siril si apoi alege din nou folderul."),
 
             SessionProblem.NoFlatMaster =>
-                T($"Cannot find the flat master, {SirilSession.FlatMasterName}, in either of "
-                + "the two places the Siril scripts leave it:\n"
-                + string.Join("\n", s.FlatMasterCandidates) + "\n\n"
+                T($"Cannot find the flat master, {SirilSession.FlatMasterName} (or .fits / .fts, as Siril's FITS "
+                + "extension is set), in either of the two places the Siril scripts leave it:\n"
+                + s.MastersDir + "\n" + s.ProcessDir + "\n\n"
                 + "That is the file the preprocessing script produces: the flats "
                 + "stacked and CALIBRATED (the prefix \"pp_\" means exactly that the flat-dark and the "
                 + "offset have already been subtracted). Every structure test starts from it.\n\n"
                 + $"Run {SirilSession.PreprocessingScript} - from here, with the button below, "
                 + "or from Siril, and then choose the folder again.",
-                  $"Nu gasesc masterul de flat, {SirilSession.FlatMasterName}, in niciunul din "
-                + "cele doua locuri in care il lasa scripturile Siril:\n"
-                + string.Join("\n", s.FlatMasterCandidates) + "\n\n"
+                  $"Nu gasesc masterul de flat, {SirilSession.FlatMasterName} (sau .fits / .fts, dupa extensia FITS "
+                + "setata in Siril), in niciunul din cele doua locuri in care il lasa scripturile Siril:\n"
+                + s.MastersDir + "\n" + s.ProcessDir + "\n\n"
                 + "Asta e fisierul pe care il produce scriptul de preprocesare: flat-urile "
                 + "stivuite si CALIBRATE (prefixul \"pp_\" inseamna exact ca flat-dark-ul si "
                 + "offsetul au fost deja scazute). Toate testele de structura pornesc de la el.\n\n"
@@ -123,39 +123,44 @@ namespace FlatCheck.Wpf
               "Astept sa se termine analiza care ruleaza...");
 
         /// <summary>
-        /// The master exists both in masters/ and in process/: two preprocessings on the same
-        /// folder. The newest is measured, and the user must know which, because the two can
-        /// come from different sets of flats.
+        /// More than one master exists - in masters/ and in process/, or under two extensions
+        /// in one of them: more than one preprocessing on the same folder. The newest is
+        /// measured, and the user must know which, because they can come from different sets
+        /// of flats. The words fit two masters and more than two, wherever they are (the
+        /// owner's wording of 2026-11-27, ADR 0126).
         /// </summary>
-        /// <param name="m">The lookup, with both paths.</param>
-        /// <returns>The warning, naming the master measured and the one ignored.</returns>
+        /// <param name="m">The lookup, with the master measured and the next newest.</param>
+        /// <returns>The warning, naming the master measured and the next one, ignored.</returns>
         internal static string TwoFlatMasters(FlatMasterLookup m) =>
-            T("There are TWO flat masters in this folder, in masters/ and in process/ - two "
-            + "preprocessing runs. The newest is measured:\n" + m.Path + "\n"
-            + "The other, older one is not read:\n" + m.Other + "\n"
-            + "If it is not the one you want, delete or rename the other one and "
+            T("There is MORE THAN ONE flat master in this folder - more than one "
+            + "preprocessing run. The newest is measured:\n" + m.Path + "\n"
+            + "The next one, older, is not read:\n" + m.Other + "\n"
+            + "If it is not the one you want, delete or rename the others and "
             + "choose the folder again.",
-              "Sunt DOUA mastere de flat in folderul asta, in masters/ si in process/ - doua "
+              "Sunt MAI MULTE mastere de flat in folderul asta - mai multe "
             + "rulari de preprocesare. Se masoara cel mai nou:\n" + m.Path + "\n"
-            + "Celalalt, mai vechi, nu e citit:\n" + m.Other + "\n"
-            + "Daca nu e cel pe care il vrei, sterge-l sau redenumeste-l pe celalalt si "
+            + "Urmatorul, mai vechi, nu e citit:\n" + m.Other + "\n"
+            + "Daca nu e cel pe care il vrei, sterge-le sau redenumeste-le pe celelalte si "
             + "alege din nou folderul.");
 
         /// <summary>When process/ holds no calibrated frames for the end-to-end test.</summary>
-        /// <param name="s">The session, for its process/ path.</param>
+        /// <param name="s">The session, for its process/ path and the pattern of its
+        /// lights.</param>
         /// <returns>The explanation, with the pattern and the folder.</returns>
         internal static string NoLightSeries(SirilSession s) =>
-            T($"No {SeriesFinder.DefaultPattern} frame found in:\n"
+            T($"No {s.LightPattern} frame found in:\n"
             + $"{s.ProcessDir}\n\n"
             + "The test needs the lights Siril calibrated with the flat, before alignment and "
-            + "without background extraction.\n\n"
+            + "without background extraction. Only the frames with the extension of the flat master "
+            + "are taken: one Siril run writes all its files with the same extension.\n\n"
             + "The aligned frames (r_pp_light_*) are left out on purpose: alignment shifts them, "
             + "the vignetting would no longer sit at the centre of the frame, and the measurement "
             + "would come out wrong without showing it.",
-              $"Nu am gasit niciun cadru {SeriesFinder.DefaultPattern} in:\n"
+              $"Nu am gasit niciun cadru {s.LightPattern} in:\n"
             + $"{s.ProcessDir}\n\n"
             + "Testul are nevoie de lights-urile pe care Siril le-a calibrat cu flat-ul, inainte "
-            + "de aliniere si fara extragere de fond.\n\n"
+            + "de aliniere si fara extragere de fond. Se iau doar cadrele cu extensia masterului de flat: "
+            + "o rulare Siril isi scrie toate fisierele cu aceeasi extensie.\n\n"
             + "Cadrele aliniate (r_pp_light_*) nu sunt folosite dinadins: alinierea le deplaseaza, "
             + "vignetarea nu ar mai fi in centrul cadrului si masuratoarea ar iesi gresita fara "
             + "sa se vada.");
@@ -473,12 +478,12 @@ namespace FlatCheck.Wpf
         /// <param name="s">The session, for its flats/ path.</param>
         /// <returns>The explanation, with the folder.</returns>
         internal static string NoFlatFrames(SirilSession s) =>
-            T($"Nothing to equalise: neither the master {SirilSession.FlatMasterName} in masters/ or process/, nor "
+            T($"Nothing to equalise: neither the master {SirilSession.FlatMasterName} (or .fits / .fts) in masters/ or process/, nor "
             + $"any readable frame in:\n{s.FlatsDir}\n\n"
             + "The tab shows the frames as they were shot - camera raw (.nef, .cr2, .cr3, "
             + ".arw, .dng, .raf, .pef) or FITS (.fit, .fits, .fts) - and, in the first place, the master "
             + "made from them, so that it shows what was averaged out and what stayed.",
-              $"Nimic de egalizat: nici masterul {SirilSession.FlatMasterName} in masters/ sau process/, nici "
+              $"Nimic de egalizat: nici masterul {SirilSession.FlatMasterName} (sau .fits / .fts) in masters/ sau process/, nici "
             + $"vreun cadru citibil in:\n{s.FlatsDir}\n\n"
             + "Tabul arata cadrele asa cum au fost trase - raw de aparat (.nef, .cr2, .cr3, "
             + ".arw, .dng, .raf, .pef) sau FITS (.fit, .fits, .fts) - si, pe prima pozitie, masterul "
@@ -1033,9 +1038,9 @@ namespace FlatCheck.Wpf
         /// <param name="script">The script's file name.</param>
         /// <returns>The failure text.</returns>
         internal static string SplitNoMaster(int part, int parts, string partRoot, string script) =>
-            T($"At part {part} of {parts}: {script} finished, but left no {SirilSession.FlatMasterName} "
+            T($"At part {part} of {parts}: {script} finished, but left no {SirilSession.FlatMasterName} (or .fits / .fts) "
             + $"in masters/ or in process/ of\n{partRoot}\n\n{SplitTempKept(Path.GetDirectoryName(partRoot))}",
-              $"La partea {part} din {parts}: {script} s-a terminat, dar n-a lasat {SirilSession.FlatMasterName} "
+              $"La partea {part} din {parts}: {script} s-a terminat, dar n-a lasat {SirilSession.FlatMasterName} (sau .fits / .fts) "
             + $"nici in masters/, nici in process/ din\n{partRoot}\n\n{SplitTempKept(Path.GetDirectoryName(partRoot))}");
 
         /// <summary>The note that the temp folder was kept after a failure.</summary>
@@ -1232,12 +1237,14 @@ namespace FlatCheck.Wpf
         /// <returns>The tooltip of the "frame" header.</returns>
         internal static string LightFrameTip() =>
             T($"The lights of process/ that Siril calibrated with the flat "
-            + $"({SeriesFinder.DefaultPattern}), in file-name order. The aligned frames "
+            + $"({SeriesFinder.DefaultPattern}, or with the master's extension when that is .fits or .fts), "
+            + "in file-name order. The aligned frames "
             + "(r_pp_light_*) are not used: alignment shifts them, the vignetting would no longer "
             + "sit at the centre of the frame, and the measurement would come out wrong without "
             + "showing it.",
               $"Lights-urile din process/ pe care Siril le-a calibrat cu flat-ul "
-            + $"({SeriesFinder.DefaultPattern}), in ordinea numelui. Cadrele aliniate "
+            + $"({SeriesFinder.DefaultPattern}, sau cu extensia masterului cand ea e .fits sau .fts), "
+            + "in ordinea numelui. Cadrele aliniate "
             + "(r_pp_light_*) nu sunt folosite: alinierea le deplaseaza, vignetarea nu ar mai fi in "
             + "centrul cadrului si masuratoarea ar iesi gresita fara sa se vada.");
 

@@ -1,0 +1,23 @@
+flatcheck <VERSIUNE>
+Copyright (C) 2026 Tudor Carean
+
+=== TEST END-TO-END: <TMP>/nanpatch.fit ===
+    Astept un stack CALIBRAT cu flat, dar FARA background extraction.
+    camp acoperit           : necunoscut (headerul nu da nici focala, nici scara)
+    (nu pot verifica daca testul se aplica; vezi --fov si README)
+
+    tile-uri folosite       : 1684 / 1764 (restul = nebulozitate/stele, respinse)
+    gradient de cer (plan)  :  0.00 %  <- poluare luminoasa, IGNORA
+    componenta radiala      : +45.57 %   [PROBLEMA]  <- ASTA e flat-ul
+
+  INTERPRETARE
+    Colturile au ramas mai intunecate decat centrul: flat-ul nu a scos toata vignetarea.
+    De obicei flat-urile au fost facute la alta diafragma decat lights-urile, sau flat-ul are in el ceva ce nu e vignetare.
+
+    Cifra asta e dintr-un singur cadru, deci contine si cerul din acel moment.
+    Da-i folderul in loc de fisier ca sa rulez pe toata seria si sa mediez:
+        flatcheck process/ --light
+
+    -> harta salvata: <TMP>/light_nan_patch.png
+
+[exit 3]

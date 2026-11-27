@@ -48,6 +48,38 @@ public class LightTabTests
     }
 
     /// <summary>
+    /// R-083, the review's CR-034: a session Siril wrote with the extension .fits (the master
+    /// and the calibrated lights) runs its series, and the tab names the pattern it used.
+    /// </summary>
+    [Fact]
+    public async Task R083_ASessionWrittenAsFitsRunsItsSeries()
+    {
+        using var f = new SessionFixture().WithFlatMaster(name: "pp_flat_stacked.fits").WithLightSeries(5, ext: ".fits");
+
+        var vm = await Run(f);
+
+        Assert.True(vm.HasResult);
+        Assert.False(vm.HasError);
+        Assert.Equal(5, vm.Frames.Count);
+        Assert.Contains("pp_light_*.fits", vm.Source);
+        Assert.Contains("pp_light_*.fits", vm.Report);
+    }
+
+    /// <summary>R-083: when no frame has the master's extension, the explanation names the
+    /// pattern looked for and says the extension is the master's.</summary>
+    [Fact]
+    public async Task R083_WithoutFramesOfTheMastersExtensionItNamesThePatternAndWhy()
+    {
+        using var f = new SessionFixture().WithFlatMaster(name: "pp_flat_stacked.fits").WithLightSeries(3);
+
+        var vm = await Run(f);
+
+        Assert.True(vm.HasError);
+        Assert.Contains("pp_light_*.fits", vm.ErrorText);
+        Assert.Contains("extensia masterului de flat", vm.ErrorText);
+    }
+
+    /// <summary>
     /// The table fills as the frames are ready, in order. On 32 frames the run takes two
     /// minutes, and a table that appeared all at once at the end would look stuck.
     /// </summary>

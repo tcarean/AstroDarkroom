@@ -17,6 +17,7 @@
 
 // ExposureRun.cs - mode 4 end to end: a raw flat -> level + verdict + text.
 
+using System;
 using System.IO;
 using NLog;
 
@@ -53,16 +54,22 @@ namespace FlatCheck
         /// from a panel's.</param>
         /// <param name="report">Where the report's text is written.</param>
         /// <param name="withPreview">True to decode the camera's preview as well.</param>
+        /// <param name="load">The frame loader; null for <see cref="ImageLoader.Load(string)"/>.
+        /// A test hands in a fabricated frame where a real raw would be needed.</param>
         /// <returns>The exposure result, with the decoded preview when asked for; no
         /// map.</returns>
+        /// <exception cref="InvalidOperationException">The file is a raw whose sensor is not a
+        /// Bayer mosaic (<see cref="RefuseUnlessBayer"/>), or its scale is impossible
+        /// (<see cref="ExposureAnalyzer.Analyze"/>).</exception>
         internal static RunOutcome<ExposureResult> Execute(
             string path, double? sat, double? black, bool sky, TextWriter report,
-            bool withPreview = false)
+            bool withPreview = false, Func<string, LoadedFrame> load = null)
         {
             using RunClock clock = RunClock.Start(Log, "expo", path + " sat=" + LogText.Num(sat) + " black=" + LogText.Num(black)
                                                    + " sky=" + LogText.Yes(sky) + " preview=" + LogText.Yes(withPreview));
-            LoadedFrame f = ImageLoader.Load(path);
+            LoadedFrame f = load != null ? load(path) : ImageLoader.Load(path);
             clock.Lap("load");
+            RefuseUnlessBayer(f, path);
             PreviewImage preview = withPreview ? PreviewReader.Decode(f.Preview) : null;
             if (withPreview) clock.Lap("preview");
             var r = ExposureAnalyzer.Analyze(f.Image, sat, black, sky, f.Scale, f.Cfa, preview);
@@ -72,6 +79,24 @@ namespace FlatCheck
             clock.Lap("report");
             clock.Done("verdict=" + r.Verdict);
             return new RunOutcome<ExposureResult>(r, null);
+        }
+
+        /// <summary>
+        /// Refuses a raw whose sensor is not a 2 x 2 Bayer mosaic, before anything is measured
+        /// (R-042): the analyzer splits a frame by the parity of its rows and columns, and on
+        /// an X-Trans mosaic the four parts hold the same mix of colours, which the sanity gate
+        /// would report as a debayered file saved from Siril. A FITS and a Bayer raw pass.
+        /// </summary>
+        /// <param name="f">The frame as loaded.</param>
+        /// <param name="path">The file it was read from; its name goes into the sentence.</param>
+        /// <exception cref="InvalidOperationException">The frame's
+        /// <see cref="LoadedFrame.RawMosaic"/> is not <see cref="RawMosaic.Bayer"/>; the message
+        /// is <see cref="ExposureReport.NotBayer"/>.</exception>
+        internal static void RefuseUnlessBayer(LoadedFrame f, string path)
+        {
+            if (f.RawMosaic == RawMosaic.Bayer) return;
+            Log.Info("expo refused: " + path + " is not a Bayer mosaic (" + f.RawMosaic + ")");
+            throw new InvalidOperationException(ExposureReport.NotBayer(Path.GetFileName(path), f.RawMosaic));
         }
 
         /// <summary>The diagnostic log: the run's lines and figures (R-110).</summary>

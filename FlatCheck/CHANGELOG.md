@@ -237,6 +237,33 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Fixed
 
+- The window opens a session that Siril wrote with the FITS extension `.fits` or `.fts`: the
+  master is looked for as `pp_flat_stacked.fit`, `.fits` and `.fts` in `masters/` and `process/`,
+  and the lights of the end-to-end test are taken with the master's extension (R-080, R-083, ADR
+  0126). Such a folder showed `The flat master is missing`, and `Run in Siril` from that card
+  ended well and came back to it. The warning for more than one master now reads `There is MORE
+  THAN ONE flat master in this folder`, since two can sit in one folder. The console is
+  unchanged.
+- The window's list of Siril scripts (on the card of a folder without a master and on the Split
+  tab) is the list of Siril's own scripts menu: the scripts ticked in Siril and those at the top
+  level of each script folder (R-088, ADR 0125). It also took every script in the subfolders of
+  those folders, so with Siril's scripts repository among them it showed all the repository's
+  scripts, not only the ticked ones.
+- `--expo` on a raw from a sensor that is not a 2 x 2 Bayer mosaic (Fujifilm's X-Trans, a
+  monochrome camera) says so and measures nothing: `--expo: DSCF0001.RAF comes from an X-Trans
+  sensor, whose colour mosaic is 6 x 6. The exposure check reads the four positions of a 2 x 2
+  Bayer mosaic, so it cannot measure this file.` (R-042, ADR 0124). It answered `THE FILE DOES
+  NOT LOOK LIKE A RAW FLAT` and blamed a Save from Siril. The Exposure tab shows the same
+  sentence; `--histeq` still shows the file.
+- A camera raw's colour order (the `R`, `G1`, `G2`, `B` names of `--expo` and the colours of
+  `--histeq`) is read from libraw's mask at the first pixel of the visible area, as libraw
+  defines it; the masked margins were added to it, which would have shifted the names by one
+  row or column on a raw with an odd margin (R-044, ADR 0123). No raw measured has one, so no
+  report changes.
+- `--light` no longer refuses a light for one background tile without a value (NaN or infinite,
+  as a float frame with empty pixels gives): such tiles are left out of the fit and of `tiles
+  used`, and the figures come from the rest of the frame (R-030). It used to answer `The
+  background fit failed (singular system) - too few usable tiles.`
 - `--light` prints as `tiles used` the tiles the figures were fitted on (R-030, ADR 0122, the
   review's CR-030). It counted the mask made after the last fit, which no fit used: a few tiles
   fewer (1032 instead of 1038 of 1080 on a real light). No other figure and no verdict changes.

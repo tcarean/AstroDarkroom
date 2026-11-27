@@ -60,11 +60,11 @@ internal sealed class SessionFixture : IDisposable
     /// divided by 65535 - for the tests that look at the file's scale.
     /// </summary>
     internal SessionFixture WithFlatMaster(Func<int, int, double>? scene = null, int bitpix = 16,
-                                           string folder = "process")
+                                           string folder = "process", string name = SirilSession.FlatMasterName)
     {
         string dir = Path.Combine(Root, folder);
         Directory.CreateDirectory(dir);
-        File.WriteAllBytes(Path.Combine(dir, SirilSession.FlatMasterName),
+        File.WriteAllBytes(Path.Combine(dir, name),
             FitsTestData.BuildFits(Size, Size, scene ?? FitsTestData.Radial(Size, Size), bitpix: bitpix));
         return this;
     }
@@ -90,11 +90,11 @@ internal sealed class SessionFixture : IDisposable
     /// <summary>
     /// A series of calibrated lights, with slightly different residual vignetting.
     /// </summary>
-    internal SessionFixture WithLightSeries(int count, IEnumerable<string>? cards = null)
+    internal SessionFixture WithLightSeries(int count, IEnumerable<string>? cards = null, string ext = ".fit")
     {
         WithProcess();
         for (int i = 0; i < count; i++)
-            Write(Path.Combine(ProcessDir, $"pp_light_{i:D5}.fit"),
+            Write(Path.Combine(ProcessDir, $"pp_light_{i:D5}{ext}"),
                   FitsTestData.Radial(Size, Size, k: 0.44 + 0.002 * i), cards);
         return this;
     }

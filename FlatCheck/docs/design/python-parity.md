@@ -40,7 +40,12 @@ pointed at `/validate`); CLAUDE.md "Layout" says the same in one line. The mecha
 (A 40th row, `structure odd raster 526x518`, was added on 2026-11-13 for the sector boundaries
 of an odd raster, ADR 0107. It is not one of the cross-check's: nothing confirmed its figures,
 it is a snapshot judged like any golden, and with two decimals printed it shows that the new
-branch runs rather than pins the rule, which `R131_*` in `MetricsTests` does.)
+branch runs rather than pins the rule, which `R131_*` in `MetricsTests` does. A 41st, `light
+nan patch`, was added on 2026-11-27 for the tiles without a value that the background fit
+leaves out, R-030 and the review's CR-031: a snapshot too. What confirms it: its radial
+figure, `+45.57 %`, is the one of `light undercorrected`, the same scene without the patch,
+and `R030_ATileWithoutAValueIsLeftOutOfTheFit` in `LightAnalyzerTests` pins the rule. The
+prototype would have refused that file, as the C# did until then.)
 
 Kept whole on purpose (ADR 0047), 43 until the four `--ratio` scenarios left with the mode on
 2026-10-26 (ADR 0067): 15 structure, 11 `--light` (three of them series folders), 13 `--expo`.

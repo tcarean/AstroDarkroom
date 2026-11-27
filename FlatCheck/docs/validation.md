@@ -150,6 +150,37 @@ Run 2026-10-26 (`FLATCHECK_TESTDATA_LARGE` on the masters' folder, `--filter Raw
 8 passed. The console's identification on the same files is quoted in
 `docs/design/lens-profiles.md`, section 10.
 
+### The colour order of the Bayer samples (V-050, measured 2026-11-27)
+
+Not a kind of `validation.json` either: `RawSampleTests` decodes each Bayer raw of the samples
+above and one more, and checks the order libraw's mask gives (R-044, ADR 0123) against the
+pixels: the two positions the order names green must hold the same level (within 2 % of each
+other, black subtracted), which a name shifted by one row or column would not, since it would
+call a red and a blue position green.
+
+| ID | File | Camera | libraw: visible of raw, margins top / left, mask | order | greens, R, B (median, % of the range) |
+|----|------|--------|--------------------------------------------------|-------|----------------------------------------|
+| V-050 | `Samples/raw.pixls.us/Canon - EOS 7D - _MG_0001.CR2` (raw.pixls.us `data/Canon/EOS 7D/_MG_0001.CR2`, CC0, 25,812,218 bytes, downloaded 2026-11-27 with the owner's approval) | Canon EOS 7D | 5202 x 3464 of 5360 x 3516, 52 / 158, `0x4B4B4B4B` | GBRG | 9.2 / 9.2, 3.7, 5.2 |
+
+The eight raws of V-041 to V-048 read RGGB, with their greens level too (Canon EOS 6D 19.1 /
+19.2 %, EOS 7D Mark II 22.1 / 22.1, EOS R5 Mark II 9.0 / 9.0, EOS R6 5.7 / 5.7, Pentax K-70 2.6
+/ 2.6, Sony ILCE-7M3 11.0 / 11.0; the two D3300 raws, in ADU above the black level as the test
+prints them, 977 / 977 and 1638 / 1638). Every one of the nine has even margins, so the order is the
+same whether the margins are added to the mask or not; no raw with an odd margin was found
+(ADR 0123 lists the two other Canon files tried).
+
+### An X-Trans raw is refused by `--expo` by name (V-051, measured 2026-11-27)
+
+Held by `RawSampleTests` too (R-042, ADR 0124).
+
+| ID | File | Camera | libraw: visible of raw, mask | read as | `--expo` |
+|----|------|--------|------------------------------|---------|----------|
+| V-051 | `Samples/raw.pixls.us/Fujifilm - X-T2 - 20170114_174341_TFW04727.RAF` (raw.pixls.us `data/Fujifilm/X-T2/20170114_174341_TFW04727.RAF`, CC0, 23,346,352 bytes, downloaded 2026-11-27 with the owner's approval) | Fujifilm X-T2 | 6032 x 4028 of 6048 x 4038, `0x00000009` | an X-Trans mosaic, no 2 x 2 order | `ERROR: --expo: Fujifilm - X-T2 - 20170114_174341_TFW04727.RAF comes from an X-Trans sensor, whose colour mosaic is 6 x 6. The exposure check reads the four positions of a 2 x 2 Bayer mosaic, so it cannot measure this file.`, exit 1, no verdict |
+
+Before the fix the same file printed `mono/processed image (no CFA)`, `THE FILE DOES NOT LOOK
+LIKE A RAW FLAT`, a difference of 1.000 between the four parity parts and the advice about a
+Save from Siril, exit 1.
+
 ## Not automated
 
 Figures that exist in the design notes but have no case here, and why:
@@ -178,6 +209,19 @@ Every case also prints its measured figures as a JSON line, and appends it to th
 `FLATCHECK_VALIDATION_DUMP` when that is set; that is how the expected values were first filled.
 
 ## History
+
+- 2026-11-27: re-measured at the wrap-up of the review's CR-031 to CR-035 (`Analysis/LightAnalyzer.cs`
+  and `Report/ExposureReport.cs` were touched), on the five fix commits and again on bad740fe,
+  after the branch's first review: 54 passed both times (the 36 cases, the 8 lens rows, the 9
+  colour-order rows and the X-Trans case), each of the 262 figures of the 36 cases equal to its
+  record to the last digit, 4.2 and 5.6 min. No figure moved.
+
+- 2026-11-27: V-051 added, an X-Trans raw (Fujifilm X-T2) that `--expo` refuses by name, with
+  the fix of the review's CR-033 (ADR 0124); no figure of V-001 to V-050 touched.
+
+- 2026-11-27: V-050 added, the colour order of a ninth raw sample (Canon EOS 7D) and the
+  greens check on all nine Bayer samples, with the fix of the review's CR-032 (ADR 0123); no
+  figure of V-001 to V-049 touched.
 
 - 2026-11-26: V-005, V-037 and V-038 re-recorded, on
   `claude/Record-three-validation-figures-exactly` from main 8b8aa810, at the owner's word of

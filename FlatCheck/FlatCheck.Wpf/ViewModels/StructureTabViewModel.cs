@@ -136,8 +136,9 @@ namespace FlatCheck.Wpf
         public string Source { get => _source; private set => Set(ref _source, value); }
 
         /// <summary>
-        /// The warning that the folder has TWO masters (masters/ and process/) and the newest was
-        /// taken. Empty in the usual case. See SirilSession.FindFlatMaster.
+        /// The warning that the folder has more than one master (in masters/ and process/, or
+        /// under two FITS extensions) and the newest was taken. Empty in the usual case. See
+        /// SirilSession.FindFlatMaster.
         /// </summary>
         public string SourceWarning
         {

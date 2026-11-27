@@ -37,6 +37,10 @@ ADR 0023 holds it: a position is named only from `filters` + `cdesc` (libraw) or
 (FITS, shifted by `XBAYROFF` / `YBAYROFF` through `CfaPattern.Shift`), then put in the raster's
 row order by `CfaPattern.ForRowOrder`, else `CFA[y,x]`; the Tokina sky-flat finding, libraw's
 index-3 trap on Nikon (`FC` gives 0/1/3/2 into `"RGBG"`), and why no figure depends on a name.
+On a raw, `RawReader` copies the visible area out of libraw's buffer, skipping the masked
+margins, and `CfaPattern.FromLibRaw` reads the mask at rows 0 to 1 and columns 0 to 1 with no
+offset: libraw's `filters` already starts at the visible area's first pixel (ADR 0123 quotes
+the three places of its source). The margins belong to the copy, not to the colour.
 The mechanics behind the row rule (ADR 0094): `BAYERPAT` describes the sensor's top-left corner
 seen top-down, and `FitsReader` puts the file's first row last (R-130), so a `BOTTOM-UP` file,
 Siril's, comes out as the sensor seen top-down and keeps the pattern as written at any height,
@@ -45,6 +49,17 @@ phase moves by one row (R-044). Until 2026-11-09 the rows were read in file orde
 went the other way, on `BOTTOM-UP` alone. Guards: `CfaPatternTests`, the `R044_*` tests of
 `FitsReaderTests`, the `expo cfa BAYERPAT` and `expo cfa BOTTOM-UP` parity scenarios (the
 first without `ROWORDER`, named `GBRG`; the second with it, named `RGGB`).
+
+#### A raw that is not a Bayer mosaic
+
+The split by parity means something only on a 2 x 2 mosaic. libraw's mask says when a raw is
+not one, and `RawReader.MosaicOf` keeps that on the frame as `LoadedFrame.RawMosaic` (the same
+three special values `CfaPattern.FromLibRaw` gives no order for). `ExposureRun.RefuseUnlessBayer`
+asks it right after the load and throws `ExposureReport.NotBayer`, so the analyzer and its
+sanity gate never see such a frame: on X-Trans the four parity parts hold the same mix of
+colours, the spread is 1.000, and the gate's "debayered, saved from Siril" would be the answer
+(R-042, ADR 0124). The reader does not refuse: `--histeq` shows the frame, and the metadata
+read never decodes it. A FITS carries no such mask and passes as before.
 
 #### The histograms
 

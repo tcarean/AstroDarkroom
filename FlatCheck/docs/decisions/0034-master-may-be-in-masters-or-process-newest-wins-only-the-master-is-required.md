@@ -1,7 +1,7 @@
 # 0034. The flat master may be in masters/ or process/; when both exist the newest wins, and only the master is required
 
 Date: 2026-09-25
-Status: accepted 2026-09-25
+Status: accepted 2026-09-25; the single name `pp_flat_stacked.fit` and the card printing both paths superseded by 0126
 
 ## Context
 

@@ -236,7 +236,12 @@ ADR 0034 holds the whole of it: Siril's two conventions for where `pp_flat_stack
 and the two archive sessions that prove both exist, `SirilSession.FlatMasterCandidates`,
 `FindFlatMaster()` and `FlatMasterPath`, the three owner's decisions (when both exist the
 newest wins and `FlatMasterLookup.Other` names the older one; only the master is required;
-nothing else moved), the alternatives rejected and the guards.
+nothing else moved), the alternatives rejected and the guards. ADR 0126 adds the extension:
+`FlatMasterCandidates` is the name `FlatMasterStem` under each of `FitsReader.FitsExtensions`
+in the two folders, six exact names, so "more than one master" also covers two extensions in
+one folder; and `SirilSession.LightPattern` gives the lights' pattern the extension of the
+master found, which `LightSeries()`, the Light tab's run and its texts all take from there
+(the console's `SeriesFinder.DefaultPattern` is not touched).
 
 #### Running the Siril script from the window
 

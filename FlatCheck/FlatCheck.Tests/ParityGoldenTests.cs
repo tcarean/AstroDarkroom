@@ -34,7 +34,8 @@ namespace FlatCheck.Tests;
 ///
 /// Since 2026-11-13 the table has a 40th row, "structure odd raster 526x518", added for a
 /// branch the 39 do not reach (ADR 0107). It was never the prototype's: a snapshot, judged
-/// like a golden of the main set.
+/// like a golden of the main set. Since 2026-11-27 a 41st, "light nan patch", for the tiles
+/// without a value that the background fit leaves out (the review's CR-031), a snapshot too.
 ///
 /// Keep all 39. They are not to be trimmed like the main set: each one was chosen to reach a
 /// branch the main goldens miss (a residual band, a BITPIX, a non-square frame, an exposure
@@ -92,6 +93,8 @@ public class ParityGoldenTests : IClassFixture<ParityGoldenTests.Fixtures>
         { "light pure sky plane", new[] { "skyplane.fit", "--light" } },
         { "light uniform", new[] { "uniform.fit", "--light" } },
         { "light nebulosity", new[] { "nebula.fit", "--light" } },
+        // added 2026-11-27: the tiles without a value that the fit leaves out (R-030, CR-031)
+        { "light nan patch", new[] { "nanpatch.fit", "--light" } },
         { "light wide", new[] { "wide.fit", "--light" } },
         { "light too wide field", new[] { "widefield.fit", "--light" } },
         { "light --fov override", new[] { "widefield.fit", "--light", "--fov", "10" } },
@@ -151,8 +154,9 @@ public class ParityGoldenTests : IClassFixture<ParityGoldenTests.Fixtures>
     {
         var slugs = Scenarios.Select(row => Slug((string)row[0])).ToList();
 
-        // the 39 of the cross-check and one added since ("structure odd raster 526x518")
-        Assert.Equal(40, slugs.Count);
+        // the 39 of the cross-check and two added since ("structure odd raster 526x518",
+        // "light nan patch")
+        Assert.Equal(41, slugs.Count);
         Assert.Equal(slugs.Count, slugs.Distinct().Count());
     }
 }

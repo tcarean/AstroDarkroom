@@ -27,11 +27,15 @@
 // - sits in the scripts repository Siril clones into %LOCALAPPDATA%\siril-scripts. What links
 // the two is the configuration file, config.<version>.ini, whose [gui] section holds
 // "script_path" (the folders scanned) and "selected_scripts" (the files ticked in the menu).
-// Both are read, so the list here is the list in Siril's menu.
+// Both are read as Siril's menu reads them - each folder at its top level only, the ticked
+// files wherever they are (script_menu.c of Siril 1.4) - so the list here is the list in
+// Siril's menu. Only when the config gives no script at all are the installation's folder and
+// the repository searched with their subfolders, where the repository keeps its scripts.
 //
 // The parsing part receives the config's TEXT and two disk functions, so it can be tested
 // without the registry, without Siril and without a real %LOCALAPPDATA%. Locate() is the only
-// one that touches the machine.
+// one that looks for Siril on the machine; ScriptsOf, which it calls, lists the script folders
+// it is given, and is tested on folders made for the test.
 
 using System;
 using System.Collections.Generic;
@@ -109,9 +113,7 @@ namespace FlatCheck.Wpf
                 }
             }
 
-            var scripts = ScriptsFrom(text, File.Exists, ListScripts);
-            bool fromConfig = scripts.Count > 0;
-            if (!fromConfig) scripts = ScriptsFrom(FallbackScriptDirs(cli), ListScripts);
+            var (scripts, fromConfig) = ScriptsOf(text, FallbackScriptDirs(cli));
 
             Log.Info("Siril: siril-cli=" + LogText.Str(cli) + " config=" + LogText.Str(config) + " scripts=" + LogText.Int(scripts.Count)
                      + (fromConfig ? " from the config's folders" : " from the fallback folders"));
@@ -225,14 +227,36 @@ namespace FlatCheck.Wpf
             }
         }
 
-        /// <summary>The .ssf files of a folder and its subfolders; never throws.</summary>
+        /// <summary>
+        /// The scripts of this machine, from the disk: the config's (<c>ScriptsFrom</c>, each
+        /// folder of "script_path" listed at its top level, as Siril's menu lists it, R-088), or,
+        /// when the config gives none, every .ssf under the fallback folders, subfolders included.
+        /// </summary>
+        /// <param name="configText">The config file's text, or null when there is none.</param>
+        /// <param name="fallbackDirs">The folders searched when the config gives no script; not
+        /// null.</param>
+        /// <returns>The .ssf paths as the window lists them, and whether they came from the
+        /// config.</returns>
+        internal static (IReadOnlyList<string> Scripts, bool FromConfig) ScriptsOf(string configText, IEnumerable<string> fallbackDirs)
+        {
+            var scripts = ScriptsFrom(configText, File.Exists, dir => ListScripts(dir, subfolders: false));
+            if (scripts.Count > 0) return (scripts, true);
+            return (ScriptsFrom(fallbackDirs, dir => ListScripts(dir, subfolders: true)), false);
+        }
+
+        /// <summary>The .ssf files of a folder; never throws.</summary>
         /// <param name="dir">The folder to scan.</param>
+        /// <param name="subfolders">True to look in its subfolders too; false for the files of
+        /// the folder itself, which is what Siril's menu lists.</param>
         /// <returns>The full paths, or empty when the folder is missing or cannot be
         /// read.</returns>
-        static IEnumerable<string> ListScripts(string dir)
+        static IEnumerable<string> ListScripts(string dir, bool subfolders)
         {
             if (!Directory.Exists(dir)) return Array.Empty<string>();
-            try { return Directory.EnumerateFiles(dir, "*.ssf", SearchOption.AllDirectories).ToList(); }
+            try
+            {
+                return Directory.EnumerateFiles(dir, "*.ssf", subfolders ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly).ToList();
+            }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 Log.Debug(e, "the script folder " + dir + " could not be listed");
@@ -241,8 +265,9 @@ namespace FlatCheck.Wpf
         }
 
         /// <summary>
-        /// Without a config, or with one that names no script: the installation's scripts
-        /// folder and the repository Siril cloned.
+        /// Without a config, or with one that gives no script: the installation's scripts
+        /// folder and the repository Siril cloned, both searched with their subfolders (the
+        /// repository keeps its scripts in preprocessing/, processing/ and the like).
         /// </summary>
         /// <param name="cli">The path of siril-cli.exe (in the installation's bin/), or
         /// null.</param>
@@ -260,15 +285,16 @@ namespace FlatCheck.Wpf
         // ------------------------------------------------------------------ pure
 
         /// <summary>
-        /// The scripts the config knows: the files of "selected_scripts" that exist, plus every
-        /// .ssf in the folders of "script_path". Only .ssf - the .py ones need Siril's Python
-        /// environment and are not preprocessing scripts. The order is by file name, as in
-        /// Siril's menu.
+        /// The scripts the config knows: the files of "selected_scripts" that exist, plus the
+        /// .ssf files <paramref name="listScripts"/> gives for each folder of "script_path".
+        /// Only .ssf - the .py ones need Siril's Python environment and are not preprocessing
+        /// scripts. The order is by file name, as in Siril's menu.
         /// </summary>
         /// <param name="configText">The config file's text, or null (gives an empty
         /// list).</param>
         /// <param name="fileExists">Whether a path exists on disk.</param>
-        /// <param name="listScripts">The files under a folder.</param>
+        /// <param name="listScripts">The script files of a folder: on the machine, those at its
+        /// top level (<see cref="ScriptsOf"/>).</param>
         /// <returns>The .ssf paths, normalised, each once, ordered by file name.</returns>
         internal static IReadOnlyList<string> ScriptsFrom(string configText, Func<string, bool> fileExists,
                                                            Func<string, IEnumerable<string>> listScripts)
@@ -285,9 +311,9 @@ namespace FlatCheck.Wpf
             return Distinct(found);
         }
 
-        /// <summary>The .ssf files under some folders.</summary>
+        /// <summary>The .ssf files of some folders.</summary>
         /// <param name="dirs">The folders to scan.</param>
-        /// <param name="listScripts">The files under a folder.</param>
+        /// <param name="listScripts">The script files of a folder.</param>
         /// <returns>The .ssf paths, normalised, each once, ordered by file name.</returns>
         static IReadOnlyList<string> ScriptsFrom(IEnumerable<string> dirs, Func<string, IEnumerable<string>> listScripts)
             => Distinct(dirs.SelectMany(listScripts).Where(IsSsf).ToList());

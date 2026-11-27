@@ -80,4 +80,80 @@ public class RawSampleTests
         Assert.Equal(focal, f.FocalMm!.Value, 3);
         Assert.Equal(fNumber, f.FNumber!.Value, 3);
     }
+
+    /// <summary>The Bayer samples and the order libraw's mask gives each (docs/validation.md,
+    /// V-041 to V-048 and V-050, measured 2026-11-27).</summary>
+    public static IEnumerable<object[]> BayerSamples => new[]
+    {
+        new object[] { "V-041", "Samples/raw.pixls.us/Canon - EOS 7D Mark II - RAW (3-2).cr2", "RGGB" },
+        new object[] { "V-042", "Samples/raw.pixls.us/Canon - EOS 6D - RAW.CR2", "RGGB" },
+        new object[] { "V-043", "Samples/raw.pixls.us/Sony - ILCE-7M3 - 14bit compressed (3-2).ARW", "RGGB" },
+        new object[] { "V-044", "Samples/raw.pixls.us/Pentax - K-70 - 14bit (3-2).PEF", "RGGB" },
+        new object[] { "V-045", "Samples/raw.pixls.us/Canon - EOS R6 - 3-2.CR3", "RGGB" },
+        new object[] { "V-046", "Samples/raw.pixls.us/Canon - EOS R5 Mark II - CRAW (3-2).CR3", "RGGB" },
+        new object[] { "V-047", "Nikkor 35mm DX/ISO400/f2.8-sky/flats/DSC_0031.NEF", "RGGB" },
+        new object[] { "V-048", "Tokina/ISO400/f2.8-sky-no-difuser/flats/DSC_0001.NEF", "RGGB" },
+        // libraw gives this body 52 masked rows and 158 masked columns and the mask 0x4B4B4B4B
+        new object[] { "V-050", "Samples/raw.pixls.us/Canon - EOS 7D - _MG_0001.CR2", "GBRG" },
+    };
+
+    /// <summary>
+    /// R-044, the review's CR-032, on real pixels: the order read from libraw's mask at the
+    /// visible origin (ADR 0123) puts the two greens where the mosaic has them. The two
+    /// positions it names green hold the same level, black subtracted; an order shifted by one
+    /// row or one column would name a red and a blue position green, and those differ on every
+    /// sample (by 8 % on the closest, the EOS R5 Mark II).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(BayerSamples))]
+    public void R044_TheSampleRawsGreensSitWhereTheOrderSaysTheyDo(string id, string name, string order)
+    {
+        string? path = TestData.Large(name);
+        if (path == null)
+        {
+            _out.WriteLine($"NOT MEASURED {id}: {name} is absent under {TestData.LargeDir()}");
+            return;
+        }
+
+        LoadedFrame f = ImageLoader.Load(path);
+        ExposureResult r = ExposureAnalyzer.Analyze(f.Image, null, null, false, f.Scale, f.Cfa);
+        var greens = Enumerable.Range(0, 4).Where(i => f.Cfa.Colours[i] == 'G').Select(i => r.ChannelMedians[i] - r.Black).ToArray();
+        _out.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0}: order={1} medians above black={2}",
+            id, f.Cfa.Letters, string.Join(" ", r.ChannelMedians.Select(m => (m - r.Black).ToString("F1", CultureInfo.InvariantCulture)))));
+
+        Assert.Equal(order, f.Cfa.Letters);
+        Assert.Equal(2, greens.Length);
+        Assert.InRange(Math.Abs(greens[0] - greens[1]) / Math.Max(greens[0], greens[1]), 0, 0.02);
+    }
+
+    /// <summary>
+    /// R-042, the review's CR-033, on a real file (docs/validation.md, V-051): an X-Trans raw,
+    /// a Fujifilm X-T2 RAF, is read as an X-Trans mosaic with no 2 x 2 order, and --expo refuses
+    /// it by name, exit 1, where it said the file "does not look like a raw flat" and blamed a
+    /// Save from Siril.
+    /// </summary>
+    [Fact]
+    public void R042_TheXTransSampleIsRefusedByExpoByName()
+    {
+        const string Name = "Samples/raw.pixls.us/Fujifilm - X-T2 - 20170114_174341_TFW04727.RAF";
+        string? path = TestData.Large(Name);
+        if (path == null)
+        {
+            _out.WriteLine($"NOT MEASURED V-051: {Name} is absent under {TestData.LargeDir()}");
+            return;
+        }
+
+        LoadedFrame f = ImageLoader.Load(path);
+        var stdout = new StringWriter();
+        var stderr = new StringWriter();
+        int exit = FlatCheckCli.Run(new[] { path, "--expo" }, stdout, stderr);
+        _out.WriteLine($"V-051: mosaic={f.RawMosaic} cfa={(f.Cfa == null ? "none" : f.Cfa.Letters)} exit={exit} stderr={stderr.ToString().Trim()}");
+
+        Assert.Equal(RawMosaic.XTrans, f.RawMosaic);
+        Assert.Null(f.Cfa);
+        Assert.Equal(1, exit);
+        Assert.Contains("--expo: Fujifilm - X-T2 - 20170114_174341_TFW04727.RAF vine de la un senzor X-Trans", stderr.ToString());
+        Assert.DoesNotContain("NU PARE UN FLAT BRUT", stdout.ToString());
+        Assert.DoesNotContain("VERDICT", stdout.ToString());
+    }
 }
