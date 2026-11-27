@@ -538,6 +538,37 @@ public class SeriesTests
         Assert.Equal("scris in fisier (XPIXSZ)", r.PixelSizeSource);
     }
 
+    /// <summary>
+    /// A light whose header reads and whose pixels do not, a FITS cut in half during a copy, is
+    /// a frame the run could not read: the session lines count it, as they count a file whose
+    /// header cannot be read either (R-026; CR-039 of the review of 2026-11-13). Its exposure
+    /// stays in the session's total, eight frames of 120 s, and is not in what stays: the cut
+    /// frame is unread, frame 6 is trailed, six frames stay.
+    /// </summary>
+    [Theory]
+    [InlineData(true, "    WARNING            : 1 frame could not be read (see the list of frames)", "    total exposure     : 16 min 0 s", "6 frames stay, that is 12 min of exposure")]
+    [InlineData(false, "    ATENTIE            : 1 cadru nu s-a putut citi (vezi lista cadrelor)", "    expunere totala    : 16 min 0 s", "raman 6 cadre, adica 12 min de expunere")]
+    public void R026_ALightWhosePixelsCannotBeReadIsCountedInTheSessionLines(bool english, string warning, string total, string stay)
+    {
+        using IDisposable _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern);
+        string cut = Path.Combine(f.LightsDir, "DSC_0003.fit");
+        byte[] whole = File.ReadAllBytes(cut);
+        File.WriteAllBytes(cut, whole[..(whole.Length / 2)]);
+
+        SeriesResult r = SeriesRun.Run(f.Root, new SeriesOptions(Threads: 2));
+        using StringWriter sw = new();
+        SeriesReport.Write(r, sw);
+        string text = sw.ToString();
+
+        Assert.Null(r.Frames[2].Info.Error);   // the header was read
+        Assert.NotNull(r.Frames[2].Error);     // the pixels were not
+        Assert.True(r.HasErrors);
+        Assert.Contains(warning + Environment.NewLine, text, StringComparison.Ordinal);
+        Assert.Contains(total + Environment.NewLine, text, StringComparison.Ordinal);
+        Assert.Contains(stay, text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void R022_TrailedFramesAreBadAndCarryTheirReason()
     {
@@ -1634,6 +1665,61 @@ public class SeriesTests
         ReportRow summary = SeriesReport.SummaryRows(r).Single(x => x.Label == "aliniere polara");
         Assert.Null(summary.Verdict);
         Assert.StartsWith("nu se poate masura", summary.Value, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The reason of a frame with too few stars gives the limit as the whole count a frame
+    /// must reach: a count is whole, so under 599.4 is under 600, and `599, under 599` is never
+    /// written (R-022, ADR 0074; CR-040 of the review of 2026-11-13).
+    /// </summary>
+    [Theory]
+    [InlineData(599.4, true, "too few stars: 599, under 600 (60 % of a frame's average count): clouds or haze")]
+    [InlineData(600, true, "too few stars: 599, under 600 (60 % of a frame's average count): clouds or haze")]
+    [InlineData(599.4, false, "prea putine stele: 599, sub 600 (60 % din cate are in medie un cadru): nori sau ceata")]
+    public void R022_TheStarLimitOfAReasonIsAWholeCount(double limit, bool english, string reason)
+    {
+        using IDisposable _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+
+        Assert.Equal(reason, SeriesReport.Reason(new FrameFlag(FlagKind.Clouds, 599, limit)));
+    }
+
+    /// <summary>
+    /// The `RA drift` row sets the drift against the alignment's share as it writes the two,
+    /// with one decimal: 1.34 "/min against 1.31 are both `1.3`, and the row says it may all
+    /// come from the alignment, where it read `1.3"/min; at most 1.3"/min comes from the
+    /// alignment, the rest comes from the tracking`; at 1.36, written `1.4`, the rest comes
+    /// from the tracking (R-050, ADR 0074; CR-040 of the review of 2026-11-13). The pattern
+    /// session shot at 600 s with Siril's solve, its two figures set by hand.
+    /// </summary>
+    [Theory]
+    [InlineData(1.34, true, "1.3\"/min", "; at most 1.3\"/min comes from the alignment: it may all come from the alignment")]
+    [InlineData(1.36, true, "1.4\"/min", "; at most 1.3\"/min comes from the alignment, the rest comes from the tracking (rate, periodic error, flexure)")]
+    [InlineData(1.34, false, "1.3\"/min", "; din aliniere vine cel mult 1.3\"/min: poate veni tot din aliniere")]
+    [InlineData(1.36, false, "1.4\"/min", "; din aliniere vine cel mult 1.3\"/min, restul vine din urmarire (viteza, eroarea periodica, flexiune)")]
+    public void R050_TheRaDriftIsSetAgainstTheAlignmentsShareAsBothAreWritten(double drift, bool english, string start, string end)
+    {
+        using IDisposable _ = Ui.Use(english ? UiLanguage.English : UiLanguage.Romanian);
+        string[] wcs =
+        [
+            FitsTestData.Card("CTYPE1", "'RA---TAN'"), FitsTestData.Card("CTYPE2", "'DEC--TAN'"),
+            FitsTestData.Card("CRVAL1", "314.43"), FitsTestData.Card("CRVAL2", "30.0"),
+            FitsTestData.Card("CDELT1", "-0.00172"), FitsTestData.Card("CDELT2", "0.00172"),
+            FitsTestData.Card("PC1_1", "0.0037"), FitsTestData.Card("PC1_2", "1"), FitsTestData.Card("PC2_1", "1"), FitsTestData.Card("PC2_2", "-0.0037"),
+        ];
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern, exposure: 600);
+        File.WriteAllBytes(Path.Combine(f.Root, "result.fit"), FitsTestData.BuildFits(8, 8, (x, y) => 1, extraCards: wcs));
+        SeriesResult solved = SeriesRun.Run(f.Root, new SeriesOptions(Threads: 2));
+        Assert.NotNull(solved.Series.PolarRaDriftMaxArcsecPerMin);
+        StarDrift measured = solved.Series.StarDriftPerMin!;
+        SeriesResult r = solved with
+        {
+            Series = solved.Series with { StarDriftPerMin = measured with { RaPxPerMin = drift / solved.ArcsecPerPixel!.Value }, PolarRaDriftMaxArcsecPerMin = 1.31 },
+        };
+
+        string row = SeriesReport.DriftRows(r).Single(x => x.Label == (english ? "RA drift" : "drift pe RA")).Value;
+
+        Assert.StartsWith(start, row, StringComparison.Ordinal);
+        Assert.EndsWith(end, row, StringComparison.Ordinal);
     }
 
     /// <summary>

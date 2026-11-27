@@ -212,7 +212,10 @@ internal enum PolarAlignment
 /// median exposure; PolarElongation what the upper one adds to a star of the session FWHM;
 /// PolarRaDriftMaxArcsecPerMin how much of the RA drift the alignment can explain.
 /// </summary>
-/// <param name="Classes">Per frame, its class.</param>
+/// <param name="Classes">
+/// Per frame, its class; by elongation it is taken on the elongation as the report writes it
+/// (<see cref="SeriesAnalyzer.ElongationDecimals"/>, ADR 0074).
+/// </param>
 /// <param name="Flags">Per frame, the reasons found, in the order found.</param>
 /// <param name="GoodCount">The frames classed good.</param>
 /// <param name="MarginalCount">The frames classed marginal.</param>
@@ -265,8 +268,9 @@ internal enum PolarAlignment
 /// exposure.
 /// </param>
 /// <param name="WalkingSharedFrames">
-/// The frames inside the stretches whose dash reaches <see cref="Th.WalkingStreakVisible"/>,
-/// the frames whose streak would show in the stack (R-084); 0 without the drift per exposure.
+/// The frames inside the stretches whose dash, as the verdict writes it, reaches
+/// <see cref="Th.WalkingStreakVisible"/> (ADR 0074), the frames whose streak would show in the
+/// stack (R-084); 0 without the drift per exposure.
 /// </param>
 /// <param name="WalkingSharedFraction">
 /// <paramref name="WalkingSharedFrames"/> over the registered frames, 0 to 1; 0 without a
@@ -274,8 +278,8 @@ internal enum PolarAlignment
 /// </param>
 /// <param name="PatternPiles">
 /// Whether the pattern piles in place: <see cref="DitherAnalysis.PatternSurviving"/> above
-/// <see cref="Th.PatternPilingFactor"/> times the ideal 1 / n (R-084); false without a
-/// registered frame.
+/// <see cref="Th.PatternPilingFactor"/> times the ideal 1 / n, the two compared as the verdict
+/// writes them, percents with one decimal (R-084, ADR 0074); false without a registered frame.
 /// </param>
 /// <param name="WalkingNoise">The walking-noise verdict (R-043, R-084).</param>
 /// <param name="RotationTotalDeg">
@@ -419,6 +423,31 @@ internal sealed record SeriesAnalysis(
 internal static class SeriesAnalyzer
 {
     /// <summary>
+    /// The decimals the report writes an elongation with, in the frame table and in a frame's
+    /// reason. A frame's class is taken on the elongation as written with them (ADR 0074).
+    /// </summary>
+    internal const int ElongationDecimals = 2;
+
+    /// <summary>
+    /// The decimals the report writes a star width in pixels with, in the frame table and in
+    /// the wide-stars reason, whose flag is taken on the width as written with them (ADR 0074).
+    /// </summary>
+    internal const int FwhmDecimals = 2;
+
+    /// <summary>
+    /// The decimals the dithering verdict writes a walking-noise dash in pixels with; whether
+    /// a stretch's dash shows is taken on the dash as written with them (ADR 0074).
+    /// </summary>
+    internal const int StreakDecimals = 1;
+
+    /// <summary>
+    /// The decimals the dithering verdict writes its percents with, the share of streaked
+    /// frames and the pattern kept in the stack with its limit; the walking-noise verdict is
+    /// taken on them as written (ADR 0074).
+    /// </summary>
+    internal const int PercentDecimals = 1;
+
+    /// <summary>
     /// The RA axis's source when it comes from the trails, in the run's language and in plain
     /// words (R-025, R-077): the report quotes it as it is, after "found from" ("aflat din").
     /// </summary>
@@ -523,17 +552,22 @@ internal static class SeriesAnalyzer
             // stack with rejection removes it, so the frame is marginal whatever it reads. A
             // frame too short to stack leaves it anyway: it keeps the plain elongation flag.
             double coreEl = m.CoreElongationMedian ?? el;
-            if (!shortExposure[i] && el >= Th.ElongationMarginal && coreEl < Th.ElongationBad && el >= Th.TailCoreRatio * coreEl)
+            // An elongation meets a limit as the table and the reason write it, with two
+            // decimals, so a marginal frame never reads `1.73`, the figure from which a frame
+            // is bad (ADR 0074).
+            bool bad = RunReport.ShownAtLeast(el, Th.ElongationBad, ElongationDecimals), marginal = RunReport.ShownAtLeast(el, Th.ElongationMarginal, ElongationDecimals);
+            bool coreBad = RunReport.ShownAtLeast(coreEl, Th.ElongationBad, ElongationDecimals);
+            if (!shortExposure[i] && marginal && !coreBad && el >= Th.TailCoreRatio * coreEl)
             {
                 classes[i] = FrameClass.Marginal;
                 flags[i].Add(new FrameFlag(FlagKind.Tail, el, coreEl, angle, AfterMove: dither.IsMove[i]));
             }
-            else if (el >= Th.ElongationBad)
+            else if (bad)
             {
                 classes[i] = FrameClass.Bad;
                 flags[i].Add(new FrameFlag(FlagKind.Trailed, el, Th.ElongationBad, angle));
             }
-            else if (el >= Th.ElongationMarginal)
+            else if (marginal)
             {
                 classes[i] = FrameClass.Marginal;
                 flags[i].Add(new FrameFlag(FlagKind.MarginalTrail, el, Th.ElongationMarginal, angle));
@@ -578,7 +612,8 @@ internal static class SeriesAnalyzer
                 continue;
             }
 
-            if (sessionFwhm is double sf && m.FwhmMedian is double fw && classes[i] == FrameClass.Good && fw > Th.SoftFwhmFactor * sf)
+            // The width and its limit as the reason writes them (ADR 0074).
+            if (sessionFwhm is double sf && m.FwhmMedian is double fw && classes[i] == FrameClass.Good && RunReport.ShownAbove(fw, Th.SoftFwhmFactor * sf, FwhmDecimals))
             {
                 classes[i] = FrameClass.Marginal;
                 flags[i].Add(new FrameFlag(FlagKind.Soft, fw, Th.SoftFwhmFactor * sf));
@@ -655,12 +690,15 @@ internal static class SeriesAnalyzer
         Axis driftAxis = driftX is double ax && driftY is double ay ? (Math.Abs(ax) >= Math.Abs(ay) ? Axis.X : Axis.Y) : Axis.Unknown;
         double? streak = driftPerExposure is double dpe ? dpe * ((dither.WalkingStretch?.Frames ?? 1) - 1) : null;
         int sharedFrames = driftPerExposure is double perExposure
-            ? dither.WalkingStretches.Where(st => perExposure * (st.Frames - 1) >= Th.WalkingStreakVisible).Sum(st => st.Frames)
+            ? dither.WalkingStretches.Where(st => RunReport.ShownAtLeast(perExposure * (st.Frames - 1), Th.WalkingStreakVisible, StreakDecimals)).Sum(st => st.Frames)
             : 0;
         double sharedFraction = dither.Registered > 0 ? (double)sharedFrames / dither.Registered : 0;
-        bool piles = dither.PatternSurviving is double surviving && dither.Registered > 0 && surviving > Th.PatternPilingFactor / dither.Registered;
+        // The dash above, the share and what the stack keeps are each judged as the verdict's
+        // text writes them, so its words cannot stand against its figures (ADR 0074).
+        bool piles = dither.PatternSurviving is double surviving && dither.Registered > 0
+            && RunReport.ShownAbove(100 * surviving, 100 * Th.PatternPilingFactor / dither.Registered, PercentDecimals);
         WalkingNoise walking = dither.Registered < 2 ? WalkingNoise.Unknown
-            : sharedFraction >= Th.WalkingSharedFraction ? WalkingNoise.Insufficient
+            : RunReport.ShownAtLeast(100 * sharedFraction, 100 * Th.WalkingSharedFraction, PercentDecimals) ? WalkingNoise.Insufficient
             : piles ? WalkingNoise.Static
             : WalkingNoise.Ok;
 

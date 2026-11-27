@@ -440,6 +440,37 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   trail that lay exactly along RA read `oblique`, the word for a knock. Nothing changes for a
   camera mounted square to the axes, nor without a plate solve (R-033, ADR 0073; CR-036 of
   the review of 2026-11-13).
+- The session lines say `WARNING : 1 frame could not be read` also for a light whose header
+  reads and whose pixels do not, a FITS cut short during a copy; until now only the frame table
+  and the exit code said so (R-026; CR-039 of the review of 2026-11-13).
+- The `exposure` row of SUMMARY said `the biases are missing` whenever the read noise was not
+  measured. It now says what is missing: no bias, `there is only one bias, and two are needed`,
+  or `the first two biases, A and B, could not be read or are not the same size`, by their
+  names; the `read noise` row names those two as well. With fewer than two good frames the row
+  said `the sky could not be measured` and the `sky background` row read `- -> - ADU`; they now
+  say there are too few good frames to compare the start with the end (R-024; CR-038 of the
+  review of 2026-11-13).
+- A session of one frame read `the frames are aligned on frame 1` and then `the frames could
+  not be aligned`; with only the first frame aligned, `how often` read `no move` and the
+  longest stretch without a move ran over the whole session. These rows now say why nothing
+  is known: `a single frame has nothing to be aligned with`, `no frame could be aligned`, or
+  `no other frame could be aligned with frame 1`. A frame without a position (not aligned,
+  unread, after a meridian flip) now ends the longest stretch without a move instead of
+  lengthening it. With every frame left out the `leave out of stack` row ends `no frame stays`,
+  not `0 frames stay, that is 0 s of exposure` (R-103, R-019; CR-041 of the review of
+  2026-11-13).
+- A word could stand against the figure beside it at a limit: an elongation written `1.73` on
+  a marginal frame, where the report says a frame is bad from 1.73, `streaks of at most 3.0 px
+  (under 3 px they do not show)`, `the pattern adds up in place: 1.7 % ... (fine up to 1.7 %)`, `1.3"/min; at most
+  1.3"/min comes from the alignment, the rest comes from the tracking`, `too few stars: 599,
+  under 599`. The verdict is now taken on the figure as it is written, as the exposure verdict
+  already was, so a frame whose elongation is written `1.73` is bad; a limit moves by less
+  than its last written digit. The star limit is written as the whole count a frame must
+  reach (R-022, R-084, R-050, ADR 0074; CR-040 of the review of 2026-11-13).
+- The window opens maximised, and the size it took at Restore Down, 1360 x 820, was not fitted
+  to the screen: on a screen lower than that its bottom lay under the taskbar and below. The
+  restored window is now no larger than the screen's work area and inside it (R-104; CR-037
+  of the review of 2026-11-13).
 
 ### Internal
 

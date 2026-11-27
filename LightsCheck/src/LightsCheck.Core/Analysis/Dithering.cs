@@ -78,14 +78,16 @@ internal sealed record SizeClass(double Lower, double? Upper, int Count);
 /// every frame), the value the count.
 /// </param>
 /// <param name="LongestStretchFrames">
-/// The length, in frames, of the longest stretch without a move, from a move (or the first frame)
-/// up to the frame before the next move (or the last frame).
+/// The length, in frames, of the longest stretch without a move: frames in a row that all have a
+/// position, from a move, the first frame or the first frame with a position after one without,
+/// up to the frame before the next move or the next frame without a position; the first of the
+/// longest ones. 0 when no frame has a position.
 /// </param>
 /// <param name="LongestStretchFirst">
-/// That stretch's first frame, 1-based; 0 for an empty list.
+/// That stretch's first frame, 1-based; 0 when no frame has a position.
 /// </param>
 /// <param name="LongestStretchLast">
-/// That stretch's last frame, 1-based; 0 for an empty list.
+/// That stretch's last frame, 1-based; 0 when no frame has a position.
 /// </param>
 /// <param name="MedianMove">The median length of the moves, in pixels; null without a move.</param>
 /// <param name="Sizes">
@@ -290,11 +292,16 @@ internal static class DitherAnalyzer
             }
         }
 
-        // The longest stretch of frames without a move: from a move (or the start) to the next.
-        int start = 0;
-        for (int i = 1; i <= n; i++)
+        // The longest stretch of frames without a move: frames in a row that all have a
+        // position, from a move, the first frame or the first frame with a position after one
+        // without, to the frame before the next move or the next frame without a position. A
+        // frame without a position is in no stretch: whether the mount moved around it is not
+        // known (R-019).
+        int start = -1;   // the first frame of the open stretch, 0-based; -1 while none is open
+        for (int i = 0; i <= n; i++)
         {
-            if (i == n || move[i])
+            bool positioned = i < n && x[i] is not null && y[i] is not null;
+            if (start >= 0 && (!positioned || move[i]))
             {
                 int len = i - start;
                 if (len > longest)
@@ -304,6 +311,11 @@ internal static class DitherAnalyzer
                     longestLast = i;
                 }
 
+                start = -1;
+            }
+
+            if (positioned && start < 0)
+            {
                 start = i;
             }
         }

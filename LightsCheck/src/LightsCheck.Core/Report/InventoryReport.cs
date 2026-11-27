@@ -46,11 +46,28 @@ internal static class InventoryReport
     /// <summary>
     /// Writes the session lines: the total exposure, folders, camera, lens, exposure, interval,
     /// a warning line when the file names are not in the order the frames were taken (R-089),
-    /// and one when some lights could not be read; the series report reuses them.
+    /// and one when some lights could not be read: here those whose metadata could not be read.
     /// </summary>
     /// <param name="inv">The inventory of the session; not null.</param>
     /// <param name="w">Where the lines go; not null.</param>
     internal static void WriteHeader(Inventory inv, TextWriter w)
+    {
+        ArgumentNullException.ThrowIfNull(inv);
+        WriteHeader(inv, w, inv.Lights.Count(f => f.Error is not null));
+    }
+
+    /// <summary>
+    /// Writes the session lines with the count of unread lights given by the caller: the series
+    /// report's way in, since a series also fails to read a light whose metadata was read and
+    /// whose pixels were not, which the inventory alone cannot know (R-026).
+    /// </summary>
+    /// <param name="inv">The inventory of the session; not null.</param>
+    /// <param name="w">Where the lines go; not null.</param>
+    /// <param name="unread">
+    /// How many lights the run could not read, 0 or more; above 0 the lines end with the
+    /// warning that names the count.
+    /// </param>
+    internal static void WriteHeader(Inventory inv, TextWriter w, int unread)
     {
         ArgumentNullException.ThrowIfNull(inv);
         ArgumentNullException.ThrowIfNull(w);
@@ -77,12 +94,11 @@ internal static class InventoryReport
                 + "Pauzele si tot ce se citeste de la un cadru la urmatorul (tendintele, driftul, ditheringul) urmeaza numele, asa ca pot fi gresite"));
         }
 
-        if (inv.HasErrors)
+        if (unread > 0)
         {
-            int n = inv.Lights.Count(f => f.Error is not null);
             w.WriteLine(T(
-                $"    WARNING            : {n} {(n == 1 ? "frame could not be read" : "frames could not be read")} (see the list of frames)",
-                $"    ATENTIE            : {RoCount(n)}{(n == 1 ? "cadru nu s-a putut citi" : "cadre nu s-au putut citi")} (vezi lista cadrelor)"));
+                $"    WARNING            : {unread} {(unread == 1 ? "frame could not be read" : "frames could not be read")} (see the list of frames)",
+                $"    ATENTIE            : {RoCount(unread)}{(unread == 1 ? "cadru nu s-a putut citi" : "cadre nu s-au putut citi")} (vezi lista cadrelor)"));
         }
     }
 

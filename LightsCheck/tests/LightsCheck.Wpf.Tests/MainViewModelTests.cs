@@ -350,6 +350,26 @@ public class MainViewModelTests
         Assert.Equal(SeriesReport.ScaleLabel, vm.SessionRows[^1].Label);
     }
 
+    /// <summary>
+    /// The SESSION card says that a light could not be read when its header reads and its
+    /// pixels do not, a FITS cut in half during a copy: its rows are the console's session
+    /// lines (R-026; CR-039 of the review of 2026-11-13).
+    /// </summary>
+    [Fact]
+    public async Task R026_TheSessionCardCountsALightWhosePixelsCannotBeRead()
+    {
+        using SessionFixture f = new SessionFixture().WithStarSeries(SessionFixture.Pattern, biases: 2);
+        string cut = Path.Combine(f.LightsDir, "DSC_0003.fit");
+        byte[] whole = File.ReadAllBytes(cut);
+        File.WriteAllBytes(cut, whole[..(whole.Length / 2)]);
+        MainViewModel vm = new();
+
+        await vm.OpenAsync(f.Root);
+
+        RowVm warning = Assert.Single(vm.SessionRows, r => r.Label == "ATENTIE");
+        Assert.Equal("1 cadru nu s-a putut citi (vezi lista cadrelor)", warning.Value);
+    }
+
     /// <summary>The SESSION card opens with the total exposure, to the second, without a chip (R-086).</summary>
     [Fact]
     public async Task R086_TheSessionCardOpensWithTheTotalExposure()

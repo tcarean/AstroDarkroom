@@ -606,6 +606,181 @@ public class SeriesAnalyzerTests
         }
     }
 
+    /// <summary>
+    /// A frame is classed by its elongation as the table and its reason write it, with two
+    /// decimals: 1.726 is written `1.73` and is bad, where it was marginal with `1.73` in its
+    /// reason, the figure from which a frame is bad; 1.447 is written `1.45` and is marginal,
+    /// where it was good (R-022, ADR 0074; CR-040 of the review of 2026-11-13).
+    /// </summary>
+    [Theory]
+    [InlineData(1.7249, false, true, "elongation 1.72 (from 1.45 the frame is marginal)")]
+    [InlineData(1.726, true, false, "elongation 1.73 (from 1.73 the frame is bad)")]
+    [InlineData(1.73, true, false, "elongation 1.73 (from 1.73 the frame is bad)")]
+    [InlineData(1.4449, false, false, "")]
+    [InlineData(1.447, false, true, "elongation 1.45 (from 1.45 the frame is marginal)")]
+    [InlineData(1.45, false, true, "elongation 1.45 (from 1.45 the frame is marginal)")]
+    public void R022_AFrameIsClassedByItsElongationAsItIsWritten(double elongation, bool bad, bool marginal, string reason)
+    {
+        using IDisposable _ = Ui.Use(UiLanguage.English);
+        SeriesAnalysis s = Analyze(Frame(1, Measurement(3.0, 1.1, 10000, 120)), Frame(2, Measurement(3.0, elongation, 10000, 120)), Frame(3, Measurement(3.0, 1.1, 10000, 120)));
+
+        Assert.Equal(bad ? FrameClass.Bad : marginal ? FrameClass.Marginal : FrameClass.Good, s.Classes[1]);
+        if (reason.Length == 0)
+        {
+            Assert.DoesNotContain(s.Flags[1], f => f.Kind is FlagKind.Trailed or FlagKind.MarginalTrail);
+        }
+        else
+        {
+            FrameFlag flag = Assert.Single(s.Flags[1], f => f.Kind == (bad ? FlagKind.Trailed : FlagKind.MarginalTrail));
+            Assert.StartsWith(reason, SeriesReport.Reason(flag), StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    /// The tail rule reads the cores' elongation as its reason writes it, with two decimals:
+    /// cores of 1.726 are written `1.73`, the bad limit, so the frame is bad by its elongation
+    /// and no tail, where its reason would read `2.20 with it, 1.73 without it` on a frame
+    /// kept; cores of 1.7249, written `1.72`, leave it a tail (R-090, ADR 0074; CR-040 of the
+    /// review of 2026-11-13).
+    /// </summary>
+    [Theory]
+    [InlineData(1.7249, true)]
+    [InlineData(1.726, false)]
+    public void R090_TheCoresMeetTheBadLimitAsTheyAreWritten(double cores, bool tail)
+    {
+        SeriesAnalysis s = Analyze(
+            Frame(1, Measurement(3.0, 1.1, 10000, 120)),
+            Frame(2, Measurement(3.0, 2.2, 10000, 120) with { CoreElongationMedian = cores }),
+            Frame(3, Measurement(3.0, 1.1, 10000, 120)));
+
+        Assert.Equal(tail ? FrameClass.Marginal : FrameClass.Bad, s.Classes[1]);
+        Assert.Equal(tail ? FlagKind.Tail : FlagKind.Trailed, Assert.Single(s.Flags[1]).Kind);
+    }
+
+    /// <summary>
+    /// The share of the frames in streaked stretches reaches the limit as the verdict writes
+    /// it, a percent with one decimal: 126 of 505 frames are 24.95 %, written `25.0 %` beside
+    /// `from 25 % they show in the stack`, and the verdict is INSUFFICIENT, where it was OK;
+    /// 126 of 507, written `24.9 %`, stay OK (R-084, ADR 0074, CR-040). 63 pairs of frames
+    /// 4.5 px apart, each drawing a dash of 3.8 px, the other frames alone, 30 px apart.
+    /// </summary>
+    [Theory]
+    [InlineData(505, "25.0", true)]
+    [InlineData(507, "24.9", false)]
+    public void R084_TheShareOfStreakedFramesReachesItsLimitAsItIsWritten(int count, string written, bool insufficient)
+    {
+        const int Pairs = 63;
+        double?[] x = new double?[count], y = new double?[count];
+        int spot = 0;
+        for (int i = 0; i < count; i++)
+        {
+            bool second = i < 2 * Pairs && i % 2 == 1;
+            spot += second ? 0 : 1;
+            x[i] = 30.0 * spot;
+            y[i] = second ? 4.5 : 0;
+        }
+
+        AnalyzedFrame[] frames = Enumerable.Range(1, count).Select(i => Frame(i, Measurement(3.0, 1.1, 10000, 120))).ToArray();
+        Cadence c = CadenceAnalyzer.Analyze(frames.Select(f => f.Info).ToList());
+        DitherAnalysis d = DitherAnalyzer.Analyze(x, y, c.PauseSeconds);
+
+        SeriesAnalysis s = SeriesAnalyzer.Analyze(frames, c, d, null, null);
+
+        Assert.Equal(2 * Pairs, s.WalkingSharedFrames);
+        Assert.True(s.WalkingSharedFraction < Th.WalkingSharedFraction, "under the limit as measured");
+        Assert.Equal(written, RunReport.F(100 * s.WalkingSharedFraction, SeriesAnalyzer.PercentDecimals));
+        Assert.False(s.PatternPiles);
+        Assert.Equal(insufficient ? WalkingNoise.Insufficient : WalkingNoise.Ok, s.WalkingNoise);
+    }
+
+    /// <summary>
+    /// A frame's stars are wide when their width, as its reason writes it, is over the limit as
+    /// the reason writes it: 3.904 px against 1.3 x 3.00 px are both `3.90`, and the frame is
+    /// good, where its reason read `width (FWHM) 3.90 px, over 3.90` (R-022, ADR 0074, CR-040).
+    /// </summary>
+    [Theory]
+    [InlineData(3.904, false)]
+    [InlineData(3.906, true)]
+    public void R022_AFrameHasWideStarsByItsWidthAsItIsWritten(double fwhm, bool soft)
+    {
+        using IDisposable _ = Ui.Use(UiLanguage.English);
+        AnalyzedFrame[] frames = [.. Enumerable.Range(1, 4).Select(i => Frame(i, Measurement(3.0, 1.1, 10000, 120))), Frame(5, Measurement(fwhm, 1.1, 10000, 120))];
+
+        SeriesAnalysis s = Analyze(frames);
+
+        Assert.Equal(3.0, s.SessionFwhm!.Value, 1e-9);
+        Assert.Equal(soft ? FrameClass.Marginal : FrameClass.Good, s.Classes[4]);
+        if (soft)
+        {
+            Assert.StartsWith("wide stars: width (FWHM) 3.91 px, over 3.90, ", SeriesReport.Reason(Assert.Single(s.Flags[4])), StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.Empty(s.Flags[4]);
+        }
+    }
+
+    /// <summary>
+    /// A stretch's dash shows by its length as the verdict writes it, with one decimal: pairs
+    /// of frames whose drift draws 2.96 px are written `3.0 px` and count as streaked, where
+    /// the text read `streaks of at most 3.0 px (under 3 px they do not show)`; at 2.94 px,
+    /// written `2.9`, none counts (R-084, ADR 0074, CR-040).
+    /// </summary>
+    [Theory]
+    [InlineData(3.46, 0, false)]
+    [InlineData(3.478, 8, true)]
+    public void R084_AStretchsDashShowsByItsLengthAsItIsWritten(double step, int shared, bool insufficient)
+    {
+        AnalyzedFrame[] frames = Enumerable.Range(1, 8).Select(i => Frame(i, Measurement(3.0, 1.1, 10000, 120))).ToArray();
+        Cadence c = CadenceAnalyzer.Analyze(frames.Select(f => f.Info).ToList());
+        // Pairs `step` px apart along Y, under the 5 px of a move, then a 30 px dither.
+        double?[] x = [0, 0, 30, 30, 60, 60, 90, 90], y = [0, step, 0, step, 0, step, 0, step];
+        DitherAnalysis d = DitherAnalyzer.Analyze(x, y, c.PauseSeconds);
+
+        SeriesAnalysis s = SeriesAnalyzer.Analyze(frames, c, d, null, null);
+
+        Assert.Equal(step / 2.35 * 2, s.WalkingStreakPx!.Value, 0.001);   // the drift of one 120 s exposure, frames 141 s apart
+        Assert.Equal(shared, s.WalkingSharedFrames);
+        Assert.Equal(insufficient ? WalkingNoise.Insufficient : WalkingNoise.Ok, s.WalkingNoise);
+    }
+
+    /// <summary>
+    /// The pattern piles by what the stack keeps against its limit as the verdict writes them,
+    /// percents with one decimal: with 87 frames the limit is 1.72 %, and 22 pairs on the same
+    /// pixels keep 1.73 %, both written `1.7`, so the pattern does not pile, where the text
+    /// read `the pattern adds up in place: 1.7 % ... (fine up to 1.7 %)`; 24 pairs keep 1.78 %,
+    /// written `1.8`, and it piles (R-084, ADR 0074, CR-040).
+    /// </summary>
+    [Theory]
+    [InlineData(22, false)]
+    [InlineData(24, true)]
+    public void R084_ThePatternPilesByWhatIsKeptAsItIsWritten(int pairs, bool piles)
+    {
+        const int Count = 87;
+        // `pairs` pairs of frames 0.5 px apart, the other frames alone, every spot 30 px from the last.
+        double?[] x = new double?[Count], y = new double?[Count];
+        int spot = 0;
+        for (int i = 0; i < Count; i++)
+        {
+            bool second = i < 2 * pairs && i % 2 == 1;
+            spot += second ? 0 : 1;
+            x[i] = 30.0 * spot + (second ? 0.5 : 0);
+            y[i] = 0;
+        }
+
+        AnalyzedFrame[] frames = Enumerable.Range(1, Count).Select(i => Frame(i, Measurement(3.0, 1.1, 10000, 120))).ToArray();
+        Cadence c = CadenceAnalyzer.Analyze(frames.Select(f => f.Info).ToList());
+        DitherAnalysis d = DitherAnalyzer.Analyze(x, y, c.PauseSeconds);
+        Assert.Equal(pairs, d.SharingPairs);
+        Assert.Equal((Count + 2.0 * pairs) / (Count * Count), d.PatternSurviving!.Value, 1e-12);
+
+        SeriesAnalysis s = SeriesAnalyzer.Analyze(frames, c, d, null, null);
+
+        Assert.Equal(0, s.WalkingSharedFrames);   // a pair's dash is 0.4 px
+        Assert.Equal(piles, s.PatternPiles);
+        Assert.Equal(piles ? WalkingNoise.Static : WalkingNoise.Ok, s.WalkingNoise);
+    }
+
     [Fact]
     public void R022_EveryClassAndFlagHasItsRule()
     {

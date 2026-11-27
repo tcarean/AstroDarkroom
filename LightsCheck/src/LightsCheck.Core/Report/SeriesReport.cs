@@ -104,8 +104,7 @@ internal static class SeriesReport
         ArgumentNullException.ThrowIfNull(w);
         SeriesAnalysis s = r.Series;
         DitherAnalysis d = r.Dither;
-        List<FrameInfo> infos = r.Frames.Select(f => f.Info).ToList();
-        InventoryReport.WriteHeader(new Inventory(r.Session, infos, r.Cadence), w);
+        WriteSessionLines(r, w);
         w.WriteLine($"    {ScaleLabel,-19}: {ScaleLine(r)}");
 
         Section(w, T("SUMMARY", "REZUMAT"), SummaryRows(r));
@@ -139,6 +138,22 @@ internal static class SeriesReport
         }
 
         table.Write(w, "    ");
+    }
+
+    /// <summary>
+    /// Writes the session lines of a series, the inventory's (<see cref="InventoryReport.WriteHeader(Inventory, TextWriter, int)"/>),
+    /// their warning counting every light the run could not read: one whose metadata could not
+    /// be read and one whose metadata reads and whose pixels do not, a FITS cut short during a
+    /// copy (R-026). The console's report and the window's session card are both made of them.
+    /// </summary>
+    /// <param name="r">The result of the series run; not null.</param>
+    /// <param name="w">Where the lines go; not null.</param>
+    internal static void WriteSessionLines(SeriesResult r, TextWriter w)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        ArgumentNullException.ThrowIfNull(w);
+        // The frames the run counts as unreadable, the ones its exit code answers for.
+        InventoryReport.WriteHeader(new Inventory(r.Session, r.Frames.Select(f => f.Info).ToList(), r.Cadence), w, r.Frames.Count(f => f.Error is not null));
     }
 
     /// <summary>
@@ -184,7 +199,7 @@ internal static class SeriesReport
             rows.Add(new FrameTableRow(f.Info.Index, f.Info.FileName,
                 f.Info.Timestamp is DateTime t ? t.ToString("HH:mm:ss", Inv) : "-",
                 f.Info.ExposureSeconds is double ex ? RunReport.F(ex, 1) + " s" : "-",
-                ClassWord(s.Classes[i]), Opt(m?.ElongationMedian, 2), Opt(m?.FwhmMedian, 2),
+                ClassWord(s.Classes[i]), Opt(m?.ElongationMedian, SeriesAnalyzer.ElongationDecimals), Opt(m?.FwhmMedian, SeriesAnalyzer.FwhmDecimals),
                 m is null ? "-" : m.Detected.ToString(Inv), Opt(m?.BackgroundMedian, m is null ? 0 : RunReport.LevelDecimals(m.Scale)),
                 r.Cadence.PauseSeconds[i] is double p ? RunReport.F(p, 0) + " s" : "-",
                 step, Opt(g?.Dx, 1), Opt(g?.Dy, 1), move, SpotCell(d.SpotRun[i]), Reasons(s.Flags[i]),
@@ -277,8 +292,8 @@ internal static class SeriesReport
     internal static IReadOnlyList<ReportParagraph> RejectedExplanation => IsRomanian
     ?
     [
-        new($"Alungirea spune de cate ori sunt stelele unui cadru mai lungi decat late, in medie (1 = rotunde). De la {RunReport.F(Th.ElongationBad, 2)} cadrul e slab si iese din stiva.", false),
-        new($"Intre {RunReport.F(Th.ElongationMarginal, 2)} si {RunReport.F(Th.ElongationBad, 2)} cadrul e la limita si ramane in stiva, daca nu hotarasti altfel. Aceste cadre sunt pe randul 'la limita' din CADRE MISCATE, pe tabul Rezumat; un cadru la limita din cauza stelelor late sau a stelelor prea putine e pe randul de sub el, 'la limita din alt motiv'. Pe tabul Cadre, orice cadru la limita are clasa galbena.", false),
+        new($"Alungirea spune de cate ori sunt stelele unui cadru mai lungi decat late, in medie (1 = rotunde). De la {Elongation(Th.ElongationBad)} cadrul e slab si iese din stiva.", false),
+        new($"Intre {Elongation(Th.ElongationMarginal)} si {Elongation(Th.ElongationBad)} cadrul e la limita si ramane in stiva, daca nu hotarasti altfel. Aceste cadre sunt pe randul 'la limita' din CADRE MISCATE, pe tabul Rezumat; un cadru la limita din cauza stelelor late sau a stelelor prea putine e pe randul de sub el, 'la limita din alt motiv'. Pe tabul Cadre, orice cadru la limita are clasa galbena.", false),
         new("Un cadru in care stelele au o dara sau o a doua copie langa un miez bun e la limita, oricat de mare i-ar fi alungirea: doar o parte mica din lumina fiecarei stele e in afara locului ei, iar la stivuire respingerea (rejection) o scoate la cele mai multe stele. Cand cadrul vine imediat dupa o miscare a monturii, motivul o spune: montura probabil inca se aseza cand a inceput expunerea, iar o pauza mai lunga dupa dithering evita dara. Aceste cadre sunt pe randul 'dara sau dublura' din CADRE MISCATE.", false),
         new("Dara e directia in care s-au intins stelele in timpul expunerii, data ca unghi fata de orizontala imaginii. Cand se stie care axa a imaginii e RA si stelele cadrului s-au intins toate cam in aceeasi directie, motivul spune si pe ce axa a monturii cade dara.", false),
         new("O dara pe RA vine de la urmarire: eroarea periodica a monturii, o viteza de urmarire gresita sau jocul din angrenaje (backlash) pe RA. O dara pe DEC vine de la alinierea polara, de la vant sau de la o atingere a monturii. Una oblica vine de la amandoua sau de la o lovitura.", true),
@@ -286,8 +301,8 @@ internal static class SeriesReport
     ]
     :
     [
-        new($"The elongation says how many times longer than wide the stars of a frame are, on average (1 = round). From {RunReport.F(Th.ElongationBad, 2)} the frame is bad and leaves the stack.", false),
-        new($"Between {RunReport.F(Th.ElongationMarginal, 2)} and {RunReport.F(Th.ElongationBad, 2)} the frame is marginal and stays in the stack unless you decide otherwise. These frames are on the 'marginal' row of TRAILED FRAMES, on the Summary tab; a frame that is marginal for wide stars or too few stars is on the row under it, 'marginal for another reason'. On the Frames tab every marginal frame has a yellow class.", false),
+        new($"The elongation says how many times longer than wide the stars of a frame are, on average (1 = round). From {Elongation(Th.ElongationBad)} the frame is bad and leaves the stack.", false),
+        new($"Between {Elongation(Th.ElongationMarginal)} and {Elongation(Th.ElongationBad)} the frame is marginal and stays in the stack unless you decide otherwise. These frames are on the 'marginal' row of TRAILED FRAMES, on the Summary tab; a frame that is marginal for wide stars or too few stars is on the row under it, 'marginal for another reason'. On the Frames tab every marginal frame has a yellow class.", false),
         new("A frame whose stars have a tail or a second copy beside a sharp core is marginal whatever its elongation: only a small part of each star's light is out of place, and stacking with rejection removes it on most stars. When the frame comes right after a move of the mount, the reason says so: the mount was probably still settling when the exposure began, and a longer wait after dithering avoids the tail. These frames are on the 'tail or double' row of TRAILED FRAMES.", false),
         new("The trail is the direction the stars were stretched in during the exposure, given as an angle to the image's horizontal. When it is known which image axis is RA and the frame's stars were all stretched about the same way, the reason also says which mount axis the trail falls on.", false),
         new("A trail on RA comes from the tracking: the mount's periodic error, a wrong tracking rate or the play in the gears (backlash) on RA. A trail on DEC comes from the polar alignment, the wind or a touch on the mount. An oblique one comes from both, or from a knock.", true),
@@ -339,15 +354,19 @@ internal static class SeriesReport
     /// <param name="r">The result of the series run; not null.</param>
     /// <returns>
     /// `1 px = 6.11" on the sky; the pixel is 4.00 um (worked out from the raw, ...); the frames
-    /// are aligned on frame 1`; the scale `not known` without a focal length, and `the frames were
-    /// not aligned` when no reference was chosen.
+    /// are aligned on frame 1`; the scale `not known` without a focal length, `the frames were
+    /// not aligned` when no reference was chosen or no frame has a position, and for a session
+    /// of one frame `a single frame has nothing to be aligned with` (R-103).
     /// </returns>
     internal static string ScaleLine(SeriesResult r)
     {
         ArgumentNullException.ThrowIfNull(r);
         string scale = r.ArcsecPerPixel is double sc ? T($"1 px = {RunReport.F(sc, 2)}\" on the sky", $"1 px = {RunReport.F(sc, 2)}\" pe cer") : T("not known (no focal length)", "nu se stie (lipseste focala)");
         string pixel = RunReport.F(r.PixelSizeUm, 2);
-        string reference = r.ReferenceIndex > 0
+        // A reference with too few stars has no position itself (Registration.Align), and
+        // then no frame has one: the line says so, as it does without a reference.
+        string reference = r.Frames.Count == 1 ? TooFewAligned(r)
+            : r.ReferenceIndex > 0 && r.Dither.Registered > 0
             ? T($"the frames are aligned on frame {r.ReferenceIndex.ToString(Inv)}", $"cadrele sunt aliniate dupa cadrul {r.ReferenceIndex.ToString(Inv)}")
             : T("the frames were not aligned", "cadrele nu s-au aliniat");
         return T(
@@ -522,24 +541,31 @@ internal static class SeriesReport
     /// <param name="r">The result of the series run; not null.</param>
     /// <returns>
     /// The rows in the console's order; only the background and a `could not be measured`
-    /// read-noise row when the session has no two biases.
+    /// read-noise row, which says why (<see cref="NoReadNoise"/>), when the session has no
+    /// read noise. The background row says there are too few good frames when fewer than two
+    /// leave no two ends to compare.
     /// </returns>
     internal static IReadOnlyList<ReportRow> NoiseRows(SeriesResult r)
     {
         ArgumentNullException.ThrowIfNull(r);
         SeriesAnalysis s = r.Series;
         int d = LevelDecimals(r);
-        string first = Opt(s.Background.First, d), last = Opt(s.Background.Last, d);
+        // Under two good frames there are no two ends to compare; every frame's own sky is in
+        // the table, so the row says what is missing, not two dashes (R-024).
+        string sky = s.Background.First is double first && s.Background.Last is double last
+            ? T($"{RunReport.F(first, d)} -> {RunReport.F(last, d)} ADU on green, above the black level{ChangeWord(s.Background)}",
+                $"{RunReport.F(first, d)} -> {RunReport.F(last, d)} ADU pe verde, peste nivelul de negru{ChangeWord(s.Background)}")
+            : T("- (too few good frames to compare the start with the end)", "- (prea putine cadre bune ca sa se compare inceputul cu sfarsitul)");
         List<ReportRow> rows =
         [
-            new(T("sky background (good frames, first -> last)", "fondul cerului (cadrele bune, primele -> ultimele)"), T(
-                $"{first} -> {last} ADU on green, above the black level{ChangeWord(s.Background)}",
-                $"{first} -> {last} ADU pe verde, peste nivelul de negru{ChangeWord(s.Background)}")),
+            new(T("sky background (good frames, first -> last)", "fondul cerului (cadrele bune, primele -> ultimele)"), sky),
         ];
         string readNoise = T("read noise", "zgomot de citire");
         if (s.ReadNoise is null)
         {
-            rows.Add(new(readNoise, T("could not be measured (at least two biases are needed in biases\\)", "nu s-a putut masura (trebuie cel putin doua bias-uri in biases\\)")));
+            // True with no bias and with one; with two or more the pair itself failed (R-024).
+            string why = r.Session.Biases.Count >= 2 ? NoReadNoise(r) : T("at least two biases are needed in biases\\", "trebuie cel putin doua bias-uri in biases\\");
+            rows.Add(new(readNoise, T($"could not be measured ({why})", $"nu s-a putut masura ({why})")));
             return rows;
         }
 
@@ -602,7 +628,7 @@ internal static class SeriesReport
     {
         ArgumentNullException.ThrowIfNull(r);
         SeriesAnalysis s = r.Series;
-        string bad = RunReport.F(Th.ElongationBad, 2), marginal = RunReport.F(Th.ElongationMarginal, 2);
+        string bad = Elongation(Th.ElongationBad), marginal = Elongation(Th.ElongationMarginal);
         string direction = s.TrailAngleDeg is double ta
             ? T(RunReport.F(ta, 0) + " degrees from the horizontal, on the bad frames", RoCount(RunReport.F(ta, 0)) + "grade fata de orizontala, pe cadrele slabe") + (s.TrailOn == TrailAxis.Unknown ? "" : T(", that is ", ", adica ") + AxisWord(s.TrailOn))
             // A frame too short to stack has no vote though the `bad` row lists it when trailed
@@ -694,7 +720,8 @@ internal static class SeriesReport
 
     /// <summary>
     /// Why the polar alignment is not measured, or null when it is (R-050, in the words of
-    /// R-078): the frames not aligned, under three drift pairs, no RA axis, no scale, no exposure.
+    /// R-078): under two frames with a position, said as <see cref="TooFewAligned"/> says it
+    /// (R-103), under three drift pairs, no RA axis, no scale, no exposure.
     /// </summary>
     /// <param name="r">The result of the series run; not null.</param>
     /// <returns>
@@ -705,7 +732,7 @@ internal static class SeriesReport
     {
         SeriesAnalysis s = r.Series;
         return s.PolarErrorMinArcmin is not null ? null
-            : r.Dither.Registered < 2 ? T("- (the frames could not be aligned)", "- (cadrele nu s-au putut alinia)")
+            : r.Dither.Registered < 2 ? $"- ({TooFewAligned(r)})"
             : s.StarDriftPerMin is null && (s.DriftApproximate || s.DriftXPerMin is null || s.DriftPairs < Th.DriftMinPairs) ? T(
                 $"cannot be measured (under {Th.DriftMinPairs.ToString(Inv)} pairs of frames in a row, with no pause and no move between them; 10 or more frames in a row without dithering would do)",
                 $"nu se poate masura (sub {RoCount(Th.DriftMinPairs)}perechi de cadre la rand, fara pauza si fara miscare intre ele; 10 sau mai multe cadre la rand fara dithering ar ajunge)")
@@ -790,7 +817,9 @@ internal static class SeriesReport
     /// The `RA drift` (`drift pe RA`) row (R-050, in the words of R-078): the RA drift in
     /// arcseconds per minute with the stars' sense when the solve gives it, how much of it can
     /// come from the alignment (the rotation times tan DEC) and that the rest comes from the
-    /// tracking; `-` when the alignment is not measured.
+    /// tracking, when the drift as written, with one decimal, is above that share as written
+    /// (ADR 0074), else that it may all come from the alignment; `-` when the alignment is not
+    /// measured.
     /// </summary>
     /// <param name="r">The result of the series run; not null.</param>
     /// <returns>
@@ -799,6 +828,8 @@ internal static class SeriesReport
     /// </returns>
     private static string RaDriftRow(SeriesResult r)
     {
+        // The decimals the row writes its two figures with, and so compares them at (ADR 0074).
+        const int RaDecimals = 1;
         SeriesAnalysis s = r.Series;
         if (PolarReason(r) is not null)
         {
@@ -813,13 +844,14 @@ internal static class SeriesReport
             string unknown = s.DeclinationDeg is null
                 ? T("without a plate solve it is not known how much of it comes from the alignment", "fara plate solve nu se stie cat din el vine din aliniere")
                 : T($"the session is under {RunReport.F(Th.PolarRotationMinHours, 0)} h: it is not known yet how much comes from the alignment", $"sesiunea are sub {RunReport.F(Th.PolarRotationMinHours, 0)} h: nu se stie inca cat vine din aliniere");
-            return $"{RunReport.F(ra, 1)}\"/min{sense} ({unknown})";
+            return $"{RunReport.F(ra, RaDecimals)}\"/min{sense} ({unknown})";
         }
 
-        string share = T($"at most {RunReport.F(raMax, 1)}\"/min comes from the alignment", $"din aliniere vine cel mult {RunReport.F(raMax, 1)}\"/min");
-        return ra > raMax
-            ? $"{RunReport.F(ra, 1)}\"/min{sense}; {share}{T(", the rest comes from the tracking (rate, periodic error, flexure)", ", restul vine din urmarire (viteza, eroarea periodica, flexiune)")}"
-            : $"{RunReport.F(ra, 1)}\"/min{sense}; {share}{T(": it may all come from the alignment", ": poate veni tot din aliniere")}";
+        string share = T($"at most {RunReport.F(raMax, RaDecimals)}\"/min comes from the alignment", $"din aliniere vine cel mult {RunReport.F(raMax, RaDecimals)}\"/min");
+        // Set against each other as written, so `1.3"/min; at most 1.3"/min` never leaves a rest (ADR 0074).
+        return RunReport.ShownAbove(ra, raMax, RaDecimals)
+            ? $"{RunReport.F(ra, RaDecimals)}\"/min{sense}; {share}{T(", the rest comes from the tracking (rate, periodic error, flexure)", ", restul vine din urmarire (viteza, eroarea periodica, flexiune)")}"
+            : $"{RunReport.F(ra, RaDecimals)}\"/min{sense}; {share}{T(": it may all come from the alignment", ": poate veni tot din aliniere")}";
     }
 
     /// <summary>
@@ -899,7 +931,7 @@ internal static class SeriesReport
         SeriesAnalysis s = r.Series;
         return s.WalkingStreakPx is not double st ? T("the walking-noise streak is not known (the drift could not be measured)", "nu se stie dara de walking noise (driftul nu s-a putut masura)")
             : r.Dither.WalkingStretch is not FrameStretch w ? T($"no walking-noise streak ({NoRun()})", $"nicio dara de walking noise ({NoRun()})")
-            : T($"walking-noise streaks of up to {RunReport.F(st, 1)} px ({StretchWord(w)})", $"dare de walking noise de pana la {RunReport.F(st, 1)} px ({StretchWord(w)})");
+            : T($"walking-noise streaks of up to {RunReport.F(st, SeriesAnalyzer.StreakDecimals)} px ({StretchWord(w)})", $"dare de walking noise de pana la {RunReport.F(st, SeriesAnalyzer.StreakDecimals)} px ({StretchWord(w)})");
     }
 
     /// <summary>
@@ -961,7 +993,7 @@ internal static class SeriesReport
         [
             .. FlipRows(r),
             PausesRow(r, d),
-            new(HowOftenLabel, HowOften(d)),
+            new(HowOftenLabel, HowOften(r)),
             LongestRow(r, d),
             new(HowFarLabel, $"{AverageWord} {Px(d.MedianMove, r)}; " + string.Join("; ", d.Sizes.Select(c => $"{SizeWord(c)}: {c.Count.ToString(Inv)}"))),
             new(DirectionLabel, T(
@@ -1037,16 +1069,21 @@ internal static class SeriesReport
     /// 1.5 px from each other, and their pattern adds up)`.
     /// </summary>
     /// <param name="r">The result of the series run; not null.</param>
-    /// <returns>The `pattern in the stack` (`pattern in stiva`) row.</returns>
+    /// <returns>
+    /// The `pattern in the stack` (`pattern in stiva`) row; when no frame has a position,
+    /// `-` with the sentence of <see cref="TooFewAligned"/>, `- (no frame could be aligned)`
+    /// or, for a session of one frame, that a single frame has nothing to be aligned with
+    /// (R-103).
+    /// </returns>
     private static ReportRow SurvivingRow(SeriesResult r)
     {
         DitherAnalysis d = r.Dither;
         if (d.PatternSurviving is not double f)
         {
-            return new(SurvivingLabel, T("- (the frames could not be aligned)", "- (cadrele nu s-au putut alinia)"));
+            return new(SurvivingLabel, $"- ({TooFewAligned(r)})");
         }
 
-        string kept = RunReport.F(100 * f, 1), ideal = RunReport.F(100.0 / d.Registered, 1), frames = FramesWord(d.Registered);
+        string kept = RunReport.F(100 * f, SeriesAnalyzer.PercentDecimals), ideal = RunReport.F(100.0 / d.Registered, 1), frames = FramesWord(d.Registered);
         return new(SurvivingLabel, T(
             $"{kept} % of one frame's pattern stays in the stack (ideally {ideal} %, with {frames}; {SharingPairsWords(d.SharingPairs)})",
             $"in stiva ramane {kept} % din pattern-ul unui cadru (ideal {ideal} %, cu {frames}; {SharingPairsWords(d.SharingPairs)})"));
@@ -1094,7 +1131,8 @@ internal static class SeriesReport
         {
             PatternStatus.Measured => MeasuredPattern(p, LevelDecimals(r) + 1),
             PatternStatus.TooFewFrames => T($"cannot be measured (fewer than {Th.PatternMinFrames.ToString(Inv)} frames measured)", $"nu se poate masura (mai putin de {RoCount(Th.PatternMinFrames)}cadre masurate)"),
-            PatternStatus.Unregistered => T("cannot be measured (the frames could not be aligned)", "nu se poate masura (cadrele nu s-au putut alinia)"),
+            // Fewer than two frames with a position (PatternAnalyzer): said in the words of R-103.
+            PatternStatus.Unregistered => T($"cannot be measured ({TooFewAligned(r)})", $"nu se poate masura ({TooFewAligned(r)})"),
             PatternStatus.FramesDidNotMove => T(
                 $"cannot be measured (the frames stayed in place too much and the stars cannot be told apart from the pattern; {StayedGroup(r)})",
                 $"nu se poate masura (cadrele au stat prea mult pe loc si stelele nu se pot desparti de pattern; {StayedGroup(r)})"),
@@ -1217,7 +1255,8 @@ internal static class SeriesReport
     /// <param name="r">The result of the series run; not null.</param>
     /// <returns>
     /// The five tables in that order; how often has a single row with the console's words when
-    /// no interval between moves was counted, the runs table one row per run and distance.
+    /// no interval between moves was counted, those of <see cref="TooFewAligned"/> when fewer
+    /// than two frames have a position (R-103); the runs table one row per run and distance.
     /// </returns>
     internal static IReadOnlyList<ReportTable> DitherTables(SeriesResult r)
     {
@@ -1229,7 +1268,7 @@ internal static class SeriesReport
             .ToList();
         if (often.Count == 0)
         {
-            often.Add([HowOften(d), "-"]);   // "no move" or "a single move", the console's words
+            often.Add([HowOften(r), "-"]);   // "no move", "a single move" or why nothing is known, the console's words
         }
 
         List<IReadOnlyList<string>> sizes = [[AverageWord, Px(d.MedianMove, r)]];
@@ -1353,12 +1392,21 @@ internal static class SeriesReport
     /// </summary>
     /// <param name="r">The result of the series run, for the times of the frames.</param>
     /// <param name="d">The dither analysis of the series.</param>
-    /// <returns>The `longest stretch without a move` row.</returns>
+    /// <returns>
+    /// The `longest stretch without a move` row; `- (why)` in the words of
+    /// <see cref="TooFewAligned"/> when fewer than two frames have a position (R-103).
+    /// </returns>
     private static ReportRow LongestRow(SeriesResult r, DitherAnalysis d)
     {
+        string label = T("longest stretch without a move", "cel mai lung sir fara miscare");
+        if (d.Registered < 2)
+        {
+            return new(label, $"- ({TooFewAligned(r)})");
+        }
+
         string range = $"{d.LongestStretchFirst.ToString(Inv)}-{d.LongestStretchLast.ToString(Inv)}", frames = FramesWord(d.LongestStretchFrames);
         string minutes = Minutes(r, d.LongestStretchFirst, d.LongestStretchLast);
-        return new(T("longest stretch without a move", "cel mai lung sir fara miscare"), T(
+        return new(label, T(
             $"frames {range} ({frames} in a row{minutes})",
             $"cadrele {range} ({frames} la rand{minutes})"));
     }
@@ -1457,16 +1505,18 @@ internal static class SeriesReport
         ArgumentNullException.ThrowIfNull(f);
         return f.Kind switch
         {
-            FlagKind.Trailed => T($"elongation {RunReport.F(f.Value, 2)} (from {RunReport.F(f.Threshold, 2)} the frame is bad){TrailSuffix(f)}", $"alungire {RunReport.F(f.Value, 2)} (de la {RunReport.F(f.Threshold, 2)} cadrul e slab){TrailSuffix(f)}"),
-            FlagKind.MarginalTrail => T($"elongation {RunReport.F(f.Value, 2)} (from {RunReport.F(f.Threshold, 2)} the frame is marginal){TrailSuffix(f)}", $"alungire {RunReport.F(f.Value, 2)} (de la {RunReport.F(f.Threshold, 2)} cadrul e la limita){TrailSuffix(f)}"),
+            FlagKind.Trailed => T($"elongation {Elongation(f.Value)} (from {Elongation(f.Threshold)} the frame is bad){TrailSuffix(f)}", $"alungire {Elongation(f.Value)} (de la {Elongation(f.Threshold)} cadrul e slab){TrailSuffix(f)}"),
+            FlagKind.MarginalTrail => T($"elongation {Elongation(f.Value)} (from {Elongation(f.Threshold)} the frame is marginal){TrailSuffix(f)}", $"alungire {Elongation(f.Value)} (de la {Elongation(f.Threshold)} cadrul e la limita){TrailSuffix(f)}"),
             FlagKind.Tail => T(
-                $"the stars have a tail or a second copy: elongation {RunReport.F(f.Value, 2)} with it, {RunReport.F(f.Threshold, 2)} without it; stacking with rejection removes it on most stars, so the frame stays in the stack{TrailSuffix(f)}",
-                $"stelele au o dara sau o a doua copie: alungire {RunReport.F(f.Value, 2)} cu ea, {RunReport.F(f.Threshold, 2)} fara ea; la stivuire, respingerea (rejection) o scoate la cele mai multe stele, deci cadrul ramane in stiva{TrailSuffix(f)}")
+                $"the stars have a tail or a second copy: elongation {Elongation(f.Value)} with it, {Elongation(f.Threshold)} without it; stacking with rejection removes it on most stars, so the frame stays in the stack{TrailSuffix(f)}",
+                $"stelele au o dara sau o a doua copie: alungire {Elongation(f.Value)} cu ea, {Elongation(f.Threshold)} fara ea; la stivuire, respingerea (rejection) o scoate la cele mai multe stele, deci cadrul ramane in stiva{TrailSuffix(f)}")
                 + (f.AfterMove ? T(
                     "; the frame comes right after a move of the mount, which was probably still settling when the exposure began",
                     "; cadrul vine imediat dupa o miscare a monturii, care probabil inca se aseza cand a inceput expunerea") : ""),
-            FlagKind.Soft => T($"wide stars: width (FWHM) {RunReport.F(f.Value, 2)} px, over {RunReport.F(f.Threshold, 2)}, that is {RunReport.F(Th.SoftFwhmFactor, 1)} times the session's average width", $"stele late: latimea (FWHM) {RunReport.F(f.Value, 2)} px, peste {RunReport.F(f.Threshold, 2)}, adica de {RunReport.F(Th.SoftFwhmFactor, 1)} ori latimea medie din sesiune"),
-            FlagKind.Clouds => T($"too few stars: {RunReport.F(f.Value, 0)}, under {RunReport.F(f.Threshold, 0)} ({RunReport.F(100 * Th.CloudStarFraction, 0)} % of a frame's average count): clouds or haze", $"prea putine stele: {RunReport.F(f.Value, 0)}, sub {RunReport.F(f.Threshold, 0)} ({RunReport.F(100 * Th.CloudStarFraction, 0)} % din cate are in medie un cadru): nori sau ceata"),
+            FlagKind.Soft => T($"wide stars: width (FWHM) {RunReport.F(f.Value, SeriesAnalyzer.FwhmDecimals)} px, over {RunReport.F(f.Threshold, SeriesAnalyzer.FwhmDecimals)}, that is {RunReport.F(Th.SoftFwhmFactor, 1)} times the session's average width", $"stele late: latimea (FWHM) {RunReport.F(f.Value, SeriesAnalyzer.FwhmDecimals)} px, peste {RunReport.F(f.Threshold, SeriesAnalyzer.FwhmDecimals)}, adica de {RunReport.F(Th.SoftFwhmFactor, 1)} ori latimea medie din sesiune"),
+            // A count is whole: a frame is under the limit exactly when it is under the next
+            // whole count, which is written, so `599, under 599` cannot be read (ADR 0074).
+            FlagKind.Clouds => T($"too few stars: {RunReport.F(f.Value, 0)}, under {RunReport.F(Math.Ceiling(f.Threshold), 0)} ({RunReport.F(100 * Th.CloudStarFraction, 0)} % of a frame's average count): clouds or haze", $"prea putine stele: {RunReport.F(f.Value, 0)}, sub {RunReport.F(Math.Ceiling(f.Threshold), 0)} ({RunReport.F(100 * Th.CloudStarFraction, 0)} % din cate are in medie un cadru): nori sau ceata"),
             FlagKind.BackgroundJump => T($"the sky background jumps by {Signed(f.Value, 0)} % against the neighbouring frames (flagged from {RunReport.F(f.Threshold, 0)} %)", $"fondul cerului sare cu {Signed(f.Value, 0)} % fata de cadrele vecine (se semnaleaza de la {RunReport.F(f.Threshold, 0)} %)") + ExposureSuffix(f),
             FlagKind.Trails => Count((int)f.Value, ("satellite or plane trail (Siril takes it out when stacking)", "dara de satelit sau avion (Siril o scoate la stivuire)"), ("satellite or plane trails (Siril takes them out when stacking)", "dare de satelit sau avion (Siril le scoate la stivuire)")),
             FlagKind.Unreadable => T("could not be read", "nu s-a putut citi") + (f.Detail is null ? "" : ": " + f.Detail),
@@ -1483,6 +1533,14 @@ internal static class SeriesReport
             _ => f.Kind.ToString(),
         };
     }
+
+    /// <summary>
+    /// An elongation as a frame's reason and the frame table write it, with the decimals a
+    /// frame's class is taken on (<see cref="SeriesAnalyzer.ElongationDecimals"/>, ADR 0074).
+    /// </summary>
+    /// <param name="elongation">The elongation, or a limit of it; 1 = round.</param>
+    /// <returns>`1.73`.</returns>
+    private static string Elongation(double elongation) => RunReport.F(elongation, SeriesAnalyzer.ElongationDecimals);
 
     /// <summary>
     /// The fraction of the usual exposure under which a frame is too short, in words: `half`
@@ -1582,8 +1640,10 @@ internal static class SeriesReport
     /// <returns>
     /// GOOD (BUNA) when that ratio, as the text shows it with one decimal, reaches
     /// <see cref="Th.SwampingRatioOk"/>, MARGINAL (LA LIMITA) under it (ADR 0067), NOT MEASURED
-    /// (NEMASURAT) without biases or without a finite ratio; the text opens with the sky on
-    /// green of the first and last good frames in ADU and ends with what the read noise adds,
+    /// (NEMASURAT) without a read noise, the text then saying which biases are missing
+    /// (<see cref="NoReadNoise"/>), without a sampled frame or without a finite ratio; the
+    /// text opens with the sky on green of the first and last good frames in ADU, or says
+    /// there are too few good frames to compare, and ends with what the read noise adds,
     /// in percent with one decimal, or, for a channel whose noise is not above the biases'
     /// and so has no such figure, with `the sky's own noise does not show above the read
     /// noise` (`zgomotul cerului nu se vede peste zgomotul de citire`).
@@ -1593,10 +1653,14 @@ internal static class SeriesReport
         int d = LevelDecimals(r);
         string bg = s.Background.First is double bf && s.Background.Last is double bl
             ? T($"the sky on green: {RunReport.F(bf, d)} -> {RunReport.F(bl, d)} ADU", $"cerul pe verde: {RunReport.F(bf, d)} -> {RunReport.F(bl, d)} ADU")
-            : T("the sky could not be measured", "cerul nu s-a putut masura");
+            : T("too few good frames to compare the sky at the start and at the end", "prea putine cadre bune ca sa se compare cerul de la inceput cu cel de la sfarsit");
         if (s.Swamping is null || s.Swamping.Count == 0)
         {
-            return (T("NOT MEASURED", "NEMASURAT"), bg + T("; the read noise could not be measured (the biases are missing)", "; zgomotul de citire nu s-a putut masura (lipsesc bias-urile)"));
+            // Without a read noise the row says which biases are missing; with one, no light
+            // was measured to set against it.
+            return (T("NOT MEASURED", "NEMASURAT"), bg + (s.ReadNoise is null
+                ? T($"; the read noise could not be measured ({NoReadNoise(r)})", $"; zgomotul de citire nu s-a putut masura ({NoReadNoise(r)})")
+                : T("; the shot/read ratio could not be measured (no frame read)", "; raportul shot/citire nu s-a putut masura (niciun cadru citit)")));
         }
 
         ChannelNoise? worst = s.Swamping.SelectMany(x => x).Where(c => !double.IsNaN(c.SwampingRatio) && !double.IsInfinity(c.SwampingRatio)).MinBy(c => c.SwampingRatio);
@@ -1615,6 +1679,33 @@ internal static class SeriesReport
         return (RunReport.Shown(worst.SwampingRatio, 1) >= Th.SwampingRatioOk ? T("GOOD", "BUNA") : T("MARGINAL", "LA LIMITA"), T(
             $"{bg}; the weakest is channel {worst.Name}: shot/read {ratio} (good from {ok}), {adds}",
             $"{bg}; cel mai slab e canalul {worst.Name}: shot/citire {ratio} (bine e de la {ok}), {adds}"));
+    }
+
+    /// <summary>
+    /// Why the session has no read noise, in plain words (R-024): no bias at all, one bias
+    /// where two are needed, or, with two or more, the first two, by their file names, which
+    /// could not be read or are not the same size (the read noise is taken from those two
+    /// alone).
+    /// </summary>
+    /// <param name="r">The result of a series run without a read noise; not null.</param>
+    /// <returns>
+    /// `the biases are missing`, `there is only one bias, and two are needed`, or `the first
+    /// two biases, A.NEF and B.NEF, could not be read or are not the same size`.
+    /// </returns>
+    private static string NoReadNoise(SeriesResult r)
+    {
+        IReadOnlyList<string> biases = r.Session.Biases;
+        if (biases.Count < 2)
+        {
+            return biases.Count == 0
+                ? T("the biases are missing", "lipsesc bias-urile")
+                : T("there is only one bias, and two are needed", "e un singur bias, si trebuie doua");
+        }
+
+        string first = Path.GetFileName(biases[0]), second = Path.GetFileName(biases[1]);
+        return T(
+            $"the first two biases, {first} and {second}, could not be read or are not the same size",
+            $"primele doua bias-uri, {first} si {second}, nu s-au putut citi sau nu au aceeasi marime");
     }
 
     /// <summary>
@@ -1661,7 +1752,8 @@ internal static class SeriesReport
     /// <param name="r">The result of the series run; not null.</param>
     /// <returns>
     /// The two words joined by ", " and the text, the counts of the moves and spots last;
-    /// UNDETERMINED (NEDETERMINAT) when fewer than two frames were aligned.
+    /// UNDETERMINED (NEDETERMINAT) with the words of <see cref="TooFewAligned"/> when fewer than
+    /// two frames have a position (R-103).
     /// </returns>
     private static (string Verdict, string Text) DitherVerdict(SeriesResult r)
     {
@@ -1669,7 +1761,7 @@ internal static class SeriesReport
         SeriesAnalysis s = r.Series;
         if (d.Registered < 2)
         {
-            return (T("UNDETERMINED", "NEDETERMINAT"), T("the frames could not be aligned", "cadrele nu s-au putut alinia"));
+            return (T("UNDETERMINED", "NEDETERMINAT"), TooFewAligned(r));
         }
 
         (int Severity, string Word, string? Detail) hot = d.HotPixelsOk
@@ -1724,15 +1816,15 @@ internal static class SeriesReport
             return T($"no walking-noise streak: {drift}", $"nicio dara de walking noise: {drift}");
         }
 
-        string px = RunReport.F(st, 1), visible = RunReport.F(Th.WalkingStreakVisible, 0);
+        string px = RunReport.F(st, SeriesAnalyzer.StreakDecimals), visible = RunReport.F(Th.WalkingStreakVisible, 0);
         if (s.WalkingSharedFrames == 0)
         {
             return T($"walking-noise streaks of at most {px} px (under {visible} px they do not show): {drift}", $"dare de walking noise de cel mult {px} px (sub {visible} px nu se vad): {drift}");
         }
 
         string shared = s.WalkingSharedFrames.ToString(Inv), frames = r.Dither.Registered.ToString(Inv);
-        // One decimal on the share, so a share just under the limit never prints as the limit.
-        string pct = RunReport.F(100 * s.WalkingSharedFraction, 1), from = RunReport.F(100 * Th.WalkingSharedFraction, 0);
+        // The share as the verdict is taken on it (ADR 0074): one that is written as the limit counts as the limit.
+        string pct = RunReport.F(100 * s.WalkingSharedFraction, SeriesAnalyzer.PercentDecimals), from = RunReport.F(100 * Th.WalkingSharedFraction, 0);
         return T(
             $"walking-noise streaks of up to {px} px along {DriftAxisWord(s)}, in {shared} frames of {frames} ({pct} %; from {from} % they show in the stack): {drift}",
             $"dare de walking noise de pana la {px} px pe {DriftAxisWord(s)}, in {RoCount(shared)}cadre din {frames} ({pct} %; de la {from} % se vad in stiva): {drift}");
@@ -1754,7 +1846,8 @@ internal static class SeriesReport
             return null;
         }
 
-        string kept = RunReport.F(100 * f, 1), ideal = RunReport.F(100.0 / d.Registered, 1), limit = RunReport.F(100 * Th.PatternPilingFactor / d.Registered, 1);
+        // What is kept and its limit, with the decimals the piling is judged at (ADR 0074).
+        string kept = RunReport.F(100 * f, SeriesAnalyzer.PercentDecimals), ideal = RunReport.F(100.0 / d.Registered, 1), limit = RunReport.F(100 * Th.PatternPilingFactor / d.Registered, SeriesAnalyzer.PercentDecimals);
         return r.Series.PatternPiles
             ? T($"the pattern adds up in place: {kept} % of one frame's pattern stays in the stack (ideal {ideal} %, fine up to {limit} %)", $"pattern-ul se aduna pe loc: in stiva ramane {kept} % din pattern-ul unui cadru (ideal {ideal} %, bine pana la {limit} %)")
             : T($"in the stack {kept} % of one frame's pattern stays (ideal {ideal} %, fine up to {limit} %)", $"in stiva ramane {kept} % din pattern-ul unui cadru (ideal {ideal} %, bine pana la {limit} %)");
@@ -1781,7 +1874,8 @@ internal static class SeriesReport
     /// `22 frames (the list is under REJECTED); 65 frames stay, that is 2 h 10 min of exposure`;
     /// frames without an exposure time add nothing to the duration, and when frames stay and
     /// none of them carries one the row says so instead of a duration: `65 frames stay (their
-    /// total exposure is not known: the frames carry no exposure time)`.
+    /// total exposure is not known: the frames carry no exposure time)`; with every frame left
+    /// out, `12 frames (the list is under REJECTED); no frame stays` (R-103).
     /// </returns>
     private static string Keep(SeriesResult r)
     {
@@ -1799,6 +1893,12 @@ internal static class SeriesReport
 
         int stayCount = s.GoodCount + s.MarginalCount;
         string leave = FramesWord(s.BadCount + s.UnknownCount), stay = FramesWord(stayCount), duration = RunReport.Duration(kept);
+        if (stayCount == 0)
+        {
+            // Every frame bad or unread: a count of nothing has no duration to give (R-103).
+            return T($"{leave} (the list is under REJECTED); no frame stays", $"{leave} (lista e la RESPINSE); nu ramane niciun cadru");
+        }
+
         if (stayCount > 0 && !known)
         {
             // FITS lights without EXPTIME: a sum of nothing is no duration (R-078).
@@ -1817,15 +1917,40 @@ internal static class SeriesReport
     }
 
     /// <summary>
+    /// Why the frames' positions say nothing, in plain words, when fewer than two frames have
+    /// one (R-103): a session of one frame, no frame with a position, or the reference frame
+    /// alone. The rows R-103 lists say it in these words; the rows of counts keep their zeros.
+    /// </summary>
+    /// <param name="r">
+    /// The result of a series run in which fewer than two frames have a position; not null.
+    /// </param>
+    /// <returns>
+    /// `a single frame has nothing to be aligned with`, `no frame could be aligned`, or `no
+    /// other frame could be aligned with frame 1`, naming the reference frame.
+    /// </returns>
+    private static string TooFewAligned(SeriesResult r)
+        => r.Frames.Count == 1 ? T("a single frame has nothing to be aligned with", "un singur cadru nu are cu ce sa fie aliniat")
+            : r.Dither.Registered == 0 || r.ReferenceIndex <= 0 ? T("no frame could be aligned", "niciun cadru nu s-a putut alinia")
+            : T($"no other frame could be aligned with frame {r.ReferenceIndex.ToString(Inv)}", $"niciun alt cadru nu s-a putut alinia cu cadrul {r.ReferenceIndex.ToString(Inv)}");
+
+    /// <summary>
     /// How often the mount moved: each interval between moves in frames and how many times.
     /// </summary>
-    /// <param name="d">The dither analysis of the series.</param>
+    /// <param name="r">The result of the series run, for its dither analysis; not null.</param>
     /// <returns>
     /// The intervals, shortest first, joined by "; "; `no move` without a move, `a single move`
-    /// when no interval was counted.
+    /// when no interval was counted; `- (why)` in the words of <see cref="TooFewAligned"/> when
+    /// fewer than two frames have a position, where `no move` would say the mount stood still
+    /// (R-103).
     /// </returns>
-    private static string HowOften(DitherAnalysis d)
+    private static string HowOften(SeriesResult r)
     {
+        DitherAnalysis d = r.Dither;
+        if (d.Registered < 2)
+        {
+            return $"- ({TooFewAligned(r)})";
+        }
+
         if (d.Moves == 0)
         {
             return T("no move", "nicio miscare");

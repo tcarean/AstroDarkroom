@@ -98,7 +98,12 @@ before the others of DITHERING, in the console's rows and in the window's (R-087
 ## Dithering (`DitherAnalyzer`)
 
 Steps are differences of consecutive positions; a step needs both frames registered. A move
-is a step of `Th.DitherStep` (5 px) or more (ADR 0007). The tables are what ADR 0007 lists. Coverage is O(n^2) over the
+is a step of `Th.DitherStep` (5 px) or more (ADR 0007). The longest stretch without a move is
+counted over frames in a row that all have a position: one loop opens a stretch at the first
+frame with a position, closes it at a move or at a frame without one, and keeps the first of
+the longest; a frame without a position is in no stretch, so it cannot pass for a frame that
+stood still (R-019). The intervals between moves are counted from move to move whatever
+stands between. The tables are what ADR 0007 lists. Coverage is O(n^2) over the
 registered frames (87 frames: nothing). The greedy clustering seeds a cluster with the first
 frame no earlier seed covers; it is the prototype's, order-dependent by design (the first
 frame of a spot names it). Runs at a radius are stretches of 3 or more consecutive frames
@@ -131,7 +136,15 @@ count (the pattern piles in place instead of walking), decided here once and rea
 report; `WalkingNoise` is `Insufficient` from `Th.WalkingSharedFraction` up, else `Static`
 when the pattern piles, else `Ok`; `Unknown` under two registered
 frames, and without a drift no dash is known, so no frame is counted and the pattern alone
-decides. The `Static` word is the one Smida gets: a drift of a seventh of a pixel per
+decides. The comparisons whose two sides the report writes next to each other are made on
+the written figures (`RunReport.ShownAtLeast` and `ShownAbove`: each side through the
+report's formatter, read back, ADR 0074), with the decimals `SeriesAnalyzer` names once
+and the report writes them with: `ElongationDecimals` for a frame's class and its reason,
+`FwhmDecimals` for the wide-stars flag, `StreakDecimals` for a stretch's dash,
+`PercentDecimals` for the share of streaked frames and for the pattern kept against its
+limit. `SeriesReport.RaDriftRow` sets the RA drift against the alignment's share the same
+way, in the row itself. The clouds limit is no such case: `Reason` writes it rounded up, the
+whole count a frame must reach, which is the comparison's own answer for a whole count. The `Static` word is the one Smida gets: a drift of a seventh of a pixel per
 exposure moves no pattern, while 23 % of it stays in the stack. The report's `DitherVerdict`
 orders the walking and the hot-pixel words worst first, so the chip's colour is the worse of
 the two; its text is `StreakClause` (the dash, the frames that share a visible one or the
@@ -337,7 +350,12 @@ writes `-` for it and `Exposure` ends its row in words, never with `NaN %` (R-02
 measured frames, those flagged `ShortExposure` left out (unless every measured frame is,
 when they are sampled all the same), since a frame with almost no sky
 reads a ratio near zero that the summary's verdict, the weakest channel of the sample, would
-take for the session's (ADR 0047).
+take for the session's (ADR 0047). When a piece is missing the two producers say which:
+`SeriesReport.NoReadNoise` reads the session's bias list (none, one, or two and more, whose
+first two are then named, since `SeriesRun.ReadNoise` reads those two alone and returns
+nothing when they cannot be read or differ in size); an empty sample beside a read noise
+means no light was measured; and a sky trend without its two ends means fewer than two good
+frames (`TrendOf`), not a sky that was not measured (R-024).
 
 ## The report and the files (`SeriesReport`, `SeriesOutputs`)
 
@@ -386,7 +404,14 @@ helpers both use (`SizeWord`, `FramesWord`, `TimesWord`, `PausesRow`, `LongestRo
 for the no-move words, `AverageWord` before the median move, and `NearestWords`,
 `AloneWords` and `AreaWords`, which `DitherScalarRows` shares too) so a wording lives once;
 the runs table has its own `RunRows` and `MinutesCell` beside the rows' `Runs` and `Minutes`,
-which differ in shape, not in words. Every one of these texts is in plain words (R-077):
+which differ in shape, not in words. With fewer than two frames that have a position
+(`DitherAnalysis.Registered` under 2) the figures of the moves say nothing, and one function,
+`TooFewAligned`, words why for the producers that say it: `DitherVerdict`,
+`PolarReason`, `HowOften`, `LongestRow`, `PatternRow` for `PatternStatus.Unregistered`,
+`SurvivingRow` when no frame has one, and `ScaleLine` for a session of one frame; with
+several frames and none with a position `ScaleLine` says the frames were not aligned, a
+reference chosen or not (R-103). The rows of counts are not guarded and print their zeros.
+`Keep` says `no frame stays` when every frame is left out. Every one of these texts is in plain words (R-077):
 `PlainWords` in the tests holds the method's words they must not use.
 `DitherScalarRows` is the DITHERING rows that are not tables, plus the `axes` row that names
 the RA axis and its source, which the console carries on its `direction` row; both end with

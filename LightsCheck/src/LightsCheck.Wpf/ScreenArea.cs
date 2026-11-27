@@ -26,7 +26,8 @@ namespace LightsCheck.Wpf;
 /// <summary>
 /// The work area of the screen a window is on, and where a window's top goes to stay inside it
 /// (R-076, ADR 0031): AstroPhotoAnalyzer's <c>ScreenArea</c>, its <c>TopInside</c> the launcher's
-/// <c>WindowFit.Top</c>.
+/// <c>WindowFit.Top</c>; and a window's whole rectangle fitted into that area, for the main
+/// window's restored bounds (R-104).
 /// </summary>
 internal static partial class ScreenArea
 {
@@ -114,6 +115,23 @@ internal static partial class ScreenArea
     /// <returns>The window's top inside the area.</returns>
     internal static double TopInside(double top, double height, double areaTop, double areaHeight)
         => height >= areaHeight ? areaTop : Math.Clamp(top, areaTop, areaTop + areaHeight - height);
+
+    /// <summary>
+    /// A window's rectangle fitted into a work area (R-104): no wider and no taller than the
+    /// area, and moved the least that puts it inside, left or up until its right or bottom edge
+    /// is the area's, right or down to the area's left or top. On an axis where it is as large
+    /// as the area it starts at the area's edge, so the title bar stays on the screen
+    /// (<see cref="TopInside"/>).
+    /// </summary>
+    /// <param name="bounds">The window's place and size, in device-independent pixels; not empty.</param>
+    /// <param name="area">The work area of its screen, in the same pixels; not empty.</param>
+    /// <returns>The rectangle inside the area; <paramref name="bounds"/> itself when it already is.</returns>
+    internal static Rect FitInside(Rect bounds, Rect area)
+    {
+        double width = Math.Min(bounds.Width, area.Width), height = Math.Min(bounds.Height, area.Height);
+        // The same rule on both axes: the top's, with the left and the widths in its place.
+        return new Rect(TopInside(bounds.Left, width, area.Left, area.Width), TopInside(bounds.Top, height, area.Top, area.Height), width, height);
+    }
 
     /// <summary>A screen rectangle in the pixels Windows gives this process (RECT).</summary>
     [StructLayout(LayoutKind.Sequential)]

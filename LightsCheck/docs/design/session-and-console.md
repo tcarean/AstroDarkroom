@@ -80,7 +80,11 @@ returns `Inventory(Session, Lights, Cadence)`; `HasErrors` is true when any ligh
 error, which is what makes the console exit 1. `InventoryReport.Write` prints the header and
 the table. `WriteHeader` is shared: the series report opens with the same session lines
 (the total exposure, folders with their frame counts and extension, camera, lens, exposure,
-interval, and a `WARNING` line when frames could not be read). The first line, labelled
+interval, and a `WARNING` line when frames could not be read). The count of that line is the
+caller's: the inventory passes the lights whose metadata carries an error, and the series
+report, through `SeriesReport.WriteSessionLines`, the frames whose measurement failed
+(`AnalyzedFrame.Error`), which also holds a light whose header reads and whose pixels do not
+(R-026). The first line, labelled
 `TotalLabel`, is the cadence's `IntegrationSeconds` through `RunReport.DurationToTheSecond`, the
 same figure the interval line gives in minutes, and an `unknown` sentence when no frame is timed
 (R-086); the window's session card finds that row by its label. The lens line puts the shot's focal length
@@ -126,7 +130,9 @@ puts a `+` before whatever `F` wrote without a minus, `+0.00` for such a figure.
 trail in a frame's flag (`SeriesAnalyzer`) and the labels along the value axis of the window's
 charts (`ChartElement.Num`) are written by `F` too. `Shown(value, decimals)` is the figure as the
 user reads it, the text of `F` read back, for a word that is decided beside its figure (ADR
-0067). `LevelDecimals(scale)` is how many decimals a level in ADU gets, 0 on a scale of 10 ADU
+0067); `ShownAtLeast` and `ShownAbove` compare a figure with its limit that way, both read
+back at the same decimals, and are what the series analysis and the RA drift row call (ADR
+0074). `LevelDecimals(scale)` is how many decimals a level in ADU gets, 0 on a scale of 10 ADU
 or more and 5 on the 0..1 of a float FITS (R-101, ADR 0071); `FrameReport` asks it for the
 frame it writes, `SeriesReport.FrameRows` for each frame, and the rows of the whole session
 for the first measured frame (`SeriesReport.LevelDecimals`); a noise gets one decimal more.

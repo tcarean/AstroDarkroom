@@ -25,6 +25,45 @@ public class DitheringTests
     private static DitherAnalysis Analyze(double?[] x, double?[] y, double?[]? pause = null)
         => DitherAnalyzer.Analyze(x, y, pause ?? new double?[x.Length]);
 
+    /// <summary>
+    /// A frame without a position ends the stretch it stands in and belongs to none: whether
+    /// the mount moved around it is not known. Until 2026-11-27 it lengthened the stretch, as
+    /// a frame that did not move (R-019; CR-041 of the review of 2026-11-13).
+    /// </summary>
+    [Fact]
+    public void R019_AFrameWithoutAPositionEndsTheLongestStretch()
+    {
+        // Frames 1-3 at one spot, 4 and 5 without a position, 6-9 at the same spot, 10 after a move.
+        double?[] x = [0, 0.5, 1, null, null, 1.5, 2, 2.5, 3, 30];
+        double?[] y = [0, 0, 0, null, null, 0, 0, 0, 0, 0];
+        DitherAnalysis d = Analyze(x, y);
+
+        Assert.Equal(1, d.Moves);
+        Assert.Equal(4, d.LongestStretchFrames);   // frames 6-9; frames 1-9 while a missing position counted
+        Assert.Equal(6, d.LongestStretchFirst);
+        Assert.Equal(9, d.LongestStretchLast);
+    }
+
+    /// <summary>
+    /// Without a position there is no stretch, and one frame with a position among frames
+    /// without is a stretch of itself (R-019, CR-041).
+    /// </summary>
+    [Fact]
+    public void R019_OnlyFramesWithAPositionMakeAStretch()
+    {
+        double?[] none = [null, null, null];
+        DitherAnalysis empty = Analyze(none, none);
+        Assert.Equal(0, empty.LongestStretchFrames);
+        Assert.Equal(0, empty.LongestStretchFirst);
+        Assert.Equal(0, empty.LongestStretchLast);
+
+        double?[] middle = [null, 0, null];
+        DitherAnalysis one = Analyze(middle, middle);
+        Assert.Equal(1, one.LongestStretchFrames);
+        Assert.Equal(2, one.LongestStretchFirst);
+        Assert.Equal(2, one.LongestStretchLast);
+    }
+
     /// <summary>Pairs at the same spot, a move every two frames: the "every 2 frames" row counts them.</summary>
     [Fact]
     public void R019_FramesBetweenMovesCountsHowOftenTheDitherWasDone()

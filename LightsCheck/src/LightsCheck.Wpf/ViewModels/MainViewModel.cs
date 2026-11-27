@@ -696,10 +696,9 @@ public sealed class MainViewModel : ObservableObject
             Report = sw.ToString();
         }
 
-        List<FrameInfo> infos = r.Frames.Select(f => f.Info).ToList();
         using (StringWriter header = new())
         {
-            InventoryReport.WriteHeader(new Inventory(r.Session, infos, r.Cadence), header);
+            SeriesReport.WriteSessionLines(r, header);
             SessionRows = header.ToString().ReplaceLineEndings("\n").Split('\n')
                 .Where(l => l.StartsWith("    ", StringComparison.Ordinal) && l.Contains(" : ", StringComparison.Ordinal))
                 .Select(l => (Label: l[4..l.IndexOf(" : ", StringComparison.Ordinal)].Trim(), Value: l[(l.IndexOf(" : ", StringComparison.Ordinal) + 3)..]))
