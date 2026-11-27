@@ -215,7 +215,7 @@ where a line names these), checked with `scripts/check-design.ps1 -Since main`; 
 - **Goldens.** One new file, `parity_light_nan_patch.txt`, a snapshot judged like any golden:
   its radial figure, `+45.57 %`, is the one of `parity_light_undercorrected.txt`, the same
   scene without the patch, on 1684 instead of 1712 of 1764 tiles. No existing golden changed.
-- **CR-032, the evidence.** As the plan said: no raw with an odd margin exists among the nine
+- **CR-032, the evidence.** As the plan said: no raw with an odd margin exists among the eight
   at hand or the three Canon files tried, so the fix rests on libraw's source. The cases in
   `docs/validation.md` are rows of `RawSampleTests` (V-050, V-051), like V-041 to V-048;
   `docs/validation.json`, which the plan also named, holds runs on masters and was not touched.
@@ -248,6 +248,16 @@ where a line names these), checked with `scripts/check-design.ps1 -Since main`; 
   16-bit, the other float); a tile with a few NaN pixels reads "at or a little below" its
   value, not always below; the README's sentence on scripts in subfolders says what happens
   when the config names no script; this section's lists completed.
+- **The other reviewer of bad740fe.** The second review was run twice: the first reviewer
+  stopped on a permission prompt and a second one, limited to reading, was started; both
+  finished. The first rebuilt the fit in a script of its own, reproduced both goldens, and
+  found what the other could not see by reading: the assertion written after the first review
+  for `R030_ALightWithAPatchWithoutValues_IsMeasuredOnTheRest`, a difference of kept tiles in
+  20..32, passed at its very edge. The frame without the patch keeps 1704 tiles in that test
+  (exact values, not the 16-bit fixture's 1712) and the patched one 1684, so the difference is
+  20: 28 tiles without a value, less the 8 the clip no longer cuts. The test now asks the
+  thing itself: 28 tiles have no value and none of them is in the last fit's mask. Applied in
+  the commit after df78104f, with the count of raws corrected above (eight, not nine).
 - **`/validate`**, run twice: on the five fix commits, and again on bad740fe, since the first
   review's fix touched `Analysis/LightAnalyzer.cs`. Both times 38 of 38 large files present
   and their hashes right, and 54 of 54 passed (the 36 cases, the 8 lens rows, the 9

@@ -251,23 +251,36 @@ public class LightAnalyzerTests
     /// <summary>
     /// R-030, the review's CR-031, on a whole frame: a light with a patch of NaN pixels (a
     /// float frame where a processing step left no value) gets its figures from the rest of
-    /// the frame, the figures of the same light without the patch, and counts the patch's
-    /// tiles as not used.
+    /// the frame, the figures of the same light without the patch, and none of the tiles the
+    /// patch leaves without a value is among the tiles used. The patch touches 30 tiles of
+    /// 6 x 6 prepared pixels; 28 have no value, and the two at its corner, with 2 and 4 NaN
+    /// pixels of 36, keep one.
     /// </summary>
     [Fact]
     public void R030_ALightWithAPatchWithoutValues_IsMeasuredOnTheRest()
     {
         var scene = FitsTestData.Radial(N, N);
         var whole = LightAnalyzer.Analyze(TestImages.From(N, N, scene));
+        Img patched = TestImages.From(N, N, (x, y) => x >= 300 && x < 360 && y >= 100 && y < 150 ? double.NaN : scene(x, y));
 
-        var r = LightAnalyzer.Analyze(TestImages.From(N, N, (x, y) => x >= 300 && x < 360 && y >= 100 && y < 150 ? double.NaN : scene(x, y)));
+        var r = LightAnalyzer.Analyze(patched);
 
         Assert.Equal(whole.RadPct, r.RadPct, 1);
         Assert.Equal(whole.Verdict, r.Verdict);
         Assert.Equal(whole.TotalTiles, r.TotalTiles);
-        // the patch covers about 30 tiles of 6 x 6 prepared pixels; the same frame without
-        // it keeps all but the ones the clip cuts, so the difference is the patch's tiles
-        Assert.InRange(whole.KeptTiles - r.KeptTiles, 20, 32);
+
+        // the same tiles and the same fit as Analyze makes, to see which tiles it used
+        Img prepared = Img.Prepare(patched);
+        var (bg, bx, by, _, _, _) = Metrics.TileBackground(prepared);
+        double cx = Metrics.Centre(prepared.W), cy = Metrics.Centre(prepared.H), rCorner = Math.Sqrt(cx * cx + cy * cy);
+        double[] X = bx.Select(v => (v - cx) / rCorner).ToArray(), Y = by.Select(v => (v - cy) / rCorner).ToArray();
+        double[] R2 = X.Zip(Y, (a, b) => a * a + b * b).ToArray();
+        var (_, used) = LightAnalyzer.FitBackground(bg, X, Y, R2);
+        int[] withoutValue = Enumerable.Range(0, bg.Length).Where(i => !double.IsFinite(bg[i])).ToArray();
+
+        Assert.Equal(28, withoutValue.Length);
+        Assert.All(withoutValue, i => Assert.False(used[i]));
+        Assert.Equal(used.Count(u => u), r.KeptTiles);
     }
 
     /// <summary>R-030: a light with no value anywhere is still refused, with the sentence
