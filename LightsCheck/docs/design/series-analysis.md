@@ -136,7 +136,15 @@ count (the pattern piles in place instead of walking), decided here once and rea
 report; `WalkingNoise` is `Insufficient` from `Th.WalkingSharedFraction` up, else `Static`
 when the pattern piles, else `Ok`; `Unknown` under two registered
 frames, and without a drift no dash is known, so no frame is counted and the pattern alone
-decides. The `Static` word is the one Smida gets: a drift of a seventh of a pixel per
+decides. The comparisons whose two sides the report writes next to each other are made on
+the written figures (`RunReport.ShownAtLeast` and `ShownAbove`: each side through the
+report's formatter, read back, ADR 0074), with the decimals `SeriesAnalyzer` names once
+and the report writes them with: `ElongationDecimals` for a frame's class and its reason,
+`FwhmDecimals` for the wide-stars flag, `StreakDecimals` for a stretch's dash,
+`PercentDecimals` for the share of streaked frames and for the pattern kept against its
+limit. `SeriesReport.RaDriftRow` sets the RA drift against the alignment's share the same
+way, in the row itself. The clouds limit is no such case: `Reason` writes it rounded up, the
+whole count a frame must reach, which is the comparison's own answer for a whole count. The `Static` word is the one Smida gets: a drift of a seventh of a pixel per
 exposure moves no pattern, while 23 % of it stays in the stack. The report's `DitherVerdict`
 orders the walking and the hot-pixel words worst first, so the chip's colour is the worse of
 the two; its text is `StreakClause` (the dash, the frames that share a visible one or the

@@ -56,6 +56,34 @@ public class RunReportTests
         => Assert.Equal(expected, RunReport.Signed(value, decimals));
 
     /// <summary>
+    /// A figure reaches its limit, or is above it, as the two are written: with the same
+    /// decimals, read back, so the word decided on them cannot stand against the figures
+    /// beside it (ADR 0074; CR-040 of the review of 2026-11-13). The rows are the review's
+    /// cases: an elongation, a streak, a share in percent, the pattern kept, the RA drift and
+    /// a star width.
+    /// </summary>
+    [Theory]
+    [InlineData(1.726, 1.73, 2, true, false)]
+    [InlineData(1.7249, 1.73, 2, false, false)]
+    [InlineData(1.447, 1.45, 2, true, false)]
+    [InlineData(2.96, 3.0, 1, true, false)]
+    [InlineData(2.94, 3.0, 1, false, false)]
+    [InlineData(24.96, 25, 1, true, false)]
+    [InlineData(24.94, 25, 1, false, false)]
+    [InlineData(1.7307, 1.7241, 1, true, false)]
+    [InlineData(1.7836, 1.7241, 1, true, true)]
+    [InlineData(1.34, 1.31, 1, true, false)]
+    [InlineData(1.36, 1.31, 1, true, true)]
+    [InlineData(3.904, 3.9000000000000004, 2, true, false)]
+    [InlineData(3.906, 3.9000000000000004, 2, true, true)]
+    [InlineData(double.NaN, 1.73, 2, false, false)]
+    public void R022_AFigureMeetsItsLimitAsBothAreWritten(double value, double limit, int decimals, bool atLeast, bool above)
+    {
+        Assert.Equal(atLeast, RunReport.ShownAtLeast(value, limit, decimals));
+        Assert.Equal(above, RunReport.ShownAbove(value, limit, decimals));
+    }
+
+    /// <summary>
     /// A figure as it is shown is its written digits read back, so a word decided on it cannot
     /// stand against the digits beside it (R-024, ADR 0067).
     /// </summary>

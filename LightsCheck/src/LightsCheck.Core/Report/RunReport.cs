@@ -111,6 +111,33 @@ internal static class RunReport
     internal static double Shown(double v, int decimals) => double.Parse(F(v, decimals), NumberStyles.Float, CultureInfo.InvariantCulture);
 
     /// <summary>
+    /// Whether a figure reaches its limit as the user reads the two: both written with the
+    /// same decimals and read back (<see cref="Shown"/>), so the word decided here cannot stand
+    /// against the figure written beside its limit (ADR 0074).
+    /// </summary>
+    /// <param name="v">The figure as measured; a number.</param>
+    /// <param name="limit">The limit it is judged against; a number.</param>
+    /// <param name="decimals">How many decimals the text writes the figure with; 0 or more.</param>
+    /// <returns>
+    /// True when the written figure is the written limit or more: 1.726 reaches 1.73 at two
+    /// decimals, 1.7249 does not. False when either is not a number.
+    /// </returns>
+    internal static bool ShownAtLeast(double v, double limit, int decimals) => Shown(v, decimals) >= Shown(limit, decimals);
+
+    /// <summary>
+    /// Whether a figure is above its limit as the user reads the two: both written with the
+    /// same decimals and read back (<see cref="Shown"/>) (ADR 0074).
+    /// </summary>
+    /// <param name="v">The figure as measured; a number.</param>
+    /// <param name="limit">The limit it is judged against; a number.</param>
+    /// <param name="decimals">How many decimals the text writes the two with; 0 or more.</param>
+    /// <returns>
+    /// True when the written figure is more than the written limit: 1.78 is above 1.72 at one
+    /// decimal, 1.73 is not, both reading `1.7`. False when either is not a number.
+    /// </returns>
+    internal static bool ShownAbove(double v, double limit, int decimals) => Shown(v, decimals) > Shown(limit, decimals);
+
+    /// <summary>
     /// The length of scale, white less black in ADU, under which a level is written with
     /// decimals: every integer scale a camera or a FITS gives is far above it (255 for 8
     /// bits), the 0..1 of a float FITS under it.

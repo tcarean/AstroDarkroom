@@ -42,3 +42,6 @@ read noise adds at the threshold (`NoiseAnalyzer.PenaltyPct`), so it follows the
 The other figures written beside a limit (an elongation, a star count, a streak, the pattern
 kept in the stack, the RA drift) are CR-040 of the same review and are not changed here; the
 way taken here, the written figure read back (`RunReport.Shown`), is there for them.
+
+Note 2026-11-27: the other figures written beside a limit are judged the same way since ADR
+0074 (CR-040).

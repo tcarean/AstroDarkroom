@@ -199,7 +199,7 @@ internal static class SeriesReport
             rows.Add(new FrameTableRow(f.Info.Index, f.Info.FileName,
                 f.Info.Timestamp is DateTime t ? t.ToString("HH:mm:ss", Inv) : "-",
                 f.Info.ExposureSeconds is double ex ? RunReport.F(ex, 1) + " s" : "-",
-                ClassWord(s.Classes[i]), Opt(m?.ElongationMedian, 2), Opt(m?.FwhmMedian, 2),
+                ClassWord(s.Classes[i]), Opt(m?.ElongationMedian, SeriesAnalyzer.ElongationDecimals), Opt(m?.FwhmMedian, SeriesAnalyzer.FwhmDecimals),
                 m is null ? "-" : m.Detected.ToString(Inv), Opt(m?.BackgroundMedian, m is null ? 0 : RunReport.LevelDecimals(m.Scale)),
                 r.Cadence.PauseSeconds[i] is double p ? RunReport.F(p, 0) + " s" : "-",
                 step, Opt(g?.Dx, 1), Opt(g?.Dy, 1), move, SpotCell(d.SpotRun[i]), Reasons(s.Flags[i]),
@@ -815,7 +815,9 @@ internal static class SeriesReport
     /// The `RA drift` (`drift pe RA`) row (R-050, in the words of R-078): the RA drift in
     /// arcseconds per minute with the stars' sense when the solve gives it, how much of it can
     /// come from the alignment (the rotation times tan DEC) and that the rest comes from the
-    /// tracking; `-` when the alignment is not measured.
+    /// tracking, when the drift as written, with one decimal, is above that share as written
+    /// (ADR 0074), else that it may all come from the alignment; `-` when the alignment is not
+    /// measured.
     /// </summary>
     /// <param name="r">The result of the series run; not null.</param>
     /// <returns>
@@ -842,7 +844,8 @@ internal static class SeriesReport
         }
 
         string share = T($"at most {RunReport.F(raMax, 1)}\"/min comes from the alignment", $"din aliniere vine cel mult {RunReport.F(raMax, 1)}\"/min");
-        return ra > raMax
+        // Set against each other as written, so `1.3"/min; at most 1.3"/min` never leaves a rest (ADR 0074).
+        return RunReport.ShownAbove(ra, raMax, 1)
             ? $"{RunReport.F(ra, 1)}\"/min{sense}; {share}{T(", the rest comes from the tracking (rate, periodic error, flexure)", ", restul vine din urmarire (viteza, eroarea periodica, flexiune)")}"
             : $"{RunReport.F(ra, 1)}\"/min{sense}; {share}{T(": it may all come from the alignment", ": poate veni tot din aliniere")}";
     }
@@ -1496,16 +1499,18 @@ internal static class SeriesReport
         ArgumentNullException.ThrowIfNull(f);
         return f.Kind switch
         {
-            FlagKind.Trailed => T($"elongation {RunReport.F(f.Value, 2)} (from {RunReport.F(f.Threshold, 2)} the frame is bad){TrailSuffix(f)}", $"alungire {RunReport.F(f.Value, 2)} (de la {RunReport.F(f.Threshold, 2)} cadrul e slab){TrailSuffix(f)}"),
-            FlagKind.MarginalTrail => T($"elongation {RunReport.F(f.Value, 2)} (from {RunReport.F(f.Threshold, 2)} the frame is marginal){TrailSuffix(f)}", $"alungire {RunReport.F(f.Value, 2)} (de la {RunReport.F(f.Threshold, 2)} cadrul e la limita){TrailSuffix(f)}"),
+            FlagKind.Trailed => T($"elongation {Elongation(f.Value)} (from {Elongation(f.Threshold)} the frame is bad){TrailSuffix(f)}", $"alungire {Elongation(f.Value)} (de la {Elongation(f.Threshold)} cadrul e slab){TrailSuffix(f)}"),
+            FlagKind.MarginalTrail => T($"elongation {Elongation(f.Value)} (from {Elongation(f.Threshold)} the frame is marginal){TrailSuffix(f)}", $"alungire {Elongation(f.Value)} (de la {Elongation(f.Threshold)} cadrul e la limita){TrailSuffix(f)}"),
             FlagKind.Tail => T(
                 $"the stars have a tail or a second copy: elongation {RunReport.F(f.Value, 2)} with it, {RunReport.F(f.Threshold, 2)} without it; stacking with rejection removes it on most stars, so the frame stays in the stack{TrailSuffix(f)}",
                 $"stelele au o dara sau o a doua copie: alungire {RunReport.F(f.Value, 2)} cu ea, {RunReport.F(f.Threshold, 2)} fara ea; la stivuire, respingerea (rejection) o scoate la cele mai multe stele, deci cadrul ramane in stiva{TrailSuffix(f)}")
                 + (f.AfterMove ? T(
                     "; the frame comes right after a move of the mount, which was probably still settling when the exposure began",
                     "; cadrul vine imediat dupa o miscare a monturii, care probabil inca se aseza cand a inceput expunerea") : ""),
-            FlagKind.Soft => T($"wide stars: width (FWHM) {RunReport.F(f.Value, 2)} px, over {RunReport.F(f.Threshold, 2)}, that is {RunReport.F(Th.SoftFwhmFactor, 1)} times the session's average width", $"stele late: latimea (FWHM) {RunReport.F(f.Value, 2)} px, peste {RunReport.F(f.Threshold, 2)}, adica de {RunReport.F(Th.SoftFwhmFactor, 1)} ori latimea medie din sesiune"),
-            FlagKind.Clouds => T($"too few stars: {RunReport.F(f.Value, 0)}, under {RunReport.F(f.Threshold, 0)} ({RunReport.F(100 * Th.CloudStarFraction, 0)} % of a frame's average count): clouds or haze", $"prea putine stele: {RunReport.F(f.Value, 0)}, sub {RunReport.F(f.Threshold, 0)} ({RunReport.F(100 * Th.CloudStarFraction, 0)} % din cate are in medie un cadru): nori sau ceata"),
+            FlagKind.Soft => T($"wide stars: width (FWHM) {RunReport.F(f.Value, SeriesAnalyzer.FwhmDecimals)} px, over {RunReport.F(f.Threshold, SeriesAnalyzer.FwhmDecimals)}, that is {RunReport.F(Th.SoftFwhmFactor, 1)} times the session's average width", $"stele late: latimea (FWHM) {RunReport.F(f.Value, SeriesAnalyzer.FwhmDecimals)} px, peste {RunReport.F(f.Threshold, SeriesAnalyzer.FwhmDecimals)}, adica de {RunReport.F(Th.SoftFwhmFactor, 1)} ori latimea medie din sesiune"),
+            // A count is whole: a frame is under the limit exactly when it is under the next
+            // whole count, which is written, so `599, under 599` cannot be read (ADR 0074).
+            FlagKind.Clouds => T($"too few stars: {RunReport.F(f.Value, 0)}, under {RunReport.F(Math.Ceiling(f.Threshold), 0)} ({RunReport.F(100 * Th.CloudStarFraction, 0)} % of a frame's average count): clouds or haze", $"prea putine stele: {RunReport.F(f.Value, 0)}, sub {RunReport.F(Math.Ceiling(f.Threshold), 0)} ({RunReport.F(100 * Th.CloudStarFraction, 0)} % din cate are in medie un cadru): nori sau ceata"),
             FlagKind.BackgroundJump => T($"the sky background jumps by {Signed(f.Value, 0)} % against the neighbouring frames (flagged from {RunReport.F(f.Threshold, 0)} %)", $"fondul cerului sare cu {Signed(f.Value, 0)} % fata de cadrele vecine (se semnaleaza de la {RunReport.F(f.Threshold, 0)} %)") + ExposureSuffix(f),
             FlagKind.Trails => Count((int)f.Value, ("satellite or plane trail (Siril takes it out when stacking)", "dara de satelit sau avion (Siril o scoate la stivuire)"), ("satellite or plane trails (Siril takes them out when stacking)", "dare de satelit sau avion (Siril le scoate la stivuire)")),
             FlagKind.Unreadable => T("could not be read", "nu s-a putut citi") + (f.Detail is null ? "" : ": " + f.Detail),
@@ -1522,6 +1527,14 @@ internal static class SeriesReport
             _ => f.Kind.ToString(),
         };
     }
+
+    /// <summary>
+    /// An elongation as a frame's reason and the frame table write it, with the decimals a
+    /// frame's class is taken on (<see cref="SeriesAnalyzer.ElongationDecimals"/>, ADR 0074).
+    /// </summary>
+    /// <param name="elongation">The elongation, or a limit of it; 1 = round.</param>
+    /// <returns>`1.73`.</returns>
+    private static string Elongation(double elongation) => RunReport.F(elongation, SeriesAnalyzer.ElongationDecimals);
 
     /// <summary>
     /// The fraction of the usual exposure under which a frame is too short, in words: `half`
@@ -1797,15 +1810,15 @@ internal static class SeriesReport
             return T($"no walking-noise streak: {drift}", $"nicio dara de walking noise: {drift}");
         }
 
-        string px = RunReport.F(st, 1), visible = RunReport.F(Th.WalkingStreakVisible, 0);
+        string px = RunReport.F(st, SeriesAnalyzer.StreakDecimals), visible = RunReport.F(Th.WalkingStreakVisible, 0);
         if (s.WalkingSharedFrames == 0)
         {
             return T($"walking-noise streaks of at most {px} px (under {visible} px they do not show): {drift}", $"dare de walking noise de cel mult {px} px (sub {visible} px nu se vad): {drift}");
         }
 
         string shared = s.WalkingSharedFrames.ToString(Inv), frames = r.Dither.Registered.ToString(Inv);
-        // One decimal on the share, so a share just under the limit never prints as the limit.
-        string pct = RunReport.F(100 * s.WalkingSharedFraction, 1), from = RunReport.F(100 * Th.WalkingSharedFraction, 0);
+        // The share as the verdict is taken on it (ADR 0074): one that is written as the limit counts as the limit.
+        string pct = RunReport.F(100 * s.WalkingSharedFraction, SeriesAnalyzer.PercentDecimals), from = RunReport.F(100 * Th.WalkingSharedFraction, 0);
         return T(
             $"walking-noise streaks of up to {px} px along {DriftAxisWord(s)}, in {shared} frames of {frames} ({pct} %; from {from} % they show in the stack): {drift}",
             $"dare de walking noise de pana la {px} px pe {DriftAxisWord(s)}, in {RoCount(shared)}cadre din {frames} ({pct} %; de la {from} % se vad in stiva): {drift}");
@@ -1827,7 +1840,8 @@ internal static class SeriesReport
             return null;
         }
 
-        string kept = RunReport.F(100 * f, 1), ideal = RunReport.F(100.0 / d.Registered, 1), limit = RunReport.F(100 * Th.PatternPilingFactor / d.Registered, 1);
+        // What is kept and its limit, with the decimals the piling is judged at (ADR 0074).
+        string kept = RunReport.F(100 * f, SeriesAnalyzer.PercentDecimals), ideal = RunReport.F(100.0 / d.Registered, 1), limit = RunReport.F(100 * Th.PatternPilingFactor / d.Registered, SeriesAnalyzer.PercentDecimals);
         return r.Series.PatternPiles
             ? T($"the pattern adds up in place: {kept} % of one frame's pattern stays in the stack (ideal {ideal} %, fine up to {limit} %)", $"pattern-ul se aduna pe loc: in stiva ramane {kept} % din pattern-ul unui cadru (ideal {ideal} %, bine pana la {limit} %)")
             : T($"in the stack {kept} % of one frame's pattern stays (ideal {ideal} %, fine up to {limit} %)", $"in stiva ramane {kept} % din pattern-ul unui cadru (ideal {ideal} %, bine pana la {limit} %)");
