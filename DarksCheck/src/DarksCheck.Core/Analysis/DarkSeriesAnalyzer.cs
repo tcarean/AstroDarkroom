@@ -23,7 +23,8 @@ namespace DarksCheck.Core;
 /// The figures of one CFA position of one frame (R-020): levels in ADU above black, the counts at
 /// <see cref="Th.HotLevelsAdu"/>.
 /// </summary>
-/// <param name="Name">The position's name (R, G1, G2, B or CFA[r,c]).</param>
+/// <param name="Name">The position's name: R, G1, G2 or B, or P1 to P4 when the frames give no
+/// colour order (<see cref="FrameStack.PlaneName"/>).</param>
 /// <param name="Median">The median of the sampled values minus the black, in raw ADU.</param>
 /// <param name="Sigma">The clipped sigma (<see cref="Planes.ClippedSigma"/>), in raw ADU.</param>
 /// <param name="Mean">The mean minus the black, in raw ADU.</param>

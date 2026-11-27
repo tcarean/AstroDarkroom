@@ -816,6 +816,14 @@ public class MainViewModelTests
         Assert.Equal("cati pixeli din cadru trec de 30 ADU-eq, pe pixelii verzi G1", vm.HotHeaderTip);
         Assert.Equal("pe culori, peste 30", vm.HotRows[1].Label);
 
+        // a folder that cannot be opened after it: the result is forgotten, and the column is `>20` again
+        await vm.OpenAsync(Path.Combine(brief.Root, "lipsa"));
+        Assert.True(vm.HasProblem);
+        Assert.Null(vm.Result);
+        Assert.Equal(">20", vm.HotHeader);
+        await vm.OpenAsync(brief.Root);
+        Assert.Equal(">30", vm.HotHeader);
+
         // a set at the reference settings after it: the column is `>20` again
         using SessionFixture usual = WindowFixture.Session();
         await vm.OpenAsync(usual.Root);

@@ -44,8 +44,9 @@ The owner approved the texts with the plan of 2026-11-26.
    renamed from set to set is harder to read by program; R-026 says what the low columns hold
    on such a set.
 
-At the reference settings, and wherever no limit is raised, every text is as it was: no
-golden changes.
+At the reference settings, and wherever no limit is raised, every text of the report is as it
+was: no golden changes. The one text that changes for every set is the window's sentence of
+point 4.
 
 ## Alternatives rejected
 
@@ -64,7 +65,12 @@ golden changes.
   `HotColumnHeader`, `Levels`, `OverlapRow`; `ScaleReport.HotLimitWords`;
   `WindowTexts.HotTabLead`; the window's column header comes from the result. R-033.
 - A raised limit prints without decimals: at ISO 400 and 36 s, 5 ADU is 16.7 ADU-eq and the
-  row reads `above 17`.
+  row reads `above 17`. Unless that would read as one of the thresholds' own numbers: at ISO 400
+  and 30.5 s, 10 ADU-eq is raised to 19.7, which beside the real 20 printed `above 20` twice
+  in one row, and at 29.8 s 20 ADU-eq is raised to 20.1, a raise from 20 to `20`. Such a
+  limit keeps the one or two decimals that tell it apart (`DarkReport.LimitText`); one raised
+  exactly onto a threshold is that threshold's limit and prints as it. Found by the review of
+  the branch, 2026-11-27.
 - The frames table's column name is as wide as its limit: `>9999` still fits the console's
   column; a wider one (a factor under 1/2000, an exposure of a fraction of a second at a low
   ISO) pushes the header one character.

@@ -283,6 +283,8 @@ public class AcceptanceTests
         string[] lang = ["--lang", english ? "en" : "ro"];
         Assert.Equal(0, Cli.Run([s.Root, "--threads", "2", "--out", outDir.Dir, .. lang]).Code);
         Assert.Equal(6, Directory.GetFiles(outDir.Dir).Length);
+        // the session's report has the biases' row of check 3, which a library's has not
+        Assert.Contains("    master bias ", File.ReadAllText(Path.Combine(outDir.Dir, "darkscheck-report.txt")), StringComparison.Ordinal);
 
         // files that are not of the set, one of them named much like it: never touched
         string notes = Path.Combine(outDir.Dir, "notite.txt"), alike = Path.Combine(outDir.Dir, "darkscheck-report-vechi.txt");
@@ -315,7 +317,9 @@ public class AcceptanceTests
         Assert.True(
             stdout.LastIndexOf(english ? "-> written: " : "-> scris: ", StringComparison.Ordinal) < stdout.IndexOf(english ? "-> removed: " : "-> sters: ", StringComparison.Ordinal),
             stdout);
-        Assert.DoesNotContain("bias", File.ReadAllText(Path.Combine(outDir.Dir, "darkscheck-darks.csv")), StringComparison.Ordinal);
+        string report = File.ReadAllText(Path.Combine(outDir.Dir, "darkscheck-report.txt"));
+        Assert.Contains("    master dark ", report, StringComparison.Ordinal);
+        Assert.DoesNotContain("    master bias ", report, StringComparison.Ordinal);
 
         // the same run again: nothing of an earlier run is left, nothing is said
         (_, string again, _) = Cli.Run([library.Root, "--threads", "2", "--out", outDir.Dir, .. lang]);

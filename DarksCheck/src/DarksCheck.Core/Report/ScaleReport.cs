@@ -163,8 +163,8 @@ internal static class ScaleReport
     /// <returns>The words after <c>hot pixel:</c>, in the run's language.</returns>
     private static string HotLimitWords(Figures g) =>
         DarkSeriesAnalyzer.HotLifted(Th.HotAdu, g.Norm)
-            ? T($"above {F(DarkReport.HotLimit(g.Darks), 0)} ADU-eq ({F(Th.MinHotAdu, 0)} ADU in the file: the limit is {F(Th.HotAdu, 0)} ADU-eq, but never under {F(Th.MinHotAdu, 0)} ADU in the file, so that noise is not counted as hot pixels)",
-                $"peste {F(DarkReport.HotLimit(g.Darks), 0)} ADU-eq ({F(Th.MinHotAdu, 0)} ADU in fisier: pragul e {F(Th.HotAdu, 0)} ADU-eq, dar niciodata sub {F(Th.MinHotAdu, 0)} ADU in fisier, ca zgomotul sa nu fie numarat ca pixeli fierbinti)")
+            ? T($"above {DarkReport.HotLimitText(g.Darks)} ADU-eq ({F(Th.MinHotAdu, 0)} ADU in the file: the limit is {F(Th.HotAdu, 0)} ADU-eq, but never under {F(Th.MinHotAdu, 0)} ADU in the file, so that noise is not counted as hot pixels)",
+                $"peste {DarkReport.HotLimitText(g.Darks)} ADU-eq ({F(Th.MinHotAdu, 0)} ADU in fisier: pragul e {F(Th.HotAdu, 0)} ADU-eq, dar niciodata sub {F(Th.MinHotAdu, 0)} ADU in fisier, ca zgomotul sa nu fie numarat ca pixeli fierbinti)")
             : T($"above {F(Th.HotAdu, 0)} ADU-eq ({F(Th.HotAdu * g.Norm, 0)} ADU in the file)", $"peste {F(Th.HotAdu, 0)} ADU-eq ({F(Th.HotAdu * g.Norm, 0)} ADU in fisier)");
 
     /// <summary>
@@ -236,8 +236,8 @@ internal static class ScaleReport
         // maps are named as the window shows them and as the export writes them (CR-027)
         // on a set whose settings raise the hot limit the paragraph says so, and what it comes to (R-033)
         string raised = !DarkSeriesAnalyzer.HotLifted(Th.HotAdu, g.Norm) ? "" : T(
-            $", but never under {F(Th.MinHotAdu, 0)} ADU in the file, so that noise is not counted: on this set that makes {F(DarkReport.HotLimit(d), 0)} ADU-eq",
-            $", dar niciodata sub {F(Th.MinHotAdu, 0)} ADU in fisier, ca zgomotul sa nu fie numarat: pe acest set asta inseamna {F(DarkReport.HotLimit(d), 0)} ADU-eq");
+            $", but never under {F(Th.MinHotAdu, 0)} ADU in the file, so that noise is not counted: on this set that makes {DarkReport.HotLimitText(d)} ADU-eq",
+            $", dar niciodata sub {F(Th.MinHotAdu, 0)} ADU in fisier, ca zgomotul sa nu fie numarat: pe acest set asta inseamna {DarkReport.HotLimitText(d)} ADU-eq");
         string p4 = T(
             $"The thresholds: a pixel is hot above {F(Th.HotAdu, 0)} ADU-eq{raised}. On the maps (the window's Maps tab, or the {DarkOutputs.MapFiles} files among the written ones), a light leak is obvious above {F(Th.LeakAdu, 1)} ADU-eq (the threshold of the analysis made by hand). "
             + $"Constant light on a side counts above {F(Th.LeakConstantAdu, 2)} ADU-eq, and only if it is more than {F(Th.LeakConstantSigmas, 0)} times what the measurement can be off by. Light on a single frame counts above {F(Th.LeakFrameAdu, 1)} ADU-eq, and only if it is more than {F(Th.LeakFrameSigmas, 0)} times what a frame differs from the others on average. "

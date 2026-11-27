@@ -217,7 +217,8 @@ internal static class Program
             // The progress line, if one was being written, is cleared first.
             string message = e is AggregateException a ? string.Join("; ", a.Flatten().InnerExceptions.Select(x => x.Message).Distinct(StringComparer.Ordinal)) : e.Message;
 
-            // The stack lives in the log; stderr keeps its one line, the same the window shows.
+            // The stack lives in the log; stderr keeps its one line, the same the window shows
+            // (but for a refused --out, which the window words without the option, ADR 0077).
             Log.Error(e, "run failed: mode=" + mode);
             progress.Clear();
             stderr.WriteLine(T("ERROR: ", "EROARE: ") + message);

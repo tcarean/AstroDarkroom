@@ -659,6 +659,46 @@ public partial class LoggingTests
         Assert.Contains("darks ended without an outcome after #", Timeless(capture));
     }
 
+    /// <summary>
+    /// CR-033: the console logs each file of an earlier export it removed, and for one it could not remove (here a
+    /// read-only one) a Warn line with the system's exception, which stdout does not carry; the exit code stays 0.
+    /// </summary>
+    [Fact]
+    public void R101_TheConsoleLogsTheFilesOfAnEarlierExportItRemovedAndTheOneItCouldNot()
+    {
+        using SessionFixture s = new SessionFixture().WithDarkSeries(3, i => new SyntheticDark { Seed = 100 + i }, biases: 2);
+        using SessionFixture library = new SessionFixture().WithDarkSeries(3, i => new SyntheticDark { Seed = 200 + i }, inSubfolder: false);
+        using TempWorkspace outDir = new();
+        Assert.Equal(0, Cli.Run(s.Root, "--threads", "2", "--out", outDir.Dir).Code);
+        string kept = Path.Combine(outDir.Dir, DarkOutputs.BiasesCsvName);
+        File.SetAttributes(kept, FileAttributes.ReadOnly);
+        try
+        {
+            using LogCapture capture = LogCapture.Start();
+
+            (int code, string stdout, _) = Cli.Run(library.Root, "--threads", "2", "--out", outDir.Dir);
+
+            Assert.Equal(0, code);
+            Assert.True(File.Exists(kept));
+            Assert.Equal(
+                [
+                    "removed " + Path.Combine(outDir.Dir, DarkOutputs.BiasMapName) + ", left by an earlier export",
+                    "removed " + Path.Combine(outDir.Dir, DarkOutputs.DarkMinusBiasMapName) + ", left by an earlier export",
+                ],
+                capture.Events.Where(e => e.Logger == "Cli" && e.Level == LogLevel.Info && e.Message.StartsWith("removed ", StringComparison.Ordinal)).Select(e => e.Message));
+            LogCapture.Captured left = Assert.Single(capture.Events, e => e.Level >= LogLevel.Warn);
+            Assert.Equal("Cli", left.Logger);
+            Assert.Equal("could not remove " + kept + ", left by an earlier export; the user is told", left.Message);
+            Assert.IsType<UnauthorizedAccessException>(left.Exception);
+            Assert.Contains("    -> ATENTIE: " + kept + " e ramas de la o rulare mai veche si nu s-a putut sterge (poate e deschis in alt program); nu e al rularii asteia\n", stdout, StringComparison.Ordinal);
+            Assert.DoesNotContain(left.Exception!.Message, stdout, StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.SetAttributes(kept, FileAttributes.Normal);
+        }
+    }
+
     /// <summary>A refused argument is a Warn line with the message the user was shown, in the language it was shown in (R-101).</summary>
     [Fact]
     public void R101_ARefusedOptionIsLoggedAtWarnAsShown()

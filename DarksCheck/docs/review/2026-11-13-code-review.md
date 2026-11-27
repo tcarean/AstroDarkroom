@@ -176,6 +176,8 @@ each pair has the same defect unless the entry says otherwise.
 | CR-086 | 3 | some setups | to measure | The lights table still cuts a light's error and its own note with `…` in its last column | open |
 | CR-087 | 1 | rare | owner | A stack made of a single light is given two noises, with the mean and with the median, and a master made of a single dark more noise than that dark | open |
 | CR-088 | 1 | common | owner | The noise of a light that check 9 judges by reads 2 to 9 % above the noise from one frame to the next, so check 9 asks for a few darks too few | rejected: the owner keeps the figure; check 9 already counts the worst case, without dithering |
+| CR-089 | 3 | some setups | confirmed | A FITS with decimals is still told that its file's values go up 1 by 1 ADU, and a folder that mixes float and whole-number FITS is described by its first frame | open |
+| CR-090 | 3 | some setups | confirmed | Biases without a colour order beside darks with one get `P1` to `P4` with no word on what they are; the lights' CSV is named by the darks' positions; the unreadable-biases warning names `--out` in the window | open |
 
 The files copied from LightsCheck have their own entries, CP-1 to CP-12, in their own section;
 five of them are of severity 1.
@@ -710,7 +712,7 @@ five of them are of severity 1.
   the window's user never typed.
 - Deliberate: R-074 ("proposing the session root", "refused with the `--out` message").
 - Evidence: owner.
-- Status: fixed b29d74d2 (the owner's choice: the dialog starts in the nearest folder above the open one that the export accepts, `DarkOutputs.ProposedFolder`, and the window's refusal names no option, `ERROR: the files cannot be written into the session's folder or one inside it (...): nothing is written there. Choose a folder outside it.`; the console keeps `--out`; the refusal is an `OutputFolderRefusedException` that carries both sentences; R-074, R-127, ADR 0077. Four tests pinned the console's words in the window and three the exception's exact type, and were rewritten with the rule. The dialog itself is not driven by a test: the folder it is given is)
+- Status: fixed b29d74d2 (the owner's choice: the dialog starts in the nearest folder above the open one that the export accepts, `DarkOutputs.ProposedFolder`, and the window's refusal names no option, `ERROR: the files cannot be written into the session's folder or one inside it (...): nothing is written there. Choose a folder outside it.`; the console keeps `--out`; the refusal is an `OutputFolderRefusedException` that carries both sentences; R-074, R-127, ADR 0077. Four tests pinned the console's words in the window, and three lines of two tests the exception's exact type; they were rewritten with the rule. The dialog itself is not driven by a test: the folder it is given is)
 
 ### CR-032 The hot-pixel limit the texts name is not the one the counts were taken at
 
@@ -730,7 +732,7 @@ five of them are of severity 1.
   10: 800; above 20: 800`, the same count twice.
 - Test: `R080_TheScaleSectionExplainsTheAduOfTheOpenSet` runs at factor 1 only.
 - Evidence: confirmed.
-- Status: fixed 2aad898e (a text that names a hot-pixel limit names the one the pixels were counted at, `DarkSeriesAnalyzer.HotLevelEq`: the scale section's row and fourth paragraph say why it is not 20, check 6 gives limits counted alike once and says which levels they stand for, and the row's name, the verdict, the frames table's last column and its hint, check 2's `not in the master` row and its two tables, and the partner's `shared pixels` row follow, each limit as counted on its own set; the window's sentence under the Hot pixels tab's title no longer names 20; texts approved by the owner; no count and no constant changed, no golden changed; R-033, ADR 0078. Left: the CSVs' column names `_above10` .. `_above500`, which R-026 now explains)
+- Status: fixed 2aad898e (a text that names a hot-pixel limit names the one the pixels were counted at, `DarkSeriesAnalyzer.HotLevelEq`: the scale section's row and fourth paragraph say why it is not 20, check 6 gives limits counted alike once and says which levels they stand for, and the row's name, the verdict, the frames table's last column and its hint, check 2's `not in the master` row and its two tables, and the partner's `shared pixels` row follow, each limit as counted on its own set; the window's sentence under the Hot pixels tab's title no longer names 20; texts approved by the owner; no count and no constant changed, no golden changed; R-033, ADR 0078. Completed by the review of the branch: a raised limit that rounds onto a threshold's own number, 19.7 or 20.1 for 20, printed as that threshold, twice in one row at ISO 400 and 30.5 s; it keeps a decimal, `DarkReport.LimitText`. Left: the CSVs' column names `_above10` .. `_above500`, which R-026 now explains)
 
 ### CR-033 An export into a folder that holds an earlier export leaves that export's files beside the new ones
 
@@ -1897,6 +1899,49 @@ Entries added after the review, by the task that met them (ADR 0052, point 7).
   needed: `/validate`, and the three pairs before and after.
 - Evidence: owner (the excess is measured; whether to correct it is a choice).
 - Status: rejected: the owner's choice of 2026-11-26, the option recommended: the figure stays as it is. Check 9 already counts the worst case the other way, a stack without dithering, and says so, which on a dithered session outweighs a few percent; the limit of 10 % is a round choice, not a measure; and what the method adds is itself known only to a few percent (9 % by R-067, 2 to 9 % measured on real lights, 12 % on the synthetic ones), so a correction would not make a verdict truer. Decision 4 of ADR 0075
+
+### CR-089 A FITS with decimals is still told that its file's values go up 1 by 1 ADU, and a folder that mixes float and whole-number FITS is described by its first frame
+
+- Where: `Report/ScaleReport.cs` (`Rows`, the `value step` row; `Paragraphs`, the first
+  paragraph's `The file goes up N by N ADU`); `Report/DarkReport.cs` (`HeaderRows`, the same
+  row); the step from `DarkSeriesAnalyzer` (`QuantStep`, read on the 16-bit mosaic);
+  `Analysis/FrameStack.cs` (`Load`: the frame that sets the geometry sets `FloatScale`).
+- What happens: since CR-035 the `file` row and the first paragraph say that a float file's
+  values have decimals, and that the program multiplies them or takes them as ADU. The step is
+  read after the values are rounded to whole numbers (`ToUshort`), so it is the program's, yet
+  the row and the paragraph, two sentences on, call it the file's.
+- Also: whole-number FITS and float FITS in one folder, or float frames of which some read as
+  on 0 .. 1 and some as in ADU, all have a white of 65535 and no black, so `SameScale` keeps
+  them in one stack; the scale section then describes the whole set by the frame that set the
+  geometry (`16 bits`, or `from 0 to 1 in the file`).
+- Should: for a float file the step said to be the program's, or left out; a mixed folder
+  said to be mixed, or refused as files of another scale are (R-020). A text change: shown to
+  the owner first.
+- Test: `FloatFitsTests` reads the `file` row and the first paragraph's opening only.
+- Found by the review of the branch that fixed CR-035, 2026-11-27. Older than that branch.
+- Evidence: confirmed (read; not run).
+- Status: open
+
+### CR-090 Biases without a colour order beside darks with one get `P1` to `P4` with no word on what they are; the lights' CSV is named by the darks' positions; the unreadable-biases warning names `--out` in the window
+
+- Where: `Report/DarkReport.cs` (`HeaderLine`: the names `P1` to `P4` are explained only when
+  the darks give no colour order; `ReadNoise` lists the biases' planes by the biases' own
+  names; `HeaderRows`: `the list is in darkscheck-biases.csv, written with --out`);
+  `Report/DarkOutputs.cs` (`WriteAll` hands `LightsCsv` the darks' plane names).
+- Case: RGGB darks with biases that carry no `BAYERPAT`: check 5's read-noise row reads `P1 ..
+  P2 .. P3 .. P4 ..` and the biases' CSV has `P1_` columns, while the `=== DARKS` line says
+  `colour filters RGGB` and nothing explains the names. Lights whose colour order differs from
+  the darks', or that give none: their CSV columns are named as the darks' are.
+- Also: the warning for biases that could not be read ends `written with --out`, and the
+  window shows the same row: an option the window's user never typed, as in CR-031.
+- Should: the names explained where they appear, or biases of another colour order than the
+  darks' said to be so; the lights' columns named from the lights; the warning worded for the
+  window. Text changes: shown to the owner first.
+- Test: none; `NoColourOrderTests` leaves the order out of darks, biases and lights together.
+- Found by the review of the branch that fixed CR-031 and CR-034, 2026-11-27. The first is
+  new with `P1` to `P4` (before, the row read `CFA[0,0] ..`); the other two are older.
+- Evidence: confirmed (read; not run).
+- Status: open
 
 ## How the list is used
 

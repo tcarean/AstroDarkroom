@@ -174,7 +174,8 @@ they only set it. The `Partner` and `LightsFrom` setters alone run nothing.
 - the two tables take `DarkReport.FrameRows` and `LightRows` as `FrameRowVm` / `LightRowVm`,
   the console's cells as they are, with the unit note of the table header (`[pixelii verzi G1; ...]`, `[G1; ...]` for the lights) on
   a wrapped line under the frames table's title and as the lights table's last column's header, and the hints of `zgomot` and `>20` set from the core with it
-  (`NoiseHeaderTip`, `HotHeaderTip`), since they name the series' pixels; a dark row's `Off` is set when the core gave it a `Note` (a frame
+  (`NoiseHeaderTip`, `HotHeaderTip`), since they name the series' pixels, and so is the last column's own name
+  (`HotHeader`, from `DarkReport.HotColumnHeader`: `>20`, or the limit a short or low-ISO set was counted at, R-033; `>20` again when the result is forgotten); a dark row's `Off` is set when the core gave it a `Note` (a frame
   off the end of the series, R-023), and `FramesView` then tints the row (`FrameRowGrid`, the note as
   its tooltip), colours the `sfarsit` cell bold (`EndCell`) and shows the note on a second
   row of the row's grid, under the cells and spanning them, all in the attention colour of

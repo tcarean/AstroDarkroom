@@ -61,6 +61,27 @@ public class HotLimitTests
     }
 
     [Fact]
+    public void R033_ALimitIsPrintedSoThatItIsNotTakenForAnotherThreshold()
+    {
+        // not raised: the level
+        Assert.Equal("20", DarkReport.LimitText(20, 20));
+        Assert.Equal("500", DarkReport.LimitText(500, 500));
+        // raised to a figure that is no threshold's: whole
+        Assert.Equal("30", DarkReport.LimitText(30, 20));
+        Assert.Equal("17", DarkReport.LimitText(16.67, 10));
+        Assert.Equal("80", DarkReport.LimitText(80, 50));
+        // raised to a figure that rounds onto a threshold's number: the decimals that tell it apart
+        Assert.Equal("19.7", DarkReport.LimitText(19.672, 10));
+        Assert.Equal("20.1", DarkReport.LimitText(20.134, 20));
+        Assert.Equal("49.6", DarkReport.LimitText(49.6, 20));
+        Assert.Equal("20.04", DarkReport.LimitText(20.04, 20));
+        Assert.Equal("100.3", DarkReport.LimitText(100.3, 50));
+        // raised exactly onto a threshold: it is that threshold's limit
+        Assert.Equal("20", DarkReport.LimitText(20, 10));
+        Assert.Equal("50", DarkReport.LimitText(5 / 0.1, 20));
+    }
+
+    [Fact]
     public void R033_Check6NamesEachLimitOnceAsItWasCounted()
     {
         using SessionFixture s = Short(exposure: 20);
@@ -116,6 +137,45 @@ public class HotLimitTests
         {
             Assert.EndsWith("so that noise is not counted: 10 is counted as 20]", Check(r, ReportCheck.HotPixels)[0].Value, StringComparison.Ordinal);
         }
+    }
+
+    /// <summary>
+    /// The review of the branch: a raised limit was printed without decimals, so one that rounds onto a
+    /// threshold's own number read as that threshold. At ISO 400 and 30.5 s, 10 ADU-eq is raised to 19.7, which
+    /// printed `20` beside the real 20: `above 20: ...; above 20: ...`, the duplicate the entry was about. At 29.8
+    /// s, 20 ADU-eq is raised to 20.1, and the texts explained a raise from 20 to `20`.
+    /// </summary>
+    [Fact]
+    public void R033_ARaisedLimitThatRoundsOntoAThresholdKeepsADecimal()
+    {
+        using SessionFixture above = Short(exposure: 30.5);
+        DarkSeriesResult a = Run(above);
+        Assert.Equal(
+            "peste 19.7: 4; peste 20: 4; peste 50: 2; peste 100: 2; peste 500: 1  [pixeli ai masterului, ADU-eq peste negru, toate culorile; pe acest set niciun prag nu coboara sub 19.7 ADU-eq (5 ADU in fisier), ca zgomotul sa nu fie numarat: 10 se numara ca 19.7]",
+            Check(a, ReportCheck.HotPixels)[0].Value);
+        // 20 itself is not raised there
+        Assert.Equal("pe culori, peste 20", Check(a, ReportCheck.HotPixels)[1].Label);
+        Assert.Equal(">20", DarkReport.HotColumnHeader(a));
+
+        using SessionFixture under = Short(exposure: 29.8);
+        DarkSeriesResult u = Run(under);
+        IReadOnlyList<ReportRow> hot = Check(u, ReportCheck.HotPixels);
+        Assert.Equal(
+            "peste 20.1: 4; peste 50: 2; peste 100: 2; peste 500: 1  [pixeli ai masterului, ADU-eq peste negru, toate culorile; pe acest set niciun prag nu coboara sub 20.1 ADU-eq (5 ADU in fisier), ca zgomotul sa nu fie numarat: 10 si 20 se numara ca 20.1]",
+            hot[0].Value);
+        Assert.Equal("pe culori, peste 20.1", hot[1].Label);
+        Assert.StartsWith("OK (informativ): 4 pixeli peste 20.1 ADU-eq in ", hot[^1].Value, StringComparison.Ordinal);
+        Assert.Equal(">20.1", DarkReport.HotColumnHeader(u));
+        Assert.EndsWith("  latura >20.1   " + DarkReport.FrameTableNote(u), DarkReport.FrameTableHeader(u), StringComparison.Ordinal);
+        Assert.StartsWith("cati pixeli din cadru trec de 20.1 ADU-eq, ", DarkReport.HotColumnTip(u), StringComparison.Ordinal);
+        Assert.StartsWith(
+            "pixel fierbinte: peste 20.1 ADU-eq (5 ADU in fisier: pragul e 20 ADU-eq, dar niciodata sub 5 ADU in fisier, ca zgomotul sa nu fie numarat ca pixeli fierbinti); ",
+            RowOf(ScaleReport.Rows(u), "praguri pe set"),
+            StringComparison.Ordinal);
+        Assert.StartsWith(
+            "Pragurile: un pixel e fierbinte peste 20 ADU-eq, dar niciodata sub 5 ADU in fisier, ca zgomotul sa nu fie numarat: pe acest set asta inseamna 20.1 ADU-eq. Pe harti ",
+            ScaleReport.Paragraphs(u)[3],
+            StringComparison.Ordinal);
     }
 
     [Fact]

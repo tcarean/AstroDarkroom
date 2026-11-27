@@ -110,6 +110,34 @@ public class FloatFitsTests
         Assert.DoesNotContain(english ? "16 bits" : "16 biti", file + first, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// A session whose darks and biases are float FITS: the darks' black comes from the biases (R-041), another
+    /// way through the stack's making, and the row still says how the files were read.
+    /// </summary>
+    [Fact]
+    public void R080_AFloatSessionWithBiasesStillSaysHowItWasRead()
+    {
+        using TempWorkspace ws = new();
+        foreach ((string folder, int frames, double exposure) in new[] { ("darks", 3, 120.0), ("biases", 2, 0.0002) })
+        {
+            Directory.CreateDirectory(Path.Combine(ws.Dir, folder));
+            for (int i = 0; i < frames; i++)
+            {
+                int k = i;
+                string[] cards = [.. SessionFixture.Cards(SessionFixture.FirstStart.AddSeconds((folder == "darks" ? 0 : -3600) + (i * 120)), exposure, 400), .. FitsTestData.BayerCards("RGGB")];
+                File.WriteAllBytes(
+                    Path.Combine(ws.Dir, folder, $"DSC_{i + 1:0000}.fit"),
+                    FitsTestData.BuildFits(64, 48, (x, y) => (200 + ((x + (2 * y) + k) % 5)) / 65535.0, bitpix: -32, extraCards: cards));
+            }
+        }
+
+        DarkSeriesResult r = Run(ws);
+        Assert.NotNull(r.Biases);
+        Assert.Contains("negrul luat din bias-uri", r.Darks.ScaleSource, StringComparison.Ordinal);
+        Assert.Equal(FloatScale.Unit, r.Darks.FloatScale);
+        Assert.StartsWith("valori cu zecimale (virgula mobila), de la 0 la 1 in fisier; ", ScaleReport.Rows(r)[0].Value, StringComparison.Ordinal);
+    }
+
     /// <summary>A FITS of whole numbers and a raw are no float files: their row keeps its bits.</summary>
     [Fact]
     public void R080_AFitsOfWholeNumbersKeepsItsBits()

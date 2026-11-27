@@ -311,6 +311,15 @@ public class FolderIdentityTests
         Assert.True(Same(Path.Combine(ws.Dir, "biblioteca"), DarkOutputs.ProposedFolder(inside, null)));
         Assert.True(Same(ws.Dir, DarkOutputs.ProposedFolder(inside, Path.Combine(ws.Dir, "biblioteca"))));
 
+        // lights chosen from a lights\ folder beside the session stand for the folder around them (R-055), which is
+        // the folder above the session: one more level up again
+        string lights = Path.Combine(ws.Dir, "biblioteca", "lights");
+        Directory.CreateDirectory(lights);
+        File.WriteAllBytes(Path.Combine(lights, "light_0001.fit"), SessionFixture.Frame(SessionFixture.FirstStart.AddSeconds(-3600), 120, 400));
+        SessionFolder withLights = SessionFolder.Open(night, lightsFrom: lights);
+        Assert.True(Same(ws.Dir, DarkOutputs.ProposedFolder(withLights, null)), DarkOutputs.ProposedFolder(withLights, null));
+        Assert.Throws<OutputFolderRefusedException>(() => DarkOutputs.CheckOut(withLights, null, Path.Combine(ws.Dir, "biblioteca")));
+
         // nothing above can be written into (the partner is the whole drive): no folder is proposed
         Assert.Null(DarkOutputs.ProposedFolder(inside, Path.GetPathRoot(ws.Dir)));
     }

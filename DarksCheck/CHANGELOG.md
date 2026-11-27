@@ -396,7 +396,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   but never under 5 ADU in the file, so that noise is not counted as hot pixels)`, check 6
   gives each limit once and says which thresholds it stands for, and its verdict, the frames
   table's last column, check 2's rows and the partner's `shared pixels` row name the limit
-  used. No count changed, and at the usual settings every text is as it was (R-033, ADR 0078;
+  used. A raised limit that would read as another threshold's number keeps a decimal (`above
+  19.7`, `above 20.1`). No count changed, and at the usual settings every text of the report
+  is as it was; the window's sentence under the title of the Hot pixels tab now says that the
+  lowest thresholds are raised on such a series, and no longer names 20 (R-033, ADR 0078;
   CR-032).
 
 - `Write the files...` opens its dialog in the folder above the one opened, where it opened in
