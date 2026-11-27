@@ -164,7 +164,8 @@ namespace FlatCheck.Wpf
                 }
 
                 // The pattern is the session's: the console's default with the master's
-                // extension (R-083). Asked once, so the line, the run and the list agree.
+                // extension (R-083), the same property LightSeries() above listed by. One
+                // value here for the line and for the run.
                 string pattern = session.LightPattern;
                 Source = T($"{session.ProcessDir}   ({files.Count} frames, pattern {pattern})",
                            $"{session.ProcessDir}   ({files.Count} cadre, tipar {pattern})");

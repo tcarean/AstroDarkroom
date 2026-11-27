@@ -133,7 +133,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
           <TextBlock Style="{StaticResource Faint}" Text="{Binding Source}"
                      TextTrimming="CharacterEllipsis" />
-          <!-- two masters in the folder (masters/ and process/): it says which one was taken -->
+          <!-- more than one master in the folder (masters/ and process/, or two FITS extensions): it says which one was taken -->
           <TextBlock Margin="0,6,0,0" Foreground="#F0C674" TextWrapping="Wrap" FontSize="12"
                      Text="{Binding SourceWarning}"
                      Visibility="{Binding HasSourceWarning, Converter={StaticResource BoolToVis}}" />

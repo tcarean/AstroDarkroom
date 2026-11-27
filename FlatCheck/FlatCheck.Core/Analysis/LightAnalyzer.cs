@@ -70,8 +70,8 @@ namespace FlatCheck
         /// is under the threshold; the contaminants, stars and nebulosity, add only positive
         /// signal, so only the top is cut. A tile whose value is not a finite number (NaN or
         /// infinite: a float light with pixels that hold no value) is in no round: one such
-        /// value in the first round's sums would make every residual and the threshold NaN,
-        /// and the clip would then keep no tile at all.
+        /// value in a round's sums would make every residual and the threshold NaN, and the
+        /// clip would then keep no tile at all.
         /// </summary>
         /// <param name="V">The tiles' background values; NaN and infinite ones are left
         /// out.</param>
@@ -119,7 +119,9 @@ namespace FlatCheck
                 var absdev = kept.Select(x => Math.Abs(x - medr)).ToList();
                 double s = 1.4826 * Stats.Percentile(absdev, 50);
                 double thr = 2.5 * Math.Max(s, 1e-9);
-                for (int i = 0; i < n; i++) keep[i] = res[i] < thr;
+                // A tile without a value stays out: its residual is NaN or +infinity, which
+                // pass no threshold, or -infinity, which passes every one and would come back.
+                for (int i = 0; i < n; i++) keep[i] = double.IsFinite(V[i]) && res[i] < thr;
             }
             return (coef, used);
         }

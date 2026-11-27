@@ -643,6 +643,33 @@ public class ExposureAnalyzerTests
     }
 
     /// <summary>
+    /// R-042: the run itself refuses, before a line of the report is written. A frame as the
+    /// raw reader gives it for an X-Trans file stands in for the file; the same frame as a
+    /// Bayer mosaic is measured.
+    /// </summary>
+    [Fact]
+    public void R042_TheRunRefusesAnXTransFrameBeforeItReportsAnything()
+    {
+        var report = new StringWriter();
+        LoadedFrame Frame(RawMosaic mosaic) => new()
+        {
+            Image = TestImages.FlatCfa(N, N, 2000),
+            Scale = new ExposureScale(3827, 150, "libraw (exact)"),
+            RawMosaic = mosaic,
+        };
+
+        var e = Assert.Throws<InvalidOperationException>(
+            () => ExposureRun.Execute("DSCF0001.RAF", null, null, false, report, load: _ => Frame(RawMosaic.XTrans)));
+
+        Assert.Contains("DSCF0001.RAF vine de la un senzor X-Trans", e.Message);
+        Assert.Equal("", report.ToString());
+
+        var measured = ExposureRun.Execute("DSC_0001.NEF", null, null, false, report, load: _ => Frame(RawMosaic.Bayer));
+        Assert.True(measured.Result.IsCfa);
+        Assert.Contains("VERDICT", report.ToString());
+    }
+
+    /// <summary>
     /// R-041 from the console: the refusal is one line on stderr, exit 1, and no verdict is
     /// printed. A 12-bit FITS (the white is guessed 4095) with --black 8192.
     /// </summary>

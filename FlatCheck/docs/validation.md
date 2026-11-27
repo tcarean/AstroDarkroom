@@ -164,7 +164,8 @@ call a red and a blue position green.
 
 The eight raws of V-041 to V-048 read RGGB, with their greens level too (Canon EOS 6D 19.1 /
 19.2 %, EOS 7D Mark II 22.1 / 22.1, EOS R5 Mark II 9.0 / 9.0, EOS R6 5.7 / 5.7, Pentax K-70 2.6
-/ 2.6, Sony ILCE-7M3 11.0 / 11.0). Every one of the nine has even margins, so the order is the
+/ 2.6, Sony ILCE-7M3 11.0 / 11.0; the two D3300 raws, in ADU above the black level as the test
+prints them, 977 / 977 and 1638 / 1638). Every one of the nine has even margins, so the order is the
 same whether the margins are added to the mask or not; no raw with an odd margin was found
 (ADR 0123 lists the two other Canon files tried).
 

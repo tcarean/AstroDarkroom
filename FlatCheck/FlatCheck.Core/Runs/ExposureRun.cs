@@ -54,6 +54,8 @@ namespace FlatCheck
         /// from a panel's.</param>
         /// <param name="report">Where the report's text is written.</param>
         /// <param name="withPreview">True to decode the camera's preview as well.</param>
+        /// <param name="load">The frame loader; null for <see cref="ImageLoader.Load(string)"/>.
+        /// A test hands in a fabricated frame where a real raw would be needed.</param>
         /// <returns>The exposure result, with the decoded preview when asked for; no
         /// map.</returns>
         /// <exception cref="InvalidOperationException">The file is a raw whose sensor is not a
@@ -61,11 +63,11 @@ namespace FlatCheck
         /// (<see cref="ExposureAnalyzer.Analyze"/>).</exception>
         internal static RunOutcome<ExposureResult> Execute(
             string path, double? sat, double? black, bool sky, TextWriter report,
-            bool withPreview = false)
+            bool withPreview = false, Func<string, LoadedFrame> load = null)
         {
             using RunClock clock = RunClock.Start(Log, "expo", path + " sat=" + LogText.Num(sat) + " black=" + LogText.Num(black)
                                                    + " sky=" + LogText.Yes(sky) + " preview=" + LogText.Yes(withPreview));
-            LoadedFrame f = ImageLoader.Load(path);
+            LoadedFrame f = load != null ? load(path) : ImageLoader.Load(path);
             clock.Lap("load");
             RefuseUnlessBayer(f, path);
             PreviewImage preview = withPreview ? PreviewReader.Decode(f.Preview) : null;

@@ -2,6 +2,7 @@
 
 Date: 2026-11-27
 Status: accepted 2026-11-27
+Supersedes: 0034 in part (the single name `pp_flat_stacked.fit`; the card printing both paths)
 
 ## Context
 
@@ -68,7 +69,8 @@ The owner's choices of 2026-11-26 and 27:
   pattern looked for and says the extension is the master's.
 - `SirilSession.FlatMasterName` stays the `.fit` name, for the texts. Left as it is: the
   Synthetic tab's lead text names `pp_flat_stacked_synthetic.fit` whatever the master's
-  extension.
+  extension, and so does R-087.
+- With three or more masters the warning names the newest and the next one, not all of them.
 - Two tests changed with the requirement:
   `R080_WithNoMasterAnywhereThePathIsNullAndBothPlacesAreNamed` (the paths looked at are six,
   not two) and `WithTwoMastersTheNewerIsAnalysedAndAWarningNamesBoth` (the warning's word,

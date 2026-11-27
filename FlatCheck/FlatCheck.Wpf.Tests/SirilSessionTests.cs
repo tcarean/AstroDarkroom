@@ -216,6 +216,9 @@ public class SirilSessionTests
         Assert.Contains(fits, warning);
         Assert.Contains(fit, warning);
         Assert.DoesNotContain("in masters/ si in process/", warning);
+        using (Ui.Use(UiLanguage.English))
+            Assert.StartsWith("There is MORE THAN ONE flat master in this folder - more than one preprocessing run.",
+                              SessionMessages.TwoFlatMasters(lookup));
     }
 
     /// <summary>R-080: the synthetic flat is never the master, under any extension: the names

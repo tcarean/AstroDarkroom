@@ -214,14 +214,16 @@ public class LightAnalyzerTests
 
     /// <summary>
     /// R-030, the review's CR-031: a tile whose background is not a number is left out of the
-    /// fit from the first round, so the fit is the one made without it. It used to enter the
+    /// fit in every round, so the fit is the one made without it. It used to enter the
     /// first round's sums, which made every residual and the clip's threshold NaN: no tile
     /// passed the clip, the second round had nothing to fit, and the light was refused as
-    /// having too few usable tiles.
+    /// having too few usable tiles. Minus infinity is the row that needs "every round": left
+    /// out of the first round alone, its residual passes any threshold and it comes back.
     /// </summary>
     [Theory]
     [InlineData(double.NaN)]
     [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
     public void R030_ATileWithoutAValueIsLeftOutOfTheFit(double bad)
     {
         const int Side = 20, Hole = 137;
@@ -263,7 +265,9 @@ public class LightAnalyzerTests
         Assert.Equal(whole.RadPct, r.RadPct, 1);
         Assert.Equal(whole.Verdict, r.Verdict);
         Assert.Equal(whole.TotalTiles, r.TotalTiles);
-        Assert.InRange(r.KeptTiles, r.TotalTiles / 2, r.TotalTiles - 1);
+        // the patch covers about 30 tiles of 6 x 6 prepared pixels; the same frame without
+        // it keeps all but the ones the clip cuts, so the difference is the patch's tiles
+        Assert.InRange(whole.KeptTiles - r.KeptTiles, 20, 32);
     }
 
     /// <summary>R-030: a light with no value anywhere is still refused, with the sentence

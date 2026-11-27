@@ -34,7 +34,8 @@
 //
 // The parsing part receives the config's TEXT and two disk functions, so it can be tested
 // without the registry, without Siril and without a real %LOCALAPPDATA%. Locate() is the only
-// one that touches the machine.
+// one that looks for Siril on the machine; ScriptsOf, which it calls, lists the script folders
+// it is given, and is tested on folders made for the test.
 
 using System;
 using System.Collections.Generic;

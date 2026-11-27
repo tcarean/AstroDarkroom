@@ -189,3 +189,56 @@ where a line names these), checked with `scripts/check-design.ps1 -Since main`; 
   this machine's config (9 scripts).
 - Then a subagent review of the branch, its findings applied, a second review of those fixes,
   and only then the merge proposed and asked.
+
+## What deviated (written at wrap-up, 2026-11-27)
+
+- **The commits.** e3036ce5 (CR-031), 0b659fe6 (CR-032), af16ef5a (CR-033), ada6d835 (CR-035),
+  d128b55d (CR-034); the commit after them closes the entries in the list and applies the
+  first review.
+- **The order and the ADR numbers.** CR-035 was done before CR-034, which waited for a second
+  answer from the owner, so CR-035's record is ADR 0125 and CR-034's is ADR 0126, the other way
+  round from this plan.
+- **CR-034, the lights.** The plan took the lights under the three extensions together, through
+  new patterns in `SeriesFinder` and `LightSeriesRun`. The existing test
+  `TheSeriesDoesNotSwallowLongerExtensions` pins that a `.fits` frame beside `.fit` frames is
+  not part of the series, and a folder preprocessed twice under two extensions would give
+  every light twice. Put to the owner on 2026-11-27, who chose the lights with the master's
+  extension: `SirilSession.LightPattern`, and no change in the core or the console. The owner
+  also chose the new wording of the warning for more than one master (`There is MORE THAN ONE
+  flat master in this folder`), since two can now sit in one folder. The table's row "no
+  lights, the Light tab's source line and tip" therefore shows one pattern, the session's.
+- **Tests changed or deleted with the requirement.** `TheCropOriginShiftsTheMosaicPhase`
+  deleted, as planned (CR-032). `R080_WithNoMasterAnywhereThePathIsNullAndBothPlacesAreNamed`:
+  the paths looked at are six. `WithTwoMastersTheNewerIsAnalysedAndAWarningNamesBoth`: the
+  warning's word is `MAI MULTE`, not `DOUA`. The count in
+  `TheTableHasTheThirtyNineScenariosLeftOfTheCrossCheckAndNoTwoShareAGolden` is 41.
+- **Goldens.** One new file, `parity_light_nan_patch.txt`, a snapshot judged like any golden:
+  its radial figure, `+45.57 %`, is the one of `parity_light_undercorrected.txt`, the same
+  frame without the patch, on 1684 instead of 1712 of 1764 tiles. No existing golden changed.
+- **CR-032, the evidence.** As the plan said: no raw with an odd margin exists among the nine
+  at hand or the three Canon files tried, so the fix rests on libraw's source. The cases in
+  `docs/validation.md` are rows of `RawSampleTests` (V-050, V-051), like V-041 to V-048;
+  `docs/validation.json`, which the plan also named, holds runs on masters and was not touched.
+- **CR-035, the requirement's status.** R-088 went from `accepted` to `implemented`: the
+  invariant asks it of a requirement whose tests carry its name. The two `R088_` tests cover
+  the list; the rest of the row is tested under other names. For the owner to confirm.
+- **The review of the branch** (a subagent, read-only, 2026-11-27) found one defect of
+  behaviour, in CR-031: a tile at minus infinity was left out of the first round only, its
+  residual passed the clip and it came back in the second, so such a light was still refused.
+  Fixed: the clip's mask asks for a finite value in every round, with a third row in
+  `R030_ATileWithoutAValueIsLeftOutOfTheFit` that failed first. No defect in the other four.
+  Also applied: the assertion of `R030_ALightWithAPatchWithoutValues_IsMeasuredOnTheRest`
+  (it passed whether or not the patch's tiles were left out); a test that the run itself
+  refuses an X-Trans frame, through a loader handed to `ExposureRun.Execute`, since nothing in
+  the gate tied the run to the refusal; the English of the reworded warning; the section of
+  `modes-expo.md` that had cut another paragraph in two; four comments that still told the old
+  story; the README on the script list and on the synthetic flat's name; the supersession marks
+  between ADR 0034 and ADR 0126; and three "left as it is" lines in the entries (a tile with
+  a few NaN pixels reads a little low, the Exposure tab's card title, a FITS made from an
+  X-Trans raw). Not applied: a window test of the Exposure tab's card for the refusal (the tab
+  shows any exception's message the same way, R-041's included), and a test that
+  `RawReader.Decode` sets the mosaic, which needs a real raw and is the validation case V-051.
+- **`/validate`**, run on the five fix commits before the review's fixes: 38 of 38 large files
+  present and their hashes right, 54 of 54 passed (the 36 cases, the 8 lens rows, the 9
+  colour-order rows and the X-Trans case), 4.2 min; all 262 figures of the 36 cases equal to
+  their records to the last digit.

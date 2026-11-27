@@ -968,7 +968,8 @@ folder and the system's message, instead of empty tabs; the details are in the l
 When the master is missing, the screen that says so has a **Run in Siril** button. It runs the
 script without opening Siril: it starts `siril-cli.exe` from your installation on the session
 folder, with a script from the list of Siril's own script menu (the `.ssf` files ticked in
-*Preferences › Scripts*, plus those in the script folders set there, read from `config.1.4.ini`).
+*Preferences › Scripts*, plus those at the top level of the script folders set there, read from
+`config.1.4.ini`; a script in a subfolder shows only when it is ticked, as in Siril).
 The one proposed is **`OSC_Preprocessing_WithoutDark.ssf`**, from the scripts repository Siril
 downloads: the script for a camera without darks. `OSC_Preprocessing.ssf` from the installation
 works as well; it leaves the master in `masters/`. The window brings no script with it and changes
@@ -1003,7 +1004,7 @@ The window writes these files of its own into the session folder:
 - **`Test result.txt`** and **`flatcheck.png`**, from the Structure tab: the console's output,
   identical (the version banner, the copyright, the report, the map's line), and the map on the
   automatic scale, the same bytes the console would write, whichever scale chip is pressed;
-- **`pp_flat_stacked_synthetic.fit`**, beside the master, when you press **Write synthetic
+- **`pp_flat_stacked_synthetic.fit`** (`.fits` or `.fts` beside such a master), beside the master, when you press **Write synthetic
   flat** in the Synthetic tab, which asks before it overwrites; the file does not become the
   session's master;
 - **`Split result.txt`** and **`flatcheck-split.png`**, from the Split tab: the version banner,
