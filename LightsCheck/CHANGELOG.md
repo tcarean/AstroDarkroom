@@ -6,6 +6,8 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-29
+
 ### Changed
 
 - F1 opens the manual, no longer About, which opens from its button (R-091, ADR 0064). The
