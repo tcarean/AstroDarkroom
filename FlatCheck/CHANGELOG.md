@@ -6,6 +6,8 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-11-29
+
 ### Added
 
 - The window's top bar has a `Help` (`Ajutor`) button, with an icon, between `Choose folder...` and
