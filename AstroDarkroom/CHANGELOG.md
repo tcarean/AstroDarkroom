@@ -6,6 +6,8 @@ and is the version of the whole Astro Darkroom suite (ADR 0002).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-29
+
 ### Changed
 
 - F1 no longer opens "Despre": the about window opens from its button only (R-021, ADR 0030).
