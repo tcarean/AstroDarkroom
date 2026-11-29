@@ -15,7 +15,7 @@
     <!-- The tool's version. It changes only at the owner's word, at a release
          (scripts/release.ps1), never with a feature or a fix (the kit's rule "Version and
          year are the owner's"). -->
-    <Version>1.0.0</Version>
+    <Version>2.0.0</Version>
 
     <!-- The copyright and the licence. <Copyright> ends up in AssemblyCopyrightAttribute,
          from where VersionInfo.Copyright reads it and prints it under the banner. The program

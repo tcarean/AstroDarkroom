@@ -6,6 +6,8 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-11-29
+
 ### Added
 
 - A **Help** (`Ajutor`) button, with an icon, between `Save the report...` and `About`; it and
