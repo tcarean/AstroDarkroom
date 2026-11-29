@@ -6,7 +6,7 @@
   <PropertyGroup>
     <!-- The owner bumps the version by hand, per feature or fix (ADR 0023; the kit's ADR 0029).
          MSBuild carries it into AssemblyInformationalVersion, where VersionInfo reads it. -->
-    <Version>1.1.1</Version>
+    <Version>1.2.0</Version>
 
     <!-- <Copyright> reaches AssemblyCopyrightAttribute, where VersionInfo.Copyright reads it for
          the status bar. The program is GPLv3-or-later; the full text is in LICENSE at the
