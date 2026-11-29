@@ -8,7 +8,7 @@
        copy of the copyright as its fallback, which LicenseNoticeTests holds to this file, so a
        year roll changes both (ADR 0047). -->
   <PropertyGroup>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Copyright>Copyright (C) 2026 Tudor Carean</Copyright>
     <Authors>Tudor Carean</Authors>
     <!-- The program is GPLv3-or-later; the full text is in LICENSE at the project root. -->

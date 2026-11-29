@@ -5,6 +5,8 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-29
+
 ### Added
 
 - A **Help** button with a question-mark icon in the window's band, and F1, open the wiki
