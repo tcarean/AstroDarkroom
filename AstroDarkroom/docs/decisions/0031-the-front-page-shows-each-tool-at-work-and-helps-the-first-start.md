@@ -31,6 +31,12 @@ all four changes proposed in chat, with their wording and the choice of screensh
 - Beside the page, the repository's About fields on GitHub, which the owner sets by hand: a
   description that names the whole suite, free and for Windows, beside Siril; topics for the
   frames, the formats and the platform; the wiki as the website. They are not in the repository.
+- The repository's social preview, the picture GitHub shows when its link is shared, is
+  `Icon/social-preview.png`, 1280 x 640, drawn by `Icon/make_social_preview.py` and uploaded by
+  the owner in the repository's settings. It shows the suite's name and icon, the front page's
+  motto, the six tools with their icons, "Free and open source · Windows" and "Works beside
+  Siril", and the wiki's screenshot of the launcher. It carries no version of its own. At the
+  owner's word it does not name the two languages.
 
 ## Alternatives rejected
 
@@ -50,3 +56,6 @@ all four changes proposed in chat, with their wording and the choice of screensh
   DarksCheck's, the camera that took the frames. ADR 0020 governs the page's text, and the
   alternative texts name neither; the manuals already show the same pictures.
 - The SmartScreen sentence changes if the executables are ever signed.
+- The social preview is drawn from the wiki's screenshot of the launcher, which shows the
+  version it was taken on. When that screenshot or an icon changes, the script runs again and
+  the owner uploads the new picture; GitHub does not read it from the repository.
