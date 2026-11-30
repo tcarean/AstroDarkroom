@@ -46,9 +46,6 @@ sensor was in one number, so you can pick matching darks from your library for a
 
 ![DarksCheck's Summary tab: what was read from the darks, the biases and the lights, then how well the dark fits the lights, ending in an OK verdict](https://raw.githubusercontent.com/wiki/tcarean/AstroDarkroom/img/DarksCheck/Summary1.PNG)
 
-**[Read the DarksCheck manual](https://github.com/tcarean/AstroDarkroom/wiki/DarksCheck)**, with
-pictures.
-
 ### [FlatCheck](https://github.com/tcarean/AstroDarkroom/wiki/FlatCheck): does your flat fix the vignetting, and nothing else?
 
 A flat should remove the dark corners and the dust shadows, and add nothing of its own.
@@ -58,9 +55,6 @@ that it really corrected your lights. It also tells you whether your flats were 
 No master flat yet? It runs Siril's script for you.
 
 ![FlatCheck's Structure tab: a PERFECT verdict, the five tests with their figures, the vignetting against the lens's profiles, and a map of what is left of the flat](https://raw.githubusercontent.com/wiki/tcarean/AstroDarkroom/img/FlatCheck/Structure.PNG)
-
-**[Read the FlatCheck manual](https://github.com/tcarean/AstroDarkroom/wiki/FlatCheck)**, with
-pictures.
 
 ### [LightsCheck](https://github.com/tcarean/AstroDarkroom/wiki/LightsCheck): which frames to keep, and what to change next time
 
@@ -72,9 +66,6 @@ next time.
 
 ![LightsCheck's Rejected tab: 22 frames to leave out of the stack, each with how elongated its stars are and which axis of the mount the trail falls on](https://raw.githubusercontent.com/wiki/tcarean/AstroDarkroom/img/LightCheck/Rejected.PNG)
 
-**[Read the LightsCheck manual](https://github.com/tcarean/AstroDarkroom/wiki/LightsCheck)**, with
-pictures.
-
 ### [ImageVisualCompare](https://github.com/tcarean/AstroDarkroom/wiki/ImageVisualCompare): which version is better?
 
 Drag a line across the image: version A on one side, version B on the other, always at the same
@@ -85,9 +76,6 @@ for the eye becomes a number you can read.
 
 ![ImageVisualCompare: two versions of a Milky Way image on either side of a line you drag, with the values of the pixel under the mouse in both at the bottom](https://raw.githubusercontent.com/wiki/tcarean/AstroDarkroom/img/ImageVisualCompare/main.png)
 
-**[Read the ImageVisualCompare manual](https://github.com/tcarean/AstroDarkroom/wiki/ImageVisualCompare)**,
-with pictures.
-
 ### [CopyWcs](https://github.com/tcarean/AstroDarkroom/wiki/CopyWcs): give a processed image its plate solve back
 
 Some programs drop the plate solve, the part of the file that says where in the sky the image
@@ -95,9 +83,6 @@ points, when they save a processed image. CopyWcs copies it back from the solved
 touching a pixel, so that Siril can name the stars and nebulae on it again.
 
 ![CopyWcs: the plate-solved source, the processed destination, and the list of the 72 keys it would copy](https://raw.githubusercontent.com/wiki/tcarean/AstroDarkroom/img/CopyWCS/main.PNG)
-
-**[Read the CopyWcs manual](https://github.com/tcarean/AstroDarkroom/wiki/CopyWcs)**, with
-pictures.
 
 ### [AstroPhotoAnalyzer](https://github.com/tcarean/AstroDarkroom/wiki/AstroPhotoAnalyzer): what will the paper do to your image?
 
@@ -108,9 +93,6 @@ how large you can print before the stars stop looking like points, and which fil
 lab. With the paper's ICC profile it shows a soft proof: your image as that paper will print it.
 
 ![AstroPhotoAnalyzer's Soft proof tab: two versions of a Milky Way image as one paper will print them, side by side, with the share of colours the paper cannot reproduce in each](https://raw.githubusercontent.com/wiki/tcarean/AstroDarkroom/img/AstroPhotoAnalyzer/Soft-proof_compare.PNG)
-
-**[Read the AstroPhotoAnalyzer manual](https://github.com/tcarean/AstroDarkroom/wiki/AstroPhotoAnalyzer)**,
-with pictures.
 
 The limits behind the verdicts come from tests with one camera; raw files from other cameras are
 read too.
