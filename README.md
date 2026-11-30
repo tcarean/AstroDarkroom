@@ -5,9 +5,10 @@
 ## What is Astro Darkroom
 
 Astro Darkroom is a free set of Windows tools that check an astrophoto at every step, from the
-frames of the night to the print. It measures instead of guessing. Every verdict comes with the
-figure it measured and the limit it compared it with, so you see not only what is wrong, but by
-how much.
+frames of the night to the print. It works beside Siril: it opens a night's folder laid out the
+way Siril lays it out, and the files Siril writes. It measures instead of guessing. Every verdict
+comes with the figure it measured and the limit it compared it with, so you see not only what is
+wrong, but by how much.
 
 - **Calibration frames.** Are your darks and flats good enough to calibrate your lights? Did
   light leak in? Did the camera warm up? Does the flat remove the vignetting and nothing else?
@@ -43,6 +44,8 @@ other nights, and answers in nine checks, each ending in a coloured verdict: lig
 warming, noise, hot and dead pixels, and whether you took enough. It also sums up how warm the
 sensor was in one number, so you can pick matching darks from your library for another night.
 
+![DarksCheck's Summary tab: what was read from the darks, the biases and the lights, then how well the dark fits the lights, ending in an OK verdict](https://raw.githubusercontent.com/wiki/tcarean/AstroDarkroom/img/DarksCheck/Summary1.PNG)
+
 **[Read the DarksCheck manual](https://github.com/tcarean/AstroDarkroom/wiki/DarksCheck)**, with
 pictures.
 
@@ -53,6 +56,8 @@ FlatCheck takes the master flat Siril made and checks that its shading is symmet
 centre, as a lens's is, that its corners are as dark as the lens's published profile says, and
 that it really corrected your lights. It also tells you whether your flats were exposed right.
 No master flat yet? It runs Siril's script for you.
+
+![FlatCheck's Structure tab: a PERFECT verdict, the five tests with their figures, the vignetting against the lens's profiles, and a map of what is left of the flat](https://raw.githubusercontent.com/wiki/tcarean/AstroDarkroom/img/FlatCheck/Structure.PNG)
 
 **[Read the FlatCheck manual](https://github.com/tcarean/AstroDarkroom/wiki/FlatCheck)**, with
 pictures.
@@ -65,6 +70,8 @@ on the lens, whether your exposures were long enough, whether you dithered enoug
 walking noise, and how well the mount tracked and was polar-aligned. It ends with what to change
 next time.
 
+![LightsCheck's Rejected tab: 22 frames to leave out of the stack, each with how elongated its stars are and which axis of the mount the trail falls on](https://raw.githubusercontent.com/wiki/tcarean/AstroDarkroom/img/LightCheck/Rejected.PNG)
+
 **[Read the LightsCheck manual](https://github.com/tcarean/AstroDarkroom/wiki/LightsCheck)**, with
 pictures.
 
@@ -76,6 +83,8 @@ marks, which background extraction is cleaner, which stretch keeps more of the f
 the pixel under the mouse it shows the exact values in both images, so a difference too faint
 for the eye becomes a number you can read.
 
+![ImageVisualCompare: two versions of a Milky Way image on either side of a line you drag, with the values of the pixel under the mouse in both at the bottom](https://raw.githubusercontent.com/wiki/tcarean/AstroDarkroom/img/ImageVisualCompare/main.png)
+
 **[Read the ImageVisualCompare manual](https://github.com/tcarean/AstroDarkroom/wiki/ImageVisualCompare)**,
 with pictures.
 
@@ -84,6 +93,8 @@ with pictures.
 Some programs drop the plate solve, the part of the file that says where in the sky the image
 points, when they save a processed image. CopyWcs copies it back from the solved stack without
 touching a pixel, so that Siril can name the stars and nebulae on it again.
+
+![CopyWcs: the plate-solved source, the processed destination, and the list of the 72 keys it would copy](https://raw.githubusercontent.com/wiki/tcarean/AstroDarkroom/img/CopyWCS/main.PNG)
 
 **[Read the CopyWcs manual](https://github.com/tcarean/AstroDarkroom/wiki/CopyWcs)**, with
 pictures.
@@ -95,6 +106,8 @@ where the paper runs out of shades. AstroPhotoAnalyzer checks whether your dark 
 clouds will keep their shades on paper, and how much to lift the background if not. It tells you
 how large you can print before the stars stop looking like points, and which file to send to the
 lab. With the paper's ICC profile it shows a soft proof: your image as that paper will print it.
+
+![AstroPhotoAnalyzer's Soft proof tab: two versions of a Milky Way image as one paper will print them, side by side, with the share of colours the paper cannot reproduce in each](https://raw.githubusercontent.com/wiki/tcarean/AstroDarkroom/img/AstroPhotoAnalyzer/Soft-proof_compare.PNG)
 
 **[Read the AstroPhotoAnalyzer manual](https://github.com/tcarean/AstroDarkroom/wiki/AstroPhotoAnalyzer)**,
 with pictures.
@@ -124,11 +137,13 @@ certutil -hashfile AstroDarkroom-X.Y.Z-win-x64.zip SHA256
 ```
 
 The executables are not signed, so on a new computer Windows SmartScreen asks before the first
-start. Every earlier version is on the repository's Releases page, with its own zip and hash.
+start: click **More info**, then **Run anyway**. The hash above tells you the file is the
+published one. Every earlier version is on the repository's Releases page, with its own zip and
+hash.
 
 The launcher and the tools write their logs into a `log` folder beside them; to report a
-problem, attach that folder. The [launcher's manual](https://github.com/tcarean/AstroDarkroom/wiki)
-says more.
+problem, [open an issue](https://github.com/tcarean/AstroDarkroom/issues) and attach that folder.
+The [launcher's manual](https://github.com/tcarean/AstroDarkroom/wiki) says more.
 
 ## What the tools need
 
