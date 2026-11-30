@@ -60,7 +60,8 @@ a seventh analysis tool and never changes a component.
   texts (R-017, ADRs 0013 and 0014). `SuiteTests` binds its sections to the windows' lock files.
 - `Icon/` - the launcher's icon, drawn per size by `make_icon.py`, and a copy of each
   component's icon, shown beside its row and kept equal to the component's file by
-  `SuiteTests` (ADR 0011); never drawn here.
+  `SuiteTests` (ADR 0011); never drawn here. Also `social-preview.png`, the repository's
+  picture on GitHub, drawn by `make_social_preview.py` and uploaded by hand (ADR 0031).
 - `docs/requirements.md` - the behaviour, with IDs. `docs/decisions/` - ADRs.
   `docs/validation.md` + `.json` - no measured figures: the launcher computes nothing.
   `docs/design/` - the design notes, read on demand. `docs/plans/` - approved plans; the plan

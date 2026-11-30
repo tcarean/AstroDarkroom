@@ -12,7 +12,7 @@
 `src/AstroDarkroom.Wpf/MainWindow.xaml.cs`, `src/AstroDarkroom.Wpf/DarkTitleBar.cs`,
 `src/AstroDarkroom.Wpf/ScreenArea.cs`, `src/AstroDarkroom.Wpf/NativeProbe.cs`,
 `src/AstroDarkroom.Wpf/AboutWindow.xaml.cs`, `src/AstroDarkroom.Wpf/AstroDarkroom.Wpf.csproj`,
-`Icon/make_icon.py` and the icon files in `Icon/`.
+`Icon/make_icon.py`, `Icon/make_social_preview.py` and the picture files in `Icon/`.
 
 The launcher is two layers: a core that answers three questions about a folder (which apps
 exist, which of them are there, how to start one), reads two files (`release.json`, the
@@ -331,7 +331,13 @@ changes. The csproj uses the file as `ApplicationIcon`, and every `.ico` of the 
 `Resource` under `Icon/`: the windows' `Icon=` names the launcher's by its pack path in XAML,
 and `Icons.Source` builds the same URI for the frames `LargestFrame` decodes.
 
-The other six files are the components' own icons, copied under their file names and never
+The other six `.ico` files are the components' own icons, copied under their file names and never
 drawn here; the catalogue names each (`SuiteApp.Icon`) and `SuiteTests` keeps every copy
 byte-equal to the component's `ApplicationIcon` (R-010, ADR 0011). When a component redraws
 its icon, the gate here goes red until the new file is copied over the old copy.
+
+`Icon/make_social_preview.py` draws `social-preview.png`, the repository's picture on GitHub,
+not part of the launcher: the csproj takes only the `.ico` files, so the `.png` never reaches the
+suite folder. It composes the folder's icons, the front page's motto and the wiki's screenshot of
+the launcher, passed as its argument because the screenshot is not in this repository; its stars
+come from a fixed seed, so two runs on the same screenshot give the same pixels (ADR 0031).
