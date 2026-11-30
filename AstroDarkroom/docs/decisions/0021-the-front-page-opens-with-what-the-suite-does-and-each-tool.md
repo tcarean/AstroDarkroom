@@ -1,7 +1,7 @@
 # 0021. The front page opens with what the suite does and each tool, linked to its manual
 
 Date: 2026-11-11
-Status: accepted 2026-11-11
+Status: accepted 2026-11-11; the link to its manual after each tool's sentences superseded by 0032
 Supersedes: 0008 in part (the repository's other folders); 0020 in part (the front page's order)
 
 ## Context
