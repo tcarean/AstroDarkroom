@@ -298,6 +298,13 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   commit run. The checks now run through `cmd`, which merges stderr itself, and any error inside
   the hook blocks the commit (exit 2).
 
+### Internal
+
+- Five read-only git commands run without a prompt (ADR 0037): `allow` gains `git ls-tree *`,
+  `git merge-base *`, `git show *`, `git rev-parse *` and `git worktree list *`, for Bash and
+  PowerShell, and the `ask` entry `git merge*` becomes `git merge *`, which still catches every
+  merge but no longer `git merge-base`. `sync.ps1` carries both to every project.
+
 ## [0.1.0] - 2026-09-24
 
 Placeholder first version. Delete this section when the real project starts.
