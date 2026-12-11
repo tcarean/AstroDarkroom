@@ -50,6 +50,12 @@ reformula si nu-l reformata (hash-ul trebuie sa fie identic cu `../WCS_Copy/LICE
   nota scurta GPLv3 / FARA NICIO GARANTIE care trimite la `LICENSE` (GPLv3 sectiunea 5(d)).
 - Anul si autorul (`2026 Tudor Carean`) sunt decizia utilizatorului. Nu avansa anul din proprie initiativa.
 
+## Git
+
+- Branch-ul unui task incepe cu `feature/`, sau cu `fix/` cand task-ul repara ceva gresit; niciodata
+  cu `claude/` (ADR 0038 al kit-ului, in `../ClaudeCodeStarterKit/docs/decisions/`). Dupa prefix vine
+  task-ul, in engleza: o fraza la imperativ, cu cratime intre cuvinte si prima litera mare.
+
 ## Cum se testeaza
 
 Construieste un arbore de proba in scratchpad cu `process/`, `process/seq/`, `masters/`, `result.fit`

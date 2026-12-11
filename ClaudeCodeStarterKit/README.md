@@ -121,10 +121,11 @@ GPL-3.0-or-later (`LICENSE`; fiecare script incepe cu linia SPDX).
   e blocat; la fel `-n` in orice forma si `-c core.hooksPath`.
 - Mesaj de commit pe mai multe linii, cu trailere sau peste 100 de caractere: refuzat de hook-ul
   `commit-msg`, pentru oricine.
-- Un `git commit` al modelului pe `main`, pe alt branch decat unul `claude/` sau pe un HEAD
-  detasat: refuzat de hook-ul Claude Code de commit. Pe branch-ul `claude/` al task-ului sau,
-  modelul face commit fara sa intrebe; pe `main` commit-urile le face omul (ADR 0021).
-- Un commit al unei sesiuni Claude Code pe un branch `claude/` in checkout-ul principal:
+- Un `git commit` al modelului pe `main`, pe alt branch decat unul `feature/` sau `fix/`, ori pe
+  un HEAD detasat: refuzat de hook-ul Claude Code de commit. Pe branch-ul task-ului sau, `fix/`
+  daca repara ceva gresit si `feature/` in rest (ADR 0038), modelul face commit fara sa intrebe;
+  pe `main` commit-urile le face omul (ADR 0021).
+- Un commit al unei sesiuni Claude Code pe un branch de task in checkout-ul principal:
   refuzat de hook-ul git `pre-commit`, inainte de gate-ul lui, oricare ar fi folderul sesiunii;
   la fel un merge al sesiunii, cu commit de merge, pe un asemenea branch. Commit-urile omului,
   din shell-uri care nu seteaza variabila `CLAUDECODE`, nu sunt atinse (ADR 0026).

@@ -165,6 +165,10 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Changed
 
+- Task branches start with `fix/` when the task repairs something wrong and with `feature/`
+  otherwise, no longer with `claude/` (ADR 0038). `claude-commit-gate.ps1` lets the assistant
+  commit only there, and the git `pre-commit` hook refuses a session's commit on such a branch,
+  or on an older `claude/` one, in the main checkout.
 - Golden files (ADR 0033): after a regeneration the assistant reads the whole diff, ties every
   changed line to the change the task meant to make, and reports the changes at wrap-up, from a
   git listing of the golden files the task changed, without waiting for the owner's read. A line

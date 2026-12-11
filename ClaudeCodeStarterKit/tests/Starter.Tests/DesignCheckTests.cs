@@ -230,7 +230,7 @@ public sealed class DesignCheckTests : IDisposable
         File.WriteAllText(Path.Combine(_repo, "outside.cs"), "content\n");
         Commit("Start");
 
-        Git("switch", "-q", "-c", "claude/Task");
+        Git("switch", "-q", "-c", "feature/Task");
         Code("src/App.Core/Stats.cs", "changed\n");
         Code("src/App.Core/Analysis/Deep/Fitter.cs", "changed\n");
         File.Delete(Path.Combine(_project, "tests", "App.Tests", "Golden", "case_1.txt"));
@@ -258,7 +258,7 @@ public sealed class DesignCheckTests : IDisposable
     {
         Index(string.Empty);
         Commit("Start");
-        Git("switch", "-q", "-c", "claude/Task");
+        Git("switch", "-q", "-c", "feature/Task");
 
         (int exitCode, string output) = RunCheck("-Since", "nosuchref");
         Assert.Equal(1, exitCode);

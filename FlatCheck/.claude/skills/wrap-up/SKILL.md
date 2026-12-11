@@ -72,18 +72,18 @@ adds project-specific steps and says where they go.
     workings a reader needs and that no note covers gets a note with a `Covers:` sentence that
     names its files as paths, and a row in `docs/design/README.md`. The gate checks the index and
     the paths, not the text.
-11. If the commit's folder is the main checkout on a `claude/` branch, move the work to the
-    branch's own worktree first: the git hook refuses a session's commit there (the kit's ADR
-    0026). The main checkout is where the two lines of
-    `git rev-parse --absolute-git-dir --path-format=absolute --git-common-dir` are equal. On a
-    `claude/` branch in its own worktree, commit without asking (the kit's ADR 0021): one line,
-    English, at
+11. If the commit's folder is the main checkout on a `feature/` or `fix/` branch, move the work
+    to the branch's own worktree first: the git hook refuses a session's commit there (the kit's
+    ADR 0026). The main checkout is where the two lines of
+    `git rev-parse --absolute-git-dir --path-format=absolute --git-common-dir` are equal. On the
+    task's `feature/` or `fix/` branch (the kit's ADR 0038) in its own worktree, commit without
+    asking (the kit's ADR 0021): one line, English, at
     most 100 characters, saying why. No body, no trailers, no `Co-Authored-By` (the summary
     from step 3 stays in the chat; the "what" is in the diff and, when it warrants one, the
     CHANGELOG).
-    Report the message and the short hash. On `main` or any branch not named `claude/`, do not
-    commit: propose the message and leave the commit to the owner (the commit hook refuses it
-    anyway). If the branch is ready to merge into `main`,
+    Report the message and the short hash. On `main` or any branch not named `feature/` or
+    `fix/`, do not commit: propose the message and leave the commit to the owner (the commit
+    hook refuses it anyway). If the branch is ready to merge into `main`,
     say so, suggest `/code-review main...<branch>` first if it has not run on this work, then
     ask: does the owner want you to run the merge, or will they do it by hand? Do nothing until
     they answer. The merge is `git merge --no-ff <branch>` in the main checkout, so that the git

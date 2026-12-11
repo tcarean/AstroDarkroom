@@ -189,3 +189,10 @@ Four things follow, and all four are pinned by `LicenseTests`:
 
 The year and the author are the user's call. Don't roll the year forward on your own
 initiative.
+
+## Git
+
+A task branch starts with `feature/`, or with `fix/` when the task repairs something wrong;
+never with `claude/` (the kit's ADR 0038, in `../ClaudeCodeStarterKit/docs/decisions/`).
+After the prefix comes the task, in English: an imperative phrase, words joined by hyphens,
+first letter capital.

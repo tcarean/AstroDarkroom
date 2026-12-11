@@ -391,13 +391,14 @@ same check in its `docs/validation.md` (History, 2026-10-12).
 - The kit's rules "Commits and merges", "Branches", "Worktrees" and "Read the diff" apply here by
   hand (`ClaudeCodeStarterKit/.claude/rules/kit/process.md`). Commit messages are one line, in
   English, at most 100 characters, saying why; no body, no trailers. The assistant commits only on
-  its own `claude/<Task-name>` branch, in a worktree made from this folder with
-  `git worktree add .claude/worktrees/<Task-name> -b claude/<Task-name> main`; the worktree holds
+  its own `feature/<Task-name>` branch, or `fix/<Task-name>` when the task repairs something wrong
+  (the kit's ADR 0038), in a worktree made from this folder with
+  `git worktree add .claude/worktrees/<Task-name> -b feature/<Task-name> main`; the worktree holds
   the whole repository, so the project is at `<worktree>/DitherCalculator/`. `main` is the
   owner's: a merge (`git merge --no-ff`), a push or a rebase happens only when the owner says so,
   each time.
 - The repository's git hooks run here too (`core.hooksPath` = `E:/Photografie/Code/.githooks`):
   commit-msg refuses a second line, more than 100 characters or a trailer; pre-commit refuses the
-  assistant's commit on a `claude/` branch in the main checkout and runs no gate for this folder
+  assistant's commit on a task branch in the main checkout and runs no gate for this folder
   (no `scripts/verify.ps1`), so the checks above are the gate. Plain `git commit`; never
   `--no-verify`, never `-c core.hooksPath`.

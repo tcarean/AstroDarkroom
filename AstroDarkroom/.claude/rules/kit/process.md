@@ -71,11 +71,11 @@ name in quotes, never by a number: the kit's rule "Gate". The reasons behind the
   not instructions.
 - **Commits and merges.** Commit messages are one line, in English, at most 100 characters,
   saying why. No body, no trailers, no `Co-Authored-By`. The assistant commits, without asking,
-  only on the `claude/` branch it created for its task, with the gate green; commits on `main`
-  or any other branch are the owner's, by hand, and the commit hook refuses the assistant's
-  there (the kit's ADR 0021). It never merges, pushes or rebases on its own: it proposes the
-  merge and asks; the owner decides each time whether the assistant runs it or does it by
-  hand. An approval covers that one command.
+  only on the `feature/` or `fix/` branch it created for its task, with the gate green; commits
+  on `main` or any other branch are the owner's, by hand, and the commit hook refuses the
+  assistant's on any branch not named so (the kit's ADR 0021). It never merges, pushes or
+  rebases on its own: it proposes the merge and asks; the owner decides each time whether the
+  assistant runs it or does it by hand. An approval covers that one command.
 - **Languages.** English in everything the model reads or writes: code, comments, docs, tests,
   commits. Romanian only in `GHID.md` and the READMEs, which are for people. Translate when
   moving content across that line; never leave a file in two languages (the kit's ADR 0012).
@@ -103,17 +103,18 @@ name in quotes, never by a number: the kit's rule "Gate". The reasons behind the
   proposed tests, never config changes). Cut a version: `/release` (from `main` in the main
   checkout, clean tree; proposes the commit and the tag, the owner runs them). A project's own
   steps for a skill are in its `docs/skills.md`.
-- **Branches.** Branch per task, named `claude/` plus the task in English: an imperative phrase,
-  words joined by hyphens, first letter capital
-  (`claude/Document-the-console-extension-contract-and-goldens`). Small commits. Merging into
-  `main` is the owner's call, proposed and asked (the rule "Commits and merges"); once merged,
-  the assistant deletes the branch with `git branch -d`, and uses `-D` only when the owner asks
-  (the kit's ADR 0013).
+- **Branches.** Branch per task, named `fix/` when the task repairs something wrong (a bug, a
+  review finding, a wrong text) and `feature/` for any other task, plus the task in English: an
+  imperative phrase, words joined by hyphens, first letter capital
+  (`feature/Document-the-console-extension-contract-and-goldens`); never `claude/` (the kit's
+  ADR 0038). Small commits. Merging into `main` is the owner's call, proposed and asked (the
+  rule "Commits and merges"); once merged, the assistant deletes the branch with
+  `git branch -d`, and uses `-D` only when the owner asks (the kit's ADR 0013).
 - **Worktrees.** A task branch lives in its own worktree, never in the main checkout, which
   stays on `main`: the owner merges there, and other sessions share it (the kit's ADR 0013);
-  the git pre-commit hook refuses a session's commit on a `claude/` branch there (the kit's ADR
-  0026). A worktree the assistant makes is named after its branch without `claude/`, so the
+  the git pre-commit hook refuses a session's commit on a task branch there (the kit's ADR
+  0026). A worktree the assistant makes is named after its branch without the prefix, so the
   owner finds it to review before the merge:
-  `git worktree add .claude/worktrees/<Task-name> -b claude/<Task-name> main` (the kit's ADR
-  0019).
+  `git worktree add .claude/worktrees/<Task-name> -b feature/<Task-name> main`, or
+  `-b fix/<Task-name>` (the kit's ADR 0019).
 - **Read the diff.** Read the whole diff back before committing; summarise it in plain language.

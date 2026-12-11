@@ -10,7 +10,7 @@ namespace Starter.Tests;
 /// These tests build a throwaway repository holding two projects, A and B, each with a kit.json
 /// and a stub verify.ps1 that records that it ran and exits with a chosen
 /// code. The hooks are the real ones, copied into B, the project the session "started" in. The
-/// repository starts on a claude/ branch, the only kind the assistant may commit on (ADR 0021).
+/// repository starts on a feature/ branch, one of the two kinds the assistant may commit on (ADR 0038).
 /// Windows only: the hooks are Windows PowerShell scripts that call cmd, and the settings that
 /// run them name powershell; on the Linux CI these tests are skipped.
 /// </summary>
@@ -29,7 +29,7 @@ public sealed class HookTests : IDisposable
         _temp = Path.Combine(_repo, "tmp");
         Directory.CreateDirectory(_temp);
         Git("init", "-q");
-        Git("symbolic-ref", "HEAD", "refs/heads/claude/Test-the-hooks");
+        Git("symbolic-ref", "HEAD", "refs/heads/feature/Test-the-hooks");
         MakeProject(_a);
         MakeProject(_b);
 
@@ -193,12 +193,27 @@ public sealed class HookTests : IDisposable
         Assert.Equal(["verify.ps1"], Ran(_b));
     }
 
-    /// <summary>A commit on a branch the assistant did not create is the owner's (ADR 0021), before any gate runs.</summary>
+    /// <summary>A task branch starts with feature/ or fix/ (ADR 0038); the assistant commits there once the gate is green.</summary>
+    [WindowsTheory]
+    [InlineData("feature/Add-a-thing")]
+    [InlineData("fix/Repair-a-thing")]
+    public void CommitGate_OnATaskBranch_RunsTheGate(string branch)
+    {
+        Git("symbolic-ref", "HEAD", "refs/heads/" + branch);
+        (int exitCode, string output) = RunCommitGate(cwd: _a, "git commit -m \"Fix a thing\"");
+        Assert.True(exitCode == 0, output);
+        Assert.Equal(["verify.ps1"], Ran(_a));
+    }
+
+    /// <summary>A commit on a branch that is not a task's is the owner's (ADR 0021), before any gate runs; claude/ is one since ADR 0038.</summary>
     [WindowsTheory]
     [InlineData("main")]
     [InlineData("master")]
-    [InlineData("feature/claude-x")]
-    public void CommitGate_OnABranchNotNamedClaude_IsBlocked(string branch)
+    [InlineData("claude/Old-task")]
+    [InlineData("Feature/Task")]
+    [InlineData("features/Task")]
+    [InlineData("my/feature/Task")]
+    public void CommitGate_OnABranchNotNamedFeatureOrFix_IsBlocked(string branch)
     {
         Git("symbolic-ref", "HEAD", "refs/heads/" + branch);
         (int exitCode, string output) = RunCommitGate(cwd: _a, "git commit -m \"Fix a thing\"");
@@ -221,14 +236,14 @@ public sealed class HookTests : IDisposable
         Assert.Empty(Ran(_a));
     }
 
-    /// <summary>The branch is the one of the commit's folder: a worktree on claude/ commits while the main checkout is on main.</summary>
+    /// <summary>The branch is the one of the commit's folder: a worktree on a task branch commits while the main checkout is on main.</summary>
     [WindowsFact]
     public void CommitGate_JudgesTheBranchOfTheCommitsWorktree()
     {
         File.WriteAllText(Path.Combine(_repo, ".gitignore"), "tmp/\nwt/\n");
         Git("add", ".gitignore");
         GitCommit("First");
-        Git("worktree", "add", "-q", "-b", "claude/Other-task", "wt");
+        Git("worktree", "add", "-q", "-b", "feature/Other-task", "wt");
         Git("switch", "-q", "-c", "main");
         string worktreeA = Path.Combine(_repo, "wt", "A");
         MakeProject(worktreeA);

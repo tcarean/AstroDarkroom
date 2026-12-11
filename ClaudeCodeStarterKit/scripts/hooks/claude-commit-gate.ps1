@@ -9,9 +9,9 @@
 #        short options (-anm), or git -c core.hooksPath=...;
 #     2. finds the folder the commit runs in (the kit's ADR 0020), and blocks the commit when
 #        the command names a folder it cannot find (a variable, a folder that does not exist);
-#     3. blocks the commit unless that folder is on a branch named claude/..., the branches the
-#        assistant creates: main, any other branch and a detached HEAD are the owner's, who
-#        commits there by hand (the kit's ADR 0021);
+#     3. blocks the commit unless that folder is on a branch named feature/... or fix/..., as
+#        the assistant's task branches are (the kit's ADR 0038): main, any other branch and a
+#        detached HEAD are the owner's, who commits there by hand (the kit's ADR 0021);
 #     4. asks git, in that folder, which files the commit takes (the staged ones, plus the
 #        changed tracked ones with -a) and finds the project of each: the nearest folder above
 #        it holding scripts/verify.ps1, as the git pre-commit hook does. With no such file, the
@@ -200,12 +200,12 @@ function Test-Commit {
             return 2
         }
 
-        # 3. Only on a branch the assistant created. git names the branch of the folder's own
-        #    worktree, so a task worktree commits while the main checkout stays on main.
+        # 3. Only on a task branch. git names the branch of the folder's own worktree, so a task
+        #    worktree commits while the main checkout stays on main.
         $branch = @(Invoke-Git -C $folder branch --show-current) -join ''
-        if (-not $branch.StartsWith('claude/')) {
+        if ($branch -cnotmatch '^(feature|fix)/') {
             $where = if ($branch) { "on $branch" } else { 'on a detached HEAD' }
-            [Console]::Error.WriteLine("Blocked: $folder is $where. A commit there is the owner's, made by hand (the kit's ADR 0021); the assistant commits only on the claude/ branch of its task.")
+            [Console]::Error.WriteLine("Blocked: $folder is $where. A commit there is the owner's, made by hand (the kit's ADR 0021); the assistant commits only on the feature/ or fix/ branch of its task (the kit's ADR 0038).")
             return 2
         }
 

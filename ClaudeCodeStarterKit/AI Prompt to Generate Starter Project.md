@@ -93,11 +93,10 @@ Every deliverable below exists to serve one of these. When in doubt, go back to 
    byte for byte is never converted.
 
 7. **The human owns history.** The agent commits on its own only on the task branch it created,
-   whose name marks it as the agent's, with the gate green; commits on the main branch are the
-   owner's. It never merges, pushes or rebases on its own initiative: it proposes the exact
-   command and asks; an approval covers that one command, not the session. The owner reads the
-   branch's diff before the merge, helped by a plain-language summary the agent writes at the
-   end of each task.
+   with the gate green; commits on the main branch are the owner's. It never merges, pushes or
+   rebases on its own initiative: it proposes the exact command and asks; an approval covers that
+   one command, not the session. The owner reads the branch's diff before the merge, helped by a
+   plain-language summary the agent writes at the end of each task.
 
 8. **Rebuild-readiness.** The repository is designed so that a future model could rebuild the
    implementation from the specification and the black-box tests alone, even though nobody plans
@@ -164,14 +163,14 @@ after tool use and at end of turn, reusable workflows (skills, commands, prompts
 with isolated context. Then build:
 
 - **Permissions in three tiers, versioned in the repo:** allow (build, test, format, read-only
-  git, the repo's own scripts, and commit, which the pre-command hook confines to the agent's
-  task branches); ask every time (merge, push, rebase, and anything that rewrites history or
+  git, the repo's own scripts, and commit, which the pre-command hook confines to branches
+  named as a task's); ask every time (merge, push, rebase, and anything that rewrites history or
   leaves the machine); deny (force push, hard reset, bypassing hooks, reading
   secret files). Machine-specific grants go in an ignored local file.
 - **A pre-command hook** that intercepts any commit the agent attempts, refuses any form of
-  hook-bypass flag, refuses a commit off the agent's own task branches, and runs the full gate first. It fails closed: an
-  error inside the hook itself blocks the commit. It costs nothing for commands that are not
-  commits.
+  hook-bypass flag, refuses a commit on a detached HEAD or on a branch not named as a task's, and
+  runs the full gate first. It fails closed: an error inside the hook itself blocks the commit. It
+  costs nothing for commands that are not commits.
 - **An edit tracker** (post-edit hook) that records which files this session changed, so the
   end-of-turn gate judges only the agent's work, never the owner's uncommitted work.
 - **An end-of-turn gate** that refuses to end a turn which edited source or tests until the full
@@ -315,8 +314,9 @@ behind it, or the guide says why it stays judgement.
 
 - Non-trivial task: plan first, in whatever planning mode the harness offers; the approved plan
   is saved to the plans folder before code.
-- One task per session; a branch per task, named with a fixed prefix that marks the agent's
-  branches followed by the task in the model language, and deleted once merged; small commits.
+- One task per session; a branch per task, named `fix/` when the task repairs something wrong and
+  `feature/` otherwise, followed by the task in the model language, and deleted once merged;
+  small commits.
 - Every session ends with the wrap-up workflow. The end-of-turn gate makes this hard to forget
   after code edits; a documentation-only change does not trigger it, so the owner asks for it.
 - Requirement IDs and statuses are kept in step with tests; the invariant test enforces it.
@@ -377,9 +377,9 @@ agent's summary.
       every rule in it points to a mechanism or to a "why" in the guide.
 - [ ] The harness cannot commit without the gate; the bypass flag is refused; the end-of-turn gate
       refuses an unverified code edit once and never loops.
-- [ ] The agent commits only on its own task branches (the hook refuses the rest); merge, push,
-      rebase and forced branch deletion ask the owner every time; force
-      push, hard reset and hook bypass are denied.
+- [ ] The agent commits only on its own task branches (the hook refuses a detached HEAD and any
+      branch not named as a task's); merge, push, rebase and forced branch deletion ask the owner
+      every time; force push, hard reset and hook bypass are denied.
 - [ ] Requirements have IDs, statuses and numeric examples; the invariant test ties them to test
       names in both directions and fails when they drift.
 - [ ] Validation figures are read from a file by the tests; the companion document has date,

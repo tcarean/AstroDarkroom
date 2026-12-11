@@ -7,7 +7,7 @@ below are repo-wide and are handled here.
 
 | Piece | Standalone repo | Monorepo |
 | --- | --- | --- |
-| pre-commit hook | `core.hooksPath = scripts/hooks` | one copy at `<root>/.githooks/pre-commit`, runs `verify.ps1` only in the project folders touched by the staged files; before that it refuses a Claude Code session's commit on a `claude/` branch in the main checkout (ADR 0026) |
+| pre-commit hook | `core.hooksPath = scripts/hooks` | one copy at `<root>/.githooks/pre-commit`, runs `verify.ps1` only in the project folders touched by the staged files; before that it refuses a Claude Code session's commit on a task branch in the main checkout (ADR 0026) |
 | pre-merge-commit hook | same | one copy at `<root>/.githooks/pre-merge-commit`; runs the pre-commit copy beside it, so a merge git records without conflicts gets the same gate on the merged result (ADR 0022) |
 | commit-msg hook | same | one copy at `<root>/.githooks/commit-msg`; the one-line rule then applies to every commit in the repository |
 | install | `scripts/install-hooks.ps1` | same script, the kit's copy (each copy writes its own hooks over `.githooks/`); it detects the layout. A project added later needs no install. A fresh clone runs it once: `core.hooksPath` is the absolute path of the main checkout's `.githooks/`, so every worktree runs the hooks the main checkout has checked out, normally `main`'s (ADR 0016) |

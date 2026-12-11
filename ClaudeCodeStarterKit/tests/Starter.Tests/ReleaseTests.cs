@@ -48,12 +48,12 @@ public sealed class ReleaseTests : IDisposable
     [Fact]
     public void OffMain_IsRefused_BeforeAnythingRuns()
     {
-        Git("switch", "-q", "-c", "claude/Task");
+        Git("switch", "-q", "-c", "feature/Task");
 
         (int exitCode, string output) = Release("2.3.0", "-NoPublish");
         Assert.Equal(1, exitCode);
         Assert.Contains("A release is cut on main", output);
-        Assert.Contains("branch 'claude/Task'", output);
+        Assert.Contains("branch 'feature/Task'", output);
         AssertNothingChanged();
     }
 
@@ -265,7 +265,7 @@ public sealed class ReleaseTests : IDisposable
 
         WriteKitJson("""{ "project": "src/Lib/Lib.csproj", "output": "lib" }""", zip: "Proj-{version}-win-x64.zip");
         Commit("Zip the release");
-        Git("switch", "-q", "-c", "claude/Task");
+        Git("switch", "-q", "-c", "feature/Task");
         byte[] props = File.ReadAllBytes(Path.Combine(_project, "Directory.Build.props"));
         byte[] changelog = File.ReadAllBytes(Path.Combine(_project, "CHANGELOG.md"));
 

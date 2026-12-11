@@ -1,7 +1,7 @@
 # 0001. Adopt the kit's process; CLAUDE.md splits into requirements, decisions and design notes
 
 Date: 2026-10-02
-Status: accepted 2026-10-02
+Status: accepted 2026-10-02; the branches the assistant commits on superseded by the kit's ADR 0038
 
 ## Context
 

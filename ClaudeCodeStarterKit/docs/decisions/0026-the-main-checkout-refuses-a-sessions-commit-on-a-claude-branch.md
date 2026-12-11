@@ -1,7 +1,7 @@
 # 0026. The main checkout refuses a Claude session's commit on a claude/ branch
 
 Date: 2026-09-30
-Status: accepted 2026-09-30
+Status: accepted 2026-09-30; the branches the git hook refuses superseded by 0038
 
 ## Context
 

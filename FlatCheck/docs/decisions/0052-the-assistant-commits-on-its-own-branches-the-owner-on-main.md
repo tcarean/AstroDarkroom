@@ -1,7 +1,7 @@
 # 0052. The assistant commits on its own claude/ branches; the owner commits on main
 
 Date: 2026-09-27
-Status: accepted 2026-09-27
+Status: accepted 2026-09-27; the branches the assistant commits on superseded by the kit's ADR 0038
 
 ## Context
 
