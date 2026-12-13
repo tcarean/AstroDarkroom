@@ -73,11 +73,11 @@ public sealed class GitHookTests : IDisposable
         Assert.True(File.Exists(Path.Combine(_repo, ".git", "MERGE_HEAD")), "git merge --abort needs the merge still in progress");
     }
 
-    /// <summary>commit-msg takes one line of at most 100 characters (the kit's ADR 0023).</summary>
+    /// <summary>commit-msg takes one line of at most 140 characters (the kit's ADR 0039).</summary>
     [WindowsTheory]
-    [InlineData(100, true)]
-    [InlineData(101, false)]
-    public void CommitMsg_LimitsTheLineTo100Characters(int length, bool accepted)
+    [InlineData(140, true)]
+    [InlineData(141, false)]
+    public void CommitMsg_LimitsTheLineTo140Characters(int length, bool accepted)
     {
         File.WriteAllText(Path.Combine(_repo, "notes.txt"), "more\n");
         Git("add", ".");
@@ -85,7 +85,7 @@ public sealed class GitHookTests : IDisposable
         Assert.True((exitCode == 0) == accepted, output);
         if (!accepted)
         {
-            Assert.Contains("100 characters", output);
+            Assert.Contains("140 characters", output);
         }
     }
 

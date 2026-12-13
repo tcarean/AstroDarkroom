@@ -119,7 +119,7 @@ GPL-3.0-or-later (`LICENSE`; fiecare script incepe cu linia SPDX).
   stamp-ul proiectului fiecarui fisier editat, nu ale folderului in care a
   pornit sesiunea (ADR 0020). Un commit cu o cale pe care hook-ul nu o poate citi (o variabila)
   e blocat; la fel `-n` in orice forma si `-c core.hooksPath`.
-- Mesaj de commit pe mai multe linii, cu trailere sau peste 100 de caractere: refuzat de hook-ul
+- Mesaj de commit pe mai multe linii, cu trailere sau peste 140 de caractere: refuzat de hook-ul
   `commit-msg`, pentru oricine.
 - Un `git commit` al modelului pe `main`, pe alt branch decat unul `feature/` sau `fix/`, ori pe
   un HEAD detasat: refuzat de hook-ul Claude Code de commit. Pe branch-ul task-ului sau, `fix/`
