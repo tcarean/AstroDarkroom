@@ -1,7 +1,7 @@
 # 0053. Commit lines up to 100 characters; a CHANGELOG line by judgment, not by a gate
 
 Date: 2026-09-28
-Status: accepted 2026-09-28
+Status: accepted 2026-09-28; the 100-character limit superseded by the kit's ADR 0039
 Supersedes: 0001 in part (the CHANGELOG a commit cannot skip); 0048 in part (FlatCheck's CheckStagedTests)
 
 ## Context
