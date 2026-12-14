@@ -165,6 +165,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Changed
 
+- A commit message may be one line of up to 140 characters (was 100) (ADR 0039). The
+  `commit-msg` hook, the rule "Commits and merges", `/wrap-up`, GHID and README say so;
+  `GitHookTests` checks that 140 passes and 141 is refused.
 - Task branches start with `fix/` when the task repairs something wrong and with `feature/`
   otherwise, no longer with `claude/` (ADR 0038). `claude-commit-gate.ps1` lets the assistant
   commit only there, and the git `pre-commit` hook refuses a session's commit on such a branch,

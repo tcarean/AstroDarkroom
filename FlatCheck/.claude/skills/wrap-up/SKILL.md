@@ -77,10 +77,9 @@ adds project-specific steps and says where they go.
     ADR 0026). The main checkout is where the two lines of
     `git rev-parse --absolute-git-dir --path-format=absolute --git-common-dir` are equal. On the
     task's `feature/` or `fix/` branch (the kit's ADR 0038) in its own worktree, commit without
-    asking (the kit's ADR 0021): one line, English, at
-    most 100 characters, saying why. No body, no trailers, no `Co-Authored-By` (the summary
-    from step 3 stays in the chat; the "what" is in the diff and, when it warrants one, the
-    CHANGELOG).
+    asking (the kit's ADR 0021): one line, English, at most 140 characters (the kit's ADR
+    0039), saying why. No body, no trailers, no `Co-Authored-By` (the summary from step 3 stays
+    in the chat; the "what" is in the diff and, when it warrants one, the CHANGELOG).
     Report the message and the short hash. On `main` or any branch not named `feature/` or
     `fix/`, do not commit: propose the message and leave the commit to the owner (the commit
     hook refuses it anyway). If the branch is ready to merge into `main`,
