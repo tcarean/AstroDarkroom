@@ -291,7 +291,7 @@ namespace FlatCheck.Wpf
         /// Hands siril-cli's lines on and knows how long ago the last one was done with. The two
         /// reader threads, stdout's and stderr's, use it at the same time.
         /// </summary>
-        /// <param name="onLine">Takes each line; the window's shows it before it
+        /// <param name="onLine">Takes each line; the window's handler shows it before it
         /// returns.</param>
         internal sealed class LineClock(Action<string> onLine)
         {

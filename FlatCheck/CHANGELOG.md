@@ -13,7 +13,8 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   first commands that helper sometimes stays suspended and holds Siril's output, which the window
   waited for: 3 of 38 runs of such scripts, measured with Siril 1.4.4. The run now ends with
   Siril's own result once 2 s have passed without a new line, 30 s after Siril at the latest, and
-  the log says so. Every other run ends as before.
+  the log says so. Every other run ends as before, unless the window is still showing Siril's
+  lines 30 s after Siril has ended: the lines left then are dropped.
 
 ## [2.3.0] - 2026-11-29
 
