@@ -1,5 +1,5 @@
 # Bitbucket Pipelines: the same gate as pre-commit. Linux runner, so PowerShell Core runs the script.
-image: mcr.microsoft.com/dotnet/sdk:9.0
+image: mcr.microsoft.com/dotnet/sdk:10.0
 
 pipelines:
   default:

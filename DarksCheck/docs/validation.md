@@ -360,3 +360,10 @@ report delivered on 2026-10-11), with its figures in `results.json`,
   on 786e5206 with
   `DARKSCHECK_TESTDATA_LARGE=E:\Photografie\Astro`: `Total tests: 11`, `Passed: 11`, `Total
   time: 12.6083 Minutes`; every session was present, and no other recorded figure was changed.
+- 2026-12-21: after the move to .NET 10 (the kit's ADR 0040), all eleven cases re-run on the
+  net10 build with `DARKSCHECK_TESTDATA_LARGE=E:\Photografie\Astro`:
+  `Total tests: 11, Passed: 11, Total time: 19.6601 Minutes`; no figure moved past its tolerance. The working
+  set of ADR 0007, measured again with the net8 and the net10 console of the same code (peak
+  working set, two runs each, alternating, other work running on the PC): the 30-frame library at
+  3.26 / 3.43 GB on .NET 8 and 3.25 / 3.25 GB on .NET 10, the Smida session at 5.98 / 5.90 GB on
+  .NET 8 and 5.90 / 6.01 GB on .NET 10. The runtime does not move it.

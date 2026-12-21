@@ -715,8 +715,8 @@ comments in the code do not repeat it.
 
 ### Building
 
-Windows 10 or 11 (x64) and the .NET 9 SDK, 9.0.318 or a later 9.0.3xx (`global.json`); the
-projects target .NET 8, which that SDK builds. From this folder:
+Windows 10 or 11 (x64) and the .NET 10 SDK, 10.0.405 or a later 10.0.4xx (`global.json`); the
+projects target .NET 10. From this folder:
 
 ```
 dotnet build DarksCheck.sln -c Release
