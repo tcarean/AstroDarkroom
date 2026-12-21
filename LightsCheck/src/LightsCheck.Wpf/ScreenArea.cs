@@ -182,13 +182,15 @@ internal static partial class ScreenArea
 
         // Windows keeps these bounds relative to the work area, not to the screen, so they differ
         // from RestoreBounds by a taskbar at the left or at the top. Each edge is moved by the
-        // difference between the new bounds and the present ones, the same in both.
+        // difference between the new bounds and the present ones, the same in both. The two are
+        // put in whole pixels first, then subtracted, so an edge that falls between two pixels
+        // lands on the same one wherever the bounds stood before.
         Rect now = window.RestoreBounds;
         DpiScale dpi = VisualTreeHelper.GetDpi(window);
-        placement.Restored.Left += Pixels(bounds.Left - now.Left, dpi.DpiScaleX);
-        placement.Restored.Top += Pixels(bounds.Top - now.Top, dpi.DpiScaleY);
-        placement.Restored.Right += Pixels(bounds.Right - now.Right, dpi.DpiScaleX);
-        placement.Restored.Bottom += Pixels(bounds.Bottom - now.Bottom, dpi.DpiScaleY);
+        placement.Restored.Left += Pixels(bounds.Left, dpi.DpiScaleX) - Pixels(now.Left, dpi.DpiScaleX);
+        placement.Restored.Top += Pixels(bounds.Top, dpi.DpiScaleY) - Pixels(now.Top, dpi.DpiScaleY);
+        placement.Restored.Right += Pixels(bounds.Right, dpi.DpiScaleX) - Pixels(now.Right, dpi.DpiScaleX);
+        placement.Restored.Bottom += Pixels(bounds.Bottom, dpi.DpiScaleY) - Pixels(now.Bottom, dpi.DpiScaleY);
         if (!IsWindowVisible(hwnd))
         {
             // Windows reads "maximised" here even for a hidden window, and set as read it would
@@ -202,10 +204,10 @@ internal static partial class ScreenArea
         }
     }
 
-    /// <summary>A distance in device-independent pixels, in the whole pixels Windows gives this process.</summary>
-    /// <param name="dips">The distance; negative to the left or up.</param>
-    /// <param name="scale">The window's DPI scale on the distance's axis; above 0.</param>
-    /// <returns>The distance in pixels, rounded to the nearest.</returns>
+    /// <summary>An edge's place in device-independent pixels, in the whole pixels Windows gives this process.</summary>
+    /// <param name="dips">The place on the edge's axis; negative left of the primary screen or above it.</param>
+    /// <param name="scale">The window's DPI scale on that axis; above 0.</param>
+    /// <returns>The place in pixels, rounded to the nearest.</returns>
     private static int Pixels(double dips, double scale) => (int)Math.Round(dips * scale);
 
     /// <summary>A screen rectangle in the pixels Windows gives this process (RECT).</summary>

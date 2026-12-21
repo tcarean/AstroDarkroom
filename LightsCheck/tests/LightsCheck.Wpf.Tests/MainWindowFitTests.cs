@@ -129,20 +129,25 @@ public class MainWindowFitTests
     /// The fit gives Windows the bounds last, once the window's own properties are set (R-104).
     /// On a scaled screen with its taskbar at the top or at the left WPF, passing on a Left or a
     /// Top that changes, puts the bounds outside the work area, so what is set last must be what
-    /// <see cref="ScreenArea.SetRestored"/> sets. That screen is not needed to see the order:
-    /// Top already reads its new place, so nothing but that call moves the top, and while the
-    /// other three change it still stands where it was.
+    /// <see cref="ScreenArea.SetRestored"/> sets. That screen is not needed to see the order: on
+    /// the axis where the property already reads its new place nothing but that call moves the
+    /// bounds, and while the other three properties change they still stand there where they were.
     /// </summary>
-    [Fact]
-    public void R104_TheFitGivesWindowsTheBoundsAfterTheWindowsOwnPropertiesAreSet()
+    /// <param name="left">The area's left: 40 is what the window's Left already reads.</param>
+    /// <param name="top">The area's top: 30 is what the window's Top already reads.</param>
+    /// <param name="topStays">Whether Top is the property that does not change; else Left is.</param>
+    [Theory]
+    [InlineData(70.0, 30.0, true)]
+    [InlineData(40.0, 60.0, false)]
+    public void R104_TheFitGivesWindowsTheBoundsAfterTheWindowsOwnPropertiesAreSet(double left, double top, bool topStays)
         => _sta.Invoke(() =>
         {
             MainWindow window = WithItsBoundsApart();
-            List<double> tops = [];
-            EventHandler note = (_, _) => tops.Add(window.RestoreBounds.Top);
+            List<double> places = [];
+            EventHandler note = (_, _) => places.Add(topStays ? window.RestoreBounds.Top : window.RestoreBounds.Left);
             DependencyPropertyDescriptor[] others =
             [
-                .. new[] { Window.LeftProperty, FrameworkElement.WidthProperty, FrameworkElement.HeightProperty }
+                .. new[] { topStays ? Window.LeftProperty : Window.TopProperty, FrameworkElement.WidthProperty, FrameworkElement.HeightProperty }
                     .Select(p => DependencyPropertyDescriptor.FromProperty(p, typeof(MainWindow))),
             ];
             foreach (DependencyPropertyDescriptor property in others)
@@ -152,11 +157,11 @@ public class MainWindowFitTests
 
             try
             {
-                Rect area = new(70, 30, 1300, 700);
+                Rect area = new(left, top, 1300, 700);
                 window.FitRestoredInto(area);
 
-                Assert.Equal(3, tops.Count);
-                Assert.All(tops, top => Assert.Equal(230, top, 1.0));
+                Assert.Equal(3, places.Count);
+                Assert.All(places, place => Assert.Equal(topStays ? 230 : 240, place, 1.0));
                 AssertWithinOne(area, window.RestoreBounds);
             }
             finally
@@ -166,6 +171,36 @@ public class MainWindowFitTests
                     property.RemoveValueChanged(window, note);   // it would keep the window alive
                 }
 
+                window.Close();
+            }
+        });
+
+    /// <summary>
+    /// The bounds land on the same pixels wherever they stood before, also when an edge falls
+    /// between two pixels, here at half a pixel on an unscaled screen (R-104). Rounded by the
+    /// distance moved, such an edge went to one side or the other, and a second fit could move
+    /// the bounds again: on a screen scaled to 125 % the low work area of these tests has such
+    /// edges. A real work area is in whole pixels.
+    /// </summary>
+    [Fact]
+    public void R104_TheBoundsLandOnTheSamePixelsWhereverTheyStoodBefore()
+        => _sta.Invoke(() =>
+        {
+            MainWindow window = WithItsBoundsApart();
+            try
+            {
+                Rect place = new(40.5, 30.5, 1300, 700);
+                ScreenArea.SetRestored(window, place);
+                Rect first = window.RestoreBounds;
+
+                ScreenArea.SetRestored(window, new Rect(239, 229, 1360, 820));
+                ScreenArea.SetRestored(window, place);
+
+                AssertWithinOne(place, first);
+                Assert.Equal(first, window.RestoreBounds);
+            }
+            finally
+            {
                 window.Close();
             }
         });

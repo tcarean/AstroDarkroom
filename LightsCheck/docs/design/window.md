@@ -53,21 +53,22 @@ The four properties alone are not enough, for two reasons:
   `Top` it takes the taskbar's pixels off a value in units, and scales the result after
   (`Window.UpdateHwndRestoreBounds`). At 100 %, or with the taskbar at the bottom or at the
   right, that is right. Measured on 2026-12-21 with the scale and the taskbar simulated inside
-  the test process: with a taskbar of 40 units at the top the bounds began 6.4, 20 and 40
-  units above the work area at 125, 150 and 200 %.
+  the test process: on a screen of 1920 x 1080 with a taskbar of 40 units at the top the bounds
+  began 6.4, 20 and 40 units above the work area at 125, 150 and 200 %.
 
 So `SetRestored` comes last and corrects what WPF did; the properties are set all the same, so
 that WPF's own values agree with the restored bounds. It calls `SetWindowPlacement` and depends
 on none of the four. It moves each edge by the difference from `RestoreBounds`, so it needs no
-conversion between the screen and the work area. It passes `SW_HIDE` for a window not shown
-yet: the placement Windows gives reads "maximised" even then, and set as read it would show the
-window.
+conversion between the screen and the work area; both are rounded to whole pixels before they
+are subtracted, so the bounds land on the same pixels wherever they stood before. It passes
+`SW_HIDE` for a window not shown yet: the placement Windows gives reads "maximised" even then,
+and set as read it would show the window.
 
 `MainWindowFitTests` gives the window the work area of a 1366 x 768 screen and a handle
-(`EnsureHandle`), which shows nothing, and reads `RestoreBounds`. Two tests put the properties
+(`EnsureHandle`), which shows nothing, and reads `RestoreBounds`. Three tests put the properties
 and the bounds apart with `SetRestored` (`WithItsBoundsApart`), so that they run alike on any
-screen: one is the first reason above, the other pins the order, which is as near as an
-unscaled screen comes to the second.
+screen: one is the first reason above, one pins the order on both axes, which is as near as an
+unscaled screen comes to the second, and one the rounding.
 
 `AboutWindow` fits its screen (R-076, ADR 0031), as AstroPhotoAnalyzer's does. `MainWindow`
 passes the work area of its own screen, `ScreenArea.WorkAreaOf`. That asks Windows for the screen
