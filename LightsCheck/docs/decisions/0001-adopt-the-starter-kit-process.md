@@ -1,7 +1,7 @@
 # 0001. Adopt the ClaudeCodeStarterKit process; the kit's own tests stay in the kit
 
 Date: 2026-10-09
-Status: accepted 2026-10-09
+Status: accepted 2026-10-09; .NET 9 superseded by the kit's ADR 0040
 
 ## Context
 

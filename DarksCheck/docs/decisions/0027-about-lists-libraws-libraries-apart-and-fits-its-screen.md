@@ -1,7 +1,7 @@
 # 0027. About lists the libraries inside LibRaw's DLLs apart, under LightsCheck's lead, and fits its screen as LightsCheck's does
 
 Date: 2026-11-01
-Status: accepted 2026-11-02
+Status: accepted 2026-11-02; .NET 8 superseded by the kit's ADR 0040
 
 ## Context
 

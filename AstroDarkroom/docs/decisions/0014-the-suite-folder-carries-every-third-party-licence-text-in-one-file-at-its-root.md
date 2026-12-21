@@ -1,7 +1,7 @@
 # 0014. The suite folder carries every third-party licence text, in one file at its root
 
 Date: 2026-10-31
-Status: accepted 2026-10-31
+Status: accepted 2026-10-31; .NET 8 superseded by the kit's ADR 0040
 Supersedes: 0013 in part (the notices file kept beside the source for the launcher's components)
 
 ## Context

@@ -1,7 +1,7 @@
 # 0085. When LibRaw cannot load, the message names the Visual C++ runtime and the log probes it; About lists LibRaw's three libraries and where every licence's whole text is
 
 Date: 2026-11-01
-Status: accepted 2026-11-01
+Status: accepted 2026-11-01; .NET 8 superseded by the kit's ADR 0040
 Supersedes: 0009 in part (the message naming what is missing)
 
 ## Context

@@ -1,7 +1,7 @@
 # 0009. Core references no UI framework, with its own PointD, SizeD and RectD; the controls do no arithmetic of their own
 
 Date: 2026-10-02
-Status: accepted 2026-10-02
+Status: accepted 2026-10-02; .NET 9 superseded by the kit's ADR 0040
 
 ## Context
 
