@@ -25,7 +25,7 @@ Acest fisier e sursa principala a ghidului. Se editeaza direct aici; documentul 
 
 ## Structura repo-ului din starter kit
 
-Kit-ul sta in `E:\Photografie\Code\ClaudeCodeStarterKit` si e o solutie .NET 9 functionala, cu trei proiecte, teste care trec si toate fisierele de proces. Numele placeholder este `Starter`; `scripts/rename.ps1` il inlocuieste peste tot, cu o singura exceptie: numele kit-ului, `ClaudeCodeStarterKit`, ramane neatins, ca trimiterea din CLAUDE.md la ghid sa functioneze si dupa redenumire.
+Kit-ul sta in `E:\Photografie\Code\ClaudeCodeStarterKit` si e o solutie .NET 10 functionala, cu trei proiecte, teste care trec si toate fisierele de proces. Numele placeholder este `Starter`; `scripts/rename.ps1` il inlocuieste peste tot, cu o singura exceptie: numele kit-ului, `ClaudeCodeStarterKit`, ramane neatins, ca trimiterea din CLAUDE.md la ghid sa functioneze si dupa redenumire.
 
 | Cale | Rol | Cine il modifica |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ Kit-ul sta in `E:\Photografie\Code\ClaudeCodeStarterKit` si e o solutie .NET 9 f
 | `GHID.md` | acest ghid; doar in kit, nu se copiaza in proiecte | omul |
 | `README.md` | cum se copiaza si porneste kit-ul; ce e impus mecanic | omul |
 | `CHANGELOG.md` | Keep a Changelog; `[Unreleased]` primeste o linie cand schimbarea conteaza pentru cine citeste istoricul versiunilor; judecata, nu gate (ADR 0023) | Claude, la wrap-up |
-| `global.json` | SDK-ul fixat (9.0.318, latestPatch) | omul, la upgrade |
+| `global.json` | SDK-ul fixat (10.0.405, latestPatch) | omul, la upgrade |
 | `Directory.Build.props` | versiune, Nullable, TreatWarningsAsErrors, analyzers, build determinist, lock files | omul |
 | `Directory.Packages.props` | toate versiunile de pachete, cu un "de ce" pe fiecare | Claude, doar cu OK |
 | `.editorconfig` | stilul, impus la build; nu se descrie in CLAUDE.md | omul |
@@ -157,7 +157,7 @@ Hook-urile Claude Code sunt active doar cand Claude Code e pornit in folderul pr
 
 **Mutation testing, masura testelor, nu a codului.** Stryker.NET modifica Core in feluri mici si plauzibile, cate un "mutant" pe rand (un `+` devine `-`, un `<` devine `<=`, o conditie se inverseaza, o constanta se schimba), si ruleaza testele dupa fiecare. Mutantul "omorat" inseamna ca testele au prins schimbarea; cel "supravietuitor" e o linie pe care niciun test nu o verifica cu adevarat. Coverage spune ca linia a fost executata; scorul de mutatie spune daca cineva ar observa cand ea devine gresita. Pentru cod numeric, unde un semn sau o constanta gresita da un rezultat plauzibil, asta e diferenta care conteaza.
 
-In kit: Stryker e tool local versionat in `.config/dotnet-tools.json` (4.16.0; pachetul 5.0.0 nu se instaleaza pe SDK 9 din cauza unui `DotnetToolSettings.xml` lipsa), configurat in `tests/Starter.Tests/stryker-config.json` sa muteze doar Core, rulat prin `scripts/mutate.ps1`, care tipareste scorul si lista supravietuitorilor cu fisier, linie si mutatie. Skill-ul `/mutate` transforma fiecare supravietuitor intr-un test propus cu ID de cerinta, sau il declara echivalent cu motiv, si nu atinge niciodata configuratia ca sa creasca scorul. Raportul HTML sta in `StrykerOutput/`, ignorat de git.
+In kit: Stryker e tool local versionat in `.config/dotnet-tools.json` (4.16.0, care merge si pe SDK 10; pachetul 5.0.0 nu se instala pe SDK 9 din cauza unui `DotnetToolSettings.xml` lipsa, iar pe SDK 10 nu a fost incercat), configurat in `tests/Starter.Tests/stryker-config.json` sa muteze doar Core, rulat prin `scripts/mutate.ps1`, care tipareste scorul si lista supravietuitorilor cu fisier, linie si mutatie. Skill-ul `/mutate` transforma fiecare supravietuitor intr-un test propus cu ID de cerinta, sau il declara echivalent cu motiv, si nu atinge niciodata configuratia ca sa creasca scorul. Raportul HTML sta in `StrykerOutput/`, ignorat de git.
 
 Nu e in `verify.ps1` si nu va fi: fiecare mutant inseamna o rulare a suitei de teste. Masurat pe kit la 2026-09-25: 35 de mutanti generati, 26 testati, 22 omorati, 3 supravietuitori, 1 timeout, scor 88.5 %, 3 minute si 42 de secunde cu 18 teste. Pe un proiect cu sute de teste si mult cod numeric sunt zeci de minute. Locul lui e dupa cod numeric nou, inainte de release, sau saptamanal in CI, cu `-Mutate "**/Fisier.cs"` pentru o zona anume.
 
@@ -344,7 +344,7 @@ Sase pasi, sub zece minute, si proiectul nou are gate verde la primul commit.
 5. `scripts/verify.ps1` o data, ca sa vezi ca e verde. Pe kit ruleaza in putin peste un minut: manifest, antetele ADR-urilor, notele de design, restore, format, build, teste (pasul care compara scripturile cu kit-ul se sare chiar in kit).
 6. Primul commit, cu `packages.lock.json` si `.config/dotnet-tools.json` incluse. De aici, in Claude Code: `/new-feature`, `/wrap-up`, `/validate`, `/docs-health`, `/mutate`, `/release`. Subagentul `docs-auditor` e disponibil din a doua sesiune.
 
-**Ce se adapteaza per proiect:** target framework (kit-ul e pe net9.0, SDK 9.0.318 fixat in `global.json`), CI-ul care nu se foloseste se sterge, allowlist-ul din `.claude/settings.json` creste pe masura ce apar comenzi noi (intrarile care nu sunt git; cele git, ca `ask` si `deny`, sunt ale kit-ului), si `docs/design/` primeste o nota la prima zona de cod care nu se explica singura, cu o propozitie `Covers:` si un rand in index.
+**Ce se adapteaza per proiect:** target framework (kit-ul e pe net10.0, SDK 10.0.405 fixat in `global.json`, ADR 0040), CI-ul care nu se foloseste se sterge, allowlist-ul din `.claude/settings.json` creste pe masura ce apar comenzi noi (intrarile care nu sunt git; cele git, ca `ask` si `deny`, sunt ale kit-ului), si `docs/design/` primeste o nota la prima zona de cod care nu se explica singura, cu o propozitie `Covers:` si un rand in index.
 
 **Ce merita adaugat cand proiectul creste:** hook PostToolUse cu build rapid dupa fiecare editare de `.cs`, prag de coverage, un job de CI saptamanal cu `mutate.ps1 -BreakAt 80`, si un pas de semnare sau de impachetare MSIX in `release.ps1`, cand exista utilizatori in afara masinii tale (zip-ul cu checksum il face deja, ADR 0036).
 
@@ -401,7 +401,7 @@ Se poate, si nu e doar pentru proiecte noi. Un proiect existent are de obicei pa
 
 **Comentariile XML, tot gradual** (regula "Documentation comments", ADR 0035). Codul vechi isi primeste comentariile intr-un task al lui, pe zone, cu verify dupa fiecare zona; pana atunci, fiecare schimbare documenteaza tipurile si metodele pe care le adauga sau le editeaza. Un proiect care nu genereaza inca fisierul de documentatie il poate porni in acelasi task, cu CS1591 oprit ca in kit, ca sa prinda compilatorul comentariile gresite.
 
-**Ce nu se transfera:** codul de exemplu, `rename.ps1`, `monorepo/` si target framework-ul. Un proiect pe .NET 8 ramane pe .NET 8; `global.json` fixeaza doar SDK-ul, care compileaza si net8.
+**Ce nu se transfera:** codul de exemplu, `rename.ps1`, `monorepo/` si target framework-ul. Un proiect adoptat ramane intai pe versiunea lui, pe care SDK-ul 10 o compileaza; trecerea pe .NET 10, tinta tuturor proiectelor (ADR 0040), e un task separat.
 
 **Exemplu concret, FlatCheck la 2026-09-25:**
 

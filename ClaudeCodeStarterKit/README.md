@@ -1,7 +1,7 @@
 # ClaudeCodeStarterKit
 
 Template pentru un proiect C#/.NET dezvoltat si intretinut aproape exclusiv cu Claude Code.
-Solutie .NET 9 care compileaza si trece testele din prima, plus toate fisierele de proces:
+Solutie .NET 10 care compileaza si trece testele din prima, plus toate fisierele de proces:
 gate de verificare, cerinte cu ID, ADR-uri, cifre de validare citite de teste, hooks, skills, CI.
 
 Ghidul de referinta cu motivatia fiecarei piese e `GHID.md`. E sursa principala si se editeaza
@@ -155,5 +155,5 @@ In trei straturi, fiecare util singur: gate-ul (o ora, fara cod: `scripts/` copi
 
 ## Cerinte de masina
 
-.NET SDK 9.0.3xx (fixat in `global.json`), Windows PowerShell 5.1 sau `pwsh`, git. Prima rulare
+.NET SDK 10.0.4xx (fixat in `global.json`), Windows PowerShell 5.1 sau `pwsh`, git. Prima rulare
 a `scripts/mutate.ps1` descarca Stryker.NET prin `dotnet tool restore`; nu e nevoie de instalare globala.
