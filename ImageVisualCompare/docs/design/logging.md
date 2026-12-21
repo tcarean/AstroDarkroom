@@ -124,9 +124,10 @@ lines above (which loader a file went to is the logger column, `Wic` or `Fits`).
 
 A process begins at its `<name> <version> starting` line and ends at `exit <code> after <s>`; a
 crash ends instead at a `FATAL` line with the stack under it, followed by `ended by an unhandled
-exception after <s>`: the .NET 8 runtime runs `Main`'s `finally` after the unhandled-exception
-event, measured on 2026-11-24 with `Main`'s shape and the project's `LogSetup` (the review of
-2026-11-13 thought the line probably never written). Two windows writing at once
+exception after <s>`: the runtime runs `Main`'s `finally` after the unhandled-exception
+event, measured on .NET 8 on 2026-11-24 with `Main`'s shape and the project's `LogSetup` (the review
+of 2026-11-13 thought the line probably never written), and on .NET 10 on 2026-12-21 with a small
+console of that shape. Two windows writing at once
 interleave, and the `[pid:thread]` field separates them. An open is found by `open asked by`, its
 load by `load start` and `load done`, whose stage times say where the time went; a failure by
 `ERROR` and the stack under it, with the message the user read on the same line.

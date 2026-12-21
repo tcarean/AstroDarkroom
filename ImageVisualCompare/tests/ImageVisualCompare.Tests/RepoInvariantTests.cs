@@ -41,14 +41,15 @@ public class RepoInvariantTests
         new(@"public\s+(?:async\s+)?(?:void|Task)\s+R(\d{3})_\w+\s*\(", RegexOptions.Compiled);
 
     /// <summary>
-    /// The projects target .NET 8, so the Astro Darkroom suite carries one runtime (ADR 0037):
+    /// The projects target .NET 10, so the Astro Darkroom suite carries one runtime
+    /// (the kit's ADR 0040):
     /// the core, the application and the tests, each in its own project file.
     /// </summary>
     [Theory]
-    [InlineData("src/ImageVisualCompare.Core/ImageVisualCompare.Core.csproj", "net8.0")]
-    [InlineData("src/ImageVisualCompare.Wpf/ImageVisualCompare.Wpf.csproj", "net8.0-windows")]
-    [InlineData("tests/ImageVisualCompare.Tests/ImageVisualCompare.Tests.csproj", "net8.0-windows")]
-    public void TargetFramework_IsNet8_InEveryProjectThatShips(string project, string framework)
+    [InlineData("src/ImageVisualCompare.Core/ImageVisualCompare.Core.csproj", "net10.0")]
+    [InlineData("src/ImageVisualCompare.Wpf/ImageVisualCompare.Wpf.csproj", "net10.0-windows")]
+    [InlineData("tests/ImageVisualCompare.Tests/ImageVisualCompare.Tests.csproj", "net10.0-windows")]
+    public void TargetFramework_IsNet10_InEveryProjectThatShips(string project, string framework)
     {
         string text = File.ReadAllText(Path.Combine(Root, project));
         Assert.Contains($"<TargetFramework>{framework}</TargetFramework>", text, StringComparison.Ordinal);

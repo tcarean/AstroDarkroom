@@ -57,8 +57,9 @@ internal static class Program
         }
 
         // Null until Run returns. An exception nobody handled, once the hooks have logged it, still
-        // runs the finally below (measured on .NET 8 on 2026-11-24, with this method's shape), so
-        // the last line says the process ended by it rather than "exit 0".
+        // runs the finally below (measured on .NET 8 on 2026-11-24, with this method's shape, and
+        // on .NET 10 on 2026-12-21), so the last line says the process ended by it rather than
+        // "exit 0".
         int? exitCode = null;
         try
         {
