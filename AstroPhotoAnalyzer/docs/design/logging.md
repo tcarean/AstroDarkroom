@@ -62,8 +62,8 @@ console's survive the window's, and `NewestLog` takes only a number after the un
 Two factories on one file stand for two processes, each on a thread of its own released by a
 `Barrier` so they do overlap: `LogFiles.TwoWritersKeepEveryLine` writes 4000 lines from each,
 crossing the 1 MiB roll, and asks for every line, whole, once, interleaved both ways round. It
-runs twice: in the core's tests on the `net8.0` build of `NLog.Targets.AtomicFile`, the
-console's, and in the window's tests on the `net8.0-windows7.0` build, the window's, which a
+runs twice: in the core's tests on the `net10.0` build of `NLog.Targets.AtomicFile`, the
+console's, and in the window's tests on the `net10.0-windows7.0` build, the window's, which a
 `TargetPlatformAttribute` check pins (`R173_...`). The two files' sizes vary by a few bytes from
 run to run (the process id is on every line).
 

@@ -10,11 +10,11 @@
 ## Architecture
 
 ```
-AstroPhotoAnalyzer.Core   net8.0        everything that computes and formats; no entry point
-AstroPhotoAnalyzer        net8.0        console: Options -> Parameters -> AnalysisRun -> stdout/-o
-AstroPhotoAnalyzer.Wpf    net8.0-win    window: ParameterFields -> Parameters -> AnalysisRun -> tabs
-AstroPhotoAnalyzer.Tests  net8.0        core + console tests, golden output, synthetic fixtures
-AstroPhotoAnalyzer.Wpf.Tests net8.0-win view-models, culture, window smoke tests
+AstroPhotoAnalyzer.Core   net10.0       everything that computes and formats; no entry point
+AstroPhotoAnalyzer        net10.0       console: Options -> Parameters -> AnalysisRun -> stdout/-o
+AstroPhotoAnalyzer.Wpf    net10.0-win   window: ParameterFields -> Parameters -> AnalysisRun -> tabs
+AstroPhotoAnalyzer.Tests  net10.0       core + console tests, golden output, synthetic fixtures
+AstroPhotoAnalyzer.Wpf.Tests net10.0-win view-models, culture, window smoke tests
 ```
 
 Invariants that the structure enforces:

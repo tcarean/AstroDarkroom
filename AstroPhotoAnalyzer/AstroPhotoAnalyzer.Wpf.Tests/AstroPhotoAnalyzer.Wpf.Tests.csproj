@@ -1,14 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Tests for the windowed application. A project separate from AstroPhotoAnalyzer.Tests,
-       so that it targets net8.0-windows without making the core's tests Windows-only too.
+       so that it targets net10.0-windows without making the core's tests Windows-only too.
 
        What is tested: the ViewModels, the parsing of the parameters, the culture, and that
        every window and every tab LOADS and RENDERS without binding errors. What is NOT
        tested: how it looks. -->
 
   <PropertyGroup>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>

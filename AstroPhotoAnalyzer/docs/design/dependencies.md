@@ -48,7 +48,7 @@ pure managed): the diagnostic log (ADR 0069, `logging.md`), one component with t
 `ThirdParty.cs`. The version is the suite's: AstroDarkroom publishes every window into one
 folder, so the DLLs must be the same bytes as FlatCheck's, DarksCheck's and LightsCheck's, and a
 change of version moves in every tool the same day. `NLog.Targets.AtomicFile` ships two builds,
-`net8.0` (the console's and the core's tests') and `net8.0-windows7.0` (the window's): the
+`net10.0` (the console's and the core's tests') and `net10.0-windows7.0` (the window's): the
 two-writer check runs on both.
 
 ## The rule, as the first CLAUDE.md wrote it

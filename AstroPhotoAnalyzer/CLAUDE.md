@@ -10,7 +10,7 @@ only on request**, the input never touched: a FITS with a suggested curve (Edita
 0083) or the crop for a frame, in the input's own kind of file (ADR 0098); every other export is made cleanly from
 Siril. Two applications, a console (`AstroPhotoAnalyzer.exe`) and a WPF window, over one core library that hand-parses
 FITS and takes ImageSharp for TIFF/PNG/JPEG; neither application computes a number or writes a sentence of diagnosis.
-.NET 8. A sibling of FlatCheck (`../FlatCheck`) with the same conventions; where the two differ, this file says so.
+.NET 10. A sibling of FlatCheck (`../FlatCheck`) with the same conventions; where the two differ, this file says so.
 
 ## Commands
 
@@ -56,7 +56,7 @@ FITS and takes ImageSharp for TIFF/PNG/JPEG; neither application computes a numb
   `Runs/GamutFitRun.cs` (the paper fit's FITS or TIFF, ADR 0083) and `Runs/CropRun.cs` (the crop, ADR 0098), nothing else.
   `Thresholds.cs`, `Parameters.cs`. `Logging/` configures the diagnostic log, which the entry points start and close (ADR 0069).
 - `AstroPhotoAnalyzer/` - the console: `Program.cs`, `Options.cs`, `AnalyzerCli.cs`. Nothing else.
-- `AstroPhotoAnalyzer.Wpf/` - the window, `net8.0-windows`, dark theme: `ParameterFields` in, nine
+- `AstroPhotoAnalyzer.Wpf/` - the window, `net10.0-windows`, dark theme: `ParameterFields` in, nine
   tabs out. Formats, never decides; view-models are public and cannot expose a core type.
 - `AstroPhotoAnalyzer.Tests/` (core + console, portable; `Golden/` holds the console snapshots;
   `testdata/manifest.json` hashes the reference images, which stay outside git) and
