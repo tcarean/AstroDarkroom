@@ -223,7 +223,7 @@ public class WindowLoggingTests
 
     /// <summary>
     /// Two windows writing one file at full speed keep every line, through the build of
-    /// <c>NLog.Targets.AtomicFile</c> the window ships, its <c>net8.0-windows7.0</c> one, which
+    /// <c>NLog.Targets.AtomicFile</c> the window ships, its <c>net10.0-windows7.0</c> one, which
     /// is not the console's (R-045; the review of 2026-10-30 found it untested).
     /// </summary>
     [Fact]

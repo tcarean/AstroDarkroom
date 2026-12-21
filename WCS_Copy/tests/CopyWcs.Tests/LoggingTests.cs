@@ -1276,7 +1276,7 @@ public class LoggingTests
     /// <summary>
     /// Two processes of one executable write into the same file at full speed, and every line of
     /// both arrives whole, once, past the 1 MiB roll too (R-040, R-045), through the build of
-    /// <c>NLog.Targets.AtomicFile</c> the console ships, its <c>net8.0</c> one; the window's
+    /// <c>NLog.Targets.AtomicFile</c> the console ships, its <c>net10.0</c> one; the window's
     /// build has its own test in CopyWcs.Wpf.Tests. NLog's plain target failed this in FlatCheck:
     /// closed between lines it lost about 1 % of them, kept open one writer lost all of its
     /// (FlatCheck's ADR 0070).

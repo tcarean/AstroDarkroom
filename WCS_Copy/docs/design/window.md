@@ -245,7 +245,7 @@ across the square and one bold arrow. Pillow is needed only to run it; the `.ico
 
 ## The tests
 
-`tests/CopyWcs.Wpf.Tests` targets `net8.0-windows` and links `FitsTestData`, `TempWorkspace`
+`tests/CopyWcs.Wpf.Tests` targets `net10.0-windows` and links `FitsTestData`, `TempWorkspace`
 and `TestData` from `tests/CopyWcs.Tests`; `WindowFixture` writes a solved source and a
 processed destination of a given width into a temp folder; `RomanianByDefault` sets the
 assembly's language as the console's tests do; `AssemblyInfo` turns parallel collections off.

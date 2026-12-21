@@ -39,12 +39,12 @@ public partial class RepoInvariantTests
         Assert.Matches(@"^\d+\.\d+\.\d+$", versions[0].Groups[1].Value);
     }
 
-    /// <summary>The projects that ship target .NET 8, like every tool of the Astro Darkroom suite (ADR 0001).</summary>
+    /// <summary>The projects that ship target .NET 10, like every tool of the Astro Darkroom suite (the kit's ADR 0040).</summary>
     [Fact]
-    public void TargetFramework_IsNet8_InTheSharedProps()
+    public void TargetFramework_IsNet10_InTheSharedProps()
     {
         var root = TestData.FindRepoRoot();
-        Assert.Contains("<TargetFramework>net8.0</TargetFramework>",
+        Assert.Contains("<TargetFramework>net10.0</TargetFramework>",
             File.ReadAllText(Path.Combine(root, "Directory.Build.props")), StringComparison.Ordinal);
     }
 
@@ -124,7 +124,7 @@ public partial class RepoInvariantTests
     /// <summary>
     /// Every test method whose name starts with R### followed by an underscore: by reflection in
     /// this assembly, and by reading the sources of the other test projects under tests/ (a
-    /// window's tests would target net8.0-windows and could not be referenced from here).
+    /// window's tests would target net10.0-windows and could not be referenced from here).
     /// </summary>
     private static HashSet<string> TestMethodIds()
     {

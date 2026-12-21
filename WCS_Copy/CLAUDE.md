@@ -45,7 +45,7 @@ exports.
   executables and the script that draws it.
 - `tests/CopyWcs.Wpf.Tests/` - the window's tests (the view-model against the console, the
   rendering in both languages, the command line, the icon, the window's log lines in
-  `WindowLoggingTests`), a project of their own since they need `net8.0-windows`.
+  `WindowLoggingTests`), a project of their own since they need `net10.0-windows`.
 - `tests/CopyWcs.Tests/` - unit, acceptance on `CopyWcsCli.Run`, the language
   (`LanguageTests`), the two validation cases (`ValidationTests`), the log (`LoggingTests`, over
   the capture `LogCapture` every test runs its log lines into), repo rules

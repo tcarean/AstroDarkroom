@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The window, CopyWcs.Wpf.exe. The same core as copywcs.exe, through CopyWcs.Core: it
        computes nothing and words no sentence about the copy of its own; it builds a request,
-       calls WcsCopy.Run and shows the outcome's lines (ADR 0007). net8.0-windows + UseWPF makes
+       calls WcsCopy.Run and shows the outcome's lines (ADR 0007). net10.0-windows + UseWPF makes
        this project Windows-only, so the solution builds on Windows only; the console alone
        builds anywhere.
        No <InvariantGlobalization> here: WPF needs culture data to bind anything and would throw
@@ -9,7 +9,7 @@
        culture instead. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <RootNamespace>CopyWcs.Wpf</RootNamespace>
     <AssemblyName>CopyWcs.Wpf</AssemblyName>
