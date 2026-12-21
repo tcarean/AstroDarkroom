@@ -26,16 +26,22 @@ namespace LightsCheck.Wpf;
 /// <summary>
 /// The work area of the screen a window is on, and where a window's top goes to stay inside it
 /// (R-076, ADR 0031): AstroPhotoAnalyzer's <c>ScreenArea</c>, its <c>TopInside</c> the launcher's
-/// <c>WindowFit.Top</c>; and a window's whole rectangle fitted into that area, for the main
-/// window's restored bounds (R-104).
+/// <c>WindowFit.Top</c>; and a window's whole rectangle fitted into that area, and given to
+/// Windows as the bounds the window restores to, for the main window (R-104).
 /// </summary>
 internal static partial class ScreenArea
 {
-    /// <summary>The diagnostic log: a screen's work area that could not be read (R-071).</summary>
+    /// <summary>
+    /// The diagnostic log: a screen's work area that could not be read, and a window's restored
+    /// bounds that could not be read or set (R-071).
+    /// </summary>
     private static readonly Logger Log = LogManager.GetLogger(Loggers.Window);
 
     /// <summary>MONITOR_DEFAULTTONEAREST: the screen nearest the window, even when it is on none.</summary>
     private const uint MonitorDefaultToNearest = 2;
+
+    /// <summary>SW_HIDE: a placement set with it leaves a window that is not shown hidden.</summary>
+    private const int ShowHide = 0;
 
     /// <summary>MonitorFromWindow of user32.dll: the screen nearest a window.</summary>
     /// <param name="hwnd">The window's handle.</param>
@@ -51,6 +57,29 @@ internal static partial class ScreenArea
     [LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+
+    /// <summary>IsWindowVisible of user32.dll: whether Windows shows a window.</summary>
+    /// <param name="hwnd">The window's handle.</param>
+    /// <returns>True when the window is shown, even with another window over it.</returns>
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool IsWindowVisible(IntPtr hwnd);
+
+    /// <summary>GetWindowPlacement of user32.dll: how a window is shown and where it restores to.</summary>
+    /// <param name="hwnd">The window's handle.</param>
+    /// <param name="placement">Filled in; its <see cref="WindowPlacement.Size"/> must be set first.</param>
+    /// <returns>True when the placement was given.</returns>
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetWindowPlacement(IntPtr hwnd, ref WindowPlacement placement);
+
+    /// <summary>SetWindowPlacement of user32.dll: sets how a window is shown and where it restores to.</summary>
+    /// <param name="hwnd">The window's handle.</param>
+    /// <param name="placement">The placement, normally as <see cref="GetWindowPlacement"/> gave it, changed.</param>
+    /// <returns>True when the placement was set.</returns>
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetWindowPlacement(IntPtr hwnd, ref WindowPlacement placement);
 
     /// <summary>
     /// The work area of the screen a window is on, in its device-independent pixels: the screen
@@ -133,6 +162,54 @@ internal static partial class ScreenArea
         return new Rect(TopInside(bounds.Left, width, area.Left, area.Width), TopInside(bounds.Top, height, area.Top, area.Height), width, height);
     }
 
+    /// <summary>
+    /// Sets the bounds a maximised window takes when it is restored (R-104), by asking Windows,
+    /// so that they are set whatever the window's Left, Top, Width and Height read; those four
+    /// are left as they are. The window stays maximised, and hidden when it is not shown yet.
+    /// When Windows refuses, the bounds stay as they were and the diagnostic log says so.
+    /// </summary>
+    /// <param name="window">A maximised window with a handle, shown or not; not null.</param>
+    /// <param name="bounds">The new bounds, on the screen, in the window's device-independent pixels; not empty.</param>
+    internal static void SetRestored(Window window, Rect bounds)
+    {
+        IntPtr hwnd = new WindowInteropHelper(window).Handle;
+        WindowPlacement placement = new() { Size = Marshal.SizeOf<WindowPlacement>() };
+        if (!GetWindowPlacement(hwnd, ref placement))
+        {
+            Log.Debug("the window's restored bounds could not be read; they are left as they were");
+            return;
+        }
+
+        // Windows keeps these bounds relative to the work area, not to the screen, so they differ
+        // from RestoreBounds by a taskbar at the left or at the top. Each edge is moved by the
+        // difference between the new bounds and the present ones, the same in both. The two are
+        // put in whole pixels first, then subtracted, so an edge that falls between two pixels
+        // lands on the same one wherever the bounds stood before.
+        Rect now = window.RestoreBounds;
+        DpiScale dpi = VisualTreeHelper.GetDpi(window);
+        placement.Restored.Left += Pixels(bounds.Left, dpi.DpiScaleX) - Pixels(now.Left, dpi.DpiScaleX);
+        placement.Restored.Top += Pixels(bounds.Top, dpi.DpiScaleY) - Pixels(now.Top, dpi.DpiScaleY);
+        placement.Restored.Right += Pixels(bounds.Right, dpi.DpiScaleX) - Pixels(now.Right, dpi.DpiScaleX);
+        placement.Restored.Bottom += Pixels(bounds.Bottom, dpi.DpiScaleY) - Pixels(now.Bottom, dpi.DpiScaleY);
+        if (!IsWindowVisible(hwnd))
+        {
+            // Windows reads "maximised" here even for a hidden window, and set as read it would
+            // show the window at once.
+            placement.ShowCommand = ShowHide;
+        }
+
+        if (!SetWindowPlacement(hwnd, ref placement))
+        {
+            Log.Debug("the window's restored bounds could not be set; they are left as they were");
+        }
+    }
+
+    /// <summary>An edge's place in device-independent pixels, in the whole pixels Windows gives this process.</summary>
+    /// <param name="dips">The place on the edge's axis; negative left of the primary screen or above it.</param>
+    /// <param name="scale">The window's DPI scale on that axis; above 0.</param>
+    /// <returns>The place in pixels, rounded to the nearest.</returns>
+    private static int Pixels(double dips, double scale) => (int)Math.Round(dips * scale);
+
     /// <summary>A screen rectangle in the pixels Windows gives this process (RECT).</summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct NativeRect
@@ -165,5 +242,39 @@ internal static partial class ScreenArea
 
         /// <summary>1 for the primary screen.</summary>
         public uint Flags;
+    }
+
+    /// <summary>A point in the pixels Windows gives this process (POINT).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        /// <summary>The distance from the left.</summary>
+        public int X;
+
+        /// <summary>The distance from the top.</summary>
+        public int Y;
+    }
+
+    /// <summary>How a window is shown and where it restores to (WINDOWPLACEMENT).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WindowPlacement
+    {
+        /// <summary>The structure's size in bytes, which the caller sets.</summary>
+        public int Size;
+
+        /// <summary>How the minimised place and a restore from it behave; kept as read.</summary>
+        public int Flags;
+
+        /// <summary>How the window is shown (SW_): <see cref="ShowHide"/>, or as read.</summary>
+        public int ShowCommand;
+
+        /// <summary>The top left corner when minimised; kept as read.</summary>
+        public NativePoint Minimised;
+
+        /// <summary>The top left corner when maximised; kept as read.</summary>
+        public NativePoint Maximised;
+
+        /// <summary>The bounds when restored, relative to the screen's work area.</summary>
+        public NativeRect Restored;
     }
 }
