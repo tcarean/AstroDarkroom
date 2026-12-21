@@ -3,7 +3,7 @@
   <!-- Tests for the windowed application.
 
        A project separate from FlatCheck.Tests, and not a folder in it, for a specific reason:
-       to target net8.0-windows it must be Windows-only, and FlatCheck.Tests - which checks
+       to target net10.0-windows it must be Windows-only, and FlatCheck.Tests - which checks
        the core and the goldens - deserves to stay portable.
 
        What is tested here: the deduction of the folder structure, the explanation messages,
@@ -12,7 +12,7 @@
        it, and fails on a binding that breaks. -->
 
   <PropertyGroup>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>

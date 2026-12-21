@@ -210,6 +210,10 @@ Every case also prints its measured figures as a JSON line, and appends it to th
 
 ## History
 
+- 2026-12-21: after the move to .NET 10 (the kit's ADR 0040), re-measured on the net10 build:
+  `Total tests: 54, Passed: 54, Total time: 5.4149 Minutes`. The figures the 36 cases print are the
+  same, to the last digit, as those of the net8 build measured the same day.
+
 - 2026-11-27: re-measured at the wrap-up of the review's CR-031 to CR-035 (`Analysis/LightAnalyzer.cs`
   and `Report/ExposureReport.cs` were touched), on the five fix commits and again on bad740fe,
   after the branch's first review: 54 passed both times (the 36 cases, the 8 lens rows, the 9

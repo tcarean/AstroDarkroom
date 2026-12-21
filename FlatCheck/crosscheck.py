@@ -48,7 +48,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PY = os.path.join(ROOT, "flatcheck.py")
-EXE = os.path.join(ROOT, "FlatCheck", "bin", "Release", "net8.0", "flatcheck.exe")
+EXE = os.path.join(ROOT, "FlatCheck", "bin", "Release", "net10.0", "flatcheck.exe")
 
 SCENARIOS = [
     ("structure clean",        ["clean.fit"]),

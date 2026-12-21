@@ -42,9 +42,9 @@ The window is one of the tools of Astro Darkroom: the repository's front page (t
 the root of the repository) says how to get the suite, prebuilt or built from a checkout. The
 console is not part of the suite; build it as below.
 
-**Both applications from a checkout** need Windows 10 or 11 (x64), Git and the .NET 9 SDK,
-version 9.0.318 or a later 9.0.3xx patch (`global.json` asks for it; it builds the projects,
-which target .NET 8). From the `FlatCheck` folder:
+**Both applications from a checkout** need Windows 10 or 11 (x64), Git and the .NET 10 SDK,
+version 10.0.405 or a later 10.0.4xx patch (`global.json` asks for it; the projects target
+.NET 10). From the `FlatCheck` folder:
 
 ```bash
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release.ps1 -Version X.Y.Z -PublishOnly
@@ -1102,7 +1102,7 @@ dotnet build FlatCheck.sln -c Release
 dotnet test FlatCheck.sln -c Release --filter "Category!=Validation"
 ```
 
-The whole solution builds on Windows only, because `FlatCheck.Wpf` targets `net8.0-windows`. The
+The whole solution builds on Windows only, because `FlatCheck.Wpf` targets `net10.0-windows`. The
 console alone builds wherever the SDK of `global.json` runs:
 `dotnet build FlatCheck/FlatCheck.csproj -c Release`. Camera raws need LibRaw's native libraries,
 which come for win-x64 and linux-x64 (publish with `-r linux-x64` for Linux); on any other platform
