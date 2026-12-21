@@ -1,7 +1,7 @@
 # 0008. The window shows the core's report rows and computes nothing; its tests are a second project
 
 Date: 2026-10-09
-Status: accepted 2026-10-09; .NET 9 superseded by the kit's ADR 0040
+Status: accepted 2026-10-09; .NET 9 superseded by 0017
 
 ## Context
 

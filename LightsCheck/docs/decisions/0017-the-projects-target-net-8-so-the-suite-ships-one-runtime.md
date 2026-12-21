@@ -2,6 +2,7 @@
 
 Date: 2026-10-24
 Status: superseded by the kit's ADR 0040
+Supersedes: 0001 in part (.NET 9), 0008 in part (.NET 9)
 
 ## Context
 
