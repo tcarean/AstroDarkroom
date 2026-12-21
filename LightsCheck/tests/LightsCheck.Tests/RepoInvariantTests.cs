@@ -40,16 +40,16 @@ public partial class RepoInvariantTests
     }
 
     /// <summary>
-    /// The projects that ship target .NET 8, so the Astro Darkroom suite carries one runtime
-    /// (ADR 0017): the shared framework in Directory.Build.props and the window's own.
+    /// The projects that ship target .NET 10, so the Astro Darkroom suite carries one runtime
+    /// (the kit's ADR 0040): the shared framework in Directory.Build.props and the window's own.
     /// </summary>
     [Fact]
-    public void TargetFramework_IsNet8_InEveryProjectThatShips()
+    public void TargetFramework_IsNet10_InEveryProjectThatShips()
     {
         string root = TestData.FindRepoRoot();
-        Assert.Contains("<TargetFramework>net8.0</TargetFramework>",
+        Assert.Contains("<TargetFramework>net10.0</TargetFramework>",
             File.ReadAllText(Path.Combine(root, "Directory.Build.props")), StringComparison.Ordinal);
-        Assert.Contains("<TargetFramework>net8.0-windows</TargetFramework>",
+        Assert.Contains("<TargetFramework>net10.0-windows</TargetFramework>",
             File.ReadAllText(Path.Combine(root, "src", "LightsCheck.Wpf", "LightsCheck.Wpf.csproj")), StringComparison.Ordinal);
     }
 
@@ -121,7 +121,7 @@ public partial class RepoInvariantTests
     /// <summary>
     /// Every test method whose name starts with R### followed by an underscore: by reflection in
     /// this assembly, and by reading the sources of the other test projects under tests/ (the
-    /// window's tests target net8.0-windows and cannot be referenced from here; ADR 0008).
+    /// window's tests target net10.0-windows and cannot be referenced from here; ADR 0008).
     /// </summary>
     private static HashSet<string> TestMethodIds()
     {

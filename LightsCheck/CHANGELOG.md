@@ -6,6 +6,11 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ## [Unreleased]
 
+### Changed
+
+- The programs run on .NET 10, supported until November 2028, instead of .NET 8, whose support ended on
+  2026-11-10 (the kit's ADR 0040).
+
 ### Fixed
 
 - On a low screen the window could still restore (Restore Down) with its bottom under the taskbar

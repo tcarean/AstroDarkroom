@@ -64,8 +64,8 @@ released by a `Barrier` so they do overlap: `R073_TwoProcessesWritingAtFullSpeed
 writes 4000 lines from each, crossing the 1 MiB roll, and asks for every line, whole, once, and
 for lines of both writers interleaved both ways round; measured on 2026-10-30 it left
 `LightsCheck.Wpf.log` (1048915 bytes) and `LightsCheck.Wpf_01.log` (646953 bytes) with 4000 whole
-lines of each writer and none broken. The console's tests load the `net8.0` build of the atomic
-target, the window's tests its `net8.0-windows` build, a binary of its own, which the window
+lines of each writer and none broken. The console's tests load the `net10.0` build of the atomic
+target, the window's tests its `net10.0-windows` build, a binary of its own, which the window
 ships: `R073_TheWindowsBuildOfTheAtomicTargetKeepsEveryLineOfTwoWindows` runs the same check
 (`LogFiles.TwoWritersKeepEveryLine`) on it.
 
