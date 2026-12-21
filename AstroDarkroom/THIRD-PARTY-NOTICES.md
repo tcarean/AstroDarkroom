@@ -10,7 +10,7 @@ the suite folder carries it as `THIRD-PARTY-NOTICES.txt` (R-017, ADR 0014).
 
 Each section opens with a list: the NuGet packages that bring the component, at the versions the
 suite is built with; its files in the folder; the programs that ship it, the launcher as Astro
-Darkroom; its licence; its project's address. The .NET 8 runtime and WPF, which the folder carries
+Darkroom; its licence; its project's address. The .NET 10 runtime and WPF, which the folder carries
 so that .NET need not be installed, come with two files of their own, `DOTNET-LICENSE.txt` and
 `DOTNET-THIRD-PARTY-NOTICES.txt` (the last section).
 
@@ -1297,7 +1297,7 @@ Lynds B. T., 1962; machine-readable version NASA/ADC, 1979; distributed by CDS, 
 Lynds, B. T., *Catalogue of Dark Nebulae*, Astrophysical Journal Supplement 7, 1 (1962),
 <https://ui.adsabs.harvard.edu/abs/1962ApJS....7....1L>; the VizieR catalogue VII/7A.
 
-## .NET 8 and WPF
+## .NET 10 and WPF
 
 - Files: every file of the folder that is neither a program's own nor named above
   (`coreclr.dll`, `System.*.dll`, `PresentationFramework.dll`, `wpfgfx_cor3.dll` and the others),
@@ -1308,7 +1308,7 @@ Lynds, B. T., *Catalogue of Dark Nebulae*, Astrophysical Journal Supplement 7, 1
 - Project: <https://dotnet.microsoft.com/>, source <https://github.com/dotnet/runtime> and
   <https://github.com/dotnet/wpf>
 
-**Role.** Runs the programs: the folder carries the .NET 8 runtime and WPF, the toolkit of the
+**Role.** Runs the programs: the folder carries the .NET 10 runtime and WPF, the toolkit of the
 windows, so that .NET need not be installed.
 
 **Licence.** The .NET Foundation's MIT licence, and the notices of the code of others inside the
@@ -1321,6 +1321,6 @@ runtime, are two files beside this one, which the launcher's publish copies unch
 
 The `Microsoft.WindowsDesktop.App` runtime pack, WPF, carries the same MIT licence, word for word,
 and no notices file of its own; WPF's repository keeps one, at the tag of each runtime version:
-<https://github.com/dotnet/wpf/blob/v8.0.34/THIRD-PARTY-NOTICES.TXT> for 8.0.34. The runtime's
+<https://github.com/dotnet/wpf/blob/v10.0.16/THIRD-PARTY-NOTICES.TXT> for 10.0.16. The runtime's
 version is in each program's `.runtimeconfig.json`.
 MIT is permissive and compatible with the GPLv3.

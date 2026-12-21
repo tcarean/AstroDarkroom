@@ -64,7 +64,7 @@ Two factories on one file stand for two launchers, each on a thread of its own r
 from each, crossing the 1 MiB roll, and asks for every line, whole, once, the writers' lines
 interleaved both ways round; on 2026-10-30 it left `AstroDarkroom.log` (1048930 bytes) and
 `AstroDarkroom_01.log` (646938 bytes) with 4000 whole lines of each writer and none broken. The
-test project targets `net8.0-windows` so that it loads the atomic target's `net8.0-windows`
+test project targets `net10.0-windows` so that it loads the atomic target's `net10.0-windows`
 build, the binary the window ships; `R014_TheTestsLoadTheWindowsBuildOfTheAtomicTarget` reads the
 assembly's `TargetPlatform` attribute, `Windows7.0`.
 

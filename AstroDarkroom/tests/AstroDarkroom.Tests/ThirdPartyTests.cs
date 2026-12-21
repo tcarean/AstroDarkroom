@@ -166,7 +166,7 @@ public partial class ThirdPartyTests
                                    "https://creativecommons.org/licenses/by-sa/3.0/"] },
         { "Lynds' Catalogue of Dark Nebulae", ["Lynds B. T., 1962; machine-readable version NASA/ADC, 1979; distributed by CDS, Strasbourg.",
                                                "VII/7A"] },
-        { ".NET 8 and WPF", ["DOTNET-LICENSE.txt", "DOTNET-THIRD-PARTY-NOTICES.txt", "Microsoft.NETCore.App"] },
+        { ".NET 10 and WPF", ["DOTNET-LICENSE.txt", "DOTNET-THIRD-PARTY-NOTICES.txt", "Microsoft.NETCore.App"] },
     };
 
     [Theory]

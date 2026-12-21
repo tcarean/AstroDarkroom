@@ -6,6 +6,11 @@ and is the version of the whole Astro Darkroom suite (ADR 0002).
 
 ## [Unreleased]
 
+### Changed
+
+- The launcher and every tool of the suite run on .NET 10, supported until November 2028, instead
+  of .NET 8, whose support ended on 2026-11-10 (the kit's ADR 0040).
+
 ## [1.0.0] - 2026-11-29
 
 ### Changed

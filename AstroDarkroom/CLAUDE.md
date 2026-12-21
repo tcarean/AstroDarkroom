@@ -52,7 +52,7 @@ a seventh analysis tool and never changes a component.
   C++ runtime check and its texts, R-018),
   repo rules (`RepoInvariantTests`, `LicenseHeaderTests`, `VersionTests`), the log's tests
   (`LoggingTests`; `LogCapture` configures the log at Trace for the whole assembly). It
-  targets `net8.0-windows`, the window's framework (ADR 0012). `tests/testdata/` holds only the
+  targets `net10.0-windows`, the window's framework (ADR 0012). `tests/testdata/` holds only the
   manifest.
 - `THIRD-PARTY-NOTICES.md` - the licence of each component written by others that a program of
   the suite folder ships, whole, with its copyright notices and why it is compatible with the
@@ -104,7 +104,7 @@ varies a kit rule names it.
   code, comments, tests, docs, commits and the CHANGELOG are English; the Romanian wordings and
   the tests and docs that quote them are the one exception. Never leave a file in two languages
   otherwise.
-- **Same .NET and same packages across the suite.** Every component targets .NET 8 and a
+- **Same .NET and same packages across the suite.** Every component targets .NET 10 and a
   package two components share resolves to one version, the launcher's included, so the suite
   folder holds one copy of each DLL: a package the launcher shares with a component takes the
   component's version. `SuiteTests` reads the components' lock files and the launcher's. A

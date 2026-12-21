@@ -8,9 +8,9 @@
     <Copyright>Copyright (C) 2026 Tudor Carean</Copyright>
     <Authors>Tudor Carean</Authors>
 
-    <!-- .NET 8, like every component of the suite, so the flat release folder carries one
-         runtime (ADR 0002). The window overrides this with net8.0-windows. -->
-    <TargetFramework>net8.0</TargetFramework>
+    <!-- .NET 10, like every component of the suite, so the flat release folder carries one
+         runtime (the kit's ADR 0040). The window overrides this with net10.0-windows. -->
+    <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

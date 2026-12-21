@@ -136,7 +136,7 @@ diagnostic log, and how, is in `logging.md` (R-011 to R-014, ADR 0012).
   name Windows uses its standard search from the program's folder: the suite folder, then
   System32, Windows, the current folder and PATH. With the suite folder current, these are the
   places where `raw_r.dll`'s dependencies are found when a tool the launcher started loads it:
-  the resolver of `Sdcb.LibRaw` 0.21.1.7 asks .NET 8 for `raw_r.dll`, which loads it from the
+  the resolver of `Sdcb.LibRaw` 0.21.1.7 asks .NET for `raw_r.dll`, which loads it from the
   suite folder by its full path with `LOAD_WITH_ALTERED_SEARCH_PATH`, and the launcher starts
   every tool in the suite folder (ADR 0016). The four loads take about 16 ms; a DLL that does
   not load is looked for along the whole PATH, so a miss costs more with a longer PATH.

@@ -100,7 +100,7 @@ read too.
 ## Download
 
 The latest release of Astro Darkroom: one zip for Windows 10 or 11 (x64) with the six tools, the
-launcher and the .NET 8 runtime inside. No installer, and no .NET to install. Download
+launcher and the .NET runtime inside. No installer, and no .NET to install. Download
 `AstroDarkroom-X.Y.Z-win-x64.zip` from the release page:
 
 **<https://github.com/tcarean/AstroDarkroom/releases/latest>**
@@ -226,19 +226,19 @@ tests, and in `docs/` its requirements, its decisions and its validation figures
 ### Build the suite from a checkout
 
 The zip's folder can be built from this repository as it is now: the launcher and the window of
-every tool, each from its latest commit, with one copy of the .NET 8 runtime. The build changes
+every tool, each from its latest commit, with one copy of the .NET runtime. The build changes
 no tracked file and commits nothing.
 
 #### What the build needs
 
 - Windows 10 or 11, x64.
 - [Git for Windows](https://git-scm.com/download/win).
-- The [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0), version 9.0.318 or a later
-  9.0.3xx: the `global.json` of every project in the suite asks for 9.0.318 and accepts only a
+- The [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), version 10.0.405 or a later
+  10.0.4xx: the `global.json` of every project in the suite asks for 10.0.405 and accepts only a
   later patch of that feature band. `dotnet --list-sdks` shows what is installed. The tools
-  target .NET 8; this SDK builds them, and the build puts the .NET 8 runtime into the folder.
+  target .NET 10, and the build puts the .NET 10 runtime into the folder.
 - Windows PowerShell 5.1, part of every Windows 10 and 11.
-- Internet access the first time, for the NuGet packages and the .NET 8 runtime packs.
+- Internet access the first time, for the NuGet packages and the .NET 10 runtime packs.
 
 Visual Studio is not needed.
 

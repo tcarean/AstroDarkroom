@@ -480,8 +480,8 @@ public partial class LoggingTests
 
     /// <summary>
     /// The atomic target these tests load is the build the window ships: the package has a
-    /// <c>net8.0</c> build and a <c>net8.0-windows</c> one, and the window, which targets
-    /// <c>net8.0-windows</c>, takes the second; the test project targets it too (ADR 0012).
+    /// <c>net10.0</c> build and a <c>net10.0-windows</c> one, and the window, which targets
+    /// <c>net10.0-windows</c>, takes the second; the test project targets it too (ADR 0012).
     /// </summary>
     [Fact]
     public void R014_TheTestsLoadTheWindowsBuildOfTheAtomicTarget()

@@ -103,12 +103,12 @@ public partial class SuiteTests
 
     /// <summary>
     /// Every lock file under the code folders (kit.json codeFolders; the test folders do not
-    /// ship) of each component and of the launcher itself is keyed net8.0 only, and a package two
+    /// ship) of each component and of the launcher itself is keyed net10.0 only, and a package two
     /// of them both resolve has one resolved version, so the flat suite folder holds one copy of
     /// every library: the launcher's NLog is the components' (ADR 0012).
     /// </summary>
     [Fact]
-    public void EveryComponentAndTheLauncher_TargetNet8_AndSharedPackagesResolveToOneVersion()
+    public void EveryComponentAndTheLauncher_TargetNet10_AndSharedPackagesResolveToOneVersion()
     {
         List<ComponentEntry> entries = ComponentEntries();
         if (!SiblingsPresent(entries))
@@ -133,7 +133,7 @@ public partial class SuiteTests
                 using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(lockFile));
                 foreach (JsonProperty framework in doc.RootElement.GetProperty("dependencies").EnumerateObject())
                 {
-                    if (!framework.Name.StartsWith("net8.0", StringComparison.Ordinal))
+                    if (!framework.Name.StartsWith("net10.0", StringComparison.Ordinal))
                     {
                         problems.Add($"{shown}: framework {framework.Name}");
                     }
