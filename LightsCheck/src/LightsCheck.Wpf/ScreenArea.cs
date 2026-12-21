@@ -31,7 +31,10 @@ namespace LightsCheck.Wpf;
 /// </summary>
 internal static partial class ScreenArea
 {
-    /// <summary>The diagnostic log: a screen's work area that could not be read (R-071).</summary>
+    /// <summary>
+    /// The diagnostic log: a screen's work area that could not be read, and a window's restored
+    /// bounds that could not be read or set (R-071).
+    /// </summary>
     private static readonly Logger Log = LogManager.GetLogger(Loggers.Window);
 
     /// <summary>MONITOR_DEFAULTTONEAREST: the screen nearest the window, even when it is on none.</summary>

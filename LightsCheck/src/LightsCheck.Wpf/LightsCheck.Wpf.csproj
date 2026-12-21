@@ -17,8 +17,9 @@
          the <Resource> below and Icon= in MainWindow.xaml. Drawn per size by Icon/make_icon.py. -->
     <ApplicationIcon>..\..\Icon\lightscheck.ico</ApplicationIcon>
     <!-- The LibraryImports of DarkTitleBar (DwmSetWindowAttribute) and of ScreenArea
-         (MonitorFromWindow, GetMonitorInfoW) are source-generated as unsafe code; nothing else in
-         the project is unsafe (ADR 0031). -->
+         (MonitorFromWindow, GetMonitorInfoW, IsWindowVisible, GetWindowPlacement,
+         SetWindowPlacement) are source-generated as unsafe code; nothing else in the project is
+         unsafe (ADR 0031). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- A WPF project gets no System.IO in its implicit usings (Path would collide with
          System.Windows.Shapes.Path); the view-models read files, so it is added here. -->
