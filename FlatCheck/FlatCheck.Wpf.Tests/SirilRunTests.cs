@@ -372,6 +372,141 @@ public class SirilScriptRunTests
     }
 
     /// <summary>
+    /// The lines of the fake siril-cli that leave a child behind, for R-142. The child holds
+    /// siril-cli's stdout and stderr and prints nothing; it lives for as long as the file
+    /// "alive" is in the workspace, about 30 s at most, so it ends by itself within a second or
+    /// so of the workspace's removal. Its folder is not the workspace, which it would hold.
+    /// </summary>
+    /// <param name="ws">The test's workspace, where the child's script and "alive" go.</param>
+    /// <returns>The lines to give to <see cref="FakeCli"/>.</returns>
+    static string LeaveAChildHoldingTheOutput(TempWorkspace ws)
+    {
+        File.WriteAllText(ws.PathTo("alive"), "");
+        File.WriteAllText(ws.PathTo("child.cmd"),
+            "@echo off\r\nfor /l %%i in (1,1,30) do if exist \"%~dp0alive\" ping -n 2 127.0.0.1 >nul\r\n");
+        return "start \"\" /b /d \"%SystemRoot%\" cmd /c \"\"%~dp0child.cmd\"\"\r\n";
+    }
+
+    /// <summary>
+    /// R-142: siril-cli exits by itself and a process it started still holds its output, as the
+    /// helper that reads the Python version did on 21/12/2026 (ADR 0127). The run waited for as
+    /// long as that process lived; now it ends with siril-cli's own code, the lines printed are
+    /// there, the copy of the settings is gone and the log says why the output was left.
+    /// </summary>
+    [Fact]
+    public async Task R142_ARunEndsWithSirilsOwnCodeWhenAChildOfSirilStillHoldsTheOutput()
+    {
+        using var ws = new TempWorkspace();
+        string cli = FakeCli(ws, LeaveAChildHoldingTheOutput(ws) + "echo GATA\r\nexit /b 3\r\n");
+        using var capture = LogCapture.Start();
+
+        var (code, lines) = await Run(SirilScriptRun.For(cli, ws.Dir, ws.PathTo("proba.ssf"), null, ws.Dir))
+            .WaitAsync(TimeSpan.FromSeconds(15));               // the child lives for 30
+
+        Assert.Equal(3, code);
+        Assert.Contains("GATA", lines);
+        Assert.Empty(Copies(ws));
+        var warning = Assert.Single(capture.Events, e => e.Level == NLog.LogLevel.Warn);
+        Assert.StartsWith("siril-cli has exited with code 3, but its output is still open ", warning.Message);
+    }
+
+    /// <summary>
+    /// R-142: the last lines are taken even when showing them takes longer than the grace, as a
+    /// long log in the window does. The first line takes longer than the grace by itself, which
+    /// is not silence; the others together do too, and each starts the grace again.
+    /// </summary>
+    [Fact]
+    public async Task R142_TheLastLinesAreTakenHoweverSlowlyTheyAreShown()
+    {
+        const int Lines = 20;
+        using var ws = new TempWorkspace();
+        string cli = FakeCli(ws, LeaveAChildHoldingTheOutput(ws)
+                                 + "echo PRIMA\r\nfor /l %%i in (1,1," + Lines + ") do echo RAND %%i\r\n");
+        int shown = 0;
+
+        int code = await SirilScriptRun.For(cli, ws.Dir, ws.PathTo("proba.ssf"), null, ws.Dir)(l =>
+        {
+            if (l.StartsWith("PRIMA", StringComparison.Ordinal)) Thread.Sleep(SirilScriptRun.OutputGrace + TimeSpan.FromMilliseconds(500));
+            if (!l.StartsWith("RAND", StringComparison.Ordinal)) return;
+            Thread.Sleep(SirilScriptRun.OutputGrace / Lines);
+            Interlocked.Increment(ref shown);
+        }, default).WaitAsync(TimeSpan.FromSeconds(20));
+
+        Assert.Equal(0, code);
+        Assert.Equal(Lines, shown);
+    }
+
+    /// <summary>
+    /// R-142: a stop pressed while the run waits for the output is reported as a stop, not with
+    /// the code siril-cli had already exited with. On a machine so slow that siril-cli still
+    /// runs when the stop comes, it is R-140's ordinary stop, with the same end.
+    /// </summary>
+    [Fact]
+    public async Task R142_AStopPressedWhileTheOutputIsHeldIsAStop()
+    {
+        using var ws = new TempWorkspace();
+        string cli = FakeCli(ws, LeaveAChildHoldingTheOutput(ws) + "echo GATA\r\n");
+        var printed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var cts = new CancellationTokenSource();
+
+        Task<int> run = SirilScriptRun.For(cli, ws.Dir, ws.PathTo("proba.ssf"), null, ws.Dir)(
+            l => { if (l.StartsWith("GATA", StringComparison.Ordinal)) printed.TrySetResult(); }, cts.Token);
+        await printed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await Task.Delay(500);                                  // siril-cli's next step is its exit
+        cts.Cancel();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => run.WaitAsync(TimeSpan.FromSeconds(15)));
+        Assert.Empty(Copies(ws));
+    }
+
+    /// <summary>
+    /// R-142: every line taken starts the silence again, so the silence after a line is never
+    /// longer than the time since just before that line, however slow the machine is.
+    /// </summary>
+    [Fact]
+    public async Task R142_EveryLineTakenStartsTheSilenceAgain()
+    {
+        var lines = new SirilScriptRun.LineClock(_ => { });
+        await Task.Delay(50);
+        var sinceTheLine = System.Diagnostics.Stopwatch.StartNew();
+
+        lines.Take("rand");
+        TimeSpan silence = lines.Silence;
+
+        Assert.InRange(silence, TimeSpan.Zero, sinceTheLine.Elapsed);
+    }
+
+    /// <summary>
+    /// R-142: the wait has an end even when lines never stop coming, here one that is never
+    /// done with. The 30 s themselves are only read; the wait is given shorter times.
+    /// </summary>
+    [Fact]
+    public async Task R142_TheWaitForTheOutputEndsAtItsLimitWhateverStillComes()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(30), SirilScriptRun.OutputLimit);
+        using var inHand = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        var lines = new SirilScriptRun.LineClock(_ => { inHand.Set(); release.Wait(); });
+        Task taking = Task.Run(() => lines.Take("fara sfarsit"));
+        try
+        {
+            Assert.True(inHand.Wait(TimeSpan.FromSeconds(10)));
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+
+            bool closed = await SirilScriptRun.OutputClosedAsync(new TaskCompletionSource().Task, lines,
+                TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(600)).WaitAsync(TimeSpan.FromSeconds(10));
+
+            Assert.False(closed);
+            Assert.True(clock.ElapsedMilliseconds >= 590, "the grace ended the wait, not the limit: " + clock.ElapsedMilliseconds + " ms");
+        }
+        finally
+        {
+            release.Set();
+            await taking;
+        }
+    }
+
+    /// <summary>
     /// A config that exists but cannot be read (here held open exclusively) stops the run
     /// before it starts, with the file named on screen: Siril does not quietly work with the
     /// defaults, and no copy remains.

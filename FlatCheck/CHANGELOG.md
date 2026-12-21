@@ -6,6 +6,15 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ## [Unreleased]
 
+### Fixed
+
+- A Siril run no longer stays "running" for good after Siril has ended by itself (R-142, ADR 0127).
+  Siril starts a helper program at every start, and after a script that ends or fails within its
+  first commands that helper sometimes stays suspended and holds Siril's output, which the window
+  waited for: 3 of 38 runs of such scripts, measured with Siril 1.4.4. The run now ends with
+  Siril's own result once 2 s have passed without a new line, 30 s after Siril at the latest, and
+  the log says so. Every other run ends as before.
+
 ## [2.3.0] - 2026-11-29
 
 ### Added

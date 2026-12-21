@@ -51,6 +51,12 @@
 // may not terminate) neither throws out of the stop nor holds the run: once siril-cli itself
 // has exited, the run waits OutputGrace for the output to close and is then reported as
 // stopped (R-140, ADR 0111).
+//
+// A siril-cli that exits by itself may leave such a child too. Measured on 21/12/2026: at the
+// start of every run Siril starts a helper that asks its Python for its version; after a script
+// of two or three commands that helper outlives siril-cli, by 0.2 s as a rule, but in 3 runs of
+// 38 it stayed suspended, with the output open, for good. So the wait for the output has an end
+// here too: OutputGrace without a new line, OutputLimit at most (R-142, ADR 0127).
 
 using System;
 using System.Diagnostics;
@@ -78,11 +84,17 @@ namespace FlatCheck.Wpf
     /// </summary>
     internal static class SirilScriptRun
     {
-        /// <summary>How long after the kill a stopped run still waits for siril-cli's output
-        /// to close, once siril-cli itself has exited (R-140, ADR 0111). The output closes at
-        /// once when every process of the tree was ended; it stays open only while a process
-        /// that could not be ended holds it.</summary>
+        /// <summary>How long a run still waits for siril-cli's output to close, once siril-cli
+        /// itself has exited: after a stop, counted from the kill (R-140, ADR 0111); after an
+        /// exit of its own, counted from the exit and again from every line taken since (R-142,
+        /// ADR 0127). The output closes when the last process that holds it ends, so the wait
+        /// is this long only when a process siril-cli started outlives it.</summary>
         internal static readonly TimeSpan OutputGrace = TimeSpan.FromSeconds(2);
+
+        /// <summary>The longest a run waits for the output after siril-cli has exited by
+        /// itself, whatever lines still come: a process it left behind may go on printing
+        /// (R-142, ADR 0127).</summary>
+        internal static readonly TimeSpan OutputLimit = TimeSpan.FromSeconds(30);
 
         /// <summary>How often, in milliseconds, a stopped run looks whether a siril-cli that
         /// outlived the kill has exited.</summary>
@@ -127,7 +139,9 @@ namespace FlatCheck.Wpf
         /// read, and an <see cref="OperationCanceledException"/> after the process was killed
         /// on cancellation: when siril-cli has exited and its output has closed, or
         /// <see cref="OutputGrace"/> after the kill when a process it started could not be
-        /// killed and still holds the output (R-140).
+        /// killed and still holds the output (R-140). When siril-cli exits by itself and such a
+        /// process holds the output, the run ends as <see cref="OutputClosedAsync"/> says
+        /// (R-142).
         /// </summary>
         /// <param name="cliPath">The full path of siril-cli.exe.</param>
         /// <param name="folder">The session folder.</param>
@@ -171,9 +185,13 @@ namespace FlatCheck.Wpf
                 psi.ArgumentList.Add("-i");
                 psi.ArgumentList.Add(config);
 
-                using var process = new Process { StartInfo = psi };
-                process.OutputDataReceived += (_, e) => { if (e.Data != null) onLine(e.Data); };
-                process.ErrorDataReceived += (_, e) => { if (e.Data != null) onLine(e.Data); };
+                using var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
+                var lines = new LineClock(onLine);
+                process.OutputDataReceived += (_, e) => { if (e.Data != null) lines.Take(e.Data); };
+                process.ErrorDataReceived += (_, e) => { if (e.Data != null) lines.Take(e.Data); };
+                // the exit alone; WaitForExitAsync also waits for the output to close
+                var exited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                process.Exited += (_, _) => exited.TrySetResult();
 
                 // The command line as the process gets it, from ProcessStartInfo itself, so the
                 // log cannot drift from what runs.
@@ -189,11 +207,24 @@ namespace FlatCheck.Wpf
                 // ends normally - only then is the cancellation reported. The token is not the
                 // run's: it only bounds the wait for the output after a kill (R-140), which a
                 // process that could not be killed holds open for as long as it lives (20 s in
-                // the measurement of ADR 0111).
+                // the measurement of ADR 0111). Without a stop the wait is bounded once
+                // siril-cli has exited (R-142).
                 using var outputWait = new CancellationTokenSource();
                 using (ct.Register(() => { Kill(process); outputWait.CancelAfter(OutputGrace); }))
                 {
-                    try { await process.WaitForExitAsync(outputWait.Token).ConfigureAwait(false); }
+                    Task closed = process.WaitForExitAsync(outputWait.Token);
+                    await Task.WhenAny(exited.Task, closed).ConfigureAwait(false);
+                    var sinceExit = Stopwatch.StartNew();
+                    bool leftOpen = !ct.IsCancellationRequested
+                                    && !await OutputClosedAsync(closed, lines, OutputGrace, OutputLimit).ConfigureAwait(false);
+                    if (leftOpen)
+                    {
+                        Log.Warn("siril-cli has exited with code " + LogText.Int(process.ExitCode) + ", but its output is still open "
+                                 + LogText.Seconds(sinceExit.Elapsed) + " later: a process it started still holds it; the run ends without waiting for it");
+                        outputWait.Cancel();                    // ends "closed", which nobody awaits any more
+                    }
+
+                    try { if (!leftOpen) await closed.ConfigureAwait(false); }
                     catch (OperationCanceledException)
                     {
                         bool outputOpen = true;
@@ -228,6 +259,65 @@ namespace FlatCheck.Wpf
                 // more
                 DeleteQuietly(dir);
             }
+        }
+
+        /// <summary>
+        /// Waits for the output to close after siril-cli has exited by itself, for as long as
+        /// lines keep coming (R-142, ADR 0127): the last ones may still be in the pipe, and the
+        /// window may show them more slowly than siril-cli printed them. Called right after the
+        /// exit, from which both times are counted. Internal, for the tests.
+        /// </summary>
+        /// <param name="closed">Completes when the output has closed.</param>
+        /// <param name="lines">What takes the lines, and knows since when none came.</param>
+        /// <param name="grace">How long without a line ends the wait.</param>
+        /// <param name="limit">How long ends the wait whatever still comes.</param>
+        /// <returns>True when <paramref name="closed"/> completed, false when the wait ended
+        /// before it.</returns>
+        internal static async Task<bool> OutputClosedAsync(Task closed, LineClock lines, TimeSpan grace, TimeSpan limit)
+        {
+            var sinceExit = Stopwatch.StartNew();
+            while (!closed.IsCompleted)
+            {
+                TimeSpan elapsed = sinceExit.Elapsed, silence = lines.Silence;
+                if (silence > elapsed) silence = elapsed;       // a quiet command before the exit does not count
+                TimeSpan left = grace - silence < limit - elapsed ? grace - silence : limit - elapsed;
+                if (left <= TimeSpan.Zero) return false;
+                await Task.WhenAny(closed, Task.Delay(left)).ConfigureAwait(false);
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Hands siril-cli's lines on and knows how long ago the last one was done with. The two
+        /// reader threads, stdout's and stderr's, use it at the same time.
+        /// </summary>
+        /// <param name="onLine">Takes each line; the window's shows it before it
+        /// returns.</param>
+        internal sealed class LineClock(Action<string> onLine)
+        {
+            /// <summary>How many lines are being handed on now: 0, 1 or 2.</summary>
+            int _open;
+
+            /// <summary>When the last line was done with, as a <see cref="Stopwatch"/>
+            /// timestamp; at first, when the clock was made.</summary>
+            long _last = Stopwatch.GetTimestamp();
+
+            /// <summary>Hands one line on and returns when it was taken.</summary>
+            /// <param name="line">The line, not null.</param>
+            internal void Take(string line)
+            {
+                Interlocked.Increment(ref _open);
+                try { onLine(line); }
+                finally
+                {
+                    Volatile.Write(ref _last, Stopwatch.GetTimestamp());
+                    Interlocked.Decrement(ref _open);
+                }
+            }
+
+            /// <summary>How long no line has come or been in hand; zero while one is being
+            /// taken.</summary>
+            internal TimeSpan Silence => Volatile.Read(ref _open) > 0 ? TimeSpan.Zero : Stopwatch.GetElapsedTime(Volatile.Read(ref _last));
         }
 
         /// <summary>
