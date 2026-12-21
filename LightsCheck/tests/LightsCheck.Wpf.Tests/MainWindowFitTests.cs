@@ -25,8 +25,8 @@ namespace LightsCheck.Wpf.Tests;
 /// screen (R-104; CR-037 of the review of 2026-11-13). No test here shows a window: the
 /// arithmetic is tested apart, and the window is given a handle, which is when it fits itself,
 /// and asked for its restored bounds, which a maximised window has before it is ever shown. The
-/// first two window tests give a low screen's work area through the window's own seam, so they
-/// do not rest on the screen they run on; the last asks Windows, and does.
+/// window tests give a work area through the window's own seam, so they do not rest on the
+/// screen they run on, but for the last, which asks Windows for it.
 /// </summary>
 [Collection("window")]
 public class MainWindowFitTests
@@ -90,6 +90,60 @@ public class MainWindowFitTests
                 window.Close();
             }
         });
+
+    /// <summary>
+    /// The fit moves the restored bounds also on an axis where the window's Left or Top already
+    /// reads the place they are moved to (R-104). WPF passes on to Windows only a property that
+    /// changes, so such an axis kept the place Windows chose: a maximised window at the top of
+    /// its screen reads a Top of 0, the very place the fit asks for on a low screen. The state is
+    /// made here, whatever the screen: the properties read (40, 30) and the bounds stand at
+    /// (240, 230). The window stays maximised and hidden.
+    /// </summary>
+    /// <param name="left">The area's left: 40 is what the window's Left already reads.</param>
+    /// <param name="top">The area's top: 30 is what the window's Top already reads.</param>
+    [Theory]
+    [InlineData(40.0, 60.0)]
+    [InlineData(70.0, 30.0)]
+    [InlineData(40.0, 30.0)]
+    public void R104_TheFitMovesTheBoundsWhereThePropertyAlreadyReadsTheirNewPlace(double left, double top)
+        => _sta.Invoke(() =>
+        {
+            Rect everywhere = new(-100000, -100000, 200000, 200000);   // the window's own fit changes nothing
+            MainWindow window = new(new MainViewModel()) { WorkArea = _ => everywhere };
+            IntPtr handle = new WindowInteropHelper(window).EnsureHandle();
+            try
+            {
+                window.Left = 40;
+                window.Top = 30;
+                ScreenArea.SetRestored(window, new Rect(240, 230, 1360, 820));
+                Assert.Equal(40, window.Left);
+                Assert.Equal(30, window.Top);
+                AssertWithinOne(new Rect(240, 230, 1360, 820), window.RestoreBounds);
+
+                Rect area = new(left, top, 1300, 700);   // smaller than the window: the bounds become the area
+                window.FitRestoredInto(area);
+
+                AssertWithinOne(area, window.RestoreBounds);
+                Assert.Equal(WindowState.Maximized, window.WindowState);
+                Assert.False(ScreenArea.IsWindowVisible(handle));
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    /// <summary>
+    /// Two rectangles are the same within one unit on each edge: Windows keeps whole pixels,
+    /// which are not whole units on a scaled screen.
+    /// </summary>
+    /// <param name="expected">The rectangle asked for.</param>
+    /// <param name="actual">The one Windows gives.</param>
+    private static void AssertWithinOne(Rect expected, Rect actual)
+        => Assert.True(
+            Math.Abs(expected.Left - actual.Left) <= 1 && Math.Abs(expected.Top - actual.Top) <= 1
+                && Math.Abs(expected.Right - actual.Right) <= 1 && Math.Abs(expected.Bottom - actual.Bottom) <= 1,
+            $"expected {expected}, got {actual}");
 
     /// <summary>
     /// Without a handle the window has no restored bounds, and the fit leaves it as it is,

@@ -38,11 +38,25 @@ moves only a window that opens in its normal state. On `SourceInitialized`, when
 has a handle and is not yet shown, `FitRestoredInto` reads `RestoreBounds`, passes them
 through `ScreenArea.FitInside` with the work area of the window's screen (the `WorkArea`
 property, `ScreenArea.WorkAreaOf` unless a test sets a low screen's), and, when that
-changes them, sets `Left`, `Top`, `Width` and `Height`: on a maximised window these are the
-restored bounds, so nothing moves on the screen. `FitInside` caps each side at the area's and
-places each axis with `TopInside`. `MainWindowFitTests` gives the window the work area of a
-1366 x 768 screen and a handle (`EnsureHandle`), which shows nothing, and reads
-`RestoreBounds`.
+changes them, gives them to Windows with `ScreenArea.SetRestored`, then sets `Left`, `Top`,
+`Width` and `Height`; nothing moves on the screen. `FitInside` caps each side at the area's and
+places each axis with `TopInside`.
+
+The four properties alone are not enough. WPF passes a property on to Windows only when its
+value changes, and before the fit a maximised window's `Left` and `Top` read where the
+maximised window is, not its restored bounds. Measured on 2026-12-21 on three monitors joined
+into one screen: they read (1920, 0) while `RestoreBounds` began at (208, 208), so `Top = 0`
+changed nothing and the window kept the top Windows chose. They are still set, so that WPF's
+own values agree with the restored bounds. `SetRestored` calls `SetWindowPlacement` and
+depends on none of them. Windows keeps those bounds relative to the work area, so it moves
+each edge by the difference from `RestoreBounds` and needs no conversion. It passes `SW_HIDE`
+for a window not shown yet: the placement Windows gives reads "maximised" even then, and set
+as read it would show the window.
+
+`MainWindowFitTests` gives the window the work area of a 1366 x 768 screen and a handle
+(`EnsureHandle`), which shows nothing, and reads `RestoreBounds`. A second test puts the
+properties and the bounds apart with `SetRestored`, so that the case above is tested on any
+screen.
 
 `AboutWindow` fits its screen (R-076, ADR 0031), as AstroPhotoAnalyzer's does. `MainWindow`
 passes the work area of its own screen, `ScreenArea.WorkAreaOf`. That asks Windows for the screen
