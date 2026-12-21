@@ -15,6 +15,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Interop;
 
@@ -25,8 +26,8 @@ namespace LightsCheck.Wpf.Tests;
 /// screen (R-104; CR-037 of the review of 2026-11-13). No test here shows a window: the
 /// arithmetic is tested apart, and the window is given a handle, which is when it fits itself,
 /// and asked for its restored bounds, which a maximised window has before it is ever shown. The
-/// first two window tests give a low screen's work area through the window's own seam, so they
-/// do not rest on the screen they run on; the last asks Windows, and does.
+/// window tests give a work area through the window's own seam, so they do not rest on the
+/// screen they run on, but for the last, which asks Windows for it.
 /// </summary>
 [Collection("window")]
 public class MainWindowFitTests
@@ -90,6 +91,150 @@ public class MainWindowFitTests
                 window.Close();
             }
         });
+
+    /// <summary>
+    /// The fit moves the restored bounds also on an axis where the window's Left or Top already
+    /// reads the place they are moved to (R-104). WPF passes on to Windows only a property that
+    /// changes, so such an axis kept the place Windows chose: a maximised window at the top of
+    /// its screen reads a Top of 0, the very place the fit asks for on a low screen. The state is
+    /// made here, whatever the screen (<see cref="WithItsBoundsApart"/>). The window stays
+    /// maximised and hidden.
+    /// </summary>
+    /// <param name="left">The area's left: 40 is what the window's Left already reads.</param>
+    /// <param name="top">The area's top: 30 is what the window's Top already reads.</param>
+    [Theory]
+    [InlineData(40.0, 60.0)]
+    [InlineData(70.0, 30.0)]
+    [InlineData(40.0, 30.0)]
+    public void R104_TheFitMovesTheBoundsWhereThePropertyAlreadyReadsTheirNewPlace(double left, double top)
+        => _sta.Invoke(() =>
+        {
+            MainWindow window = WithItsBoundsApart();
+            try
+            {
+                Rect area = new(left, top, 1300, 700);   // smaller than the window: the bounds become the area
+                window.FitRestoredInto(area);
+
+                AssertWithinOne(area, window.RestoreBounds);
+                Assert.Equal(WindowState.Maximized, window.WindowState);
+                Assert.False(ScreenArea.IsWindowVisible(new WindowInteropHelper(window).Handle));
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    /// <summary>
+    /// The fit gives Windows the bounds last, once the window's own properties are set (R-104).
+    /// On a scaled screen with its taskbar at the top or at the left WPF, passing on a Left or a
+    /// Top that changes, puts the bounds outside the work area, so what is set last must be what
+    /// <see cref="ScreenArea.SetRestored"/> sets. That screen is not needed to see the order: on
+    /// the axis where the property already reads its new place nothing but that call moves the
+    /// bounds, and while the other three properties change they still stand there where they were.
+    /// </summary>
+    /// <param name="left">The area's left: 40 is what the window's Left already reads.</param>
+    /// <param name="top">The area's top: 30 is what the window's Top already reads.</param>
+    /// <param name="topStays">Whether Top is the property that does not change; else Left is.</param>
+    [Theory]
+    [InlineData(70.0, 30.0, true)]
+    [InlineData(40.0, 60.0, false)]
+    public void R104_TheFitGivesWindowsTheBoundsAfterTheWindowsOwnPropertiesAreSet(double left, double top, bool topStays)
+        => _sta.Invoke(() =>
+        {
+            MainWindow window = WithItsBoundsApart();
+            List<double> places = [];
+            EventHandler note = (_, _) => places.Add(topStays ? window.RestoreBounds.Top : window.RestoreBounds.Left);
+            DependencyPropertyDescriptor[] others =
+            [
+                .. new[] { topStays ? Window.LeftProperty : Window.TopProperty, FrameworkElement.WidthProperty, FrameworkElement.HeightProperty }
+                    .Select(p => DependencyPropertyDescriptor.FromProperty(p, typeof(MainWindow))),
+            ];
+            foreach (DependencyPropertyDescriptor property in others)
+            {
+                property.AddValueChanged(window, note);
+            }
+
+            try
+            {
+                Rect area = new(left, top, 1300, 700);
+                window.FitRestoredInto(area);
+
+                Assert.Equal(3, places.Count);
+                Assert.All(places, place => Assert.Equal(topStays ? 230 : 240, place, 1.0));
+                AssertWithinOne(area, window.RestoreBounds);
+            }
+            finally
+            {
+                foreach (DependencyPropertyDescriptor property in others)
+                {
+                    property.RemoveValueChanged(window, note);   // it would keep the window alive
+                }
+
+                window.Close();
+            }
+        });
+
+    /// <summary>
+    /// The bounds land on the same pixels wherever they stood before, also when an edge falls
+    /// between two pixels, here at half a pixel on an unscaled screen (R-104). Rounded by the
+    /// distance moved, such an edge went to one side or the other, and a second fit could move
+    /// the bounds again: on a screen scaled to 125 % the low work area of these tests has such
+    /// edges. A real work area is in whole pixels.
+    /// </summary>
+    [Fact]
+    public void R104_TheBoundsLandOnTheSamePixelsWhereverTheyStoodBefore()
+        => _sta.Invoke(() =>
+        {
+            MainWindow window = WithItsBoundsApart();
+            try
+            {
+                Rect place = new(40.5, 30.5, 1300, 700);
+                ScreenArea.SetRestored(window, place);
+                Rect first = window.RestoreBounds;
+
+                ScreenArea.SetRestored(window, new Rect(239, 229, 1360, 820));
+                ScreenArea.SetRestored(window, place);
+
+                AssertWithinOne(place, first);
+                Assert.Equal(first, window.RestoreBounds);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    /// <summary>
+    /// A window with a handle whose own properties and restored bounds stand apart, whatever the
+    /// screen: Left and Top read 40 and 30, the bounds are 1360 x 820 at (240, 230).
+    /// </summary>
+    /// <returns>The window, maximised and hidden; the caller closes it.</returns>
+    private static MainWindow WithItsBoundsApart()
+    {
+        Rect everywhere = new(-100000, -100000, 200000, 200000);   // the window's own fit changes nothing
+        MainWindow window = new(new MainViewModel()) { WorkArea = _ => everywhere };
+        new WindowInteropHelper(window).EnsureHandle();
+        window.Left = 40;
+        window.Top = 30;
+        ScreenArea.SetRestored(window, new Rect(240, 230, 1360, 820));
+        Assert.Equal(40, window.Left);
+        Assert.Equal(30, window.Top);
+        AssertWithinOne(new Rect(240, 230, 1360, 820), window.RestoreBounds);
+        return window;
+    }
+
+    /// <summary>
+    /// Two rectangles are the same within one unit on each edge: Windows keeps whole pixels,
+    /// which are not whole units on a scaled screen.
+    /// </summary>
+    /// <param name="expected">The rectangle asked for.</param>
+    /// <param name="actual">The one Windows gives.</param>
+    private static void AssertWithinOne(Rect expected, Rect actual)
+        => Assert.True(
+            Math.Abs(expected.Left - actual.Left) <= 1 && Math.Abs(expected.Top - actual.Top) <= 1
+                && Math.Abs(expected.Right - actual.Right) <= 1 && Math.Abs(expected.Bottom - actual.Bottom) <= 1,
+            $"expected {expected}, got {actual}");
 
     /// <summary>
     /// Without a handle the window has no restored bounds, and the fit leaves it as it is,
