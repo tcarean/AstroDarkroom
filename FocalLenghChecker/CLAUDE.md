@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A .NET 8 console tool that walks a folder for Nikon `.NEF` raw files, reads the EXIF
+A .NET 10 console tool that walks a folder for Nikon `.NEF` raw files, reads the EXIF
 focal length out of each one, and reports how many frames fall into each configured
 focal length range. It is one of three independent tools in the `FlatPhotoAnalysis`
 git repository (alongside `FlatCheck` and `WCS_Copy`); work stays inside this folder
