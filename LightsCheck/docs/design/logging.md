@@ -64,8 +64,8 @@ released by a `Barrier` so they do overlap: `R073_TwoProcessesWritingAtFullSpeed
 writes 4000 lines from each, crossing the 1 MiB roll, and asks for every line, whole, once, and
 for lines of both writers interleaved both ways round; measured on 2026-10-30 it left
 `LightsCheck.Wpf.log` (1048915 bytes) and `LightsCheck.Wpf_01.log` (646953 bytes) with 4000 whole
-lines of each writer and none broken. The console's tests load the `net8.0` build of the atomic
-target, the window's tests its `net8.0-windows` build, a binary of its own, which the window
+lines of each writer and none broken. The console's tests load the `net10.0` build of the atomic
+target, the window's tests its `net10.0-windows` build, a binary of its own, which the window
 ships: `R073_TheWindowsBuildOfTheAtomicTargetKeepsEveryLineOfTwoWindows` runs the same check
 (`LogFiles.TwoWritersKeepEveryLine`) on it.
 
@@ -139,7 +139,7 @@ three timed inside `FrameRun.Measure` by the clock it is handed; `open`, `measur
 | `App` | Info, Warn | the language and the folder from the command line; a `--lang` refused; it hooks the window thread's unhandled exception, which `LogSetup` writes |
 | `MainWindow` | Info, Debug | the folder and export dialogs, chosen or cancelled; Stop; About; Help and F1, with the address opened (`Help opened: <address>`); at Debug, the restored bounds when they were fitted to the screen (`restored bounds fitted to the work area: WxH at (L,T) set to WxH at (L,T); work area WxH at (L,T)`, R-104) |
 | `MainViewModel` | Info, Warn, Debug, Error | `session <folder>: run started pixel= threads= east= north=`; `done in`, `stopped after`, or `refused after ...; the card shows the message` with the exception; a run a newer one replaced, at Debug; `arrows changed to east= north=; the result on screen is written again with them` when a selector changes under a result (R-098); an exception the window does not handle, at Error, from an exception filter that returns false and records it with `LogSetup.Wrote`; every file the export writes, as soon as it is written, an export that failed, with the exception, and an export refused because its folder holds the session's frames, with the sentence shown and no exception (Warn); the cut-outs of a frame, and a decode that failed (Warn), at Debug when another frame was selected meanwhile |
-| `UserSettings`, `DarkTitleBar`, `ExternalLink`, `AboutWindow`, `ScreenArea` | Debug | the settings file written, with its size, and one that could not be read or written; a window manager that cannot be called (no `dwmapi.dll` or entry point), the title bar staying light; a link that could not be opened; the About window once its content is rendered, its size and place, its screen's work area and whether its cards scroll (R-076); a screen's work area that Windows did not give, the primary screen's used; each failure with its exception |
+| `UserSettings`, `DarkTitleBar`, `ExternalLink`, `AboutWindow`, `ScreenArea` | Debug | the settings file written, with its size, and one that could not be read or written; a window manager that cannot be called (no `dwmapi.dll` or entry point), the title bar staying light; a link that could not be opened; the About window once its content is rendered, its size and place, its screen's work area and whether its cards scroll (R-076); a screen's work area that Windows did not give, the primary screen's used; a window's restored bounds that Windows did not give or did not take, left as they were (R-104); each failure with its exception, where there is one: a plain refusal by Windows has none |
 
 Not logged: pixels, a FITS card below Trace, a progress tick (the frame lines are the progress),
 the cancellation of `CancelPending` racing the window's close.
@@ -182,9 +182,10 @@ deleted, and fail: a console that never ends cannot hold the gate. Those process
 `R060_WithoutLangTheProgramSpeaksEnglish`, log as any other, so every test run leaves their lines
 in `log\lightscheck.log` beside the copy of the executable in the test project's build folder,
 rolled like any log. `App`'s constructor, `OnStartup` and `OnExit`, `MainWindow`'s handlers, the
-title bar's catch, `ScreenArea`'s two lines for a work area Windows does not give, and the
-wiring of the hooks run in no test: no test builds `App`, crashes a process, lacks `dwmapi.dll`
-or has a screen Windows will not describe. The hooks' bodies, `LogSetup.Fatal` and `LogSetup.Unobserved`, and
+title bar's catch, `ScreenArea`'s two lines for a work area Windows does not give and its two
+for restored bounds Windows does not give or take, and the wiring of the hooks run in no test:
+no test builds `App`, crashes a process, lacks `dwmapi.dll` or has a screen or a window Windows
+will not describe. The hooks' bodies, `LogSetup.Fatal` and `LogSetup.Unobserved`, and
 the view-model's filter for an exception it does not handle, `MainViewModel.LogUnhandled`, are
 tested directly. The link's catch, in `ExternalLink.Open`, runs in
 `R071_ALinkThatCannotBeOpenedIsADebugLineAndTheWindowStays`, which raises `RequestNavigate` on

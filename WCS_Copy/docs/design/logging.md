@@ -103,7 +103,8 @@ The sizes change from run to run: the split with the interleaving, the total wit
 the `[pid:thread]` field every line carries (a test process whose id has one digit more writes
 8000 bytes more; the third review's runs gave 1695868 and 1687868 bytes in all). What holds in
 every run is what the tests assert: 4000 and 4000 whole lines, none broken, interleaved both ways
-round.
+round. Since the move to .NET 10 (2026-12-21) the two builds are the package's `net10.0` and
+`net10.0-windows7.0`, and both tests pass on them.
 
 The cost, measured on 2026-10-30 with the Release console copying the Veil fixture's solve into
 the 290 MB stack `procesate\result.fit` of the same session (6016 x 4016, so with `--force`, `-o`
@@ -268,6 +269,6 @@ alone, since the working folder is the process's. The window's test project link
 file. The file tests never touch that configuration: they build the applications' configuration
 with `LogSetup.Build` into a private `LogFactory`, which stands for one process. `LogFiles`, linked
 into both test projects too, reads the files and runs the two writers of R-045, so each assembly
-tests the build of `NLog.Targets.AtomicFile` its application ships: `net8.0` for the console,
-`net8.0-windows7.0` for the window, two different files (8192 and 7168 bytes), each test first
+tests the build of `NLog.Targets.AtomicFile` its application ships: `net10.0` for the console,
+`net10.0-windows7.0` for the window, two different files (8192 and 7168 bytes), each test first
 checking which one it loaded.

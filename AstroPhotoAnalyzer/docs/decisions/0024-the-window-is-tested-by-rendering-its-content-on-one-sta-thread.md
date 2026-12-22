@@ -1,7 +1,7 @@
 # 0024. The window is tested by rendering its content with a real result, on one STA thread
 
 Date: 2026-10-02
-Status: accepted 2026-10-02
+Status: accepted 2026-10-02; .NET 8 superseded by the kit's ADR 0040
 
 ## Context
 

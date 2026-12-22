@@ -1,7 +1,8 @@
 # 0037. The projects target .NET 8 so the suite ships one runtime
 
 Date: 2026-10-24
-Status: accepted 2026-10-24
+Status: superseded by the kit's ADR 0040
+Supersedes: 0009 in part (.NET 9)
 
 ## Context
 

@@ -6,6 +6,18 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ## [Unreleased]
 
+### Changed
+
+- The programs run on .NET 10, supported until November 2028, instead of .NET 8, whose support ended on
+  2026-11-10 (the kit's ADR 0040).
+
+### Fixed
+
+- On a low screen the window could still restore (Restore Down) with its bottom under the taskbar
+  or off the screen: its size was cut to the screen, but it kept the place Windows had chosen
+  when the maximised window's own left or top was already the one asked for (R-104). On a scaled
+  screen with the taskbar at the top or at the left it could restore partly under the taskbar.
+
 ## [1.1.0] - 2026-11-29
 
 ### Changed

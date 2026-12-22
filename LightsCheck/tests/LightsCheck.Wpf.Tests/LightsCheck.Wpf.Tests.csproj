@@ -1,13 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The window's tests. A project of its own, not a folder in LightsCheck.Tests: it must
-       target net8.0-windows to load WPF, and LightsCheck.Tests, which checks the core and the
+       target net10.0-windows to load WPF, and LightsCheck.Tests, which checks the core and the
        goldens, stays portable. What is tested: the view-models (the rules), the window loading
        and rendering with real results and no binding error, the culture, the icon. What is
        not: how it looks.
        No <InvariantGlobalization>: WPF cannot bind without culture data (FlatCheck's ADR 0037);
        the tests call App.ForceInvariantNumbers where the report's text matters. -->
   <PropertyGroup>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
@@ -47,7 +47,7 @@
          its own lines, here as in LightsCheck.Tests (ADR 0029). -->
     <Compile Include="..\LightsCheck.Tests\LogCapture.cs" Link="Shared\LogCapture.cs" />
     <!-- The log's file checks, so R-073 runs here on the build of NLog.Targets.AtomicFile the
-         window ships (net8.0-windows), which LightsCheck.Tests does not load. -->
+         window ships (net10.0-windows), which LightsCheck.Tests does not load. -->
     <Compile Include="..\LightsCheck.Tests\LogFiles.cs" Link="Shared\LogFiles.cs" />
     <!-- One list of the method's words for the core's texts and the window's (R-077). -->
     <Compile Include="..\LightsCheck.Tests\PlainWords.cs" Link="Shared\PlainWords.cs" />

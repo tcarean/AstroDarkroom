@@ -217,6 +217,12 @@ LDN 1769 (B275, B278) at 3.2 (94 patches, 0.27), LDN 1793 at 3.7, LDN 572 at 4.6
 
 ## History
 
+- 2026-12-21, after the move to .NET 10 (the kit's ADR 0040): all cases re-run on the net10
+  build, `Total tests: 29, Passed: 29, Total time: 9.9213 Minutes`. Of the 1950 figures printed, one
+  differs from the net8 build of the same day: `gamutfit.Exacta.lostP99` of V-016, 4.925 in both
+  full runs on .NET 10 against 4.9248 in the one on .NET 8 (tolerance 0.01). It moves between runs
+  of one runtime too: with the case run alone, 4.9248, 4.9249 and 4.9249 on .NET 8 and 4.9248
+  three times on .NET 10.
 - 2026-11-21 (ADR 0118, the Soft proof and Culori pentru hartie tabs work on the whole image,
   R-188; `docs/plans/2026-11-21-whole-image-in-fit-and-proof.md`), recorded at the owner's word
   of that day: V-015 is now measured on every pixel of the image instead of every third on each

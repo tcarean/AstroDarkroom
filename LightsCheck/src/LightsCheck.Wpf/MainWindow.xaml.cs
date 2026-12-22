@@ -73,9 +73,13 @@ public partial class MainWindow : Window
     /// (R-104). The window opens maximised and asks for 1360 x 820, which is taller than the
     /// work area of a low screen, and Windows chooses where those bounds stand: WPF centres only
     /// a window that opens in its normal state. Called once the window has a handle, before it
-    /// is shown. While the window is maximised, its Left, Top, Width and Height are its
-    /// restored bounds, so setting them moves nothing on the screen. A window without a handle
-    /// has no such bounds and is left as it is.
+    /// is shown. The window's Left, Top, Width and Height are set first, which on a maximised
+    /// window moves nothing on the screen, then Windows is given the bounds
+    /// (<see cref="ScreenArea.SetRestored"/>). The four alone do not do it. WPF passes on to
+    /// Windows only a property that changes, and a maximised window's Left and Top may already
+    /// read the place asked for while its restored bounds stand elsewhere; and on a scaled
+    /// screen with its taskbar at the top or at the left it passes on a wrong place, so the call
+    /// comes last. A window without a handle has no such bounds and is left as it is.
     /// </summary>
     /// <param name="workArea">
     /// The work area of the window's screen, in device-independent pixels, as
@@ -99,6 +103,7 @@ public partial class MainWindow : Window
         Top = fit.Top;
         Width = fit.Width;
         Height = fit.Height;
+        ScreenArea.SetRestored(this, fit);   // last: it corrects what WPF made of the four
         if (Log.IsDebugEnabled)
         {
             Log.Debug("restored bounds fitted to the work area: " + LogText.Num(restored.Width) + "x" + LogText.Num(restored.Height)

@@ -5,7 +5,7 @@
        calls AnalysisRun.Execute and shows the result, and, after it, for the Editare Curbe tab,
        CurveRun (the suggested curves and the saved FITS, ADR 0032).
 
-       net8.0-windows + UseWPF makes this project Windows-only, and that is what stops
+       net10.0-windows + UseWPF makes this project Windows-only, and that is what stops
        "dotnet build AstroPhotoAnalyzer.sln" from working on Linux. The console stays
        portable if its own project is built directly.
 
@@ -15,7 +15,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <RootNamespace>AstroPhotoAnalyzer.Wpf</RootNamespace>
     <Nullable>disable</Nullable>

@@ -18,7 +18,7 @@
 What the tool is and what its five modes answer is the first paragraph of CLAUDE.md; each
 mode has its own note (`modes-*.md`, mapped by the index). The dependency rule, the hand-rolled
 FITS and PNG and the three packages are ADR 0008, 0009, 0010 and 0070 with `dependencies.md`; what each
-of the two applications owns is ADR 0011 with `two-applications.md`. The target is .NET 8.
+of the two applications owns is ADR 0011 with `two-applications.md`. The target is .NET 10.
 
 
 ## Structure
@@ -353,7 +353,7 @@ a library extraction and not a copy is ADR 0011.
     `Console` directly.
   - `Options.cs` - CLI parsing, and the mode the flags ask for (`Options.Mode`, decided once
     by R-003's precedence; the dispatch and the log both read it, `process.md`).
-- `FlatCheck.Wpf/` - the window app, `net8.0-windows`. See `two-applications.md`.
+- `FlatCheck.Wpf/` - the window app, `net10.0-windows`. See `two-applications.md`.
   - `Session/` - `SirilSession` (what a session folder means on disk: which file is the
     master and where it may be, ADR 0034; which are raw flats; `SyntheticMasterPath`, the file the
     Sintetic tab puts beside the master, ADR 0036; `SettingsPath`, the folder's
@@ -527,7 +527,7 @@ a library extraction and not a copy is ADR 0011.
     each tab logs under `Window.<Tab>`, given by `TabViewModel`.
 - `FlatCheck.Tests/` - xUnit tests for the core and the console, reaching them via
   `InternalsVisibleTo`.
-- `FlatCheck.Wpf.Tests/` - xUnit tests for the window app, `net8.0-windows`. Separate
+- `FlatCheck.Wpf.Tests/` - xUnit tests for the window app, `net10.0-windows`. Separate
   project rather than a folder, so `FlatCheck.Tests` - which carries the parity story -
   stays portable. Borrows `FitsTestData`, `TempWorkspace` and `TestImages` from it by
   `<Compile Link>` rather than copying them - the last one for `JpegOf`, which encodes a

@@ -53,7 +53,7 @@ public class WindowLoggingTests
 
     /// <summary>
     /// Two windows writing one log keep every line (R-173), checked here on the build of the atomic
-    /// target the window ships, <c>net8.0-windows</c>, a binary of its own that the core's tests do
+    /// target the window ships, <c>net10.0-windows</c>, a binary of its own that the core's tests do
     /// not load (LightsCheck's review of 2026-10-30).
     /// </summary>
     [Fact]

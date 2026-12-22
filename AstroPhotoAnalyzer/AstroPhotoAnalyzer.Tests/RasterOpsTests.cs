@@ -64,7 +64,7 @@ public class RasterOpsTests
         Assert.Throws<ArgumentException>(() => RasterOps.GammaFor(0, 0.19));
     }
 
-    /// <summary>A NaN sample (a raster built in memory; the readers never let one through) is lifted as 0, not as an impossible table index.</summary>
+    /// <summary>A NaN sample (a raster built in memory; the readers never let one through) is lifted as 0, not as NaN.</summary>
     [Fact]
     public void R013_GammaTreatsANaNSampleAsBlack()
     {

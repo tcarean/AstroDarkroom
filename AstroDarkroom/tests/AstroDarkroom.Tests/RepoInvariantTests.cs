@@ -40,18 +40,19 @@ public partial class RepoInvariantTests
     }
 
     /// <summary>
-    /// The launcher targets .NET 8, like every component, so the suite folder carries one
-    /// runtime (ADR 0002): the shared framework in Directory.Build.props and the window's own.
+    /// The launcher targets .NET 10, like every component, so the suite folder carries one
+    /// runtime (the kit's ADR 0040): the shared framework in Directory.Build.props and the
+    /// window's own.
     /// </summary>
     [Fact]
-    public void TargetFramework_IsNet8_InEveryProjectThatShips()
+    public void TargetFramework_IsNet10_InEveryProjectThatShips()
     {
         string root = TestData.FindRepoRoot();
-        Assert.Contains("<TargetFramework>net8.0</TargetFramework>",
+        Assert.Contains("<TargetFramework>net10.0</TargetFramework>",
             File.ReadAllText(Path.Combine(root, "Directory.Build.props")), StringComparison.Ordinal);
         string window = Path.Combine(root, "src", "AstroDarkroom.Wpf", "AstroDarkroom.Wpf.csproj");
         Assert.True(File.Exists(window), "the window project is not where CLAUDE.md says: " + window);
-        Assert.Contains("<TargetFramework>net8.0-windows</TargetFramework>", File.ReadAllText(window), StringComparison.Ordinal);
+        Assert.Contains("<TargetFramework>net10.0-windows</TargetFramework>", File.ReadAllText(window), StringComparison.Ordinal);
     }
 
     /// <summary>Every fixture on disk is in the manifest; today there is none, the tests build their folders in temp.</summary>

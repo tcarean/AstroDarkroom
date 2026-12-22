@@ -13,7 +13,7 @@ Values (the solution, the folders, the publish list, what the auditor may also r
   Romanian title and description, the exe name the component's project file builds, the file
   name of its icon), its icon copied into `Icon/` under the component's own file name (R-010,
   ADR 0011) and a row in R-001; `SuiteTests` then checks the three agree, that the copy has
-  the component's bytes and that the component is on .NET 8 with the suite's package
+  the component's bytes and that the component is on .NET 10 with the suite's package
   versions. The new app's title goes on the `Programs:` lines of `THIRD-PARTY-NOTICES.md` for the
   packages it ships, and a package new to the suite gets its section (R-017, below). Nothing
   else changes: the window lists whatever the catalogue holds.

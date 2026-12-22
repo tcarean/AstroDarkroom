@@ -7,7 +7,7 @@ processing, such as before and after star removal, two background extractions or
 stretches, and to show a difference of one or two levels in a dark field, where the eye cannot
 see it.
 
-A Windows application for Windows 10 or 11 (x64). The release carries the .NET 8 runtime, so
+A Windows application for Windows 10 or 11 (x64). The release carries the .NET runtime, so
 there is nothing to install. PNG and TIFF are read by WIC, the image codecs built into Windows,
 and FITS by the program's own reader. It only reads your images: it never writes, moves or
 changes one; the only files it writes are its own log (see [Logs](#logs)).
@@ -410,8 +410,8 @@ on test files in `docs/validation.md`; the changes in `CHANGELOG.md`.
 
 ### Building
 
-On Windows, with the .NET 9 SDK, version 9.0.318 or a later 9.0.3xx patch (`global.json`); the
-projects target .NET 8, and Visual Studio is not needed. From this folder:
+On Windows, with the .NET 10 SDK, version 10.0.405 or a later 10.0.4xx patch (`global.json`); the
+projects target .NET 10, and Visual Studio is not needed. From this folder:
 
 ```
 dotnet build ImageVisualCompare.sln -c Release
@@ -425,7 +425,7 @@ dotnet run --project src/ImageVisualCompare.Wpf -c Release -- --lang=ro "A.png" 
 dotnet test ImageVisualCompare.sln -c Release --filter "Category!=Validation"
 ```
 
-A release publishes the application self-contained, with the .NET 8 runtime inside and `LICENSE`
+A release publishes the application self-contained, with the .NET runtime inside and `LICENSE`
 beside `ImageVisualCompare.Wpf.exe`, into `artifacts/X.Y.Z/`. The same folder, without a release
 and without changing a tracked file:
 

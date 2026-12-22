@@ -1,7 +1,7 @@
 # 0012. The launcher keeps a diagnostic log with NLog, as FlatCheck's
 
 Date: 2026-10-30
-Status: accepted 2026-10-30
+Status: accepted 2026-10-30; .NET 8 superseded by the kit's ADR 0040
 
 ## Context
 

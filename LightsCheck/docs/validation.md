@@ -101,6 +101,9 @@ drift instead of editing the figures.
 
 ## History
 
+- 2026-12-21, after the move to .NET 10 (the kit's ADR 0040): all 14 cases re-run on the net10
+  build with `LIGHTSCHECK_TESTDATA_LARGE=E:\Photografie\Astro`:
+  `Total tests: 14, Passed: 14, Total time: 21.1223 Minutes`; no figure moved past its tolerance.
 - 2026-11-16, after the fixes of CR-011, CR-012, CR-014, CR-015 and CR-016 of the review (ADRs
   0060 to 0063): all 14 cases re-run (18.2 min) and passing, no recorded figure changed. Two
   formulas changed: the corner figure of the field rotation uses the session's median exposure

@@ -1,7 +1,7 @@
 # 0001. Adopt the ClaudeCodeStarterKit process, starting from LightsCheck's tree; the kit's own tests stay in the kit
 
 Date: 2026-10-11
-Status: accepted 2026-10-11
+Status: accepted 2026-10-11; .NET 9 superseded by 0018
 
 ## Context
 

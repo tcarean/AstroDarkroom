@@ -765,7 +765,7 @@ public partial class LoggingTests
     /// <summary>
     /// Two processes of one executable (two windows) write into the same file at full speed, and
     /// every line of both arrives whole, once, past the 1 MiB roll too (R-070, R-073), on the
-    /// <c>net8.0</c> build of the atomic target, the console's; the window's tests run the same
+    /// <c>net10.0</c> build of the atomic target, the console's; the window's tests run the same
     /// check on its own build (<see cref="LogFiles.TwoWritersKeepEveryLine"/>).
     /// </summary>
     [Fact]

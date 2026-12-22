@@ -1,7 +1,7 @@
 # Template for a monorepo root (copy to <git root>/bitbucket-pipelines.yml). One step per
 # project, each run only when files under that project change. The kit's own
 # bitbucket-pipelines.yml is the standalone-repo version.
-image: mcr.microsoft.com/dotnet/sdk:9.0
+image: mcr.microsoft.com/dotnet/sdk:10.0
 
 definitions:
   scripts:

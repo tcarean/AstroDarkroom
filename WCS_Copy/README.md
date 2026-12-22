@@ -215,15 +215,15 @@ nothing and creates no folder.
 
 ## Building from the checkout
 
-.NET SDK 9 (pinned in `global.json`; the tool itself targets .NET 8):
+.NET SDK 10 (pinned in `global.json`; the tool targets .NET 10):
 
 ```bash
 dotnet build CopyWcs.sln -c Release
 dotnet test CopyWcs.sln -c Release
 ```
 
-The console is `src/CopyWcs.Cli/bin/Release/net8.0/copywcs.exe`, the window
-`src/CopyWcs.Wpf/bin/Release/net8.0-windows/CopyWcs.Wpf.exe`, with `LICENSE` beside it. The
+The console is `src/CopyWcs.Cli/bin/Release/net10.0/copywcs.exe`, the window
+`src/CopyWcs.Wpf/bin/Release/net10.0-windows/CopyWcs.Wpf.exe`, with `LICENSE` beside it. The
 requirements, the decisions and the working rules are in `docs/` and `CLAUDE.md`.
 
 ## Third-party components

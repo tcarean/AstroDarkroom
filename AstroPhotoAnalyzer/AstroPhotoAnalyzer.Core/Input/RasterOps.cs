@@ -139,8 +139,8 @@ namespace AstroPhotoAnalyzer
         /// <summary>
         /// The value of a table on the 65536 levels of 16 bits (PowerLut, LiftTable) at the
         /// sample <paramref name="s"/>: exact on a level, linear between two neighbouring levels.
-        /// A NaN is taken as 0: it would give (int)NaN = int.MinValue, an impossible index; the
-        /// readers do not let NaN through (R-013), but a raster made in memory can.
+        /// A NaN is taken as 0: a NaN sample would interpolate to NaN; the readers do not let
+        /// NaN through (R-013), but a raster made in memory can.
         /// </summary>
         /// <param name="lut">
         /// The table: 65537 entries, the value at the level k / 65535 at index k.

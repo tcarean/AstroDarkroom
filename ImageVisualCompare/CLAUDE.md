@@ -3,7 +3,7 @@
 WPF before/after slider for two variants of the same astro processing: image A left of a
 draggable vertical line, image B right of it, both at the same zoom and pan, with the RGB of
 the pixel under the cursor read from both. Built to see a difference of one or two levels in a
-dark field, where the eye cannot. One WPF application over a pure core library, .NET 8,
+dark field, where the eye cannot. One WPF application over a pure core library, .NET 10,
 Windows, x64, **no imaging package**: decoding is WIC, the codec WPF uses anyway (ADR 0008),
 and the project's own reader for FITS, which WIC does not read (ADR 0029). The application's
 only packages are NLog's two, for the diagnostic log beside the executable (ADR 0043); the core
@@ -20,7 +20,7 @@ has none. Everything on screen is dark, whatever the system theme (ADR 0018).
 - Format: `dotnet format ImageVisualCompare.sln` (check only: `--verify-no-changes`)
 - Run: `dotnet run --project src/ImageVisualCompare.Wpf -- [--lang=ro] [A.png B.png]`; without
   the two paths the file dialogs ask (R-001, R-002), without `--lang` the interface is English
-  (R-100); the log is `bin/<config>/net8.0-windows/log/ImageVisualCompare.Wpf.log`, its level
+  (R-100); the log is `bin/<config>/net10.0-windows/log/ImageVisualCompare.Wpf.log`, its level
   the environment variable `IMAGEVISUALCOMPARE_LOG` (`trace` adds the FITS cards, R-122)
 - Figures on the real pair (seconds per case, not in the gate): `/validate`, or
   `dotnet test ImageVisualCompare.sln -c Release --filter "Category=Validation"`; the files are
@@ -36,7 +36,7 @@ has none. Everything on screen is dark, whatever the system theme (ADR 0018).
 
 ## Layout
 
-- `src/ImageVisualCompare.Core/` - `net8.0`, no UI framework reference: zoom and pan
+- `src/ImageVisualCompare.Core/` - `net10.0`, no UI framework reference: zoom and pan
   (`Viewport.cs`, `ZoomLadder.cs`), the divider (`DividerModel.cs`), the canvas of a pair
   (`ImagePairValidator.cs`), what a file turned out to be (`ImageInfo.cs`), the FITS reader
   (`FitsHeader.cs`, `FitsScale.cs`, `FitsRowDecoder.cs`), the display modes (`DisplayMode.cs`,
@@ -49,7 +49,7 @@ has none. Everything on screen is dark, whatever the system theme (ADR 0018).
   chooses between them (`UiText.cs`, `StartupArguments.cs`), and the address of the wiki manual
   Help and F1 open (`Manual.cs`).
   All of it unit tested.
-- `src/ImageVisualCompare.Wpf/` - `net8.0-windows`, the application: `Program.cs` (the entry
+- `src/ImageVisualCompare.Wpf/` - `net10.0-windows`, the application: `Program.cs` (the entry
   point, which starts the log), `Logging/` (the diagnostic log), `Imaging/` (the decoder
   seam, WIC and the FITS loader behind it, the pair loader, memory housekeeping), `Controls/` (the comparison
   surface, the minimap), `MainWindow`, `MessageDialog`, `AboutWindow` (FlatCheck's, ADR 0045),
@@ -58,7 +58,7 @@ has none. Everything on screen is dark, whatever the system theme (ADR 0018).
   `Version.cs` and `ThirdParty.cs` (what About says), `Assets/` (the icon and the script that draws it). `THIRD-PARTY-NOTICES.md` holds the
   licences' text of the components About lists and stays beside the source; no build ships it
   (R-075).
-- `tests/ImageVisualCompare.Tests/` - `net8.0-windows` with `UseWPF`: Core, the imaging layer
+- `tests/ImageVisualCompare.Tests/` - `net10.0-windows` with `UseWPF`: Core, the imaging layer
   on the real WIC codecs (fixtures generated at run time by `TempImages` and `FitsFixture`), a
   defect of a window or a control on one STA thread, never shown, under a plain `Application`
   with the theme (`WpfThread`, ADR 0032, ADR 0046), the log of every

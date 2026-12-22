@@ -189,3 +189,12 @@ files above. They are kept here as they were written, as the history of the figu
   214.2, 6.1 to 6.8, 2.13 to 2.94 s. V-005 lies some 30 MB over its 204.9 and V-006 up to 35 MB
   over its 179.2 on both paths, inside the 60 MB tolerance: the machine's drift since
   2026-10-30, not the decode thread's.
+- 2026-12-21: after the move to .NET 10 (the kit's ADR 0040), all six cases ran again on the net10
+  build: `Total tests: 6, Passed: 6, Total time: 40.2397 Seconds`. Every figure but the memory and the
+  time is as recorded. Memory while the pair is loaded, after its release (MB) and decode time:
+  V-001 +177.8, -0.7, 7.96 s; V-002 +169.8, -2.7, 4.07 s;
+  V-003 +203, 0.1, 3.64 s; V-004 +178.1, 1, 4.21 s;
+  V-005 +233.8, 26.4, 8.93 s; V-006 +211.8, -0.2, 7.5 s. The times are long because other work ran on
+  the PC; in an earlier run of the same day they were 1.72 to 5.11 s, and 1.88 to 5.73 s on the net8
+  build, whose memory was +171 to +238.9 MB. The window's log gave 5.2 to 6.0 s for V-001's pair
+  on .NET 8 and 5.2 to 5.9 s on .NET 10, four runs each.

@@ -1,7 +1,7 @@
 # 0003. The gate enforces whitespace and warnings as errors; style analyzers and Nullable stay off
 
 Date: 2026-09-25
-Status: accepted 2026-09-25
+Status: accepted 2026-09-25; SDK 9.0.318 and .NET 8 superseded by the kit's ADR 0040
 
 ## Context
 

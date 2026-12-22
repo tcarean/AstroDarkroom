@@ -23,7 +23,7 @@ program of the suite is GPLv3 or later ([LICENSE](LICENSE)).
 ## What you get
 
 A zip, `AstroDarkroom-X.Y.Z-win-x64.zip`, with a `.sha256` file beside it. Unzipped, it is one
-folder with every executable side by side and the .NET 8 runtime included (no .NET to install),
+folder with every executable side by side and the .NET runtime included (no .NET to install),
 and `AstroDarkroom.exe`, the launcher: a window with one row per tool (its icon, title,
 description and version) and an **Open** button. A row whose executable is missing from the
 folder is disabled and names the missing file. **Help** (or F1) opens the launcher's manual in
@@ -156,7 +156,7 @@ names its own.
 | Wacton.Unicolour | a printer's ICC profile | AstroPhotoAnalyzer | MIT |
 | The lensfun database | lens vignetting profiles | FlatCheck | CC BY-SA 3.0 |
 | Lynds' Catalogue of Dark Nebulae | naming the dark nebulae in a frame | AstroPhotoAnalyzer | a citation |
-| .NET 8 and WPF | running the programs | every program | MIT |
+| .NET 10 and WPF | running the programs | every program | MIT |
 
 ## For developers
 
@@ -166,7 +166,7 @@ IDs in `docs/requirements.md`, the decisions in `docs/decisions/`, how the launc
 
 ### Building
 
-.NET SDK 9.0.3xx (`global.json`), target .NET 8. `dotnet build AstroDarkroom.sln -c Release`
+.NET SDK 10.0.4xx (`global.json`), target .NET 10. `dotnet build AstroDarkroom.sln -c Release`
 (the window needs Windows). To check the format, make a strict build and run the tests:
 `scripts/verify.ps1`. The launcher alone, from the build folder, sees every tool as missing: it
 is made to run from the suite's folder, `artifacts/X.Y.Z/`, after a

@@ -70,10 +70,13 @@ released by a `Barrier` so they do overlap: `R103_TwoProcessesWritingAtFullSpeed
 writes 4000 lines from each, crossing the 1 MiB roll, and asks for every line, whole, once, and
 for lines of both writers interleaved both ways round. Measured on 2026-10-30 it left
 `DarksCheck.Wpf.log` (1048832 bytes) and `DarksCheck.Wpf_01.log` (647036 bytes), 4000 whole lines
-of each writer and none broken, on the console's `net8.0` build of the atomic target; the
-window's tests load its `net8.0-windows` build, a binary of its own, which the window ships, and
+of each writer and none broken, on the build of the atomic target the console ships; the
+window's tests load the window's build, a binary of its own, and
 `R103_TheWindowsBuildOfTheAtomicTargetKeepsEveryLineOfTwoWindows` runs the same check
-(`LogFiles.TwoWritersKeepEveryLine`) on it: 1048875 and 646993 bytes, none broken.
+(`LogFiles.TwoWritersKeepEveryLine`) on it: 1048875 and 646993 bytes, none broken. The figures
+are those of the package's `net8.0` and `net8.0-windows` builds; since the move to .NET 10
+(2026-12-21) the programs ship its `net10.0` and `net10.0-windows` builds, and both tests pass on
+them.
 
 A darks run of the Smida session against the library (20 darks, 30 biases, 32 lights, the 30
 darks of the library, all NEF) writes 495 lines, 197715 bytes at Debug, on 2026-10-30:

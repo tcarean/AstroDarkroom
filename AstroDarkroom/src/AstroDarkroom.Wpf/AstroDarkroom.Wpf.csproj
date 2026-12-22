@@ -1,12 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The launcher's window, AstroDarkroom.exe: one row per app of the catalogue and the
        "Despre" window. A thin adapter over AstroDarkroom.Core, which decides what is shown and
-       what is started; this project binds and calls Process.Start (ADR 0001). net8.0-windows +
+       what is started; this project binds and calls Process.Start (ADR 0001). net10.0-windows +
        UseWPF makes it Windows-only. Not named ".App": the repository's root .gitignore ignores
        "*.app". -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <RootNamespace>AstroDarkroom.Wpf</RootNamespace>
     <AssemblyName>AstroDarkroom</AssemblyName>

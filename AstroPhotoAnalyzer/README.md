@@ -44,7 +44,7 @@ the figures do not.
 
 ## Getting the programs
 
-The window comes with Astro Darkroom, the suite this repository publishes, one zip with the .NET 8
+The window comes with Astro Darkroom, the suite this repository publishes, one zip with the .NET
 runtime inside; the repository's front page, [`../README.md`](../README.md), says where to
 download it and how to build it from a checkout. The console is not in the suite; build it from
 this folder, as "Building" below shows.
@@ -571,8 +571,8 @@ the program, or Astro Darkroom, again.
 ## Building
 
 The solution needs Windows, because of the window; the console's project builds alone on any
-system the .NET SDK runs on. The SDK is .NET 9, version 9.0.318 or a later 9.0.3xx patch
-(`global.json`); the programs target .NET 8.
+system the .NET SDK runs on. The SDK is .NET 10, version 10.0.405 or a later 10.0.4xx patch
+(`global.json`); the programs target .NET 10.
 
 ```bash
 dotnet build AstroPhotoAnalyzer.sln -c Release

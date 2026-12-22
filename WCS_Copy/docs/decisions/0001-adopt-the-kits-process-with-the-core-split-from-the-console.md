@@ -1,7 +1,7 @@
 # 0001. Adopt the kit's process, with the core split from the console and the layout `src/` and `tests/`
 
 Date: 2026-10-26
-Status: accepted 2026-10-26
+Status: accepted 2026-10-26; .NET 8 and SDK 9 superseded by the kit's ADR 0040
 
 ## Context
 

@@ -76,6 +76,6 @@ public class AsciiTextTests
         }
 
         Assert.Empty(differences);
-        Assert.Equal(495, withABase);   // the table's size on .NET 8.0.33
+        Assert.Equal(495, withABase);   // the table's size on .NET 8.0.33 and 10.0.16
     }
 }

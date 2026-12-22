@@ -27,7 +27,7 @@ namespace CopyWcs.Tests;
 /// one executable's files in NLog's order, a private factory standing for one process, and two
 /// writers at full speed into one file. Shared so that R-045 runs in both test assemblies, each
 /// loading the build of <c>NLog.Targets.AtomicFile</c> its application ships: the console's
-/// <c>net8.0</c> one here, the window's <c>net8.0-windows7.0</c> one there (the review of
+/// <c>net10.0</c> one here, the window's <c>net10.0-windows7.0</c> one there (the review of
 /// 2026-10-30).
 /// </summary>
 internal static class LogFiles

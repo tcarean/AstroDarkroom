@@ -103,7 +103,7 @@ public partial class ThirdPartyTests
 
     /// <summary>
     /// The six components the program ships, in R-120's order: the suite's notices name the same
-    /// for DarksCheck, but the platform they carry for every program (.NET 8 and WPF, ADR 0027).
+    /// for DarksCheck, but the platform they carry for every program (.NET 10 and WPF, ADR 0027).
     /// A fixed list: the package test above and the DLL test below catch a new component on
     /// DarksCheck's side, and a test reading the suite's file would leave DarksCheck's gate open to
     /// a commit that touches AstroDarkroom alone.

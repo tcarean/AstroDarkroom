@@ -307,6 +307,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 
 ### Internal
 
+- The sample targets .NET 10 LTS and `global.json` pins SDK 10.0.405, where they were .NET 9 and
+  9.0.318, both out of support since 2026-11-10; every project of the repository moves with it
+  (ADR 0040).
 - Five read-only git commands run without a prompt (ADR 0037): `allow` gains `git ls-tree *`,
   `git merge-base *`, `git show *`, `git rev-parse *` and `git worktree list *`, for Bash and
   PowerShell, and the `ask` entry `git merge*` becomes `git merge *`, which still catches every
