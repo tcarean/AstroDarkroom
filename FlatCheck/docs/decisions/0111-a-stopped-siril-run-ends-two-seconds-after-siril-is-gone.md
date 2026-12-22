@@ -1,7 +1,7 @@
 # 0111. A stopped Siril run ends two seconds after Siril is gone
 
 Date: 2026-11-13
-Status: accepted 2026-11-13
+Status: accepted 2026-11-13; the bound for a stopped run alone superseded by 0127
 
 ## Context
 

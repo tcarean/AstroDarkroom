@@ -374,7 +374,12 @@ a library extraction and not a copy is ADR 0011.
     that could not be ended included, and the wait for the exit, which is also the wait for
     the output to close, is bounded by `OutputGrace` after the kill, or after the exit of a
     `siril-cli` that outlived it (waited for alone, in steps of `ExitPollMs`), so a surviving child that holds the output open does not keep the run "running"
-    (R-140, ADR 0111); plus the `SirilRunner` delegate the tests replace).
+    (R-140, ADR 0111); without a stop, the `Process.Exited` event tells the exit apart from the
+    closing of the output, and `OutputClosedAsync` then waits for the output until `OutputGrace`
+    passes without a line or `OutputLimit` since the exit, asking `LineClock`, through which every
+    line goes to the window, how long none has come or been in hand (R-142, ADR 0127); the same
+    silence, read once the wait has given up, picks the Warn line's cause, and the test overload
+    of `For` takes a shorter limit; plus the `SirilRunner` delegate the tests replace).
     `SplitPlan` is the disk rule of the Split tab (ADR 0054): the frames, whether the count
     divides, each part's copy
     list (every bias, at most `MaxLights` lights, the part's flats), the temp root under

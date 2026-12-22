@@ -11,6 +11,16 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 - The programs run on .NET 10, supported until November 2028, instead of .NET 8, whose support ended on
   2026-11-10 (the kit's ADR 0040).
 
+### Fixed
+
+- A Siril run no longer stays "running" for good after Siril has ended by itself (R-142, ADR 0127).
+  Siril starts a helper program at every start, and after a script that ends or fails within its
+  first commands that helper sometimes stays suspended and holds Siril's output, which the window
+  waited for: 3 of 38 runs of such scripts, measured with Siril 1.4.4. The run now ends with
+  Siril's own result once 2 s have passed without a new line, 30 s after Siril at the latest, and
+  the log says so. Every other run ends as before, unless the window is still showing Siril's
+  lines 30 s after Siril has ended: the lines left then are dropped, and the log says that too.
+
 ## [2.3.0] - 2026-11-29
 
 ### Added
