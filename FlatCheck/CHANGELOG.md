@@ -21,8 +21,9 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
   the log says so. Every other run ends as before, unless the window is still showing Siril's
   lines 30 s after Siril has ended: the lines left then are dropped, and the log says that too.
 - A stopped Siril run whose last lines the window is still showing 2 s after the stop no longer
-  blames, in the log, a program Siril left running: the log says that lines were still coming and
-  that those not shown yet are dropped (R-140, ADR 0128).
+  flatly blames, in the log, a program Siril left running: the log says that lines were still
+  coming, that such a program may also still hold Siril's output, and that those not shown yet are
+  dropped (R-140, ADR 0128).
 
 ## [2.3.0] - 2026-11-29
 
