@@ -143,8 +143,9 @@ namespace FlatCheck.Wpf
         /// <see cref="IOException"/> before starting anything when the settings cannot be
         /// read, and an <see cref="OperationCanceledException"/> after the process was killed
         /// on cancellation: when siril-cli has exited and its output has closed, or
-        /// <see cref="OutputGrace"/> after the kill when a process it started could not be
-        /// killed and still holds the output (R-140). When siril-cli exits by itself and such a
+        /// <see cref="OutputGrace"/> after the kill when the output is still open then, held by a
+        /// process it started that could not be killed or by a line the window is still showing
+        /// (R-140, ADR 0128). When siril-cli exits by itself and such a
         /// process holds the output, the run ends as <see cref="OutputClosedAsync"/> says
         /// (R-142).
         /// </summary>
@@ -259,9 +260,18 @@ namespace FlatCheck.Wpf
                             }
                             catch (OperationCanceledException) { }
                         }
+                        // A line in hand holds back the output's end until the window has shown
+                        // it, even with no process left, as at the end of a long log. None in
+                        // hand: the readers wait on the pipe, which a process holds. Not the
+                        // silence, as after an exit of its own: this wait counts from the kill,
+                        // and a line taken after it leaves less than the grace even when a
+                        // process that prints nothing holds the output (ADR 0128).
                         if (outputOpen)
-                            Log.Warn("siril-cli has exited, but its output is still open " + LogText.Seconds(OutputGrace)
-                                     + " later: a process it started is still running; the run is reported as stopped");
+                            Log.Warn("siril-cli has exited, but " + (lines.InHand
+                                ? "its lines were still coming " + LogText.Seconds(OutputGrace)
+                                  + " later; the run is reported as stopped, and the lines not shown yet are left out"
+                                : "its output is still open " + LogText.Seconds(OutputGrace)
+                                  + " later: a process it started is still running; the run is reported as stopped"));
                     }
                 }
 
@@ -330,9 +340,13 @@ namespace FlatCheck.Wpf
                 }
             }
 
+            /// <summary>Whether a line is being taken now: the window has not finished showing
+            /// it.</summary>
+            internal bool InHand => Volatile.Read(ref _open) > 0;
+
             /// <summary>How long no line has come or been in hand; zero while one is being
             /// taken.</summary>
-            internal TimeSpan Silence => Volatile.Read(ref _open) > 0 ? TimeSpan.Zero : Stopwatch.GetElapsedTime(Volatile.Read(ref _last));
+            internal TimeSpan Silence => InHand ? TimeSpan.Zero : Stopwatch.GetElapsedTime(Volatile.Read(ref _last));
         }
 
         /// <summary>

@@ -378,8 +378,10 @@ a library extraction and not a copy is ADR 0011.
     closing of the output, and `OutputClosedAsync` then waits for the output until `OutputGrace`
     passes without a line or `OutputLimit` since the exit, asking `LineClock`, through which every
     line goes to the window, how long none has come or been in hand (R-142, ADR 0127); the same
-    silence, read once the wait has given up, picks the Warn line's cause, and the test overload
-    of `For` takes a shorter limit; plus the `SirilRunner` delegate the tests replace).
+    silence, read once the wait has given up, picks the Warn line's cause, while after a stop,
+    whose wait is counted from the kill and not from the last line, the cause is whether
+    `LineClock` has a line in hand at that moment (ADR 0128); the test overload of `For` takes a
+    shorter limit; plus the `SirilRunner` delegate the tests replace).
     `SplitPlan` is the disk rule of the Split tab (ADR 0054): the frames, whether the count
     divides, each part's copy
     list (every bias, at most `MaxLights` lights, the part's flats), the temp root under
