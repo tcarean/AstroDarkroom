@@ -379,7 +379,8 @@ public class SirilScriptRunTests
     /// <summary>
     /// R-140: when a stop's wait for the output ends while the window is still showing a line,
     /// the log says that lines were still coming, not that a process holds the output: none
-    /// does here, the kill has ended them all. The log said the latter. The line takes longer
+    /// does here, the kill has ended them all. The log said the latter. A process the kill could
+    /// not find may hold the output all the same, so the line says it may. The line takes longer
     /// to show than the grace, as one does at the end of a long log, so the output cannot
     /// close before the wait ends.
     /// </summary>
@@ -404,6 +405,7 @@ public class SirilScriptRunTests
         await Assert.ThrowsAsync<OperationCanceledException>(() => run.WaitAsync(TimeSpan.FromSeconds(15)));
         var warning = Assert.Single(capture.Events, e => e.Level == NLog.LogLevel.Warn);
         Assert.StartsWith("siril-cli has exited, but its lines were still coming ", warning.Message);
+        Assert.Contains("a process it started may still hold its output", warning.Message);
     }
 
     /// <summary>

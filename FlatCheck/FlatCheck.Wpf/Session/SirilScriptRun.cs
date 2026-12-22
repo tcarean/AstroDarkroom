@@ -87,8 +87,10 @@ namespace FlatCheck.Wpf
         /// <summary>How long a run still waits for siril-cli's output to close, once siril-cli
         /// itself has exited: after a stop, counted from the kill (R-140, ADR 0111); after an
         /// exit of its own, counted from the exit and again from every line taken since (R-142,
-        /// ADR 0127). The output closes when the last process that holds it ends, so the wait
-        /// is this long only when a process siril-cli started outlives it.</summary>
+        /// ADR 0127). The output closes when the last process that holds it ends and the window
+        /// has taken the last line, so the wait is this long only when a process siril-cli
+        /// started outlives it, or, after a stop, while the window is still showing a line
+        /// (ADR 0128).</summary>
         internal static readonly TimeSpan OutputGrace = TimeSpan.FromSeconds(2);
 
         /// <summary>The longest a run waits for the output after siril-cli has exited by
@@ -261,15 +263,18 @@ namespace FlatCheck.Wpf
                             catch (OperationCanceledException) { }
                         }
                         // A line in hand holds back the output's end until the window has shown
-                        // it, even with no process left, as at the end of a long log. None in
-                        // hand: the readers wait on the pipe, which a process holds. Not the
-                        // silence, as after an exit of its own: this wait counts from the kill,
-                        // and a line taken after it leaves less than the grace even when a
-                        // process that prints nothing holds the output (ADR 0128).
+                        // it, even with no process left, as at the end of a long log; it does
+                        // not rule out a process the kill could not find, such as one started
+                        // through a launcher that has already exited. None in hand: the readers
+                        // wait on the pipe, which a process holds. Not the silence, as after an
+                        // exit of its own: this wait counts from the kill, and a line taken
+                        // after it leaves less than the grace even when a process that prints
+                        // nothing holds the output (ADR 0128).
                         if (outputOpen)
                             Log.Warn("siril-cli has exited, but " + (lines.InHand
                                 ? "its lines were still coming " + LogText.Seconds(OutputGrace)
-                                  + " later; the run is reported as stopped, and the lines not shown yet are left out"
+                                  + " later, and a process it started may still hold its output;"
+                                  + " the run is reported as stopped, and the lines not shown yet are left out"
                                 : "its output is still open " + LogText.Seconds(OutputGrace)
                                   + " later: a process it started is still running; the run is reported as stopped"));
                     }

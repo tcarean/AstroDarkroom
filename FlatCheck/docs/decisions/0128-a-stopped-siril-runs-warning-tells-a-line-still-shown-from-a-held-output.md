@@ -23,12 +23,18 @@ the output.
 
 ## Decision
 
+The assistant's choice, made without asking first, which the owner accepted on 2026-12-22 after
+the review of the branch, together with the review's three fixes.
+
 When a stopped run is reported as stopped with its output still open, the Warn line reads
 whether a line is being handed to the window at that moment (`SirilScriptRun.LineClock.InHand`).
-If one is, the line says that lines were still coming and that those not shown yet are left out.
-If none is, the readers are waiting on the pipe, which a process still holds, and the line says,
-as before, that a process `siril-cli` started is still running. The same reading serves the stop
-after which `siril-cli` itself outlived the kill. The bound of ADR 0111, 2 s, does not change.
+If one is, the line says that lines were still coming, that a process `siril-cli` started may
+still hold the output, and that those not shown yet are left out: a line in hand does not rule
+out a process the kill could not find, such as one started through a launcher that has already
+exited. If none is, the readers are waiting on the pipe, which a process still holds, and the
+line says, as before, that a process `siril-cli` started is still running. The same reading
+serves the stop after which `siril-cli` itself outlived the kill. The bound of ADR 0111, 2 s,
+does not change.
 
 ## Alternatives rejected
 
@@ -45,6 +51,6 @@ after which `siril-cli` itself outlived the kill. The bound of ADR 0111, 2 s, do
   window that is behind may still, rarely, be read as a process that holds the output.
 - R-140 holds the behaviour. `R140_AStopWhileALineIsStillShownSaysThatLinesWereStillComing` in
   `SirilRunTests.cs` stops a run while a line takes longer than the grace to show, with nothing
-  left running; `R140_AStopEndsTheRunEvenWhenAChildOfSirilCannotBeKilled` also checks, when its
-  child survived the stop, that the line names a process. The new test adds about 2 s to the
-  gate.
+  left running, and checks both parts of the line;
+  `R140_AStopEndsTheRunEvenWhenAChildOfSirilCannotBeKilled` also checks, when its child survived
+  the stop, that the line names a process. The new test adds about 2 s to the gate.
