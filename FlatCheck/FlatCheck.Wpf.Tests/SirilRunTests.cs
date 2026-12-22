@@ -334,7 +334,8 @@ public class SirilScriptRunTests
     /// which left the cancellation and, in the window, closed it; and the wait for the exit
     /// also waits for the output to close, which the child holds open for as long as it
     /// lives. Now the stop does not throw, and the run is reported as stopped while the child
-    /// is still alive.
+    /// is still alive. The log then says that a process holds the output, since the child
+    /// prints nothing and no line is in hand (ADR 0128).
     /// </summary>
     [Fact]
     public async Task R140_AStopEndsTheRunEvenWhenAChildOfSirilCannotBeKilled()
@@ -344,6 +345,7 @@ public class SirilScriptRunTests
         string cli = FakeCli(ws, "powershell -NoProfile -ExecutionPolicy Bypass -File \"%~dp0protect.ps1\"\r\n");
         var started = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var cts = new CancellationTokenSource();
+        using var capture = LogCapture.Start();
 
         Task<int> run = SirilScriptRun.For(cli, ws.Dir, ws.PathTo("proba.ssf"), null, ws.Dir)(
             l => { if (l.StartsWith("PORNIT ", StringComparison.Ordinal)) started.TrySetResult(int.Parse(l.Substring(7))); }, cts.Token);
@@ -363,12 +365,47 @@ public class SirilScriptRunTests
             await Assert.ThrowsAsync<OperationCanceledException>(
                 () => run.WaitAsync(SirilScriptRun.OutputGrace + TimeSpan.FromSeconds(3)));
             Assert.Empty(Copies(ws));
+            if (Alive(child))
+                Assert.Contains(capture.Events, e => e.Level == NLog.LogLevel.Warn
+                    && e.Message.StartsWith("siril-cli has exited, but its output is still open ", StringComparison.Ordinal));
         }
         finally
         {
             // the child ends by itself; until then it holds the workspace as its folder
             for (int i = 0; i < 2 * (ChildLifeSeconds + 20) && Alive(child); i++) await Task.Delay(500);
         }
+    }
+
+    /// <summary>
+    /// R-140: when a stop's wait for the output ends while the window is still showing a line,
+    /// the log says that lines were still coming, not that a process holds the output: none
+    /// does here, the kill has ended them all. The log said the latter. A process the kill could
+    /// not find may hold the output all the same, so the line says it may. The line takes longer
+    /// to show than the grace, as one does at the end of a long log, so the output cannot
+    /// close before the wait ends.
+    /// </summary>
+    [Fact]
+    public async Task R140_AStopWhileALineIsStillShownSaysThatLinesWereStillComing()
+    {
+        using var ws = new TempWorkspace();
+        string cli = FakeCli(ws, "echo ULTIM\r\nping -n 30 127.0.0.1 >nul\r\n");
+        var inHand = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var cts = new CancellationTokenSource();
+        using var capture = LogCapture.Start();
+
+        Task<int> run = SirilScriptRun.For(cli, ws.Dir, ws.PathTo("proba.ssf"), null, ws.Dir)(l =>
+        {
+            if (!l.StartsWith("ULTIM", StringComparison.Ordinal)) return;
+            inHand.TrySetResult();
+            Thread.Sleep(SirilScriptRun.OutputGrace + TimeSpan.FromSeconds(3));
+        }, cts.Token);
+        await inHand.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        cts.Cancel();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => run.WaitAsync(TimeSpan.FromSeconds(15)));
+        var warning = Assert.Single(capture.Events, e => e.Level == NLog.LogLevel.Warn);
+        Assert.StartsWith("siril-cli has exited, but its lines were still coming ", warning.Message);
+        Assert.Contains("a process it started may still hold its output", warning.Message);
     }
 
     /// <summary>

@@ -1,7 +1,7 @@
 # 0111. A stopped Siril run ends two seconds after Siril is gone
 
 Date: 2026-11-13
-Status: accepted 2026-11-13; the bound for a stopped run alone superseded by 0127
+Status: accepted 2026-11-13; the bound for a stopped run alone superseded by 0127; the Warn line's cause superseded by 0128
 
 ## Context
 
@@ -65,10 +65,18 @@ a killed Siril left in the pipe.
 
 ## Alternatives rejected
 
+(Corrected 2026-12-22: in the Decision, "An ordinary stop does not wait for it" and "The grace is
+paid only in the case above" hold only while the window keeps up with Siril's lines. The output's
+end is signalled once the last line read has been handed to the window, so a stop at the end of a
+long log, with nothing left running, also waits the full 2 s, and the lines not shown by then are
+left out. ADR 0127 records how far behind the window falls, and ADR 0128 the case.)
+
 - **Catch the exception and nothing else.** The window no longer closes, but the stop button
   appears to do nothing for as long as the child lives, and the Split tab stays locked.
 - **Do not wait for the output at all after a kill.** The last lines Siril printed before the
-  kill may still be in the pipe; two seconds cost nothing when the tree is gone.
+  kill may still be in the pipe; two seconds cost nothing when the tree is gone. (Corrected
+  2026-12-22: they cost up to 2 s when the window is behind on a long log; see the note at the
+  head of this section.)
 - **Tell the user on screen that a process survived.** A new text in two languages for a case
   that needs an elevated or foreign child; the log line is there for the report of a bug.
 - **Kill without the tree** and let children be. Siril's helpers would outlive every ordinary
