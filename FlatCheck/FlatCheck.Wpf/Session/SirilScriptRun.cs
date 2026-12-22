@@ -92,8 +92,9 @@ namespace FlatCheck.Wpf
         internal static readonly TimeSpan OutputGrace = TimeSpan.FromSeconds(2);
 
         /// <summary>The longest a run waits for the output after siril-cli has exited by
-        /// itself, whatever lines still come: a process it left behind may go on printing
-        /// (R-142, ADR 0127).</summary>
+        /// itself, whatever lines still come: a process it left behind may go on printing, or
+        /// the window may still be showing them. Those not shown yet are then left out (R-142,
+        /// ADR 0127).</summary>
         internal static readonly TimeSpan OutputLimit = TimeSpan.FromSeconds(30);
 
         /// <summary>How often, in milliseconds, a stopped run looks whether a siril-cli that
@@ -115,7 +116,7 @@ namespace FlatCheck.Wpf
         /// <param name="scriptPath">The .ssf to run, passed with -s.</param>
         /// <returns>The runner; nothing starts until it is called.</returns>
         internal static SirilRunner For(string cliPath, string folder, string scriptPath)
-            => (onLine, ct) => ExecuteAsync(cliPath, folder, scriptPath, SirilInstall.FindConfig(), PrivateRoot, onLine, ct);
+            => (onLine, ct) => ExecuteAsync(cliPath, folder, scriptPath, SirilInstall.FindConfig(), PrivateRoot, OutputLimit, onLine, ct);
 
         /// <summary>
         /// The same run, with the config to copy and the copy's place given from outside - for
@@ -128,9 +129,13 @@ namespace FlatCheck.Wpf
         /// copy.</param>
         /// <param name="privateRoot">The folder under which the run's private folder is
         /// made.</param>
+        /// <param name="outputLimit">The longest wait for the output after siril-cli has
+        /// exited by itself; null for <see cref="OutputLimit"/>. Shorter in a test that reaches
+        /// it.</param>
         /// <returns>The runner; nothing starts until it is called.</returns>
-        internal static SirilRunner For(string cliPath, string folder, string scriptPath, string settings, string privateRoot)
-            => (onLine, ct) => ExecuteAsync(cliPath, folder, scriptPath, settings, privateRoot, onLine, ct);
+        internal static SirilRunner For(string cliPath, string folder, string scriptPath, string settings, string privateRoot,
+                                        TimeSpan? outputLimit = null)
+            => (onLine, ct) => ExecuteAsync(cliPath, folder, scriptPath, settings, privateRoot, outputLimit ?? OutputLimit, onLine, ct);
 
         /// <summary>
         /// Copies the settings into a private folder, starts siril-cli on the script, forwards
@@ -150,12 +155,14 @@ namespace FlatCheck.Wpf
         /// copy.</param>
         /// <param name="privateRoot">The folder under which the private folder is
         /// made.</param>
+        /// <param name="outputLimit">The longest wait for the output after siril-cli has
+        /// exited by itself: <see cref="OutputLimit"/>, shorter in the tests.</param>
         /// <param name="onLine">Called for each stdout and stderr line, on a reader
         /// thread.</param>
         /// <param name="ct">Kills the process tree when cancelled.</param>
         /// <returns>siril-cli's exit code.</returns>
         static async Task<int> ExecuteAsync(string cliPath, string folder, string scriptPath, string settings,
-                                            string privateRoot, Action<string> onLine, CancellationToken ct)
+                                            string privateRoot, TimeSpan outputLimit, Action<string> onLine, CancellationToken ct)
         {
             // the reading first: if it fails, nothing has been created and nothing starts
             byte[] copy = ReadSettings(settings);
@@ -216,11 +223,19 @@ namespace FlatCheck.Wpf
                     await Task.WhenAny(exited.Task, closed).ConfigureAwait(false);
                     var sinceExit = Stopwatch.StartNew();
                     bool leftOpen = !ct.IsCancellationRequested
-                                    && !await OutputClosedAsync(closed, lines, OutputGrace, OutputLimit).ConfigureAwait(false);
+                                    && !await OutputClosedAsync(closed, lines, OutputGrace, outputLimit).ConfigureAwait(false);
                     if (leftOpen)
                     {
-                        Log.Warn("siril-cli has exited with code " + LogText.Int(process.ExitCode) + ", but its output is still open "
-                                 + LogText.Seconds(sinceExit.Elapsed) + " later: a process it started still holds it; the run ends without waiting for it");
+                        // Nothing came for the grace: a process that prints nothing holds the
+                        // output. Otherwise the limit ended the wait while lines still came,
+                        // from such a process or from a window slower than the script, and
+                        // those not taken yet are lost when the process is disposed.
+                        string why = lines.Silence >= OutputGrace
+                            ? ", but its output is still open " + LogText.Seconds(sinceExit.Elapsed)
+                              + " later: a process it started still holds it; the run ends without waiting for it"
+                            : ", but its lines were still coming " + LogText.Seconds(sinceExit.Elapsed)
+                              + " later; the run ends, and the lines not shown yet are left out";
+                        Log.Warn("siril-cli has exited with code " + LogText.Int(process.ExitCode) + why);
                         outputWait.Cancel();                    // ends "closed", which nobody awaits any more
                     }
 

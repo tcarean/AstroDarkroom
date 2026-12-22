@@ -39,6 +39,9 @@ itself, the run ends with its exit code as soon as the output closes, and otherw
 `SirilScriptRun.OutputGrace` (2 s) without a new line, or `SirilScriptRun.OutputLimit` (30 s)
 after the exit whatever still comes. A line the window has not finished showing is not silence.
 A run that ends with the output open leaves a Warn line in the log; the screen does not say it.
+The line names the cause the wait can tell: 2 s without a line mean a process holds the output;
+the limit means lines were still coming, from such a process or from a window slower than the
+script, and the lines not shown yet are dropped.
 
 A stopped run keeps ADR 0111's rule: 2 s after the kill, lines or not, since the user asked for
 the end.
@@ -62,7 +65,9 @@ the end.
 - A stop pressed during the wait is reported as a stop, although the script had already ended.
 - With the fix, 46 runs of the same scripts on the real Siril all ended with the right code and
   every line. In 11 the helper stayed suspended; the slowest of those took 2.8 s in all.
-- R-142 holds the behaviour. Its tests in `SirilRunTests.cs` add about 12 s to the gate: a child
+- R-142 holds the behaviour. Its tests in `SirilRunTests.cs` add about 15 s to the gate: a child
   that holds the output, lines shown more slowly than the grace, the silence that starts again
-  with every line, and the limit, each seen to fail on a version of the code without the part it
-  guards; and a stop pressed during the wait, which was a stop before too.
+  with every line, the limit, and the log line when the limit ends the wait, each seen to fail on
+  a version of the code without the part it guards; and a stop pressed during the wait, which was
+  a stop before too. The test of the log line gives the run a limit of 1 s, through the test
+  overload of `SirilScriptRun.For`.

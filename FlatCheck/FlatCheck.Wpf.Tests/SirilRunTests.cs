@@ -507,6 +507,30 @@ public class SirilScriptRunTests
     }
 
     /// <summary>
+    /// R-142: when the limit ends the wait while the window is still showing a line, the log
+    /// says that lines were still coming, not that a process holds the output: none does here.
+    /// The log said the latter. The limit is given shorter than the grace, and the last line
+    /// takes longer than both to show, so that only the limit can end the wait.
+    /// </summary>
+    [Fact]
+    public async Task R142_AWaitEndedByItsLimitSaysThatLinesWereStillComing()
+    {
+        using var ws = new TempWorkspace();
+        string cli = FakeCli(ws, "echo ULTIM\r\n");
+        TimeSpan limit = TimeSpan.FromSeconds(1);
+        using var capture = LogCapture.Start();
+
+        int code = await SirilScriptRun.For(cli, ws.Dir, ws.PathTo("proba.ssf"), null, ws.Dir, limit)(l =>
+        {
+            if (l.StartsWith("ULTIM", StringComparison.Ordinal)) Thread.Sleep(limit + SirilScriptRun.OutputGrace);
+        }, default).WaitAsync(TimeSpan.FromSeconds(15));
+
+        Assert.Equal(0, code);
+        var warning = Assert.Single(capture.Events, e => e.Level == NLog.LogLevel.Warn);
+        Assert.StartsWith("siril-cli has exited with code 0, but its lines were still coming ", warning.Message);
+    }
+
+    /// <summary>
     /// A config that exists but cannot be read (here held open exclusively) stops the run
     /// before it starts, with the file named on screen: Siril does not quietly work with the
     /// defaults, and no copy remains.
