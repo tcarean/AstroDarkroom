@@ -1,7 +1,7 @@
 # 0010. An `.xmp` file written after the list goes with its photo
 
 Date: 2026-12-26
-Status: proposed
+Status: accepted 2026-12-26
 
 ## Context
 

@@ -1,7 +1,7 @@
 # 0009. A way back that fails for some photos says so and keeps its button
 
 Date: 2026-12-26
-Status: proposed
+Status: accepted 2026-12-26
 
 ## Context
 

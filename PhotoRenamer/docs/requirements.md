@@ -11,11 +11,9 @@ Rules for entries:
 - Tests carry the ID in their name: `R004_APhotoTakenAfterMidnight_GetsTheNextDay`.
 - Error behaviour is a requirement too.
 
-The owner accepted these on 2026-12-26, all but what the build and its code reviews added,
-which waits for their word: the year 9999 in R-003, the names Windows keeps for a device in R-005, the
-sentences of R-009 and R-010 that cite ADR 0010 and the one of R-010 that cites ADR 0009.
-`docs/mockups/window.html` shows them. The texts quoted are the Romanian wordings; the English ones
-stand beside them in the code (R-011).
+The owner accepted these on 2026-12-26, and on the same day what the build and its code reviews added to
+R-003, R-005, R-009 and R-010; `docs/mockups/window.html` shows them. The texts quoted are the Romanian
+wordings; the English ones stand beside them in the code (R-011).
 
 Words used below: **the folder** is the one the user chose; **a photo** is a file R-002 lists;
 **the prefix** is what goes in front of a name, its `_` included.

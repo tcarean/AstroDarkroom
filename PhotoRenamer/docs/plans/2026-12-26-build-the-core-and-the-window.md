@@ -109,7 +109,7 @@ manual in the wiki.
 ## What deviated
 
 - R-010 did not say what the window shows when some old names cannot be put back. It says so now
-  (ADR 0009, proposed: the owner has not seen it yet).
+  (ADR 0009, which the owner accepted after the code reviews).
 - `RunClock` was not taken from CopyWcs: the reading and the rename each write their own time.
 - The names of the real `.CR3`, `.RAF`, `.PEF` and `.ARW` files are those of samples from raw.pixls.us that
   were on the PC already; V-001 has 12 photos and one `.xmp` file. No `.heic`, `.dng`, `.nrw`, `.orf`,
