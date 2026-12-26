@@ -31,6 +31,92 @@ internal static class Texts
     /// <returns>The count with its noun.</returns>
     internal static string Photos(int n) => Count(n, "photo", "photos", "poza", "poze");
 
+    /// <summary>What happens to a photo, as the list says it before the rename (R-007).</summary>
+    /// <param name="status">The photo's status.</param>
+    /// <returns>A few words, without a full stop.</returns>
+    internal static string Status(PlanStatus status) => status switch
+    {
+        PlanStatus.WillRename => T("Will be renamed", "Se redenumeste"),
+        PlanStatus.WillRenameByUncertainDate => T("Will be renamed, the date is not certain", "Se redenumeste, data nu e sigura"),
+        PlanStatus.HasPrefix => T("Already has the prefix", "Are deja prefixul"),
+        PlanStatus.NoDate => T("Has no date", "Nu are nicio data"),
+        PlanStatus.NameTaken => T("The new name is already taken", "Numele nou exista deja"),
+        PlanStatus.XmpNameTaken => T("The new .xmp name is already taken", "Numele nou al .xmp exista deja"),
+        PlanStatus.NameTooLong => T("The new name is too long", "Numele nou e prea lung"),
+        _ => throw new ArgumentOutOfRangeException(nameof(status)),
+    };
+
+    /// <summary>Where a photo's date comes from, for the tooltip of one that is not certain (R-004).</summary>
+    /// <param name="source">The date's source.</param>
+    /// <returns>Two sentences, or null for a date the camera wrote.</returns>
+    internal static string? WhereFrom(DateSource source) => source switch
+    {
+        DateSource.DateTime => T(
+            "The photo does not say when it was taken. This is the date written in it when it was last saved.",
+            "Poza nu spune cand a fost facuta. Asta e data scrisa in ea la ultima salvare."),
+        DateSource.FileModified => T(
+            "The photo does not say when it was taken. This is when the file was last modified.",
+            "Poza nu spune cand a fost facuta. Asta e data la care s-a modificat fisierul."),
+        DateSource.None => T(
+            "The photo does not say when it was taken, and the file has no date that can be used.",
+            "Poza nu spune cand a fost facuta, iar fisierul nu are o data buna de folosit."),
+        _ => null,
+    };
+
+    /// <summary>The counts under the list, before the rename (R-007).</summary>
+    /// <param name="plan">The list.</param>
+    /// <returns>Two sentences.</returns>
+    internal static string Summary(RenamePlan plan)
+    {
+        int go = plan.ToRename, uncertain = plan.ByUncertainDate, has = plan.WithPrefix, cannot = plan.CannotRename;
+        var parts = new List<string>
+        {
+            T(Int(go) + " will be renamed", Int(go) + (go == 1 ? " se redenumeste" : " se redenumesc"))
+            + (uncertain == 0 ? "" : T(" (" + Int(uncertain) + " by an uncertain date)", " (" + Int(uncertain) + " cu data nesigura)")),
+        };
+        if (has > 0)
+        {
+            parts.Add(T(Int(has) + (has == 1 ? " already has the prefix" : " already have the prefix"),
+                        Int(has) + (has == 1 ? " are deja prefixul" : " au deja prefixul")));
+        }
+
+        if (cannot > 0)
+        {
+            parts.Add(T(Int(cannot) + " cannot be renamed, first in the list",
+                        Int(cannot) + (cannot == 1 ? " nu se poate redenumi, prima in lista" : " nu se pot redenumi, primele in lista")));
+        }
+
+        return T("In the folder: ", "In folder: ") + Photos(plan.Rows.Count) + ". " + string.Join(", ", parts) + ".";
+    }
+
+    /// <summary>How many files are not photos and keep their names (R-002).</summary>
+    /// <param name="n">The count; 0 or more.</param>
+    /// <returns>One sentence, or an empty text when there is none.</returns>
+    internal static string OtherFiles(int n) => n switch
+    {
+        0 => "",
+        1 => T("1 file that is not a photo is left alone.", "1 fisier care nu e poza ramane neatins."),
+        _ => T(Int(n) + " files that are not photos are left alone.", RoCount(n) + " fisiere care nu sunt poze raman neatinse."),
+    };
+
+    /// <summary>The rename button (R-007).</summary>
+    /// <param name="n">The photos it will rename; 0 or more.</param>
+    /// <returns>The button's text, with the count when there is one.</returns>
+    internal static string RenameButton(int n) => T("Rename", "Redenumeste") + (n == 0 ? "" : " " + Photos(n));
+
+    /// <summary>Why a typed text cannot be a prefix (R-005).</summary>
+    /// <param name="problem">What is wrong with it.</param>
+    /// <returns>The reason, or an empty text for none.</returns>
+    internal static string Problem(PrefixProblem problem) => problem switch
+    {
+        PrefixProblem.Empty => T("Type a text.", "Scrie un text."),
+        PrefixProblem.ForbiddenCharacter => T("A file name cannot hold any of ", "Un nume de fisier nu poate avea ")
+                                            + string.Join(' ', Prefix.Forbidden.AsEnumerable()),
+        PrefixProblem.ControlCharacter => T("A file name cannot hold a control character, such as a tab",
+                                            "Un nume de fisier nu poate avea un caracter de control, cum e tab"),
+        _ => "",
+    };
+
     /// <summary>A count with its noun, as each language writes it.</summary>
     /// <param name="n">The count; 0 or more.</param>
     /// <param name="enOne">The English noun for one.</param>
