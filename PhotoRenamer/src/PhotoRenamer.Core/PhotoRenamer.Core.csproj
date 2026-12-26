@@ -4,7 +4,21 @@
   <PropertyGroup>
     <RootNamespace>PhotoRenamer.Core</RootNamespace>
   </PropertyGroup>
+
+  <!-- NLog, for the diagnostic log only (ADR 0003): the core logs what it reads and renames, and
+       the window configures the log, in code, through Logging/LogSetup.cs. Without a configuration
+       every call writes nothing; the test assemblies configure a capture at Trace (LogCapture).
+       NLog.Targets.AtomicFile is its file target with the operating system's atomic append, so two
+       windows writing one log lose no line. -->
   <ItemGroup>
+    <PackageReference Include="NLog" />
+    <PackageReference Include="NLog.Targets.AtomicFile" />
+  </ItemGroup>
+
+  <!-- The core stays internal: its consumers are in this repository and compile with it. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="PhotoRenamer" />
     <InternalsVisibleTo Include="PhotoRenamer.Tests" />
+    <InternalsVisibleTo Include="PhotoRenamer.Wpf.Tests" />
   </ItemGroup>
 </Project>

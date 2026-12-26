@@ -3,6 +3,16 @@
        The kit's rule "Packages": no new package without asking, and every package gets a
        one-line "why" comment. Removing a package is a change worth a CHANGELOG line. -->
   <ItemGroup>
+    <!-- The diagnostic log beside the program (R-015, R-016, ADR 0003): configured in code, a
+         size-rolled text file, BSD-3-Clause, purely managed. -->
+    <PackageVersion Include="NLog" Version="6.2.2" />
+    <!-- NLog's own file target with the operating system's atomic append, so two windows writing
+         one log lose no line (R-015). Same project, commit and licence as NLog. Keep both versions
+         equal to each other and to the other tools' of this repository, so that joining the Astro
+         Darkroom suite's one folder stays possible (the kit's ADR 0036). -->
+    <PackageVersion Include="NLog.Targets.AtomicFile" Version="6.2.2" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Test host and runner. -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.10.1" />
     <PackageVersion Include="xunit" Version="2.9.3" />
