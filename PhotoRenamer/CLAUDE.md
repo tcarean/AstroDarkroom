@@ -6,16 +6,17 @@ folder copied from a camera: the day each photo was taken, as Android phones wri
 already has the prefix keeps its name. It shows every new name before it changes anything. It
 does not edit, move, copy or sort photos, and it has no console.
 
-State on 2026-12-26: the kit is in place, the owner accepted the requirements and the mockup and
-approved `docs/plans/2026-12-26-build-the-core-and-the-window.md`. No step of it is built yet:
-there is no window. Its last step removes this paragraph.
-
 ## Commands
 
 - Gate (what pre-commit, pre-merge-commit and the Claude commit hook run):
   `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1`
 - Fast loop, no tests: `... scripts/verify.ps1 -SkipTests`
 - Build: `dotnet build PhotoRenamer.sln -c Release --nologo`
+- Run: `dotnet run --project src/PhotoRenamer.Wpf -- "<folder>" --lang ro`; only on a copy of
+  photos, never on the owner's own folders. Its log is in `log/` beside the built program.
+- Draw every view of the window as PNGs, to compare with the mockup: set
+  `PHOTORENAMER_DUMP_SCREENS` to a folder, then test with `--filter "FullyQualifiedName~WindowRender"`
+- V-001, on copies of real photos: `dotnet test PhotoRenamer.sln --filter "Category=Validation"`
 - Test: `dotnet test PhotoRenamer.sln -c Release --nologo`
 - One test: `dotnet test PhotoRenamer.sln --filter "FullyQualifiedName~R014"`
 - Format: `dotnet format PhotoRenamer.sln` (check only: `--verify-no-changes`)
@@ -28,14 +29,18 @@ there is no window. Its last step removes this paragraph.
 ## Layout
 
 - `src/PhotoRenamer.Core/` - all logic. No Console, no UI, no entry point: a compile boundary.
-  Today it holds the version and the copyright only.
-- `tests/PhotoRenamer.Tests/` - the requirement tests (`R###_...`) and the repo rules
-  (`RepoInvariantTests`, `LicenseHeaderTests`, `VersionTests`). `tests/testdata/` holds only the
-  manifest.
+  `Photos/` reads a folder and the dates, `Renaming/` makes the list and carries it out, `Texts.cs`
+  words every status and count, `Language/` and `Logging/` are the siblings' pieces.
+- `src/PhotoRenamer.Wpf/` - the window, `PhotoRenamer.exe`: a thin adapter (ADR 0008).
+- `Icon/` - the icon and the script that draws it.
+- `tests/PhotoRenamer.Tests/` - the core's requirement tests (`R###_...`) and the repo rules
+  (`RepoInvariantTests`, `LicenseHeaderTests`, `VersionTests`, `ThirdPartyTests`).
+  `tests/PhotoRenamer.Wpf.Tests/` - the window's. `tests/testdata/` holds only the manifest: the
+  tests make their photos in temp, and V-001's copies of real ones are outside the repository.
 - `docs/mockups/` - the window's mockup, one HTML page to open in a browser. A picture of the
   requirements for the review, not their source: where the two differ, the requirements win.
 - `docs/requirements.md` - the behaviour, with IDs. Source of truth. `docs/decisions/` - ADRs.
-  `docs/validation.md` + `.json` - no measured figures yet. `docs/design/` - the design notes.
+  `docs/validation.md` + `.json` - V-001, the dates of real files. `docs/design/` - the design notes.
   `docs/plans/` - approved plans. `README.md` - the user documentation, English.
 - `kit.json` - what the kit's scripts, skills and agent need to know about PhotoRenamer.
   `docs/skills.md` - PhotoRenamer's additions to the kit's skills. `scripts/`, `.claude/skills/`,
@@ -54,8 +59,9 @@ varies a kit rule names it.
 - **Core has no UI.** `PhotoRenamer.Core` never references Console, WPF, file dialogs or anything
   with a UI. It decides every new name and every status; the window shows them.
 - **The user's photos are never at risk.** No code path overwrites, deletes, moves to another
-  folder or opens for writing a photo or its `.xmp` file; the only change is the name. Tests work
-  on files they make in a temp folder, never on real photos.
+  folder or opens for writing a photo or its `.xmp` file; the only change is the name, made by one
+  line of `Renamer.cs` (`OnlyTheRenamerChangesAFileAndItNeverOverwrites`). Tests work on files they
+  make in a temp folder; real photos are read or renamed only as copies.
 - **Two interface languages, English everywhere else** (varies the kit's rule "Languages", ADR
   0002). Every text the user sees in the window is a pair `T("english", "romana")`, the Romanian
   without diacritics. The diagnostic log, `README.md`, code, comments, tests, docs, commits and

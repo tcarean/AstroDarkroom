@@ -55,4 +55,7 @@ read against the change. Run where the branch is `main` itself, it is an error, 
 
 | Area | Note | Read before editing |
 | --- | --- | --- |
-| (none yet) | | |
+| Reading a folder, a photo's date, the `.xmp` files | `photos-and-dates.md` | `src/PhotoRenamer.Core/Photos/` |
+| The prefix, the list, the rename, the way back, the sentences | `renaming.md` | `src/PhotoRenamer.Core/Renaming/`, `Texts.cs` |
+| The window, its views, its start and its tests, the icon | `window.md` | `src/PhotoRenamer.Wpf/`, `Icon/` |
+| The diagnostic log | `logging.md` | `src/PhotoRenamer.Core/Logging/`, any line that logs |

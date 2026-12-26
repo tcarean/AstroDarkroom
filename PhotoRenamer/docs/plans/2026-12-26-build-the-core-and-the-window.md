@@ -105,3 +105,20 @@ rule asks. Then the review, its fixes, a review of the fixes, and the merge prop
 
 What `docs/requirements.md` lists under "Not in this version", a version bump, a release, and a
 manual in the wiki.
+
+## What deviated
+
+- R-010 did not say what the window shows when some old names cannot be put back. It says so now
+  (ADR 0009, proposed: the owner has not seen it yet).
+- `RunClock` was not taken from CopyWcs: the reading and the rename each write their own time.
+- The names of the real `.CR3`, `.RAF`, `.PEF` and `.ARW` files are those of samples from raw.pixls.us that
+  were on the PC already; V-001 has 12 photos and one `.xmp` file. No `.heic`, `.dng`, `.nrw`, `.orf`,
+  `.rw2` or `.srw` was at hand, so the README does not claim them.
+- The window's columns are not the mockup's proportions: the last one is as wide as the widest status,
+  so that every text is whole at 900 x 560.
+- The progress view comes up only after a quarter of a second.
+- End to end, 2026-12-26, on copies of 11 real photos and one `.xmp` file, from the published build, the
+  window driven through UI Automation while the PC had been idle for over five minutes: every step of
+  "Verification" gave only changed names, and the log held one warning, the photo held open on
+  purpose. The program was given its folder on the command line: Windows' folder dialog was not
+  tried, nor the message box of a bad `--lang`.
