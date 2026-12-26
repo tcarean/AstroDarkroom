@@ -87,7 +87,7 @@ page reads no file and changes none. Where it differs from the requirements, the
   .same { color: var(--faint); }
   .st { color: var(--muted); }
   .st::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: var(--c); }
-  .st.warn { color: var(--warn); } .st.bad { color: var(--bad); }
+  .st.warn, td.unsure { color: var(--warn); } .st.bad { color: var(--bad); }
   .foot { padding: 12px 20px 16px; display: flex; align-items: center; gap: 20px; }
   .foot > div:first-child { flex: 1; min-width: 0; }
   .foot .faint { margin-top: 2px; }
@@ -128,7 +128,7 @@ const FILES = (() => {
     { n: "20260812_DSC_0140.NEF", d: "2026-08-12 18:52" },
     { n: "20260812_DSC_0143.JPG", d: "2026-08-12 19:35" },
     { n: "DSC_0143.JPG", d: "2026-08-12 19:35" },
-    { n: "Panorama.jpg", d: null },
+    { n: "Panorama.jpg", d: "2026-09-03 21:14", unsure: true },   /* no EXIF: the file's modified date */
   ];
   for (let i = 141; i <= 166; i++) {
     const min = 19 * 60 + 5 + (i - 141) * 15;              /* past midnight from DSC_0161 on */
@@ -157,11 +157,10 @@ function plan(mode, text) {
   const rows = FILES.map(f => {
     const has = own ? f.n.toLowerCase().startsWith(own.toLowerCase()) : isDatePrefix(f.n);
     if (has) return { ...f, s: "has" };
-    const p = own || (f.d ? f.d.slice(0, 10).replaceAll("-", "") + "_" : null);
-    if (!p) return { ...f, s: "nodate" };
-    return { ...f, p, s: taken.has((p + f.n).toLowerCase()) ? "taken" : "go" };
+    const p = own || f.d.slice(0, 10).replaceAll("-", "") + "_";
+    return { ...f, p, s: taken.has((p + f.n).toLowerCase()) ? "taken" : f.unsure && !own ? "unsure" : "go" };
   });
-  const first = r => r.s === "nodate" || r.s === "taken" || r.s === "failed" ? 0 : 1;
+  const first = r => r.s === "taken" ? 0 : r.s === "unsure" ? 1 : 2;
   return rows.sort((a, b) => first(a) - first(b) || a.n.localeCompare(b.n, "en", { sensitivity: "base" }));
 }
 
@@ -178,7 +177,7 @@ const win = inner => `<div class="scroll"><div class="win">${title("PhotoRenamer
 const STATUS = {
   go: () => ["--accent", "", T("Will be renamed", "Se redenumeste")],
   has: () => ["--neutral", "", T("Already has the prefix", "Are deja prefixul")],
-  nodate: () => ["--warn", "warn", T("No date inside the photo", "Poza nu are data in ea")],
+  unsure: () => ["--accent", "warn", T("Will be renamed, the date is not certain", "Se redenumeste, data nu e sigura")],
   taken: () => ["--warn", "warn", T("The new name is already taken", "Numele nou exista deja")],
   done: () => ["--good", "", T("Renamed", "Redenumita")],
   failed: () => ["--bad", "bad", T("Not renamed: open in another program", "Neredenumita: e deschisa in alt program")],
@@ -187,9 +186,10 @@ const row = r => {
   const [c, k, words] = STATUS[r.s]();
   const xmp = r.xmp ? ` <span class="faint">+ .xmp</span>` : "";
   const fresh = r.p && r.s !== "taken" && r.s !== "failed";
+  const why = r.unsure ? `title="${T("The photo does not say when it was taken. This is when the file was last modified.", "Poza nu spune cand a fost facuta. Asta e data la care s-a modificat fisierul.")}"` : "";
   return `<tr><td class="mono" title="${esc(r.n)}">${esc(r.n)}${xmp}</td>
     <td class="mono">${fresh ? `<span class="p">${esc(r.p)}</span>${esc(r.n)}` : `<span class="same">${T("stays as it is", "ramane cum e")}</span>`}</td>
-    <td class="mono ${r.d ? "" : "same"}">${r.d || "-"}</td><td class="st ${k}" style="--c:var(${c})">${words}</td></tr>`;
+    <td class="mono ${r.unsure ? "unsure" : ""}" ${why}>${r.d}</td><td class="st ${k}" style="--c:var(${c})" ${why}>${words}</td></tr>`;
 };
 const table = (rows, after) => `<div class="list" tabindex="0"><table><colgroup><col class="now"><col class="new"><col class="when"><col></colgroup>
   <thead><tr><th>${after ? T("OLD NAME", "NUMELE VECHI") : T("NAME NOW", "NUMELE DE ACUM")}</th><th>${T("NEW NAME", "NUMELE NOU")}</th><th>${T("TAKEN", "FACUTA LA")}</th><th>${after ? T("WHAT HAPPENED", "CE S-A INTAMPLAT") : T("WHAT HAPPENS", "CE SE INTAMPLA")}</th></tr></thead>
@@ -198,8 +198,8 @@ const count = (rows, ...s) => rows.filter(r => s.includes(r.s)).length;
 const OTHERS = () => T("2 files that are not photos are left alone.", "2 fisiere care nu sunt poze raman neatinse.");
 
 function summary(rows) {
-  const go = count(rows, "go"), has = count(rows, "has"), rest = count(rows, "nodate", "taken");
-  const parts = [T(`${go} will be renamed`, `${go} se ${go === 1 ? "redenumeste" : "redenumesc"}`)];
+  const go = count(rows, "go", "unsure"), un = count(rows, "unsure"), has = count(rows, "has"), rest = count(rows, "taken");
+  const parts = [T(`${go} will be renamed`, `${go} se ${go === 1 ? "redenumeste" : "redenumesc"}`) + (un ? T(` (${un} by an uncertain date)`, ` (${un} cu data nesigura)`) : "")];
   if (has) parts.push(T(`${has} already ${has === 1 ? "has" : "have"} the prefix`, `${has} ${has === 1 ? "are" : "au"} deja prefixul`));
   if (rest) parts.push(T(`${rest} cannot be renamed, first in the list`, `${rest} nu se ${rest === 1 ? "poate" : "pot"} redenumi, ${rest === 1 ? "prima" : "primele"} in lista`));
   return `${T("In the folder: ", "In folder: ")}${photos(rows.length)}. ${parts.join(", ")}.`;
@@ -228,14 +228,14 @@ function refresh() {
   const at = q(".list") ? q(".list").scrollTop : 0;
   q("#rows").innerHTML = err ? `<div class="centre"><div class="muted">${T("The new names show here once the text is good.", "Numele noi apar aici cand textul e bun.")}</div></div>` : table(rows);
   if (q(".list")) q(".list").scrollTop = at;
-  const n = err ? 0 : count(rows, "go");
+  const n = err ? 0 : count(rows, "go", "unsure");
   q("#sum").textContent = err ? "" : summary(rows);
   q("#others").textContent = OTHERS();
   q("#go").textContent = n === 0 ? T("Rename", "Redenumeste") : T("Rename ", "Redenumeste ") + photos(n);
   q("#go").disabled = n === 0;
 }
 function doneRows(mode, text, failed) {
-  return plan(mode, text).map(r => r.n === failed ? { ...r, s: "failed" } : r.s === "go" ? { ...r, s: "done" } : r)
+  return plan(mode, text).map(r => r.n === failed ? { ...r, s: "failed" } : r.s === "go" || r.s === "unsure" ? { ...r, s: "done" } : r)
     .sort((a, b) => (b.s === "failed") - (a.s === "failed"));
 }
 function doneBody(rows, id) {
@@ -293,7 +293,7 @@ function draw() {
       <p>${T("Drawn with FlatCheck's colours. The first window works: change the prefix, press the button.", "Desenata cu culorile din FlatCheck. Prima fereastra merge: schimba prefixul, apasa butonul.")}</p></div>
       <div class="lang" role="group" aria-label="--lang"><button data-l="ro" aria-pressed="${lang === "ro"}">--lang ro</button><button data-l="en" aria-pressed="${lang === "en"}">--lang en</button></div></div>`
     + s(T("The list, before anything is renamed", "Lista, inainte sa se redenumeasca ceva"),
-        T("Photos that cannot be renamed come first, so they are not lost among hundreds. Try your own text, then one with a / in it.", "Pozele care nu se pot redenumi stau primele, ca sa nu se piarda printre sute. Incearca un text al tau, apoi unul cu / in el."), "", "live")
+        T("Photos that cannot be renamed come first, then those whose date is only the file's: Panorama.jpg here. Try your own text, then one with a / in it.", "Primele stau pozele care nu se pot redenumi, apoi cele care au doar data fisierului: aici Panorama.jpg. Incearca un text al tau, apoi unul cu / in el."), "", "live")
     + s(T("At the start", "La pornire"), T("Windows' folder dialog opens over it by itself. This is what stays if you cancel it.", "Peste ea se deschide singura fereastra Windows de ales folderul. Asta ramane daca o inchizi fara sa alegi."), start())
     + s(T("While the dates are read", "Cat se citesc datele"), T("About 9 seconds for 430 photos on a hard disk, measured at 21 ms a photo.", "Cam 9 secunde pentru 430 de poze pe un hard disk, masurat la 21 ms pe poza."), reading())
     + s(T("After the renaming", "Dupa redenumire"), T("Here one photo was open in another program. The others were renamed all the same.", "Aici o poza era deschisa in alt program. Celelalte s-au redenumit oricum."), finished())
