@@ -37,8 +37,8 @@ internal static class Renamer
     /// <summary>
     /// Renames the photos of a list in their folder, each with its <c>.xmp</c> files or not at all,
     /// those written since the list was made included (ADR 0010). A photo that cannot be renamed
-    /// keeps its name, and the others go on. Throws nothing for a file; the log has a line for each
-    /// name changed, written as it happens.
+    /// keeps its name, and the others go on; when the folder cannot be listed first, none is renamed.
+    /// Throws nothing for a file; the log has a line for each name changed, written as it happens.
     /// </summary>
     /// <param name="plan">The list.</param>
     /// <param name="progress">Told after each photo; null for nobody.</param>
@@ -66,7 +66,7 @@ internal static class Renamer
     /// Gives every file a rename changed its old name back, under the same rules: a photo and its
     /// <c>.xmp</c> files together or not at all, nothing overwritten, a failure said and passed. An
     /// <c>.xmp</c> file written since for the photo's new name gets the old one too, and one deleted
-    /// since does not hold its photo (ADR 0010).
+    /// since does not hold its photo; when the folder cannot be listed first, no name is changed (ADR 0010).
     /// </summary>
     /// <param name="result">What a rename left, or an earlier try at putting the names back.</param>
     /// <param name="progress">Told after each photo; null for nobody.</param>
@@ -78,16 +78,25 @@ internal static class Renamer
                  + LogText.Text(result.Folder.FullPath));
         PhotoFolder folder = result.Folder;
         IEnumerable<PhotoResult> rows = result.Rows;
-        if (FilesOf(folder, out Exception? unlisted) is { } files)
+        IReadOnlySet<string>? files = FilesOf(folder, out Exception? unlisted);
+        if (files is not null)
         {
-            string[] gone = result.Rows.SelectMany(r => r.Changed).Select(c => c.To).Where(n => !PhotoFolder.IsPhoto(n) && !files.Contains(n)).ToArray();
+            string[] gone = result.Rows.SelectMany(r => r.Changed).Select(c => c.To).Where(n => PhotoFolder.IsXmp(n) && !files.Contains(n)).ToArray();
             folder = folder.WithNewXmp(files).WithoutXmp(gone);
             Dictionary<string, Photo> photos = folder.Photos.ToDictionary(p => p.Name, StringComparer.Ordinal);
             rows = result.Rows.Select(row => WithNewXmp(WithoutXmp(row, gone), photos, result.Folder.Names));
         }
 
         Work[] work = rows.Select(row => new Work(row, row.Changed.Select(c => new NameChange(c.To, c.From)).ToArray())).ToArray();
-        return Run(folder, work, putBack: true, unlisted, progress, stop);
+        RenameResult back = Run(folder, work, putBack: true, unlisted, progress, stop);
+        if (back.CanPutBack || files is null)
+        {
+            return back;
+        }
+
+        // Every change was made, so these are the names on the disk, and the list that comes back is made of them.
+        Dictionary<string, string> old = work.SelectMany(w => w.Changes).ToDictionary(c => c.From, c => c.To, StringComparer.Ordinal);
+        return new RenameResult(back.Folder.TiedAgain(files.Select(n => old.GetValueOrDefault(n, n))), back.Rows, putBack: true);
     }
 
     /// <summary>
@@ -223,7 +232,7 @@ internal static class Renamer
             : attempt.InEffect;
         RenameFailure failure = failed ? FailureOf(attempt.Error!) : RenameFailure.None;
         return new PhotoResult(photo.Before.Planned, outcome, left, failure,
-                               OnXmp: failed && Path.GetExtension(attempt.Failed!.From).Equals(".xmp", StringComparison.OrdinalIgnoreCase),
+                               OnXmp: failed && PhotoFolder.IsXmp(attempt.Failed!.From),
                                WindowsError: failure == RenameFailure.Other ? attempt.Error!.HResult : 0);
     }
 

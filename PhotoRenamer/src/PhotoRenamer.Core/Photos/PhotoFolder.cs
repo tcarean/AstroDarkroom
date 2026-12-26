@@ -60,6 +60,11 @@ internal sealed record PhotoFolder(
     /// <returns>True for the extensions of R-002, in any letter case.</returns>
     internal static bool IsPhoto(string name) => Path.GetExtension(name) is var e && (Developed.Contains(e) || Raw.Contains(e));
 
+    /// <summary>Whether a file has the extension of a photo's edits (R-009).</summary>
+    /// <param name="name">The file's name.</param>
+    /// <returns>True for <c>.xmp</c>, in any letter case.</returns>
+    internal static bool IsXmp(string name) => Path.GetExtension(name).Equals(".xmp", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// Reads a folder: lists it once, ties the <c>.xmp</c> files to their photos and reads each
     /// photo's date. Changes nothing in it. Throws what Windows says when the folder itself cannot
@@ -196,6 +201,23 @@ internal sealed record PhotoFolder(
         };
     }
 
+    /// <summary>
+    /// The same folder with its <c>.xmp</c> files tied to its photos anew, as a reading would tie them:
+    /// which photo owns one depends on the names of all (ADR 0010).
+    /// </summary>
+    /// <param name="files">The names of the files in the folder.</param>
+    /// <returns>The folder; of its other names, none is changed.</returns>
+    internal PhotoFolder TiedAgain(IEnumerable<string> files)
+    {
+        string[] all = files.Order(StringComparer.OrdinalIgnoreCase).ToArray();
+        ILookup<string, string> xmp = TieXmp(all.Where(IsPhoto).ToArray(), all);
+        return this with
+        {
+            Photos = Photos.Select(p => p with { Xmp = xmp[p.Name].ToArray() }).ToArray(),
+            Names = Names.Where(n => !IsXmp(n)).Concat(all.Where(IsXmp)).ToHashSet(StringComparer.OrdinalIgnoreCase),
+        };
+    }
+
     /// <summary>The same folder after some of its files changed their names; nothing is read again.</summary>
     /// <param name="changes">The names that changed, by their exact old names.</param>
     /// <returns>The folder with the names its files have now.</returns>
@@ -224,7 +246,7 @@ internal sealed record PhotoFolder(
         ILookup<string, string> byName = photos.ToLookup(p => p, StringComparer.OrdinalIgnoreCase);
         ILookup<string, string> byStem = photos.OrderBy(p => Raw.Contains(Path.GetExtension(p)) ? 0 : 1)
             .ToLookup(p => Path.GetFileNameWithoutExtension(p), StringComparer.OrdinalIgnoreCase);
-        return files.Where(f => Path.GetExtension(f).Equals(".xmp", StringComparison.OrdinalIgnoreCase))
+        return files.Where(IsXmp)
             .Select(f => (Xmp: f, Of: Path.GetFileNameWithoutExtension(f)))
             .Select(f => (f.Xmp, Photo: byName[f.Of].Concat(byStem[f.Of]).FirstOrDefault()))
             .Where(f => f.Photo is not null)

@@ -684,6 +684,89 @@ public class RenamerTests
         Assert.Equal(["a.jpg", "a.jpg.xmp"], Snapshot(ws).Keys.Order(StringComparer.Ordinal));
     }
 
+    /// <summary>The list that comes back ties the <c>.xmp</c> files by the names of that moment, as a fresh
+    /// reading does: what a photo had before the way back, or while others had their new names, no longer counts.</summary>
+    private static void AssertTheFolderIsAsReadNow(TempWorkspace ws, RenameResult back)
+    {
+        Assert.False(back.CanPutBack);
+        PhotoFolder read = PhotoFolder.Read(ws.Dir, null, CancellationToken.None);
+        Assert.Equal(read.Photos.Select(p => p.Name + ": " + string.Join(", ", p.Xmp)), back.Folder.Photos.Select(p => p.Name + ": " + string.Join(", ", p.Xmp)));
+        Assert.Equal(read.Names.Order(StringComparer.Ordinal), back.Folder.Names.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>A raw photo beside its JPG, which was not renamed. The editor writes the raw's <c>.xmp</c> file by
+    /// its old name while only the JPG has that name; once the raw is back, the file is the raw's again and
+    /// goes with it at the next rename.</summary>
+    [Fact]
+    public void R010_TheXmpFileOfARawIsItsOwnAgainOnceTheRawIsBack()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "DSC_0143.NEF", "DSC_0143.JPG", "20260812_DSC_0143.JPG");
+        ws.WriteFile("DSC_0143.xmp", [1]);
+        RenameResult back = Rename(Plan(ws));
+        ws.WriteFile("DSC_0143.xmp", [2]);
+        back = PutBack(back);
+        Assert.Equal("DSC_0143.NEF: Numele vechi al .xmp exista deja", Said(back)[0]);
+        File.Delete(ws.FilePath("20260812_DSC_0143.xmp"));
+
+        back = PutBack(back);
+
+        AssertTheFolderIsAsReadNow(ws, back);
+        Assert.Equal(1, Rename(new RenamePlan(back.Folder, Prefix.Day)).Succeeded);
+        Assert.Equal(["20260812_DSC_0143.JPG", "20260812_DSC_0143.NEF", "20260812_DSC_0143.xmp", "DSC_0143.JPG"], Snapshot(ws).Keys.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>A photo that got its name back at the first try loses its <c>.xmp</c> file before the second one,
+    /// which another photo needs: the list no longer shows that file, and the photo can be renamed again.</summary>
+    [Fact]
+    public void R010_AnXmpFileDeletedBetweenTwoTriesIsNotInTheListThatComesBack()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg", "b.jpg");
+        ws.WriteFile("a.jpg.xmp", [1]);
+        RenameResult back = Rename(Plan(ws));
+        using (HoldOpen(ws.FilePath("20260812_b.jpg")))
+        {
+            back = PutBack(back);
+        }
+
+        File.Delete(ws.FilePath("a.jpg.xmp"));
+
+        back = PutBack(back);
+
+        AssertTheFolderIsAsReadNow(ws, back);
+        Assert.Equal(2, Rename(new RenamePlan(back.Folder, Prefix.Day)).Succeeded);
+    }
+
+    /// <summary>Half renamed, the photo has its new name and its <c>.xmp</c> file the old one; the editor writes a
+    /// second one and the first is deleted. The one that is left is in the list once.</summary>
+    [Fact]
+    public void R010_AHalfRenamedPhotoComesBackWithTheOneXmpFileThatIsLeft()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg");
+        ws.WriteFile("a.jpg.xmp", [1]);
+        RenamePlan plan = Plan(ws);
+        FileStream? photo = null;
+        RenameResult back;
+        using (HoldOpen(ws.FilePath("a.jpg.xmp")))
+        using (var log = LogCapture.Start())
+        {
+            log.At("renamed a.jpg ", () => photo = HoldOpen(ws.FilePath("20260812_a.jpg")));
+            back = Rename(plan);
+        }
+
+        photo!.Dispose();
+        Assert.Equal(Outcome.HalfRenamed, back.Rows[0].Outcome);
+        ws.WriteFile("20260812_a.jpg.xmp", [2]);
+        File.Delete(ws.FilePath("a.jpg.xmp"));
+
+        back = PutBack(back);
+
+        AssertTheFolderIsAsReadNow(ws, back);
+        Assert.Equal(1, Rename(new RenamePlan(back.Folder, Prefix.Day)).Succeeded);
+    }
+
     // ---------------------------------------------------------------- the words
 
     /// <summary>Each reason a photo keeps its name has words of its own, in both languages.</summary>

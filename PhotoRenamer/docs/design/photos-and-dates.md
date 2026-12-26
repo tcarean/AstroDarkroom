@@ -24,7 +24,8 @@ gives none instead.
 `WithNames` gives the same folder after a rename, from the names that changed, without the disk: that
 is how the list comes back after the old names do. `FilesNow` lists the names once more, just before
 names are changed; from it `WithNewXmp` adds the `.xmp` files that were not there, and only them, and
-`WithoutXmp` takes out those that are gone (ADR 0010).
+`WithoutXmp` takes out those that are gone (ADR 0010). When every old name is back, `TiedAgain` ties all of
+them anew: a file named after a raw and its JPG belongs to the JPG for as long as only that one has the name.
 
 ## The .xmp files
 
