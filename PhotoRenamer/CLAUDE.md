@@ -6,9 +6,8 @@ folder copied from a camera: the day each photo was taken, as Android phones wri
 already has the prefix keeps its name. It shows every new name before it changes anything. It
 does not edit, move, copy or sort photos, and it has no console.
 
-State on 2026-12-26: the kit is in place, the mockups and the requirements are drafts waiting for
-the owner's review. There is no window yet; no application code before the owner approved the
-requirements and then an implementation plan.
+State on 2026-12-26: the kit is in place and the owner accepted the requirements and the mockup.
+There is no window yet; no application code before the owner approved the implementation plan.
 
 ## Commands
 

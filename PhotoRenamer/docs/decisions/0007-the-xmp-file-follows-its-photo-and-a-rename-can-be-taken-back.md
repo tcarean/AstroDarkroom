@@ -1,7 +1,7 @@
 # 0007. The `.xmp` file follows its photo, and the last rename can be taken back
 
 Date: 2026-12-26
-Status: proposed
+Status: accepted 2026-12-26
 
 ## Context
 

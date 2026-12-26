@@ -1,7 +1,7 @@
 # 0004. The day comes from the photo's EXIF, else from the file's modified date
 
 Date: 2026-12-26
-Status: proposed
+Status: accepted 2026-12-26
 
 ## Context
 

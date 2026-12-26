@@ -8,5 +8,5 @@ versions follow [SemVer](https://semver.org/). The version number itself lives i
 ### Internal
 
 - The project starts from the kit (ADR 0001): the gate, the shared scripts, skills and rules, the
-  core library with its version, the licence notice on every source file, and the drafts of the
-  requirements and of the window's mockup.
+  core library with its version, the licence notice on every source file, the requirements
+  and the window's mockup.

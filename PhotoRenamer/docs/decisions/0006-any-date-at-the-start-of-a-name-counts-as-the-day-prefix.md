@@ -1,7 +1,7 @@
 # 0006. Any date at the start of a name counts as the day prefix
 
 Date: 2026-12-26
-Status: proposed
+Status: accepted 2026-12-26
 
 ## Context
 
