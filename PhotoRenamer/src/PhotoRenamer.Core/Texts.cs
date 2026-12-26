@@ -117,6 +117,55 @@ internal static class Texts
         _ => "",
     };
 
+    /// <summary>How many photos got the name they should have, and how many did not (R-010).</summary>
+    /// <param name="result">What a rename, or putting the old names back, left.</param>
+    /// <returns>A few words, without a full stop.</returns>
+    internal static string Headline(RenameResult result)
+    {
+        int ok = result.Succeeded, bad = result.Failed;
+        string done = result.IsPutBack
+            ? Photos(ok) + T(ok == 1 ? " has its old name back" : " have their old names back", ok == 1 ? " are din nou numele vechi" : " au din nou numele vechi")
+            : Photos(ok) + T(" renamed", ok == 1 ? " redenumita" : " redenumite");
+        return bad == 0 ? done
+            : done + T(", " + Int(bad) + " could not be", ", " + Int(bad) + (bad == 1 ? " nu s-a putut" : " nu s-au putut"));
+    }
+
+    /// <summary>What happened to a photo, as the list says it after the rename (R-010).</summary>
+    /// <param name="result">The photo's row.</param>
+    /// <returns>A few words, without a full stop; with the reason for a photo that kept its name.</returns>
+    internal static string Status(PhotoResult result) => result.Outcome switch
+    {
+        Outcome.Untouched => Status(result.Planned.Status),
+        Outcome.Renamed => T("Renamed", "Redenumita"),
+        Outcome.HalfRenamed => T("Renamed, but its .xmp file was not", "Redenumita, dar fisierul .xmp nu"),
+        Outcome.PutBack => T("Has its old name back", "Are din nou numele vechi"),
+        // The reason that R-008 words as a sentence of its own.
+        Outcome.NotRenamed when result.Failure == RenameFailure.NameTaken => Status(result.OnXmp ? PlanStatus.XmpNameTaken : PlanStatus.NameTaken),
+        Outcome.NotPutBack when result.Failure == RenameFailure.NameTaken => result.OnXmp
+            ? T("The old .xmp name is already taken", "Numele vechi al .xmp exista deja")
+            : T("The old name is already taken", "Numele vechi exista deja"),
+        Outcome.NotRenamed => T("Not renamed: ", "Neredenumita: ") + Reason(result),
+        Outcome.NotPutBack => T("Not put back: ", "Nu s-a putut: ") + Reason(result),
+        _ => throw new ArgumentOutOfRangeException(nameof(result)),
+    };
+
+    /// <summary>Why a photo kept its name (R-008).</summary>
+    /// <param name="result">The photo's row, with a failure.</param>
+    /// <returns>The end of a sentence, without a full stop.</returns>
+    private static string Reason(PhotoResult result) => result.Failure switch
+    {
+        RenameFailure.OpenElsewhere => result.OnXmp
+            ? T("its .xmp is open in another program", ".xmp e deschis in alt program")
+            : T("open in another program", "e deschisa in alt program"),
+        RenameFailure.Gone => result.OnXmp
+            ? T("its .xmp is no longer in the folder", ".xmp nu mai e in folder")
+            : T("no longer in the folder", "nu mai e in folder"),
+        RenameFailure.WriteProtected => T("the card is read-only", "cardul e protejat la scriere"),
+        RenameFailure.AccessDenied => T("Windows does not allow it", "Windows nu da voie"),
+        RenameFailure.Stopped => T("stopped", "oprita"),
+        _ => T("Windows error ", "eroarea Windows ") + "0x" + result.WindowsError.ToString("X8", CultureInfo.InvariantCulture),
+    };
+
     /// <summary>A count with its noun, as each language writes it.</summary>
     /// <param name="n">The count; 0 or more.</param>
     /// <param name="enOne">The English noun for one.</param>

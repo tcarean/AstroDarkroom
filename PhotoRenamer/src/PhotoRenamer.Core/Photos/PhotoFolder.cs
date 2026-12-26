@@ -122,6 +122,21 @@ internal sealed record PhotoFolder(
                                others, entries.Length - files.Length);
     }
 
+    /// <summary>The same folder after some of its files changed their names; nothing is read again.</summary>
+    /// <param name="changes">The names that changed, by their exact old names.</param>
+    /// <returns>The folder with the names its files have now.</returns>
+    internal PhotoFolder WithNames(IReadOnlyCollection<NameChange> changes)
+    {
+        Dictionary<string, string> now = changes.ToDictionary(c => c.From, c => c.To, StringComparer.Ordinal);
+        string Now(string name) => now.GetValueOrDefault(name, name);
+        return this with
+        {
+            Photos = Photos.Select(p => p with { Name = Now(p.Name), Xmp = p.Xmp.Select(Now).ToArray() })
+                           .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToArray(),
+            Names = Names.Select(Now).ToHashSet(StringComparer.OrdinalIgnoreCase),
+        };
+    }
+
     /// <summary>
     /// Finds the photo each <c>.xmp</c> file belongs to (R-009): the photo whose full name stands
     /// before <c>.xmp</c>; else the one whose name without its extension does, the raw one when a

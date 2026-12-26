@@ -1,0 +1,515 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Copyright (C) 2026 Tudor Carean
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+using System.Security.Cryptography;
+using System.Text.RegularExpressions;
+using NLog;
+using PhotoRenamer.Core;
+
+namespace PhotoRenamer.Tests;
+
+/// <summary>
+/// The rename (R-008), the <c>.xmp</c> files that go with their photos (R-009), the old names put
+/// back (R-010) and the lines of both in the log (R-016). Every file is made by the tests in a temp
+/// folder; after each run the contents and the modified dates are compared with those before it.
+/// </summary>
+public class RenamerTests
+{
+    /// <summary>Every file of a folder: its name, its contents' hash and its modified date.</summary>
+    private static Dictionary<string, (string Hash, DateTime Modified)> Snapshot(TempWorkspace ws)
+        => new DirectoryInfo(ws.Dir).GetFiles().ToDictionary(f => f.Name, f => (Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(f.FullName))), f.LastWriteTimeUtc));
+
+    /// <summary>Asserts that a folder holds what it held before, under the names expected and no other.</summary>
+    /// <param name="before">The folder before.</param>
+    /// <param name="ws">The folder now.</param>
+    /// <param name="renamed">The old and the new name of each file that should have changed its name.</param>
+    private static void AssertOnlyTheNamesChanged(Dictionary<string, (string Hash, DateTime Modified)> before, TempWorkspace ws, params (string From, string To)[] renamed)
+    {
+        Dictionary<string, string> to = renamed.ToDictionary(r => r.From, r => r.To);
+        Dictionary<string, (string, DateTime)> expected = before.ToDictionary(f => to.GetValueOrDefault(f.Key, f.Key), f => f.Value);
+        Dictionary<string, (string Hash, DateTime Modified)> now = Snapshot(ws);
+        Assert.Equal(expected.OrderBy(f => f.Key, StringComparer.Ordinal), now.OrderBy(f => f.Key, StringComparer.Ordinal).Select(f => KeyValuePair.Create(f.Key, (f.Value.Hash, f.Value.Modified))));
+    }
+
+    /// <summary>Writes photos with a capture date of 2026-08-12, each with contents and a modified date of its own.</summary>
+    private static void Photos(TempWorkspace ws, params string[] names)
+    {
+        for (int i = 0; i < names.Length; i++)
+        {
+            byte[] file = [.. PhotoFiles.Jpeg("2026:08:12 23:50:00"), .. System.Text.Encoding.UTF8.GetBytes(names[i])];
+            File.SetLastWriteTime(ws.WriteFile(names[i], file), new DateTime(2026, 9, 3, 10, i, 0));
+        }
+    }
+
+    private static RenamePlan Plan(TempWorkspace ws, string? text = null)
+        => new(PhotoFolder.Read(ws.Dir, null, CancellationToken.None), text == null ? Prefix.Day : Assert.IsType<Prefix>(Prefix.FromText(text, out _)));
+
+    private static RenameResult Rename(RenamePlan plan) => Renamer.Rename(plan, null, CancellationToken.None);
+
+    private static RenameResult PutBack(RenameResult result) => Renamer.PutBack(result, null, CancellationToken.None);
+
+    private static FileStream HoldOpen(string path) => new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+    private static string[] Said(RenameResult result) => result.Rows.Select(r => r.Planned.Photo.Name + ": " + Texts.Status(r)).ToArray();
+
+    private sealed class Told(Action<PhotoProgress> told) : IProgress<PhotoProgress>
+    {
+        public void Report(PhotoProgress value) => told(value);
+    }
+
+    // ---------------------------------------------------------------- R-008: the rename
+
+    [Fact]
+    public void R008_TheListedPhotosGetTheirNewNamesAndNothingElseChanges()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "DSC_0141.JPG", "DSC_0142.JPG", "20260812_DSC_0139.JPG");
+        ws.WriteFile("note.txt", [1]);
+        var before = Snapshot(ws);
+
+        RenameResult result = Rename(Plan(ws));
+
+        AssertOnlyTheNamesChanged(before, ws, ("DSC_0141.JPG", "20260812_DSC_0141.JPG"), ("DSC_0142.JPG", "20260812_DSC_0142.JPG"));
+        Assert.Equal((2, 0), (result.Succeeded, result.Failed));
+        Assert.Equal("2 poze redenumite", Texts.Headline(result));
+        Assert.Equal(["20260812_DSC_0139.JPG: Are deja prefixul", "DSC_0141.JPG: Redenumita", "DSC_0142.JPG: Redenumita"], Said(result));
+    }
+
+    /// <summary>The whole folder of the mockup, on files: 27 photos renamed, the <c>.xmp</c> of one with it.</summary>
+    [Fact]
+    public void R008_TheMockupsFolderIsRenamedAndPutBack()
+    {
+        using var ws = new TempWorkspace();
+        MockupFolder.WriteTo(ws);
+        var before = Snapshot(ws);
+        RenamePlan plan = Plan(ws);
+        Assert.Equal("In folder: 31 de poze. 27 se redenumesc (1 cu data nesigura), 3 au deja prefixul, 1 nu se poate redenumi, prima in lista.", Texts.Summary(plan));
+
+        RenameResult result = Rename(plan);
+
+        Assert.Equal((27, 0), (result.Succeeded, result.Failed));
+        (string, string)[] renamed = plan.Rows.Where(r => r.WillBeRenamed).SelectMany(r => r.Photo.Xmp.Prepend(r.Photo.Name).Select(n => (n, r.Prefix + n))).ToArray();
+        Assert.Equal(28, renamed.Length);
+        AssertOnlyTheNamesChanged(before, ws, renamed);
+        // Run again on the renamed folder: nothing left to rename (ADR 0006).
+        Assert.Equal(0, Plan(ws).ToRename);
+
+        RenameResult back = PutBack(result);
+        Assert.Equal((27, 0), (back.Succeeded, back.Failed));
+        AssertOnlyTheNamesChanged(before, ws);
+    }
+
+    /// <summary>The example of R-008: taken at the time of the list, so it is not even tried.</summary>
+    [Fact]
+    public void R008_APhotoWhoseNewNameIsTakenKeepsItsName()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "DSC_0143.JPG", "20260812_DSC_0143.JPG");
+        var before = Snapshot(ws);
+
+        RenameResult result = Rename(Plan(ws));
+
+        AssertOnlyTheNamesChanged(before, ws);
+        Assert.Equal("DSC_0143.JPG: Numele nou exista deja", Said(result)[0]);
+    }
+
+    /// <summary>The name is taken after the list was made, in another letter case and by a folder too:
+    /// Windows refuses the change, nothing is overwritten, the others are renamed all the same.</summary>
+    [Fact]
+    public void R008_ANameTakenAfterTheListIsNeverOverwritten()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg", "b.jpg", "c.jpg");
+        RenamePlan plan = Plan(ws);
+        ws.WriteFile("20260812_A.JPG", [7, 7, 7]);
+        Directory.CreateDirectory(ws.FilePath("20260812_b.jpg"));
+        var before = Snapshot(ws);
+
+        RenameResult result = Rename(plan);
+
+        AssertOnlyTheNamesChanged(before, ws, ("c.jpg", "20260812_c.jpg"));
+        Assert.Equal(["a.jpg: Numele nou exista deja", "b.jpg: Numele nou exista deja", "c.jpg: Redenumita"], Said(result));
+        Assert.Equal("1 poza redenumita, 2 nu s-au putut", Texts.Headline(result));
+    }
+
+    [Fact]
+    public void R008_APhotoOpenInAnotherProgramKeepsItsNameAndSaysWhy()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg", "b.jpg", "c.jpg");
+        var before = Snapshot(ws);
+        RenamePlan plan = Plan(ws);
+
+        RenameResult result;
+        using (HoldOpen(ws.FilePath("b.jpg")))
+        {
+            result = Rename(plan);
+        }
+
+        AssertOnlyTheNamesChanged(before, ws, ("a.jpg", "20260812_a.jpg"), ("c.jpg", "20260812_c.jpg"));
+        Assert.Equal(["b.jpg: Neredenumita: e deschisa in alt program", "a.jpg: Redenumita", "c.jpg: Redenumita"], Said(result));
+        Assert.Equal("2 poze redenumite, 1 nu s-a putut", Texts.Headline(result));
+        using IDisposable english = Ui.Use(UiLanguage.English);
+        Assert.Equal("b.jpg: Not renamed: open in another program", Said(result)[0]);
+        Assert.Equal("2 photos renamed, 1 could not be", Texts.Headline(result));
+    }
+
+    [Fact]
+    public void R008_APhotoThatIsGoneSaysSo()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg", "b.jpg");
+        RenamePlan plan = Plan(ws);
+        File.Delete(ws.FilePath("a.jpg"));
+
+        RenameResult result = Rename(plan);
+
+        Assert.Equal(["a.jpg: Neredenumita: nu mai e in folder", "b.jpg: Redenumita"], Said(result));
+        Assert.Equal(["20260812_b.jpg"], Snapshot(ws).Keys);
+    }
+
+    /// <summary>The whole folder is gone, a card pulled out: every photo says so and nothing is thrown.</summary>
+    [Fact]
+    public void R008_AFolderThatIsGoneThrowsNothing()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg", "b.jpg");
+        RenamePlan plan = Plan(ws);
+        Directory.Delete(ws.Dir, recursive: true);
+
+        RenameResult result = Rename(plan);
+
+        Assert.Equal((0, 2), (result.Succeeded, result.Failed));
+        Assert.All(result.Rows, r => Assert.Equal(RenameFailure.Gone, r.Failure));
+        Assert.Equal("0 poze redenumite, 2 nu s-au putut", Texts.Headline(result));
+        Assert.False(result.CanPutBack);
+    }
+
+    /// <summary>A photo marked read-only is renamed like any other: its contents are not touched.</summary>
+    [Fact]
+    public void R008_AReadOnlyPhotoIsRenamed()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg");
+        File.SetAttributes(ws.FilePath("a.jpg"), FileAttributes.ReadOnly);
+
+        Assert.Equal(1, Rename(Plan(ws)).Succeeded);
+
+        Assert.True(File.GetAttributes(ws.FilePath("20260812_a.jpg")).HasFlag(FileAttributes.ReadOnly));
+        File.SetAttributes(ws.FilePath("20260812_a.jpg"), FileAttributes.Normal);
+    }
+
+    /// <summary>A stop, from the window's close, lets the photo in hand finish, its <c>.xmp</c> file
+    /// included, and leaves the rest.</summary>
+    [Fact]
+    public void R008_AStopFinishesThePhotoInHandAndLeavesTheRest()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg", "b.jpg", "c.jpg", "d.jpg");
+        ws.WriteFile("b.jpg.xmp", [1]);
+        var before = Snapshot(ws);
+        RenamePlan plan = Plan(ws);
+        using var stop = new CancellationTokenSource();
+        using var log = LogCapture.Start();
+        log.At("renamed b.jpg ", stop.Cancel);   // in the middle of the second photo
+
+        RenameResult result = Renamer.Rename(plan, null, stop.Token);
+
+        AssertOnlyTheNamesChanged(before, ws, ("a.jpg", "20260812_a.jpg"), ("b.jpg", "20260812_b.jpg"), ("b.jpg.xmp", "20260812_b.jpg.xmp"));
+        Assert.Equal((2, 2), (result.Succeeded, result.Failed));
+        Assert.Matches(@"^rename stopped by the user: 2 renamed, 2 not, in \d+ ms$", log.Messages[^1]);
+    }
+
+    [Fact]
+    public void R012_TheRenameSaysHowManyAreDone()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg", "b.jpg", "20260812_c.jpg");
+        var seen = new List<PhotoProgress>();
+
+        Renamer.Rename(Plan(ws), new Told(seen.Add), CancellationToken.None);
+
+        Assert.Equal([new(0, 2), new(1, 2), new(2, 2)], seen);
+    }
+
+    // ---------------------------------------------------------------- R-009: both or neither
+
+    /// <summary>The example of R-009, with a second <c>.xmp</c> file of the other form.</summary>
+    [Fact]
+    public void R009_TheXmpFilesGetTheSamePrefix()
+    {
+        using var ws = new TempWorkspace();
+        ws.WriteFile("IMG_7278.CR2", PhotoFiles.Tiff("2026:08:12 19:00:00"));
+        ws.WriteFile("IMG_7278.CR2.xmp", [1]);
+        ws.WriteFile("IMG_7278.xmp", [2]);
+        ws.WriteFile("IMG_9999.xmp", [3]);   // of no photo
+        var before = Snapshot(ws);
+
+        RenameResult result = Rename(Plan(ws));
+
+        AssertOnlyTheNamesChanged(before, ws, ("IMG_7278.CR2", "20260812_IMG_7278.CR2"),
+            ("IMG_7278.CR2.xmp", "20260812_IMG_7278.CR2.xmp"), ("IMG_7278.xmp", "20260812_IMG_7278.xmp"));
+        PutBack(result);
+        AssertOnlyTheNamesChanged(before, ws);
+    }
+
+    [Theory]
+    [InlineData("open", "Neredenumita: .xmp e deschis in alt program")]
+    [InlineData("gone", "Neredenumita: .xmp nu mai e in folder")]
+    [InlineData("taken", "Numele nou al .xmp exista deja")]
+    public void R009_WhenTheXmpFileCannotBeRenamedThePhotoKeepsItsName(string trouble, string said)
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg", "b.jpg");
+        ws.WriteFile("a.jpg.xmp", [1]);
+        ws.WriteFile("a.xmp", [2]);
+        RenamePlan plan = Plan(ws);
+        if (trouble == "gone")
+        {
+            File.Delete(ws.FilePath("a.xmp"));
+        }
+        else if (trouble == "taken")
+        {
+            ws.WriteFile("20260812_a.xmp", [9]);
+        }
+
+        var before = Snapshot(ws);
+        using FileStream? held = trouble == "open" ? HoldOpen(ws.FilePath("a.xmp")) : null;
+
+        RenameResult result = Rename(plan);
+
+        AssertOnlyTheNamesChanged(before, ws, ("b.jpg", "20260812_b.jpg"));
+        Assert.Equal(["a.jpg: " + said, "b.jpg: Redenumita"], Said(result));
+        Assert.Empty(result.Rows[0].Changed);
+    }
+
+    /// <summary>The photo's old name cannot be given back either, held open the moment it changed:
+    /// the window says what is on the disk, and putting the names back later still works.</summary>
+    [Fact]
+    public void R009_APhotoThatCannotBeTakenBackIsSaidAsItIs()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg");
+        ws.WriteFile("a.jpg.xmp", [1]);
+        var before = Snapshot(ws);
+        RenamePlan plan = Plan(ws);
+        FileStream? photo = null;
+        RenameResult result;
+        using (HoldOpen(ws.FilePath("a.jpg.xmp")))
+        using (var log = LogCapture.Start())
+        {
+            log.At("renamed a.jpg ", () => photo = HoldOpen(ws.FilePath("20260812_a.jpg")));
+            result = Rename(plan);
+            Assert.Contains(log.Events, e => e.Level == LogLevel.Error && e.Message.StartsWith("not taken back 20260812_a.jpg -> a.jpg (OpenElsewhere)", StringComparison.Ordinal));
+        }
+
+        Assert.NotNull(photo);
+        photo.Dispose();
+        AssertOnlyTheNamesChanged(before, ws, ("a.jpg", "20260812_a.jpg"));
+        Assert.Equal(["a.jpg: Redenumita, dar fisierul .xmp nu"], Said(result));
+        Assert.Equal((0, 1, true), (result.Succeeded, result.Failed, result.CanPutBack));
+
+        PutBack(result);
+        AssertOnlyTheNamesChanged(before, ws);
+    }
+
+    // ---------------------------------------------------------------- R-010: the old names back
+
+    [Fact]
+    public void R010_EveryOldNameComesBackAndTheListIsTheOneBefore()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "DSC_0141.JPG", "DSC_0142.JPG", "20260812_DSC_0139.JPG");
+        ws.WriteFile("DSC_0141.JPG.xmp", [1]);
+        var before = Snapshot(ws);
+        RenamePlan plan = Plan(ws, "sesinuea1");
+        RenameResult renamed = Rename(plan);
+        Assert.True(renamed.CanPutBack);
+        Assert.Contains("sesinuea1_DSC_0141.JPG", renamed.Folder.Photos.Select(p => p.Name));
+        Assert.Contains("SESINUEA1_dsc_0141.jpg.xmp", renamed.Folder.Names);
+        Assert.DoesNotContain("DSC_0141.JPG", renamed.Folder.Names);
+
+        RenameResult back = PutBack(renamed);
+
+        AssertOnlyTheNamesChanged(before, ws);
+        Assert.Equal((3, 0, false), (back.Succeeded, back.Failed, back.CanPutBack));
+        // The list of R-007 again, made without reading the photos a second time.
+        Assert.Equal(plan.Rows.Select(r => (r.Photo.Name, r.Status, r.Prefix)),
+                     new RenamePlan(back.Folder, plan.Prefix).Rows.Select(r => (r.Photo.Name, r.Status, r.Prefix)));
+        Assert.Equal("3 poze au din nou numele vechi", Texts.Headline(back));
+    }
+
+    /// <summary>A photo that the rename could not change has its own name: it is no failure of the
+    /// way back.</summary>
+    [Fact]
+    public void R010_APhotoThatWasNotRenamedIsLeftAlone()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg", "b.jpg");
+        var before = Snapshot(ws);
+        RenamePlan plan = Plan(ws);
+        RenameResult renamed;
+        using (HoldOpen(ws.FilePath("a.jpg")))
+        {
+            renamed = Rename(plan);
+        }
+
+        RenameResult back = PutBack(renamed);
+
+        AssertOnlyTheNamesChanged(before, ws);
+        Assert.Equal((1, 0, false), (back.Succeeded, back.Failed, back.CanPutBack));
+    }
+
+    /// <summary>Under the rules of R-008: an old name taken meanwhile is not overwritten, the photo
+    /// says so and comes first, and what is left can be tried again.</summary>
+    [Fact]
+    public void R010_AnOldNameTakenMeanwhileIsNotOverwritten()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg", "b.jpg", "c.jpg");
+        RenameResult renamed = Rename(Plan(ws));
+        ws.WriteFile("b.jpg", [7, 7, 7]);
+        var before = Snapshot(ws);
+
+        RenameResult back = PutBack(renamed);
+
+        AssertOnlyTheNamesChanged(before, ws, ("20260812_a.jpg", "a.jpg"), ("20260812_c.jpg", "c.jpg"));
+        Assert.Equal(["b.jpg: Numele vechi exista deja", "a.jpg: Are din nou numele vechi", "c.jpg: Are din nou numele vechi"], Said(back));
+        Assert.Equal("2 poze au din nou numele vechi, 1 nu s-a putut", Texts.Headline(back));
+        Assert.True(back.CanPutBack);
+
+        File.Delete(ws.FilePath("b.jpg"));
+        RenameResult again = PutBack(back);
+        Assert.Equal((3, 0, false), (again.Succeeded, again.Failed, again.CanPutBack));
+        Assert.Equal(["a.jpg", "b.jpg", "c.jpg"], Snapshot(ws).Keys.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void R010_AnOpenPhotoKeepsItsNewNameWithItsXmp()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg", "b.jpg");
+        ws.WriteFile("a.jpg.xmp", [1]);
+        RenameResult renamed = Rename(Plan(ws));
+        var before = Snapshot(ws);
+
+        RenameResult back;
+        using (HoldOpen(ws.FilePath("20260812_a.jpg.xmp")))
+        {
+            back = PutBack(renamed);
+        }
+
+        AssertOnlyTheNamesChanged(before, ws, ("20260812_b.jpg", "b.jpg"));
+        Assert.Equal("a.jpg: Nu s-a putut: .xmp e deschis in alt program", Said(back)[0]);
+        Assert.Equal(2, back.Rows[0].Changed.Count);
+        PutBack(back);
+        Assert.Equal(["a.jpg", "a.jpg.xmp", "b.jpg"], Snapshot(ws).Keys.Order(StringComparer.Ordinal));
+    }
+
+    // ---------------------------------------------------------------- the words
+
+    /// <summary>Each reason a photo keeps its name has words of its own, in both languages.</summary>
+    [Fact]
+    public void R008_EveryReasonHasItsOwnWordsInBothLanguages()
+    {
+        var planned = new PlannedPhoto(new Photo("a.jpg", new PhotoDate(null, DateSource.None, null), []), "x_", PlanStatus.WillRename);
+        RenameFailure[] failures = Enum.GetValues<RenameFailure>().Where(f => f != RenameFailure.None).ToArray();
+        foreach (Outcome outcome in new[] { Outcome.NotRenamed, Outcome.NotPutBack })
+        {
+            string[] romanian = failures.Select(f => Texts.Status(new PhotoResult(planned, outcome, [], f, WindowsError: 0x1F))).ToArray();
+            using IDisposable english = Ui.Use(UiLanguage.English);
+            string[] inEnglish = failures.Select(f => Texts.Status(new PhotoResult(planned, outcome, [], f, WindowsError: 0x1F))).ToArray();
+            Assert.Equal(failures.Length * 2, romanian.Concat(inEnglish).Distinct().Count());
+        }
+
+        Assert.Equal("Neredenumita: cardul e protejat la scriere", Texts.Status(new PhotoResult(planned, Outcome.NotRenamed, [], RenameFailure.WriteProtected)));
+        Assert.Equal("Neredenumita: eroarea Windows 0x8007001F", Texts.Status(new PhotoResult(planned, Outcome.NotRenamed, [], RenameFailure.Other, WindowsError: unchecked((int)0x8007001F))));
+    }
+
+    // ---------------------------------------------------------------- R-016: the lines
+
+    [Fact]
+    public void R016_EveryRenameEveryFailureAndEveryNamePutBackIsALine()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "DSC_0141.JPG", "DSC_0142.JPG", "DSC_0143.JPG", "20260812_DSC_0143.JPG");
+        ws.WriteFile("DSC_0141.JPG.xmp", [1]);
+        RenamePlan plan = Plan(ws);
+        using var log = LogCapture.Start();
+
+        RenameResult result;
+        using (HoldOpen(ws.FilePath("DSC_0142.JPG")))
+        {
+            result = Rename(plan);
+        }
+
+        PutBack(result);
+
+        string[] lines = log.Messages.Select(m => Regex.Replace(m, @"\d+ ms", "N ms")).ToArray();
+        Assert.Equal(
+        [
+            "rename start in " + ws.Dir + ", prefix the day: WillRename 2, HasPrefix 1, NameTaken 1",
+            "DSC_0143.JPG keeps its name: NameTaken",
+            "renamed DSC_0141.JPG -> 20260812_DSC_0141.JPG",
+            "renamed DSC_0141.JPG.xmp -> 20260812_DSC_0141.JPG.xmp",
+            "not renamed DSC_0142.JPG -> 20260812_DSC_0142.JPG (OpenElsewhere)",
+            "rename done: 1 renamed, 1 not, in N ms",
+            "putting back the old names of 1 photos in " + ws.Dir,
+            "put back 20260812_DSC_0141.JPG -> DSC_0141.JPG",
+            "put back 20260812_DSC_0141.JPG.xmp -> DSC_0141.JPG.xmp",
+            "putting back done: 1 put back, 0 not, in N ms",
+        ], lines);
+        LogCapture.Captured failure = Assert.Single(log.Events, e => e.Level == LogLevel.Warn);
+        Assert.IsType<IOException>(failure.Exception);
+        // The names are Info lines: a log at Info still holds the way back (ADR 0003).
+        Assert.All(log.Events.Where(e => e.Message.Contains(" -> ", StringComparison.Ordinal) && e != failure), e => Assert.Equal(LogLevel.Info, e.Level));
+    }
+
+    [Fact]
+    public void R016_TheTextOfThePrefixIsInTheLog()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg");
+        RenamePlan plan = Plan(ws, "sesiunea1");
+        using var log = LogCapture.Start();
+
+        Rename(plan);
+
+        Assert.Equal("rename start in " + ws.Dir + ", prefix the text 'sesiunea1_': WillRename 1", log.Messages[0]);
+    }
+
+    // ---------------------------------------------------------------- the rule "never at risk"
+
+    /// <summary>
+    /// The rule "The user's photos are never at risk", held to the source: one call of the program
+    /// changes a name, without overwriting, and none deletes, copies or opens for writing a file; the
+    /// log's own probe files are the one exception.
+    /// </summary>
+    [Fact]
+    public void OnlyTheRenamerChangesAFileAndItNeverOverwrites()
+    {
+        string root = Path.Combine(TestData.FindRepoRoot(), "src");
+        var changes = new Regex(@"\b(File|FileInfo|Directory|DirectoryInfo|FileSystem)\.(Move|Delete|Copy|Replace|Create\w*|Write\w*|Append\w*|OpenWrite|Open|Set\w+|Encrypt)\(|\.(MoveTo|CopyTo|Delete|OpenWrite)\(|FileAccess\.(Write|ReadWrite)|FileMode\.(Create\w*|Append|Truncate|OpenOrCreate)");
+        string[] found = Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !Regex.IsMatch(f, @"[\\/](bin|obj)[\\/]") && Path.GetFileName(f) != "LogSetup.cs")
+            .SelectMany(f => changes.Matches(File.ReadAllText(f)).Select(m => Path.GetFileName(f) + ": " + m.Value))
+            .ToArray();
+
+        Assert.Equal(["Renamer.cs: File.Move("], found);
+        Assert.Contains("overwrite: false);", File.ReadAllText(Path.Combine(root, "PhotoRenamer.Core", "Renaming", "Renamer.cs")), StringComparison.Ordinal);
+    }
+}
