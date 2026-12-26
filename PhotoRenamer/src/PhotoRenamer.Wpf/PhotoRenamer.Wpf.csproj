@@ -1,0 +1,64 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The window, PhotoRenamer.exe. A thin adapter over PhotoRenamer.Core, which reads the photos,
+       decides every new name and every status and renames; this project binds and shows (ADR 0008).
+       net10.0-windows + UseWPF makes it Windows-only.
+       No <InvariantGlobalization> here: WPF needs culture data to bind anything and would throw
+       while loading XAML; App.ForceInvariantNumbers pins the number culture instead. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>PhotoRenamer.Wpf</RootNamespace>
+    <AssemblyName>PhotoRenamer</AssemblyName>
+    <!-- The executable's icon (Explorer, the taskbar); the windows take the same file through
+         the <Resource> below and Icon= in their XAML. Drawn per size by Icon/make_icon.py. -->
+    <ApplicationIcon>..\..\Icon\photorenamer.ico</ApplicationIcon>
+    <!-- The LibraryImports of DarkTitleBar and ScreenArea are source-generated as unsafe code;
+         nothing else in the project is unsafe. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <!-- A WPF project gets no System.IO in its implicit usings (Path would collide with
+       System.Windows.Shapes.Path); the window handles folders, so it is added here. -->
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <Using Include="PhotoRenamer.Core" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PhotoRenamer.Core\PhotoRenamer.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="..\..\Icon\photorenamer.ico" Link="Icon\photorenamer.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- GPLv3 wants a copy of the licence to travel with every copy of the program, and the About
+         window says the texts are beside the program, so they have to be there (R-013): in the
+         build output and in whatever is published from it. The notices are the repository's
+         Markdown under the name About gives (ThirdParty.NoticesFile), a .txt that Windows opens
+         with a double click. -->
+    <None Include="..\..\LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PhotoRenamer.Wpf.Tests" />
+  </ItemGroup>
+  <!-- A self-contained publish carries the .NET runtime, so it carries the runtime's licence and
+       its third-party notices too, copied unchanged from the Microsoft.NETCore.App runtime pack
+       the publish resolved, under the names THIRD-PARTY-NOTICES.txt gives them (R-013). A pack
+       without the two files stops the publish rather than ship the runtime without them. A copy
+       of the AstroDarkroom project's target. -->
+  <Target Name="PublishDotnetLicenceTexts" AfterTargets="ComputeResolvedFilesToPublishList"
+          DependsOnTargets="ResolveFrameworkReferences" Condition="'$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <_NetCoreRuntimePack Include="@(ResolvedRuntimePack)" Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.NETCore.App'" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_NetCoreRuntimePackDirectory>@(_NetCoreRuntimePack->'%(PackageDirectory)')</_NetCoreRuntimePackDirectory>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(_NetCoreRuntimePackDirectory)\LICENSE.TXT') or !Exists('$(_NetCoreRuntimePackDirectory)\THIRD-PARTY-NOTICES.TXT')"
+           Text="The Microsoft.NETCore.App runtime pack ('$(_NetCoreRuntimePackDirectory)') has no LICENSE.TXT or THIRD-PARTY-NOTICES.TXT; PhotoRenamer does not ship the runtime without them (R-013)." />
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(_NetCoreRuntimePackDirectory)\LICENSE.TXT" RelativePath="DOTNET-LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="$(_NetCoreRuntimePackDirectory)\THIRD-PARTY-NOTICES.TXT" RelativePath="DOTNET-THIRD-PARTY-NOTICES.txt" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>

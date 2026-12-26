@@ -99,6 +99,42 @@ internal static class Texts
         _ => T(Int(n) + " files that are not photos are left alone.", RoCount(n) + " fisiere care nu sunt poze raman neatinse."),
     };
 
+    /// <summary>What a folder without photos holds, and where the photos may be (R-002).</summary>
+    /// <param name="files">The files in it; 0 or more.</param>
+    /// <param name="folders">The folders in it; 0 or more.</param>
+    /// <returns>One sentence, and a second one when there are folders to look into.</returns>
+    internal static string WithoutPhotos(int files, int folders)
+    {
+        if (files == 0 && folders == 0)
+        {
+            return T("The folder is empty.", "Folderul e gol.");
+        }
+
+        string inFolders = folders == 0 ? "" : Count(folders, "folder", "folders", "folder", "foldere") + T(" and ", " si ");
+        string holds = T("It holds ", "Are ") + inFolders + (files == 0
+            ? T("no file.", "niciun fisier.")
+            : Count(files, "file", "files", "fisier", "fisiere")
+              + (files == 1 ? T(", which is not a photo.", ", dar nu e poza.") : T(", none of them a photo.", ", dar niciunul nu e poza.")));
+        return folders == 0 ? holds : holds + " " + T(
+            "PhotoRenamer does not look inside the folders of the one you choose: choose the one that holds the photos themselves.",
+            "PhotoRenamer nu se uita in folderele din cel ales: alege-l pe cel in care sunt chiar pozele.");
+    }
+
+    /// <summary>Why a folder could not be read (R-002).</summary>
+    /// <param name="error">What reading it threw.</param>
+    /// <returns>One sentence.</returns>
+    internal static string Unreadable(Exception error) => error switch
+    {
+        DirectoryNotFoundException => T("It is no longer there.", "Nu mai exista."),
+        UnauthorizedAccessException => T("Windows does not let you look into it.", "Windows nu te lasa sa te uiti in el."),
+        _ => T("Windows says: ", "Windows spune: ") + error.Message,
+    };
+
+    /// <summary>How many photos of all are done: <c>212 of 430</c> (R-012).</summary>
+    /// <param name="progress">The two counts.</param>
+    /// <returns>The text.</returns>
+    internal static string Progress(PhotoProgress progress) => Int(progress.Done) + T(" of ", " din ") + Int(progress.Total);
+
     /// <summary>The rename button (R-007).</summary>
     /// <param name="n">The photos it will rename; 0 or more.</param>
     /// <returns>The button's text, with the count when there is one.</returns>
@@ -126,8 +162,9 @@ internal static class Texts
         string done = result.IsPutBack
             ? Photos(ok) + T(ok == 1 ? " has its old name back" : " have their old names back", ok == 1 ? " are din nou numele vechi" : " au din nou numele vechi")
             : Photos(ok) + T(" renamed", ok == 1 ? " redenumita" : " redenumite");
+        string english = !result.IsPutBack ? " could not be" : bad == 1 ? " does not" : " do not";
         return bad == 0 ? done
-            : done + T(", " + Int(bad) + " could not be", ", " + Int(bad) + (bad == 1 ? " nu s-a putut" : " nu s-au putut"));
+            : done + T(", " + Int(bad) + english, ", " + Int(bad) + (bad == 1 ? " nu s-a putut" : " nu s-au putut"));
     }
 
     /// <summary>What happened to a photo, as the list says it after the rename (R-010).</summary>
@@ -155,16 +192,22 @@ internal static class Texts
     private static string Reason(PhotoResult result) => result.Failure switch
     {
         RenameFailure.OpenElsewhere => result.OnXmp
-            ? T("its .xmp is open in another program", ".xmp e deschis in alt program")
+            ? T(".xmp open in another program", ".xmp e deschis in alt program")
             : T("open in another program", "e deschisa in alt program"),
         RenameFailure.Gone => result.OnXmp
-            ? T("its .xmp is no longer in the folder", ".xmp nu mai e in folder")
+            ? T(".xmp no longer in the folder", ".xmp nu mai e in folder")
             : T("no longer in the folder", "nu mai e in folder"),
         RenameFailure.WriteProtected => T("the card is read-only", "cardul e protejat la scriere"),
         RenameFailure.AccessDenied => T("Windows does not allow it", "Windows nu da voie"),
         RenameFailure.Stopped => T("stopped", "oprita"),
-        _ => T("Windows error ", "eroarea Windows ") + "0x" + result.WindowsError.ToString("X8", CultureInfo.InvariantCulture),
+        _ => T("Windows error ", "eroarea Windows ") + WindowsError(result.WindowsError),
     };
+
+    /// <summary>A Windows error as people look it up: <c>31</c>, or <c>0x80131620</c> for one that has no such number.</summary>
+    /// <param name="hresult">The HRESULT of the exception.</param>
+    /// <returns>The number.</returns>
+    private static string WindowsError(int hresult)
+        => (uint)hresult >> 16 == 0x8007 ? Int(hresult & 0xFFFF) : "0x" + hresult.ToString("X8", CultureInfo.InvariantCulture);
 
     /// <summary>A count with its noun, as each language writes it.</summary>
     /// <param name="n">The count; 0 or more.</param>

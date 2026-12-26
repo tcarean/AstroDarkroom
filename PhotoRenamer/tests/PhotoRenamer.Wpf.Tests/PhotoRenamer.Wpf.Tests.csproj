@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The window's tests. A project of its own, not a folder in PhotoRenamer.Tests: it must target
+       net10.0-windows to load WPF. What is tested: the view-model, the windows loading and
+       rendering in both languages with no binding error and every text fitting, the start, the
+       close, the icon. What is not: how it looks. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>PhotoRenamer.Wpf.Tests</RootNamespace>
+    <!-- CA1707: underscores in test names are the convention here, not a defect. -->
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <!-- A WPF project gets no System.IO in its implicit usings (Path would collide with
+       System.Windows.Shapes.Path); the tests handle files, so it is added here. -->
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PhotoRenamer.Wpf\PhotoRenamer.Wpf.csproj" />
+    <ProjectReference Include="..\..\src\PhotoRenamer.Core\PhotoRenamer.Core.csproj" />
+  </ItemGroup>
+  <!-- Linked from PhotoRenamer.Tests, not copied: the same made-up photos, the same capture of the
+       log, which configures it for the whole test assembly. -->
+  <ItemGroup>
+    <Compile Include="..\PhotoRenamer.Tests\LogCapture.cs" Link="Shared\LogCapture.cs" />
+    <Compile Include="..\PhotoRenamer.Tests\LogFiles.cs" Link="Shared\LogFiles.cs" />
+    <Compile Include="..\PhotoRenamer.Tests\MockupFolder.cs" Link="Shared\MockupFolder.cs" />
+    <Compile Include="..\PhotoRenamer.Tests\PhotoFiles.cs" Link="Shared\PhotoFiles.cs" />
+    <Compile Include="..\PhotoRenamer.Tests\RomanianByDefault.cs" Link="Shared\RomanianByDefault.cs" />
+    <Compile Include="..\PhotoRenamer.Tests\TempWorkspace.cs" Link="Shared\TempWorkspace.cs" />
+    <Compile Include="..\PhotoRenamer.Tests\TestData.cs" Link="Shared\TestData.cs" />
+  </ItemGroup>
+</Project>

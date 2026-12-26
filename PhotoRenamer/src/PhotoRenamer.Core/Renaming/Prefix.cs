@@ -60,6 +60,9 @@ internal sealed class Prefix
     /// <summary>The day each photo was taken, as Android phones write it: <c>20260812_</c>.</summary>
     internal static Prefix Day { get; } = new(null);
 
+    /// <summary>The user's text with its <c>_</c>; null for <see cref="Day"/>.</summary>
+    internal string? Text => _text;
+
     /// <summary>True for <see cref="Day"/>.</summary>
     internal bool IsDay => _text is null;
 

@@ -52,13 +52,7 @@ public partial class VersionTests
     [InlineData("src/PhotoRenamer.Wpf/PhotoRenamer.Wpf.csproj")]
     public void NoProjectOverridesTheSharedVersionOrCopyright(string project)
     {
-        string path = Path.Combine(TestData.FindRepoRoot(), project);
-        if (!File.Exists(path))
-        {
-            return;   // the window arrives in a later step
-        }
-
-        string csproj = File.ReadAllText(path);
+        string csproj = File.ReadAllText(Path.Combine(TestData.FindRepoRoot(), project));
         Assert.DoesNotContain("<Version>", csproj, StringComparison.Ordinal);
         Assert.DoesNotContain("<Copyright>", csproj, StringComparison.Ordinal);
     }

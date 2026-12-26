@@ -332,3 +332,29 @@ PhotoRenamer, which nothing here does.
 > DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
 > IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
 > OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+## .NET 10 and WPF
+
+- Files: every file beside `PhotoRenamer.exe` that is neither the program's own nor named above
+  (`coreclr.dll`, `System.*.dll`, `PresentationFramework.dll`, `wpfgfx_cor3.dll` and the others),
+  and the start-up code of `PhotoRenamer.exe`
+- Licence: MIT, with the runtime's own third-party notices
+- Project: <https://dotnet.microsoft.com/>, source <https://github.com/dotnet/runtime> and
+  <https://github.com/dotnet/wpf>
+
+**Role.** Runs the program: a release carries the .NET 10 runtime and WPF, the toolkit of the window,
+so that .NET need not be installed.
+
+**Licence.** The .NET Foundation's MIT licence, and the notices of the code of others inside the
+runtime, are two files beside this one, which the publish copies unchanged from the
+`Microsoft.NETCore.App` runtime pack it uses (its `LICENSE.TXT` and `THIRD-PARTY-NOTICES.TXT`):
+
+- `DOTNET-LICENSE.txt`
+- `DOTNET-THIRD-PARTY-NOTICES.txt`
+
+The `Microsoft.WindowsDesktop.App` runtime pack, WPF, carries the same MIT licence and no notices
+file of its own; WPF's repository keeps one, at the tag of each runtime version:
+<https://github.com/dotnet/wpf/blob/v10.0.16/THIRD-PARTY-NOTICES.TXT> for 10.0.16. The runtime's
+version is in `PhotoRenamer.runtimeconfig.json`.
+
+**Compatibility.** MIT is permissive and compatible with the GPLv3.

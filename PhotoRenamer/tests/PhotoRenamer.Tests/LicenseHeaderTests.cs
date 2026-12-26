@@ -48,7 +48,7 @@ public class LicenseHeaderTests
     /// <summary>Explicit, not discovered from the solution, so adding a project is a decision.</summary>
     private static readonly string[] Projects =
     [
-        "src/PhotoRenamer.Core", "src/PhotoRenamer.Wpf", "tests/PhotoRenamer.Tests", "Icon",
+        "src/PhotoRenamer.Core", "src/PhotoRenamer.Wpf", "tests/PhotoRenamer.Tests", "tests/PhotoRenamer.Wpf.Tests", "Icon",
     ];
 
     /// <summary>XAML is source like C#: hand-written, it describes the interface, so it carries the notice too.</summary>
@@ -129,7 +129,9 @@ public class LicenseHeaderTests
         List<string?> names = SourceFiles().Select(Path.GetFileName).ToList();
         Assert.Contains("Version.cs", names);             // src/PhotoRenamer.Core
         Assert.Contains("LicenseHeaderTests.cs", names);  // tests/PhotoRenamer.Tests
-        Assert.True(names.Count > 3, "too few files scanned: " + names.Count);
+        Assert.Contains("MainWindow.xaml", names);        // src/PhotoRenamer.Wpf
+        Assert.Contains("StaFixture.cs", names);          // tests/PhotoRenamer.Wpf.Tests
+        Assert.Contains("make_icon.py", names);           // Icon
     }
 
     [Fact]

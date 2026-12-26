@@ -78,7 +78,7 @@ internal enum RenameFailure
 /// <param name="Changed">Its files that have a new name now, the photo first; what putting back the old names would undo.</param>
 /// <param name="Failure">Why it kept the name it had; <see cref="RenameFailure.None"/> when nothing failed.</param>
 /// <param name="OnXmp">True when the file that kept its name is an <c>.xmp</c> file of the photo, not the photo itself.</param>
-/// <param name="WindowsError">The number of the error for <see cref="RenameFailure.Other"/>; 0 otherwise.</param>
+/// <param name="WindowsError">The HRESULT of the error for <see cref="RenameFailure.Other"/>; 0 otherwise.</param>
 internal sealed record PhotoResult(
     PlannedPhoto Planned,
     Outcome Outcome,

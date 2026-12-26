@@ -15,7 +15,6 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -41,7 +40,7 @@ public partial class RepoInvariantTests
 
     /// <summary>
     /// Every project that ships targets .NET 10 (the kit's ADR 0040), as the owner asked: the shared
-    /// framework in Directory.Build.props and, once it exists, the window's own.
+    /// framework in Directory.Build.props and the window's own.
     /// </summary>
     [Fact]
     public void TargetFramework_IsNet10_InEveryProjectThatShips()
@@ -50,10 +49,7 @@ public partial class RepoInvariantTests
         Assert.Contains("<TargetFramework>net10.0</TargetFramework>",
             File.ReadAllText(Path.Combine(root, "Directory.Build.props")), StringComparison.Ordinal);
         string window = Path.Combine(root, "src", "PhotoRenamer.Wpf", "PhotoRenamer.Wpf.csproj");
-        if (File.Exists(window))
-        {
-            Assert.Contains("<TargetFramework>net10.0-windows</TargetFramework>", File.ReadAllText(window), StringComparison.Ordinal);
-        }
+        Assert.Contains("<TargetFramework>net10.0-windows</TargetFramework>", File.ReadAllText(window), StringComparison.Ordinal);
     }
 
     /// <summary>Every fixture on disk is in the manifest; today there is none, the tests build their folders in temp.</summary>
@@ -121,13 +117,15 @@ public partial class RepoInvariantTests
         return result;
     }
 
-    /// <summary>Every test method in this assembly whose name starts with R### followed by an underscore.</summary>
+    /// <summary>
+    /// The IDs of every test method named R###_..., read from the sources of both test projects: the
+    /// window's tests are another assembly, which this one cannot load.
+    /// </summary>
     private static HashSet<string> TestMethodIds()
     {
-        return typeof(RepoInvariantTests).Assembly.GetTypes()
-            .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
-            .Select(m => TestName().Match(m.Name))
-            .Where(m => m.Success)
+        return Directory.EnumerateDirectories(Path.Combine(TestData.FindRepoRoot(), "tests"), "*.Tests")
+            .SelectMany(p => Directory.EnumerateFiles(p, "*Tests.cs", SearchOption.TopDirectoryOnly))
+            .SelectMany(f => TestName().Matches(File.ReadAllText(f)))
             .Select(m => "R" + m.Groups[1].Value)
             .ToHashSet(StringComparer.Ordinal);
     }
@@ -138,6 +136,6 @@ public partial class RepoInvariantTests
     [GeneratedRegex(@"^\|\s*R-(\d{3})\s*\|\s*(draft|accepted|implemented|dropped)\s*\|")]
     private static partial Regex RequirementRow();
 
-    [GeneratedRegex(@"^R(\d{3})_")]
+    [GeneratedRegex(@"\[(?:Fact|Theory)\](?:(?!\[Fact|\[Theory).)*?\bpublic (?:async )?(?:void|Task) R(\d{3})_", RegexOptions.Singleline)]
     private static partial Regex TestName();
 }

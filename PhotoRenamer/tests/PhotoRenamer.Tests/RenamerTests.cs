@@ -390,6 +390,11 @@ public class RenamerTests
         AssertOnlyTheNamesChanged(before, ws, ("20260812_a.jpg", "a.jpg"), ("20260812_c.jpg", "c.jpg"));
         Assert.Equal(["b.jpg: Numele vechi exista deja", "a.jpg: Are din nou numele vechi", "c.jpg: Are din nou numele vechi"], Said(back));
         Assert.Equal("2 poze au din nou numele vechi, 1 nu s-a putut", Texts.Headline(back));
+        using (Ui.Use(UiLanguage.English))
+        {
+            Assert.Equal("2 photos have their old names back, 1 does not", Texts.Headline(back));
+        }
+
         Assert.True(back.CanPutBack);
 
         File.Delete(ws.FilePath("b.jpg"));
@@ -437,7 +442,8 @@ public class RenamerTests
         }
 
         Assert.Equal("Neredenumita: cardul e protejat la scriere", Texts.Status(new PhotoResult(planned, Outcome.NotRenamed, [], RenameFailure.WriteProtected)));
-        Assert.Equal("Neredenumita: eroarea Windows 0x8007001F", Texts.Status(new PhotoResult(planned, Outcome.NotRenamed, [], RenameFailure.Other, WindowsError: unchecked((int)0x8007001F))));
+        Assert.Equal("Neredenumita: eroarea Windows 31", Texts.Status(new PhotoResult(planned, Outcome.NotRenamed, [], RenameFailure.Other, WindowsError: unchecked((int)0x8007001F))));
+        Assert.Equal("Neredenumita: eroarea Windows 0x80131620", Texts.Status(new PhotoResult(planned, Outcome.NotRenamed, [], RenameFailure.Other, WindowsError: unchecked((int)0x80131620))));
     }
 
     // ---------------------------------------------------------------- R-016: the lines
