@@ -23,7 +23,8 @@ together with, so its photo gets the old name back alone. Before a rename such a
 photo, which says so, since the list showed it.
 
 When every old name is back, all the `.xmp` files are tied to their photos anew, by the names of that
-moment, as R-009 says: while a raw had its new name, a file named after it belonged to the JPG beside it.
+moment, as R-009 says: while a raw had its new name, a file with its old name belonged to the JPG beside
+it that still had that name.
 
 When the folder cannot be listed, no name is changed: nobody knows what would be left behind.
 
