@@ -51,7 +51,25 @@ internal static class ThirdParty
     /// <summary>The components, their words picked in the window's language when read.</summary>
     internal static IReadOnlyList<ThirdPartyComponent> Components =>
     [
-        // One component, two packages: NLog.Targets.AtomicFile is NLog's own file target with the
+        new ThirdPartyComponent(
+            Name: "MetadataExtractor",
+            Role: T("reading the day a photo was taken", "citirea zilei in care a fost facuta poza"),
+            Licence: "Apache-2.0",
+            Copyright: "Copyright Drew Noakes 2002-2026",
+            Url: "https://github.com/drewnoakes/metadata-extractor-dotnet",
+            Packages: ["MetadataExtractor"]),
+
+        // The package names no licence of its own: THIRD-PARTY-NOTICES.md says which text it points
+        // at and where that text was read.
+        new ThirdPartyComponent(
+            Name: "XmpCore",
+            Role: T("a part of MetadataExtractor", "o parte din MetadataExtractor"),
+            Licence: "BSD-3-Clause",
+            Copyright: "Copyright (c) 2009, Adobe Systems Incorporated",
+            Url: "https://github.com/drewnoakes/xmp-core-dotnet",
+            Packages: ["XmpCore"]),
+
+        // One component, two packages:NLog.Targets.AtomicFile is NLog's own file target with the
         // atomic append, built from the same commit (d9ebf82) under the same licence. The copyright
         // line is the first line of LICENSE.txt at that commit.
         new ThirdPartyComponent(

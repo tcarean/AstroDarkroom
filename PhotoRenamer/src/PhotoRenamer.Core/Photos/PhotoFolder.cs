@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Copyright (C) 2026 Tudor Carean
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+using System.Diagnostics;
+using NLog;
+
+namespace PhotoRenamer.Core;
+
+/// <summary>One photo of the folder.</summary>
+/// <param name="Name">Its file name, extension included.</param>
+/// <param name="Date">When it was taken, and where that comes from.</param>
+/// <param name="Xmp">The names of the <c>.xmp</c> files that hold its edits (R-009); usually none.</param>
+internal sealed record Photo(string Name, PhotoDate Date, IReadOnlyList<string> Xmp);
+
+/// <summary>How far the reading of a folder, or a rename, has come.</summary>
+/// <param name="Done">The photos done.</param>
+/// <param name="Total">All the photos to do.</param>
+internal readonly record struct PhotoProgress(int Done, int Total);
+
+/// <summary>What a folder held when it was read: its photos, and the counts of the rest (R-002, R-009).</summary>
+/// <param name="FullPath">The folder's full path.</param>
+/// <param name="Photos">The photos, by name, letter case ignored.</param>
+/// <param name="Names">The name of every file and folder in it, letter case ignored: a new name must not be one of them.</param>
+/// <param name="OtherFiles">The files that are neither photos nor the <c>.xmp</c> files of one.</param>
+/// <param name="Folders">The folders in it, which are not looked into.</param>
+internal sealed record PhotoFolder(
+    string FullPath,
+    IReadOnlyList<Photo> Photos,
+    IReadOnlySet<string> Names,
+    int OtherFiles,
+    int Folders)
+{
+    private static readonly Logger Log = LogManager.GetLogger("PhotoFolder");
+
+    /// <summary>The extensions of the photos that cameras and phones write already developed.</summary>
+    private static readonly HashSet<string> Developed = new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".heic", ".heif" };
+
+    /// <summary>The extensions of the raw photos.</summary>
+    private static readonly HashSet<string> Raw = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".nef", ".nrw", ".cr2", ".cr3", ".arw", ".dng", ".raf", ".orf", ".rw2", ".pef", ".srw",
+    };
+
+    /// <summary>Whether a file is a photo, by its extension alone (R-002).</summary>
+    /// <param name="name">The file's name.</param>
+    /// <returns>True for the extensions of R-002, in any letter case.</returns>
+    internal static bool IsPhoto(string name) => Path.GetExtension(name) is var e && (Developed.Contains(e) || Raw.Contains(e));
+
+    /// <summary>
+    /// Reads a folder: lists it once, ties the <c>.xmp</c> files to their photos and reads each
+    /// photo's date. Changes nothing in it. Throws what Windows says when the folder itself cannot
+    /// be read (<see cref="IOException"/>, <see cref="UnauthorizedAccessException"/> and the like);
+    /// a photo that cannot be read throws nothing (<see cref="PhotoDateReader.Read"/>).
+    /// </summary>
+    /// <param name="path">The folder.</param>
+    /// <param name="progress">Told after each photo; null for nobody.</param>
+    /// <param name="cancel">Stops the reading between two photos, with an <see cref="OperationCanceledException"/>.</param>
+    /// <returns>What the folder holds.</returns>
+    internal static PhotoFolder Read(string path, IProgress<PhotoProgress>? progress, CancellationToken cancel)
+    {
+        var clock = Stopwatch.StartNew();
+        string full = Path.GetFullPath(path);
+        FileSystemInfo[] entries;
+        try
+        {
+            entries = new DirectoryInfo(full).GetFileSystemInfos();
+        }
+        catch (Exception e)
+        {
+            Log.Warn(e, "folder " + LogText.Text(full) + " cannot be read");
+            throw;
+        }
+
+        FileInfo[] files = entries.OfType<FileInfo>().OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+        FileInfo[] photoFiles = files.Where(f => IsPhoto(f.Name)).ToArray();
+        ILookup<string, string> xmp = TieXmp(photoFiles.Select(f => f.Name).ToArray(), files.Select(f => f.Name));
+        int tied = xmp.Sum(g => g.Count());
+        int others = files.Length - photoFiles.Length - tied;
+        Log.Info("folder " + LogText.Text(full) + ": " + LogText.Int(photoFiles.Length) + " photos, "
+                 + LogText.Int(tied) + " .xmp files of theirs, " + LogText.Int(others) + " other files, "
+                 + LogText.Int(entries.Length - files.Length) + " folders");
+
+        var photos = new List<Photo>(photoFiles.Length);
+        progress?.Report(new PhotoProgress(0, photoFiles.Length));
+        foreach (FileInfo f in photoFiles)
+        {
+            if (cancel.IsCancellationRequested)
+            {
+                Log.Info("reading stopped after " + LogText.Int(photos.Count) + " of " + LogText.Int(photoFiles.Length) + " photos");
+                cancel.ThrowIfCancellationRequested();
+            }
+
+            PhotoDate date = PhotoDateReader.Read(f.FullName, f.LastWriteTime);
+            photos.Add(new Photo(f.Name, date, xmp[f.Name].ToArray()));
+            if (!date.IsCertain)
+            {
+                Log.Info(LogText.Text(f.Name) + ": date " + LogText.Date(date.Taken) + " from " + date.Source + " (" + date.Why + ")");
+            }
+
+            progress?.Report(new PhotoProgress(photos.Count, photoFiles.Length));
+        }
+
+        Log.Info("read " + LogText.Int(photos.Count) + " photos in " + LogText.Ms(clock.ElapsedMilliseconds) + ": "
+                 + LogText.Int(photos.Count(p => p.Date.IsCertain)) + " with a certain date, "
+                 + LogText.Int(photos.Count(p => p.Date.IsUncertain)) + " with an uncertain one, "
+                 + LogText.Int(photos.Count(p => p.Date.Source == DateSource.None)) + " with none");
+        return new PhotoFolder(full, photos, entries.Select(e => e.Name).ToHashSet(StringComparer.OrdinalIgnoreCase),
+                               others, entries.Length - files.Length);
+    }
+
+    /// <summary>
+    /// Finds the photo each <c>.xmp</c> file belongs to (R-009): the photo whose full name stands
+    /// before <c>.xmp</c>; else the one whose name without its extension does, the raw one when a
+    /// raw and a developed photo share it. Between two photos of a kind it is the first by name.
+    /// </summary>
+    /// <param name="photos">The photos' names, by name.</param>
+    /// <param name="files">Every file's name.</param>
+    /// <returns>The <c>.xmp</c> files of each photo, by the photo's name; an <c>.xmp</c> file of no photo is in none.</returns>
+    private static ILookup<string, string> TieXmp(string[] photos, IEnumerable<string> files)
+    {
+        ILookup<string, string> byName = photos.ToLookup(p => p, StringComparer.OrdinalIgnoreCase);
+        ILookup<string, string> byStem = photos.OrderBy(p => Raw.Contains(Path.GetExtension(p)) ? 0 : 1)
+            .ToLookup(p => Path.GetFileNameWithoutExtension(p), StringComparer.OrdinalIgnoreCase);
+        return files.Where(f => Path.GetExtension(f).Equals(".xmp", StringComparison.OrdinalIgnoreCase))
+            .Select(f => (Xmp: f, Of: Path.GetFileNameWithoutExtension(f)))
+            .Select(f => (f.Xmp, Photo: byName[f.Of].Concat(byStem[f.Of]).FirstOrDefault()))
+            .Where(f => f.Photo is not null)
+            .ToLookup(f => f.Photo!, f => f.Xmp, StringComparer.Ordinal);
+    }
+}

@@ -15,6 +15,12 @@
     <PackageReference Include="NLog.Targets.AtomicFile" />
   </ItemGroup>
 
+  <!-- Reads the EXIF date of every photo type (ADR 0005); only Photos/PhotoDateReader.cs names a
+       type of it. It brings XmpCore with it. -->
+  <ItemGroup>
+    <PackageReference Include="MetadataExtractor" />
+  </ItemGroup>
+
   <!-- The core stays internal: its consumers are in this repository and compile with it. -->
   <ItemGroup>
     <InternalsVisibleTo Include="PhotoRenamer" />

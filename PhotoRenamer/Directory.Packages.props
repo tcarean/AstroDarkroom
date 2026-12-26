@@ -11,6 +11,9 @@
          equal to each other and to the other tools' of this repository, so that joining the Astro
          Darkroom suite's one folder stays possible (the kit's ADR 0036). -->
     <PackageVersion Include="NLog.Targets.AtomicFile" Version="6.2.2" />
+    <!-- Reads the EXIF date of every photo type of R-002 (R-003, ADR 0005): managed code only,
+         Apache-2.0. It brings XmpCore 6.1.10.1 (BSD-3-Clause), which nothing here uses. -->
+    <PackageVersion Include="MetadataExtractor" Version="2.9.3" />
   </ItemGroup>
   <ItemGroup>
     <!-- Test host and runner. -->

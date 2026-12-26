@@ -1,4 +1,88 @@
 {
-  "$comment": "Acceptance figures, machine-readable; docs/validation.md explains each entry. PhotoRenamer has none yet.",
-  "cases": []
+  "$comment": "Acceptance figures, machine-readable; docs/validation.md explains each entry and ValidationTests reads this file. Change a figure only after measuring again, with the reason in validation.md.",
+  "cases": [
+    {
+      "id": "V-001",
+      "measuredOn": "2026-12-26",
+      "expected": {
+        "otherFiles": 0,
+        "photos": [
+          {
+            "name": "20260404_191314.jpg",
+            "taken": "2026-04-04 19:13:14",
+            "source": "DateTimeOriginal",
+            "xmp": []
+          },
+          {
+            "name": "Andromeda.jpg",
+            "taken": "2022-03-08 03:24:24",
+            "source": "DateTime",
+            "xmp": []
+          },
+          {
+            "name": "Canon - EOS R5 Mark II - CRAW (3-2).CR3",
+            "taken": "2024-08-20 15:24:41",
+            "source": "DateTimeOriginal",
+            "xmp": []
+          },
+          {
+            "name": "Canon - EOS R6 - 3-2.CR3",
+            "taken": "2021-05-12 12:21:21",
+            "source": "DateTimeOriginal",
+            "xmp": []
+          },
+          {
+            "name": "DSC_0133.NEF",
+            "taken": "2026-11-09 01:02:25",
+            "source": "DateTimeOriginal",
+            "xmp": []
+          },
+          {
+            "name": "Fujifilm - X-T2 - 20170114_174341_TFW04727.RAF",
+            "taken": "2017-01-14 17:43:41",
+            "source": "DateTimeOriginal",
+            "xmp": []
+          },
+          {
+            "name": "IMG_1267.JPG",
+            "taken": "2022-03-08 00:56:06",
+            "source": "DateTimeOriginal",
+            "xmp": []
+          },
+          {
+            "name": "IMG_7278.CR2",
+            "taken": "2022-03-03 02:07:10",
+            "source": "DateTimeOriginal",
+            "xmp": [
+              "IMG_7278.CR2.xmp"
+            ]
+          },
+          {
+            "name": "MilkyWayCore-Annotated_small.jpg",
+            "taken": null,
+            "source": "FileModified",
+            "xmp": []
+          },
+          {
+            "name": "OrionNebulaM42.jpeg",
+            "taken": "2022-03-08 04:28:31",
+            "source": "DateTime",
+            "xmp": []
+          },
+          {
+            "name": "Pentax - K-70 - 14bit (3-2).PEF",
+            "taken": "2017-02-25 12:22:20",
+            "source": "DateTimeOriginal",
+            "xmp": []
+          },
+          {
+            "name": "Sony - ILCE-7M3 - 14bit compressed (3-2).ARW",
+            "taken": "2018-03-13 16:38:13",
+            "source": "DateTimeOriginal",
+            "xmp": []
+          }
+        ]
+      }
+    }
+  ]
 }
