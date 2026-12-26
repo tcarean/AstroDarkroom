@@ -73,7 +73,7 @@ internal enum RenameFailure
 }
 
 /// <summary>One photo of the list, after a rename or after the old names were put back.</summary>
-/// <param name="Planned">Its row before the rename.</param>
+/// <param name="Planned">Its row before the rename, with the <c>.xmp</c> files written since the list was made (ADR 0010).</param>
 /// <param name="Outcome">What happened to it.</param>
 /// <param name="Changed">Its files that have a new name now, the photo first; what putting back the old names would undo.</param>
 /// <param name="Failure">Why it kept the name it had; <see cref="RenameFailure.None"/> when nothing failed.</param>
@@ -85,7 +85,11 @@ internal sealed record PhotoResult(
     IReadOnlyList<NameChange> Changed,
     RenameFailure Failure = RenameFailure.None,
     bool OnXmp = false,
-    int WindowsError = 0);
+    int WindowsError = 0)
+{
+    /// <summary>True when the photo itself has its new name now, whatever its <c>.xmp</c> files have.</summary>
+    internal bool HasNewName => Changed.Any(c => c.From == Planned.Photo.Name);
+}
 
 /// <summary>What a rename, or putting the old names back, left (R-010).</summary>
 internal sealed class RenameResult

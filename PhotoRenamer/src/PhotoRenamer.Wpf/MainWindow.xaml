@@ -184,7 +184,19 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
                            Click="TextChoiceClick" Content="{l:T En='A text of mine:', Ro='Un text ales de mine:'}" />
               <TextBox x:Name="OwnField" DockPanel.Dock="Left" Style="{StaticResource Field}" Width="220" Margin="9,0,0,0" VerticalAlignment="Center"
                        Text="{Binding OwnText, UpdateSourceTrigger=PropertyChanged}"
-                       AutomationProperties.Name="{l:T En='The text in front of the name', Ro='Textul din fata numelui'}" />
+                       AutomationProperties.Name="{l:T En='The text in front of the name', Ro='Textul din fata numelui'}">
+                <TextBox.ContextMenu>
+                  <!-- WPF's own menu for a field is in English, whatever the window speaks. -->
+                  <ContextMenu>
+                    <MenuItem Command="ApplicationCommands.Cut" Header="{l:T En='Cut', Ro='Decupeaza'}"
+                              CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                    <MenuItem Command="ApplicationCommands.Copy" Header="{l:T En='Copy', Ro='Copiaza'}"
+                              CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                    <MenuItem Command="ApplicationCommands.Paste" Header="{l:T En='Paste', Ro='Lipeste'}"
+                              CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                  </ContextMenu>
+                </TextBox.ContextMenu>
+              </TextBox>
               <Grid Margin="9,0,0,0" VerticalAlignment="Center">
                 <TextBlock x:Name="TextHint" Text="{l:T En='the _ after it is added by itself', Ro='semnul _ de dupa el se pune singur'}">
                   <TextBlock.Style>

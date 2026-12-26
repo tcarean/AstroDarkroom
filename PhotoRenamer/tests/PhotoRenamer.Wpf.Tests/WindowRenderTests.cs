@@ -18,6 +18,8 @@
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using PhotoRenamer.Core;
 using PhotoRenamer.Tests;
@@ -93,6 +95,11 @@ public partial class WindowRenderTests
         {
             await List(vm);
             vm.OwnText = "a\tb";
+        },
+        ["list-device-text"] = async (vm, _) =>
+        {
+            await List(vm);
+            vm.OwnText = "nul. tabara";
         },
         ["done"] = async (vm, ws) => await Done(vm, ws),
         ["done-half-back"] = async (vm, ws) =>
@@ -289,6 +296,66 @@ public partial class WindowRenderTests
             Assert.Equal(("20260903_", "#FF4EA8DE"), (prefix.Text, prefix.Foreground.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             Assert.Equal("#FFE3B341", Block("2026-09-03 21:14").Foreground.ToString(System.Globalization.CultureInfo.InvariantCulture));
             Assert.Equal("#FFE4E4E7", Block("2026-08-12 19:05").Foreground.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        });
+
+    /// <summary>
+    /// A right click on a scroll bar opens nothing: the menu WPF gives a bar that has none, as it is
+    /// about to open, is English and light. The test is after ImageVisualCompare's (its ADR 0061).
+    /// </summary>
+    [Fact]
+    public Task R011_TheScrollBarHasNoMenu()
+        => _sta.InvokeAsync(async () =>
+        {
+            var vm = new MainViewModel();
+            var window = new MainWindow(vm);
+            await List(vm);
+            ScrollBar bar = Assert.Single(Rendered.Drawn(Rendered.Render(window, 900, 560)).OfType<ScrollBar>());
+
+            var opening = (ContextMenuEventArgs)Activator.CreateInstance(typeof(ContextMenuEventArgs),
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, [bar, true], null)!;
+            opening.RoutedEvent = ContextMenuService.ContextMenuOpeningEvent;
+            bar.RaiseEvent(opening);
+
+            Assert.Null(bar.ContextMenu);
+        });
+
+    /// <summary>The text field's menu is the window's own, in its language and its colours: WPF's is in English
+    /// whatever the window speaks.</summary>
+    [Theory]
+    [InlineData("Romanian", "Decupeaza", "Copiaza", "Lipeste")]
+    [InlineData("English", "Cut", "Copy", "Paste")]
+    public void R011_TheTextFieldsMenuIsInTheWindowsLanguage(string language, params string[] items)
+        => _sta.Invoke(() =>
+        {
+            using IDisposable _ = new SpokenLanguage(Enum.Parse<UiLanguage>(language));
+            var window = new MainWindow(new MainViewModel());
+            ContextMenu menu = Assert.IsType<ContextMenu>(window.OwnField.ContextMenu);
+
+            MenuItem[] all = menu.Items.Cast<MenuItem>().ToArray();
+            Assert.Equal(items, all.Select(i => i.Header));
+            Assert.Equal([ApplicationCommands.Cut, ApplicationCommands.Copy, ApplicationCommands.Paste], all.Select(i => i.Command));
+            // They act on the field the menu was opened over.
+            menu.PlacementTarget = window.OwnField;
+            menu.Measure(new Size(400, 400));   // its items find their menu once it is laid out, as when it opens
+            menu.Arrange(new Rect(menu.DesiredSize));
+            menu.UpdateLayout();
+            menu.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);
+            Assert.All(all, i => Assert.Same(window.OwnField, i.CommandTarget));
+            Assert.All(items, i => Assert.Contains(i, Rendered.Texts(menu)));
+
+            // Cut and Copy wait for a selection. Nothing is copied here: the clipboard is the user's.
+            void AskAgain()
+            {
+                CommandManager.InvalidateRequerySuggested();
+                menu.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            }
+
+            AskAgain();
+            Assert.Equal((false, false), (all[0].IsEnabled, all[1].IsEnabled));
+            window.OwnField.SelectAll();
+            AskAgain();
+            Assert.Equal((true, true), (all[0].IsEnabled, all[1].IsEnabled));
+            Assert.Equal("#FF2B2B2F", menu.Background.ToString(System.Globalization.CultureInfo.InvariantCulture));
         });
 
     /// <summary>A list draws only the rows on the screen: a folder of thousands opens as fast.</summary>

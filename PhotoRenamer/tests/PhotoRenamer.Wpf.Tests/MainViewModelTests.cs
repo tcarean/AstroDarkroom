@@ -69,6 +69,7 @@ public class MainViewModelTests
     [Theory]
     [InlineData("", "Scrie un text.")]
     [InlineData("tabara/2026", "Un nume de fisier nu poate avea \\ / : * ? \" < > |")]
+    [InlineData("nul. tabara", "Windows pastreaza numele dinaintea punctului pentru un dispozitiv")]
     public Task R005_ABadTextEmptiesTheListAndTurnsTheButtonOff(string typed, string reason)
         => _sta.InvokeAsync(async () =>
         {
@@ -171,6 +172,19 @@ public class MainViewModelTests
             await vm.PutBack();
             Assert.Equal((Screen.List, false), (vm.Screen, vm.CanPutBack));
         });
+
+    /// <summary>The new name is shown for a photo that has it on the disk, whatever happened to its <c>.xmp</c> file.</summary>
+    [Fact]
+    public void R010_ARowShowsTheNewNameOnlyOfAPhotoThatHasIt()
+    {
+        var planned = new PlannedPhoto(new Photo("a.jpg", new PhotoDate(null, DateSource.None, null), ["a.jpg.xmp"]), "x_", PlanStatus.WillRename);
+        var photo = new NameChange("a.jpg", "x_a.jpg");
+        var xmp = new NameChange("a.jpg.xmp", "x_a.jpg.xmp");
+
+        Assert.Equal("x_a.jpg", new PhotoRow(new PhotoResult(planned, Outcome.HalfRenamed, [photo], RenameFailure.OpenElsewhere, OnXmp: true)).NewName);
+        Assert.Null(new PhotoRow(new PhotoResult(planned, Outcome.HalfRenamed, [xmp], RenameFailure.OpenElsewhere, OnXmp: true)).NewName);
+        Assert.Null(new PhotoRow(new PhotoResult(planned, Outcome.NotPutBack, [xmp], RenameFailure.OpenElsewhere, OnXmp: true)).NewName);
+    }
 
     /// <summary>Nothing renamed, nothing to put back: no button.</summary>
     [Fact]

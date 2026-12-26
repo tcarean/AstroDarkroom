@@ -72,19 +72,27 @@ internal sealed record PhotoFolder(
     /// <returns>What the folder holds.</returns>
     internal static PhotoFolder Read(string path, IProgress<PhotoProgress>? progress, CancellationToken cancel)
     {
-        var clock = Stopwatch.StartNew();
         string full = Path.GetFullPath(path);
-        FileSystemInfo[] entries;
         try
         {
-            entries = new DirectoryInfo(full).GetFileSystemInfos();
+            return ReadAll(full, progress, cancel);
         }
-        catch (Exception e)
+        catch (Exception e) when (e is not OperationCanceledException)
         {
             Log.Warn(e, "folder " + LogText.Text(full) + " cannot be read");
             throw;
         }
+    }
 
+    /// <summary>The reading itself, without the line of its failure.</summary>
+    /// <param name="full">The folder's full path.</param>
+    /// <param name="progress">Told after each photo; null for nobody.</param>
+    /// <param name="cancel">Stops the reading between two photos, with an <see cref="OperationCanceledException"/>.</param>
+    /// <returns>What the folder holds.</returns>
+    private static PhotoFolder ReadAll(string full, IProgress<PhotoProgress>? progress, CancellationToken cancel)
+    {
+        var clock = Stopwatch.StartNew();
+        FileSystemInfo[] entries = new DirectoryInfo(full).GetFileSystemInfos();
         FileInfo[] files = entries.OfType<FileInfo>().OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase).ToArray();
         FileInfo[] photoFiles = files.Where(f => IsPhoto(f.Name)).ToArray();
         ILookup<string, string> xmp = TieXmp(photoFiles.Select(f => f.Name).ToArray(), files.Select(f => f.Name));
@@ -104,7 +112,7 @@ internal sealed record PhotoFolder(
                 cancel.ThrowIfCancellationRequested();
             }
 
-            PhotoDate date = PhotoDateReader.Read(f.FullName, f.LastWriteTime);
+            PhotoDate date = PhotoDateReader.Read(f.FullName, ModifiedOf(f));
             photos.Add(new Photo(f.Name, date, xmp[f.Name].ToArray()));
             if (!date.IsCertain)
             {
@@ -120,6 +128,55 @@ internal sealed record PhotoFolder(
                  + LogText.Int(photos.Count(p => p.Date.Source == DateSource.None)) + " with none");
         return new PhotoFolder(full, photos, entries.Select(e => e.Name).ToHashSet(StringComparer.OrdinalIgnoreCase),
                                others, entries.Length - files.Length);
+    }
+
+    /// <summary>When a file was last modified.</summary>
+    /// <param name="file">The file, as the folder's listing gave it.</param>
+    /// <returns>The local time; null when the disk holds one past the year 9999, which .NET cannot give.</returns>
+    private static DateTime? ModifiedOf(FileInfo file)
+    {
+        try
+        {
+            return file.LastWriteTime;
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The same folder with the <c>.xmp</c> files that were written in it since, each tied to its
+    /// photo (ADR 0010). Only the folder's names are read again; what else is new in it is left out.
+    /// Throws nothing: a folder that cannot be listed gives itself back, and the log says why.
+    /// </summary>
+    /// <returns>The folder, the new files among its names and after the other <c>.xmp</c> files of their photos.</returns>
+    internal PhotoFolder WithNewXmp()
+    {
+        string[] files;
+        try
+        {
+            files = new DirectoryInfo(FullPath).GetFiles().Select(f => f.Name).Order(StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+        catch (Exception e)
+        {
+            Log.Warn(e, "folder " + LogText.Text(FullPath) + " cannot be listed again for new .xmp files");
+            return this;
+        }
+
+        ILookup<string, string> written = TieXmp(files.Where(IsPhoto).ToArray(), files.Where(f => !Names.Contains(f)));
+        string[] added = Photos.SelectMany(p => written[p.Name]).ToArray();
+        if (added.Length == 0)
+        {
+            return this;
+        }
+
+        Log.Info("written since the folder was read: " + string.Join(", ", added.Select(LogText.Text)));
+        return this with
+        {
+            Photos = Photos.Select(p => p with { Xmp = [.. p.Xmp, .. written[p.Name]] }).ToArray(),
+            Names = Names.Concat(added).ToHashSet(StringComparer.OrdinalIgnoreCase),
+        };
     }
 
     /// <summary>The same folder after some of its files changed their names; nothing is read again.</summary>

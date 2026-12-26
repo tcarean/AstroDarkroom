@@ -234,6 +234,26 @@ public class RenamerTests
         Assert.Matches(@"^rename stopped by the user: 2 renamed, 2 not, in \d+ ms$", log.Messages[^1]);
     }
 
+    /// <summary>A name that Windows reads as a device, <c>nul</c> here, never reaches it, whoever asks for
+    /// it: <c>File.Move</c> would copy the photo into the device and delete the photo.</summary>
+    [Fact]
+    public void R008_ANameThatIsADeviceLosesNoPhoto()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg", "b.jpg");
+        var before = Snapshot(ws);
+        PhotoFolder folder = PhotoFolder.Read(ws.Dir, null, CancellationToken.None);
+        // The prefix refuses such a text (R-005), so the change of name is given to the way back.
+        PhotoResult[] rows = folder.Photos.Select(p => new PhotoResult(new PlannedPhoto(p, "x_", PlanStatus.WillRename), Outcome.Renamed,
+            [new NameChange(p.Name == "a.jpg" ? "nul._a.jpg" : "c.jpg", p.Name)])).ToArray();
+
+        RenameResult result = PutBack(new RenameResult(folder, rows, putBack: false));
+
+        AssertOnlyTheNamesChanged(before, ws, ("b.jpg", "c.jpg"));
+        Assert.Equal((1, 1), (result.Succeeded, result.Failed));
+        Assert.Equal("Nu s-a putut: eroarea Windows 123", Texts.Status(result.Rows[0]));
+    }
+
     [Fact]
     public void R012_TheRenameSaysHowManyAreDone()
     {
@@ -327,7 +347,115 @@ public class RenamerTests
         AssertOnlyTheNamesChanged(before, ws);
     }
 
+    /// <summary>The other half: the photo is given its old name back, and an <c>.xmp</c> file that had
+    /// changed cannot be. The row says what is on the disk.</summary>
+    [Fact]
+    public void R009_AnXmpFileThatCannotBeTakenBackIsSaidAsItIs()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg");
+        ws.WriteFile("a.jpg.xmp", [1]);
+        ws.WriteFile("a.xmp", [2]);
+        var before = Snapshot(ws);
+        RenamePlan plan = Plan(ws);
+        FileStream? xmp = null;
+        RenameResult result;
+        using (HoldOpen(ws.FilePath("a.xmp")))
+        using (var log = LogCapture.Start())
+        {
+            log.At("renamed a.jpg.xmp ", () => xmp = HoldOpen(ws.FilePath("20260812_a.jpg.xmp")));
+            result = Rename(plan);
+        }
+
+        Assert.NotNull(xmp);
+        xmp.Dispose();
+        AssertOnlyTheNamesChanged(before, ws, ("a.jpg.xmp", "20260812_a.jpg.xmp"));
+        Assert.Equal(["a.jpg: Neredenumita, dar fisierul .xmp da"], Said(result));
+        Assert.False(result.Rows[0].HasNewName);
+
+        PutBack(result);
+        AssertOnlyTheNamesChanged(before, ws);
+    }
+
+    /// <summary>A photo editor writes an <c>.xmp</c> file while the list is on the screen: it goes with its
+    /// photo (ADR 0010), the one of a photo that keeps its name stays, and the way back takes it along.</summary>
+    [Fact]
+    public void R009_AnXmpFileWrittenAfterTheListGoesWithItsPhoto()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.CR2", "a.JPG", "b.jpg", "20260812_c.jpg");
+        ws.WriteFile("b.jpg.xmp", [1]);
+        RenamePlan plan = Plan(ws);
+        ws.WriteFile("a.CR2.xmp", [2]);
+        ws.WriteFile("a.xmp", [3]);            // of the raw photo, not of the JPG
+        ws.WriteFile("b.xmp", [4]);            // a second one
+        ws.WriteFile("20260812_c.jpg.xmp", [5]);
+        ws.WriteFile("d.xmp", [6]);            // of no photo
+        var before = Snapshot(ws);
+
+        RenameResult result = Rename(plan);
+
+        AssertOnlyTheNamesChanged(before, ws, ("a.CR2", "20260812_a.CR2"), ("a.CR2.xmp", "20260812_a.CR2.xmp"), ("a.xmp", "20260812_a.xmp"),
+            ("a.JPG", "20260812_a.JPG"), ("b.jpg", "20260812_b.jpg"), ("b.jpg.xmp", "20260812_b.jpg.xmp"), ("b.xmp", "20260812_b.xmp"));
+        Assert.Equal((3, 0), (result.Succeeded, result.Failed));
+        Assert.Equal(2, result.Rows.Single(r => r.Planned.Photo.Name == "a.CR2").Planned.Photo.Xmp.Count);
+
+        RenameResult back = PutBack(result);
+
+        AssertOnlyTheNamesChanged(before, ws);
+        Assert.Equal(["a.CR2.xmp", "a.xmp"], back.Folder.Photos.Single(p => p.Name == "a.CR2").Xmp);
+        Assert.Contains("a.xmp", back.Folder.Names);
+    }
+
+    /// <summary>Both or neither holds for it too: open in the editor that wrote it, it keeps the photo's name.</summary>
+    [Fact]
+    public void R009_AnXmpFileWrittenAfterTheListKeepsThePhotosNameWhenItCannotBeRenamed()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg");
+        RenamePlan plan = Plan(ws);
+        ws.WriteFile("a.jpg.xmp", [1]);
+        var before = Snapshot(ws);
+
+        RenameResult result;
+        using (HoldOpen(ws.FilePath("a.jpg.xmp")))
+        {
+            result = Rename(plan);
+        }
+
+        AssertOnlyTheNamesChanged(before, ws);
+        Assert.Equal(["a.jpg: Neredenumita: .xmp e deschis in alt program"], Said(result));
+    }
+
     // ---------------------------------------------------------------- R-010: the old names back
+
+    /// <summary>The editor opened the renamed photo and wrote an <c>.xmp</c> file by its new name: the way
+    /// back gives it the photo's old name too, at the second try when the first one fails (ADR 0010).</summary>
+    [Fact]
+    public void R010_AnXmpFileWrittenAfterTheRenameGoesBackWithItsPhoto()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg", "b.jpg");
+        ws.WriteFile("b.jpg.xmp", [1]);
+        RenameResult renamed = Rename(Plan(ws));
+        ws.WriteFile("20260812_a.jpg.xmp", [2]);
+        ws.WriteFile("20260812_b.xmp", [3]);
+        var before = Snapshot(ws);
+
+        RenameResult back;
+        using (HoldOpen(ws.FilePath("20260812_a.jpg.xmp")))
+        {
+            back = PutBack(renamed);
+        }
+
+        AssertOnlyTheNamesChanged(before, ws, ("20260812_b.jpg", "b.jpg"), ("20260812_b.jpg.xmp", "b.jpg.xmp"), ("20260812_b.xmp", "b.xmp"));
+        Assert.Equal(["a.jpg: Nu s-a putut: .xmp e deschis in alt program", "b.jpg: Are din nou numele vechi"], Said(back));
+
+        RenameResult again = PutBack(back);
+        Assert.Equal(["a.jpg", "a.jpg.xmp", "b.jpg", "b.jpg.xmp", "b.xmp"], Snapshot(ws).Keys.Order(StringComparer.Ordinal));
+        Assert.False(again.CanPutBack);
+        Assert.Equal(["a.jpg.xmp"], again.Folder.Photos[0].Xmp);
+    }
 
     [Fact]
     public void R010_EveryOldNameComesBackAndTheListIsTheOneBefore()
@@ -483,6 +611,40 @@ public class RenamerTests
         Assert.IsType<IOException>(failure.Exception);
         // The names are Info lines: a log at Info still holds the way back (ADR 0003).
         Assert.All(log.Events.Where(e => e.Message.Contains(" -> ", StringComparison.Ordinal) && e != failure), e => Assert.Equal(LogLevel.Info, e.Level));
+    }
+
+    /// <summary>The counts of a second try at the way back are its own, not those of the first one too.</summary>
+    [Fact]
+    public void R016_ASecondTryCountsItsOwnPhotos()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg", "b.jpg", "c.jpg");
+        RenameResult back = Rename(Plan(ws));
+        using (HoldOpen(ws.FilePath("20260812_a.jpg")))
+        {
+            back = PutBack(back);   // b and c are back
+        }
+
+        using var log = LogCapture.Start();
+        PutBack(back);
+
+        Assert.Equal("putting back the old names of 1 photos in " + ws.Dir, log.Messages[0]);
+        Assert.Matches(@"^putting back done: 1 put back, 0 not, in \d+ ms$", log.Messages[^1]);
+    }
+
+    /// <summary>The <c>.xmp</c> files that go along though the list did not have them are named (ADR 0010).</summary>
+    [Fact]
+    public void R016_AnXmpFileWrittenAfterTheListIsALine()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg");
+        RenamePlan plan = Plan(ws);
+        ws.WriteFile("a.jpg.xmp", [1]);
+        using var log = LogCapture.Start();
+
+        Rename(plan);
+
+        Assert.Contains("written since the folder was read: a.jpg.xmp", log.Messages);
     }
 
     [Fact]

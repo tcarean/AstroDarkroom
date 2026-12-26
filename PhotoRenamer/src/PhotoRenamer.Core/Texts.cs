@@ -150,6 +150,8 @@ internal static class Texts
                                             + string.Join(' ', Prefix.Forbidden.AsEnumerable()),
         PrefixProblem.ControlCharacter => T("A file name cannot hold a control character, such as a tab",
                                             "Un nume de fisier nu poate avea un caracter de control, cum e tab"),
+        PrefixProblem.DeviceName => T("Windows keeps the name before the dot for a device",
+                                      "Windows pastreaza numele dinaintea punctului pentru un dispozitiv"),
         _ => "",
     };
 
@@ -174,7 +176,9 @@ internal static class Texts
     {
         Outcome.Untouched => Status(result.Planned.Status),
         Outcome.Renamed => T("Renamed", "Redenumita"),
-        Outcome.HalfRenamed => T("Renamed, but its .xmp file was not", "Redenumita, dar fisierul .xmp nu"),
+        Outcome.HalfRenamed => result.HasNewName
+            ? T("Renamed, but its .xmp file was not", "Redenumita, dar fisierul .xmp nu")
+            : T("Not renamed, but its .xmp file was", "Neredenumita, dar fisierul .xmp da"),
         Outcome.PutBack => T("Has its old name back", "Are din nou numele vechi"),
         // The reason that R-008 words as a sentence of its own.
         Outcome.NotRenamed when result.Failure == RenameFailure.NameTaken => Status(result.OnXmp ? PlanStatus.XmpNameTaken : PlanStatus.NameTaken),

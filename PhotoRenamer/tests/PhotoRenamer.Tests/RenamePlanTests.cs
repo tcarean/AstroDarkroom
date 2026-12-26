@@ -121,6 +121,48 @@ public class RenamePlanTests
         Assert.Equal(words, Texts.Problem(found));
     }
 
+    /// <summary>What Windows reads as a device, whatever follows the first dot: a photo renamed so would
+    /// go to the device and be lost.</summary>
+    [Theory]
+    [InlineData("nul.")]
+    [InlineData("nul. camp")]
+    [InlineData("  NUL .x")]
+    [InlineData("nul._")]
+    [InlineData("con.a.b")]
+    [InlineData("Prn.")]
+    [InlineData("aux.1")]
+    [InlineData("com1.")]
+    [InlineData("LPT9.")]
+    [InlineData("com\u00B9.")]
+    [InlineData("lpt\u00B3.")]
+    [InlineData("conin$.")]
+    [InlineData("conout$.")]
+    public void R005_ATextThatNamesADeviceIsRefused(string typed)
+    {
+        Assert.Null(Prefix.FromText(typed, out PrefixProblem problem));
+        Assert.Equal("DeviceName", problem.ToString());
+        Assert.Equal("Windows pastreaza numele dinaintea punctului pentru un dispozitiv", Texts.Problem(problem));
+    }
+
+    /// <summary>A device's name without a dot after it, or as a part of a word, is a text like any other.</summary>
+    [Theory]
+    [InlineData("nul")]
+    [InlineData("con_")]
+    [InlineData("null.")]
+    [InlineData("a.nul.b")]
+    [InlineData("com10.")]
+    [InlineData("com0.")]
+    [InlineData("aux-1.2")]
+    [InlineData(".nul")]
+    [InlineData("com.")]
+    public void R005_ATextThatOnlyLooksLikeADeviceIsTaken(string typed)
+    {
+        Prefix prefix = Text(typed);
+        // Windows agrees: the new name stays in the folder.
+        string path = Path.Combine(@"E:\Poze", prefix.Text + "DSC_0141.NEF");
+        Assert.Equal(path, Path.GetFullPath(path));
+    }
+
     /// <summary>Each character the message names is refused, and they are all of those Windows itself refuses.</summary>
     [Fact]
     public void R005_EveryCharacterWindowsRefusesIsRefused()

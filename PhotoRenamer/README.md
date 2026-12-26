@@ -54,8 +54,9 @@ list before you press the button. Films and all other files keep their names.
 
 An `.xmp` file, where darktable, Lightroom and Camera Raw keep the edits of a photo, is renamed with its
 photo: `IMG_7278.CR2` with `IMG_7278.CR2.xmp`, or with `IMG_7278.xmp`. The two are renamed together or not
-at all. Two other files that darktable can make are not recognised and keep their names: the one of a
-second version of a photo (`IMG_7278_01.CR2.xmp`) and the one ending in `.dtdata`.
+at all, also when the program wrote the `.xmp` file after the list came up. Two other files that
+darktable can make are not recognised and keep their names: the one of a second version of a photo
+(`IMG_7278_01.CR2.xmp`) and the one ending in `.dtdata`.
 
 ## When a photo keeps its name
 

@@ -34,7 +34,7 @@ The configuration is set before any logger exists: a logger made first would let
 | `Process` | the first line, the last one, a crash |
 | `App` | the language and the folder of the command line; a `--lang` not understood |
 | `Window` | a folder picked, About, a close held during a rename |
-| `PhotoFolder` | the folder with its counts, each date that is not certain with the reason, the time |
+| `PhotoFolder` | the folder with its counts, each date that is not certain with the reason, the time; what ended the reading; the `.xmp` files written since |
 | `Renamer` | the prefix with the counts of each status, a line per name changed or put back, each failure with its exception, the outcome |
 
 A name changed or put back is an `Info` line, written as it happens, so the log holds the way back even

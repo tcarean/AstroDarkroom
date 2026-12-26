@@ -44,9 +44,9 @@ internal static partial class PhotoDateReader
     /// says what went wrong.
     /// </summary>
     /// <param name="path">The photo's full path.</param>
-    /// <param name="modified">The file's modified date, local time, as the folder's listing gave it.</param>
+    /// <param name="modified">The file's modified date, local time, as the folder's listing gave it; null when what it gave is no date.</param>
     /// <returns>The date and where it comes from.</returns>
-    internal static PhotoDate Read(string path, DateTime modified)
+    internal static PhotoDate Read(string path, DateTime? modified)
     {
         List<string> passedOver = [];
         IReadOnlyList<MetadataExtractor.Directory> directories = [];
@@ -81,12 +81,12 @@ internal static partial class PhotoDateReader
 
         // What the library found damaged, beside the fields it could still read.
         passedOver.AddRange(directories.SelectMany(d => d.Errors.Select(e => d.Name + ": " + OneLine(e))));
-        if (modified.Year >= PhotoDate.FirstYear)
+        if (modified is { Year: >= PhotoDate.FirstYear })
         {
             return new PhotoDate(modified, DateSource.FileModified, Join(passedOver));
         }
 
-        passedOver.Add("the file's modified date is " + LogText.Date(modified));
+        passedOver.Add("the file's modified date is " + (modified is null ? "no date" : LogText.Date(modified)));
         return new PhotoDate(null, DateSource.None, Join(passedOver));
     }
 

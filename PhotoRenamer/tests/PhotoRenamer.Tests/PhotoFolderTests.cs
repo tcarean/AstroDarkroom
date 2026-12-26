@@ -15,6 +15,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 using NLog;
 using PhotoRenamer.Core;
 
@@ -108,6 +110,32 @@ public class PhotoFolderTests
 
         Assert.Equal(["2026-08-12 23:50:00", "2026-08-13 00:05:00", "2026-09-03 21:14:00"], folder.Photos.Select(p => LogText.Date(p.Date.Taken)));
         Assert.Equal([true, true, false], folder.Photos.Select(p => p.Date.IsCertain));
+    }
+
+    /// <summary>Sets a file's modified time as Windows counts it, past what a .NET date can hold.</summary>
+    [DllImport("kernel32.dll", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetFileTime(SafeFileHandle file, IntPtr created, IntPtr accessed, in long modified);
+
+    /// <summary>A modified time that is no date, the year 30828 of a damaged file, is a date the photo
+    /// does not have: the photo says so and the others are listed all the same.</summary>
+    [Fact]
+    public void R003_AModifiedTimeThatIsNoDateIsPassedOver()
+    {
+        using var ws = new TempWorkspace();
+        ws.WriteFile("a.jpg", PhotoFiles.Jpeg("2026:08:12 23:50:00"));
+        ws.WriteFile("b.jpg", PhotoFiles.Jpeg());
+        ws.WriteFile("c.jpg", PhotoFiles.Jpeg("2026:08:12 23:55:00"));
+        foreach (string name in new[] { "a.jpg", "b.jpg" })
+        {
+            using SafeFileHandle file = File.OpenHandle(ws.FilePath(name), FileMode.Open, FileAccess.Write);
+            Assert.True(SetFileTime(file, IntPtr.Zero, IntPtr.Zero, long.MaxValue));
+        }
+
+        PhotoFolder folder = Read(ws.Dir);
+
+        Assert.Equal([DateSource.DateTimeOriginal, DateSource.None, DateSource.DateTimeOriginal], folder.Photos.Select(p => p.Date.Source));
+        Assert.Equal("no EXIF; the file's modified date is no date", folder.Photos[1].Date.Why);
     }
 
     // ---------------------------------------------------------------- R-009: the .xmp files
@@ -227,5 +255,20 @@ public class PhotoFolderTests
         Assert.Equal(LogLevel.Warn, line.Level);
         Assert.Equal("folder " + ws.FilePath("gone") + " cannot be read", line.Message);
         Assert.IsType<DirectoryNotFoundException>(line.Exception);
+    }
+
+    /// <summary>Whatever ends the reading, after the listing too, is in the log once, with its exception.</summary>
+    [Fact]
+    public void R016_AFailureAfterTheListingIsLoggedToo()
+    {
+        using var ws = new TempWorkspace();
+        Files(ws, "a.jpg");
+        using var log = LogCapture.Start();
+
+        Assert.Throws<InvalidOperationException>(() => PhotoFolder.Read(ws.Dir, new Told(_ => throw new InvalidOperationException("a defect")), CancellationToken.None));
+
+        LogCapture.Captured line = Assert.Single(log.Events, e => e.Level >= LogLevel.Warn);
+        Assert.Equal("folder " + ws.Dir + " cannot be read", line.Message);
+        Assert.IsType<InvalidOperationException>(line.Exception);
     }
 }

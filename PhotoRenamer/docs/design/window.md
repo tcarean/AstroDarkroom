@@ -17,7 +17,12 @@ The rows are `PhotoRowTemplate` in `Theme/Dark.xaml`; the headings repeat its fo
 draws in) and its dot; the date takes 136; the two names share the rest, 22 to 30, which leaves the new
 name 217 at the smallest window: `sesiunea1_20260812_DSC_0139.NEF` just fits. The list's own template
 lays the scroll bar over the right edge of the rows, which keep 12 for it, so the columns do not move
-when it comes and goes. Only the visible rows are drawn.
+when it comes and goes. The bar is 17 wide, not the 11 of its style, since WPF's own minimum wins, as in
+the siblings; the thumb one sees is its middle 11, and the widest status ends where that starts. Only
+the visible rows are drawn.
+
+A right click has a menu of the window's own on the text field and none on a scroll bar: the ones WPF
+gives by itself are in English and light (R-011).
 
 The two radio buttons have no `GroupName`: the view-model keeps `ByDay` and `ByText` opposite. A name
 would also tie together the buttons of every window the tests make, since WPF groups windows that are

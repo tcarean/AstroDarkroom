@@ -28,10 +28,14 @@ internal static class Renamer
 {
     private static readonly Logger Log = LogManager.GetLogger("Renamer");
 
+    /// <summary>The HRESULT of ERROR_INVALID_NAME, 123.</summary>
+    private const int InvalidName = unchecked((int)0x8007007B);
+
     /// <summary>
-    /// Renames the photos of a list in their folder, each with its <c>.xmp</c> files or not at all.
-    /// A photo that cannot be renamed keeps its name, and the others go on. Throws nothing for a
-    /// file; the log has a line for each name changed, written as it happens.
+    /// Renames the photos of a list in their folder, each with its <c>.xmp</c> files or not at all,
+    /// those written since the list was made included (ADR 0010). A photo that cannot be renamed
+    /// keeps its name, and the others go on. Throws nothing for a file; the log has a line for each
+    /// name changed, written as it happens.
     /// </summary>
     /// <param name="plan">The list.</param>
     /// <param name="progress">Told after each photo; null for nobody.</param>
@@ -46,15 +50,18 @@ internal static class Renamer
             Log.Debug(LogText.Text(row.Photo.Name) + " keeps its name: " + row.Status);
         }
 
-        Work[] work = plan.Rows.Select(row => new Work(
+        PhotoFolder folder = plan.Folder.WithNewXmp();
+        Dictionary<string, Photo> photos = folder.Photos.ToDictionary(p => p.Name, StringComparer.Ordinal);
+        Work[] work = plan.Rows.Select(row => row with { Photo = photos[row.Photo.Name] }).Select(row => new Work(
             new PhotoResult(row, Outcome.Untouched, []),
             row.WillBeRenamed ? row.Photo.Xmp.Prepend(row.Photo.Name).Select(n => new NameChange(n, row.Prefix + n)).ToArray() : [])).ToArray();
-        return Run(plan.Folder, work, putBack: false, progress, stop);
+        return Run(folder, work, putBack: false, progress, stop);
     }
 
     /// <summary>
     /// Gives every file a rename changed its old name back, under the same rules: a photo and its
-    /// <c>.xmp</c> files together or not at all, nothing overwritten, a failure said and passed.
+    /// <c>.xmp</c> files together or not at all, nothing overwritten, a failure said and passed. An
+    /// <c>.xmp</c> file written since for the photo's new name gets the old one too (ADR 0010).
     /// </summary>
     /// <param name="result">What a rename left, or an earlier try at putting the names back.</param>
     /// <param name="progress">Told after each photo; null for nobody.</param>
@@ -62,10 +69,36 @@ internal static class Renamer
     /// <returns>What happened to each photo; <see cref="RenameResult.CanPutBack"/> says whether there is something left to try.</returns>
     internal static RenameResult PutBack(RenameResult result, IProgress<PhotoProgress>? progress, CancellationToken stop)
     {
-        Work[] work = result.Rows.Select(row => new Work(row, row.Changed.Select(c => new NameChange(c.To, c.From)).ToArray())).ToArray();
-        Log.Info("putting back the old names of " + LogText.Int(work.Count(w => w.Changes.Length > 0)) + " photos in "
+        Log.Info("putting back the old names of " + LogText.Int(result.Rows.Count(r => r.Changed.Count > 0)) + " photos in "
                  + LogText.Text(result.Folder.FullPath));
-        return Run(result.Folder, work, putBack: true, progress, stop);
+        PhotoFolder folder = result.Folder.WithNewXmp();
+        Dictionary<string, Photo> photos = folder.Photos.ToDictionary(p => p.Name, StringComparer.Ordinal);
+        Work[] work = result.Rows.Select(row => WithNewXmp(row, photos, result.Folder.Names))
+            .Select(row => new Work(row, row.Changed.Select(c => new NameChange(c.To, c.From)).ToArray())).ToArray();
+        return Run(folder, work, putBack: true, progress, stop);
+    }
+
+    /// <summary>
+    /// A renamed photo with the <c>.xmp</c> files written since for its new name, as if the rename had
+    /// changed them too: their old names are those without the photo's prefix.
+    /// </summary>
+    /// <param name="row">What the rename left of the photo.</param>
+    /// <param name="photos">The folder's photos by the names they have now, the new files among their <c>.xmp</c> files.</param>
+    /// <param name="before">The names the folder had after the rename.</param>
+    /// <returns>The same row when there is no such file, or when the photo has its old name.</returns>
+    private static PhotoResult WithNewXmp(PhotoResult row, Dictionary<string, Photo> photos, IReadOnlySet<string> before)
+    {
+        if (row.Changed.FirstOrDefault(c => c.From == row.Planned.Photo.Name) is not { } photo || !photos.TryGetValue(photo.To, out Photo? now))
+        {
+            return row;
+        }
+
+        NameChange[] written = now.Xmp.Where(x => !before.Contains(x)).Select(x => new NameChange(x[(photo.To.Length - photo.From.Length)..], x)).ToArray();
+        return written.Length == 0 ? row : row with
+        {
+            Planned = row.Planned with { Photo = row.Planned.Photo with { Xmp = [.. row.Planned.Photo.Xmp, .. written.Select(c => c.From)] } },
+            Changed = [.. row.Changed, .. written],
+        };
     }
 
     /// <summary>One photo of a run.</summary>
@@ -91,7 +124,7 @@ internal static class Renamer
         var clock = Stopwatch.StartNew();
         var rows = new List<PhotoResult>();
         var changed = new List<NameChange>();
-        int done = 0, total = work.Count(w => w.Changes.Length > 0);
+        int done = 0, succeeded = 0, total = work.Count(w => w.Changes.Length > 0);
         bool stopped = false;
         progress?.Report(new PhotoProgress(0, total));
         foreach (Work photo in work)
@@ -111,15 +144,15 @@ internal static class Renamer
 
             Attempt attempt = ChangeTogether(folder.FullPath, photo.Changes, putBack);
             changed.AddRange(attempt.InEffect);
+            succeeded += attempt.Error is null ? 1 : 0;
             rows.Add(ResultOf(photo, attempt, putBack));
             progress?.Report(new PhotoProgress(++done, total));
         }
 
-        var result = new RenameResult(folder.WithNames(changed), rows, putBack);
         Log.Info((putBack ? "putting back" : "rename") + (stopped ? " stopped by the user: " : " done: ")
-                 + LogText.Int(result.Succeeded) + (putBack ? " put back, " : " renamed, ")
-                 + LogText.Int(result.Failed) + " not, in " + LogText.Ms(clock.ElapsedMilliseconds));
-        return result;
+                 + LogText.Int(succeeded) + (putBack ? " put back, " : " renamed, ")
+                 + LogText.Int(total - succeeded) + " not, in " + LogText.Ms(clock.ElapsedMilliseconds));
+        return new RenameResult(folder.WithNames(changed), rows, putBack);
     }
 
     /// <summary>What a run did to one photo.</summary>
@@ -200,7 +233,23 @@ internal static class Renamer
     /// <param name="folder">The folder's full path.</param>
     /// <param name="change">The two names.</param>
     private static void Change(string folder, NameChange change)
-        => File.Move(Path.Combine(folder, change.From), Path.Combine(folder, change.To), overwrite: false);
+        => File.Move(FileOf(folder, change.From), FileOf(folder, change.To), overwrite: false);
+
+    /// <summary>
+    /// The full path of a file of the folder. Throws for a name that Windows reads as a device, such
+    /// as <c>nul.jpg</c>: to such a name <c>File.Move</c> copies the photo and then deletes it. The
+    /// prefix refuses it before (R-005); this holds whatever name comes.
+    /// </summary>
+    /// <param name="folder">The folder's full path.</param>
+    /// <param name="name">The file's name.</param>
+    /// <returns>The path.</returns>
+    private static string FileOf(string folder, string name)
+    {
+        string path = Path.Combine(folder, name);
+        return Path.GetFullPath(path).StartsWith(@"\\.\", StringComparison.Ordinal)
+            ? throw new IOException("Windows reads " + LogText.Text(name) + " as a device, not as a file of the folder", InvalidName)
+            : path;
+    }
 
     /// <summary>What Windows' refusal means.</summary>
     /// <param name="e">What the change of name threw.</param>

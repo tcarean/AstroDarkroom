@@ -54,7 +54,7 @@ public sealed class PhotoRow
     /// <summary>A line after a rename, or after the old names were put back.</summary>
     /// <param name="row">What happened to the photo.</param>
     internal PhotoRow(PhotoResult row)
-        : this(row.Planned, row.Changed.Count > 0 ? row.Planned.Prefix : null, Texts.Status(row), row.Outcome switch
+        : this(row.Planned, row.HasNewName ? row.Planned.Prefix : null, Texts.Status(row), row.Outcome switch
         {
             Outcome.Untouched => ToneOf(row.Planned.Status),
             Outcome.Renamed or Outcome.PutBack => RowTone.Done,

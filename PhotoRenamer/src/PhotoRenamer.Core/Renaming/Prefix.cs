@@ -33,6 +33,9 @@ internal enum PrefixProblem
 
     /// <summary>It has a control character, such as a tab.</summary>
     ControlCharacter,
+
+    /// <summary>What stands before its first dot is a name Windows keeps for a device, such as <c>nul</c>.</summary>
+    DeviceName,
 }
 
 /// <summary>
@@ -43,6 +46,15 @@ internal sealed class Prefix
 {
     /// <summary>The characters Windows keeps out of file names, beside the control characters.</summary>
     internal const string Forbidden = "\\/:*?\"<>|";
+
+    /// <summary>
+    /// The names Windows keeps for its devices; COM1 to COM9 and LPT1 to LPT9 are added to them, a
+    /// superscript 1, 2 or 3 included. Followed by a dot and anything else, each one is still the
+    /// device: a photo renamed to <c>nul._a.jpg</c> goes to the device and is lost.
+    /// </summary>
+    private static readonly HashSet<string> Devices = new(
+        new[] { "COM", "LPT" }.SelectMany(port => "123456789\u00B9\u00B2\u00B3".Select(n => port + n)).Concat(["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"]),
+        StringComparer.OrdinalIgnoreCase);
 
     /// <summary>How the day is written.</summary>
     private const string DayFormat = "yyyyMMdd";
@@ -79,6 +91,7 @@ internal sealed class Prefix
         problem = text.TrimEnd('_').Length == 0 ? PrefixProblem.Empty
             : text.Any(char.IsControl) ? PrefixProblem.ControlCharacter
             : text.Any(Forbidden.Contains) ? PrefixProblem.ForbiddenCharacter
+            : text.IndexOf('.') is > 0 and var dot && Devices.Contains(text[..dot].TrimEnd(' ')) ? PrefixProblem.DeviceName
             : PrefixProblem.None;
         return problem != PrefixProblem.None ? null
             : new Prefix(text.EndsWith('_') ? text : text + "_");

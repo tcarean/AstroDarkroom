@@ -131,6 +131,49 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
     </Setter>
   </Style>
 
+  <!-- The menu of a right click, in the tooltips' colours. -->
+  <Style TargetType="ContextMenu">
+    <Setter Property="Background" Value="{StaticResource PanelBg2}" />
+    <Setter Property="Foreground" Value="{StaticResource TextBr}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderBr}" />
+    <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="HasDropShadow" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ContextMenu">
+          <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="0,4">
+            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style TargetType="MenuItem">
+    <Setter Property="Foreground" Value="{StaticResource TextBr}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="MenuItem">
+          <Border x:Name="bd" Background="Transparent" Padding="14,5">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Right" Style="{StaticResource Muted}" Margin="28,0,0,0" Text="{TemplateBinding InputGestureText}" />
+              <ContentPresenter ContentSource="Header" />
+            </DockPanel>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsHighlighted" Value="True">
+              <Setter TargetName="bd" Property="Background" Value="{StaticResource HoverBg}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.4" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <!-- What the keyboard is on: WPF's own dotted black line does not show on a dark window. -->
   <Style x:Key="FocusRing">
     <Setter Property="Control.Template">
@@ -284,7 +327,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
     </Setter>
   </Style>
 
+  <!-- No context menu: a bar whose ContextMenu nothing sets gets WPF's own, light and in English. -->
   <Style TargetType="ScrollBar">
+    <Setter Property="ContextMenu" Value="{x:Null}" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Width" Value="11" />
     <Setter Property="Template">
