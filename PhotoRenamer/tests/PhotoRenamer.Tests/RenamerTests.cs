@@ -15,7 +15,10 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text.RegularExpressions;
 using NLog;
 using PhotoRenamer.Core;
@@ -243,15 +246,70 @@ public class RenamerTests
         Photos(ws, "a.jpg", "b.jpg");
         var before = Snapshot(ws);
         PhotoFolder folder = PhotoFolder.Read(ws.Dir, null, CancellationToken.None);
+        // Windows 11 reads nul._a.jpg as the file it says it is.
+        bool device = !Path.GetFullPath(ws.FilePath("nul._a.jpg")).Equals(ws.FilePath("nul._a.jpg"), StringComparison.OrdinalIgnoreCase);
         // The prefix refuses such a text (R-005), so the change of name is given to the way back.
         PhotoResult[] rows = folder.Photos.Select(p => new PhotoResult(new PlannedPhoto(p, "x_", PlanStatus.WillRename), Outcome.Renamed,
             [new NameChange(p.Name == "a.jpg" ? "nul._a.jpg" : "c.jpg", p.Name)])).ToArray();
 
         RenameResult result = PutBack(new RenameResult(folder, rows, putBack: false));
 
-        AssertOnlyTheNamesChanged(before, ws, ("b.jpg", "c.jpg"));
-        Assert.Equal((1, 1), (result.Succeeded, result.Failed));
-        Assert.Equal("Nu s-a putut: eroarea Windows 123", Texts.Status(result.Rows[0]));
+        AssertOnlyTheNamesChanged(before, ws, ("a.jpg", device ? "a.jpg" : "nul._a.jpg"), ("b.jpg", "c.jpg"));
+        Assert.Equal(device ? (1, 1) : (2, 0), (result.Succeeded, result.Failed));
+        Assert.Equal(device ? "Nu s-a putut: eroarea Windows 123" : "Are din nou numele vechi", Texts.Status(result.Rows[0]));
+    }
+
+    /// <summary>A folder given as a device path, <c>\\.\C:\...</c>, holds files like any other.</summary>
+    [Fact]
+    public void R008_AFolderGivenAsADevicePathIsRenamedToo()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg");
+        var before = Snapshot(ws);
+
+        RenameResult result = Rename(new RenamePlan(PhotoFolder.Read(@"\\.\" + ws.Dir, null, CancellationToken.None), Prefix.Day));
+
+        Assert.Equal((1, 0), (result.Succeeded, result.Failed));
+        AssertOnlyTheNamesChanged(before, ws, ("a.jpg", "20260812_a.jpg"));
+    }
+
+    /// <summary>
+    /// The folder can no longer be listed, so nobody knows whether an <c>.xmp</c> file was written since:
+    /// no name is changed, in either direction, and every photo says why (ADR 0010).
+    /// </summary>
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public void R009_WhenTheFolderCannotBeListedAgainNoNameIsChanged()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg", "b.jpg");
+        RenamePlan plan = Plan(ws);
+        RenameResult renamed = Rename(plan);
+        PutBack(renamed);
+        ws.WriteFile("a.jpg.xmp", [1]);
+        var before = Snapshot(ws);
+        var folder = new DirectoryInfo(ws.Dir);
+        var noList = new FileSystemAccessRule(WindowsIdentity.GetCurrent().User!, FileSystemRights.ListDirectory, AccessControlType.Deny);
+        DirectorySecurity rights = folder.GetAccessControl(AccessControlSections.Access);
+        rights.AddAccessRule(noList);
+        folder.SetAccessControl(rights);
+        RenameResult result, back;
+        try
+        {
+            using var log = LogCapture.Start();
+            result = Rename(plan);
+            back = PutBack(renamed);
+            Assert.Equal(2, log.Events.Count(e => e.Level == LogLevel.Warn && e.Exception is UnauthorizedAccessException));
+        }
+        finally
+        {
+            rights.RemoveAccessRule(noList);
+            folder.SetAccessControl(rights);
+        }
+
+        AssertOnlyTheNamesChanged(before, ws);
+        Assert.Equal(["a.jpg: Neredenumita: Windows nu da voie", "b.jpg: Neredenumita: Windows nu da voie"], Said(result));
+        Assert.Equal((0, 2, true), (back.Succeeded, back.Failed, back.CanPutBack));
     }
 
     [Fact]
@@ -551,6 +609,79 @@ public class RenamerTests
         Assert.Equal(2, back.Rows[0].Changed.Count);
         PutBack(back);
         Assert.Equal(["a.jpg", "a.jpg.xmp", "b.jpg"], Snapshot(ws).Keys.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>
+    /// An <c>.xmp</c> file deleted since does not hold its photo: there is nothing to keep together any
+    /// more. True of one the rename changed and of one that came later; neither is in the list again.
+    /// </summary>
+    [Fact]
+    public void R010_AnXmpFileDeletedSinceDoesNotHoldItsPhoto()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg", "b.jpg");
+        ws.WriteFile("a.jpg.xmp", [1]);
+        var before = Snapshot(ws);
+        RenameResult renamed = Rename(Plan(ws));
+        ws.WriteFile("20260812_b.jpg.xmp", [2]);
+        using (HoldOpen(ws.FilePath("20260812_b.jpg.xmp")))
+        using (HoldOpen(ws.FilePath("20260812_a.jpg")))
+        {
+            renamed = PutBack(renamed);
+            Assert.Equal(0, renamed.Succeeded);
+        }
+
+        File.Delete(ws.FilePath("20260812_a.jpg.xmp"));
+        File.Delete(ws.FilePath("20260812_b.jpg.xmp"));
+        before.Remove("a.jpg.xmp");
+
+        RenameResult back = PutBack(renamed);
+
+        AssertOnlyTheNamesChanged(before, ws);
+        Assert.Equal((2, 0, false), (back.Succeeded, back.Failed, back.CanPutBack));
+        Assert.All(back.Folder.Photos, p => Assert.Empty(p.Xmp));
+        Assert.DoesNotContain(back.Folder.Names, n => n.EndsWith(".xmp", StringComparison.Ordinal));
+        // The list that comes back can be renamed again.
+        Assert.Equal(2, Rename(new RenamePlan(back.Folder, Prefix.Day)).Succeeded);
+    }
+
+    /// <summary>The photo has its old name already and only its <c>.xmp</c> file was left behind; that one is
+    /// deleted: every name is back, with nothing to do.</summary>
+    [Fact]
+    public void R010_WhenOnlyADeletedXmpFileWasLeftEveryNameIsBack()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg", "b.jpg");
+        PhotoFolder folder = PhotoFolder.Read(ws.Dir, null, CancellationToken.None);
+        var planned = new PlannedPhoto(folder.Photos[0] with { Xmp = ["a.jpg.xmp"] }, "x_", PlanStatus.WillRename);
+        var left = new PhotoResult(planned, Outcome.NotPutBack, [new NameChange("a.jpg.xmp", "x_a.jpg.xmp")], RenameFailure.OpenElsewhere, OnXmp: true);
+
+        RenameResult back = PutBack(new RenameResult(folder, [left], putBack: true));
+
+        Assert.Equal((1, 0, false), (back.Succeeded, back.Failed, back.CanPutBack));
+        Assert.Equal(["a.jpg: Are din nou numele vechi"], Said(back));
+    }
+
+    /// <summary>Two files hold the edits of one photo, one by each name: nothing is overwritten and none
+    /// is left behind, so the photo keeps its new name and says why, until one of the two is gone (ADR 0010).</summary>
+    [Fact]
+    public void R010_AnXmpFileWhoseOldNameIsTakenHoldsItsPhotoUntilOneIsGone()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg");
+        RenameResult renamed = Rename(Plan(ws));
+        ws.WriteFile("20260812_a.jpg.xmp", [1]);
+        ws.WriteFile("a.jpg.xmp", [2]);
+        var before = Snapshot(ws);
+
+        RenameResult back = PutBack(renamed);
+
+        AssertOnlyTheNamesChanged(before, ws);
+        Assert.Equal(["a.jpg: Numele vechi al .xmp exista deja"], Said(back));
+
+        File.Delete(ws.FilePath("20260812_a.jpg.xmp"));
+        Assert.False(PutBack(back).CanPutBack);
+        Assert.Equal(["a.jpg", "a.jpg.xmp"], Snapshot(ws).Keys.Order(StringComparer.Ordinal));
     }
 
     // ---------------------------------------------------------------- the words

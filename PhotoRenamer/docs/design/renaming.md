@@ -38,7 +38,9 @@ second gets the changes the first left in effect, turned round.
   refuses a name that is a device once more, wherever it came from.
 - Before anything changes, `PhotoFolder.WithNewXmp` ties the `.xmp` files written since the folder was
   read (ADR 0010). The rename adds them to the photo's changes. The way back adds them to `Changed`, as if
-  the rename had made them, so a try that fails keeps them for the next one.
+  the rename had made them, so a try that fails keeps them for the next one, and takes out of `Changed`
+  the `.xmp` files that are gone. The folder is listed once a run, by `FilesOf`; when that fails, `Run`
+  gives every photo the reason and changes nothing.
 - `ChangeTogether` changes the photo first, then its `.xmp` files. When one fails, `TakeBack` gives the
   ones before it their names back, the last first. That can fail too, when another program opened the
   photo in between: the photo is then `HalfRenamed`, the row says so, and the change stays in

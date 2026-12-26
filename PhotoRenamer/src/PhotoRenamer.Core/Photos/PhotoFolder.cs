@@ -132,38 +132,37 @@ internal sealed record PhotoFolder(
 
     /// <summary>When a file was last modified.</summary>
     /// <param name="file">The file, as the folder's listing gave it.</param>
-    /// <returns>The local time; null when the disk holds one past the year 9999, which .NET cannot give.</returns>
+    /// <returns>The local time; null when it is past the year 9999, which .NET cannot give.</returns>
     private static DateTime? ModifiedOf(FileInfo file)
     {
         try
         {
             return file.LastWriteTime;
         }
-        catch (ArgumentOutOfRangeException)
+        catch (ArgumentException)
         {
+            // ArgumentOutOfRangeException for the time on the disk, its base for one that only the time zone takes past the end.
             return null;
         }
     }
 
     /// <summary>
-    /// The same folder with the <c>.xmp</c> files that were written in it since, each tied to its
-    /// photo (ADR 0010). Only the folder's names are read again; what else is new in it is left out.
-    /// Throws nothing: a folder that cannot be listed gives itself back, and the log says why.
+    /// The names of the files that are in the folder now. Throws what Windows says when the folder
+    /// cannot be listed.
     /// </summary>
-    /// <returns>The folder, the new files among its names and after the other <c>.xmp</c> files of their photos.</returns>
-    internal PhotoFolder WithNewXmp()
-    {
-        string[] files;
-        try
-        {
-            files = new DirectoryInfo(FullPath).GetFiles().Select(f => f.Name).Order(StringComparer.OrdinalIgnoreCase).ToArray();
-        }
-        catch (Exception e)
-        {
-            Log.Warn(e, "folder " + LogText.Text(FullPath) + " cannot be listed again for new .xmp files");
-            return this;
-        }
+    /// <returns>The names, letter case ignored.</returns>
+    internal IReadOnlySet<string> FilesNow()
+        => new DirectoryInfo(FullPath).GetFiles().Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// The same folder with the <c>.xmp</c> files that were written in it since, each tied to its
+    /// photo (ADR 0010). What else is new in it is left out.
+    /// </summary>
+    /// <param name="now">What <see cref="FilesNow"/> gave.</param>
+    /// <returns>The folder, the new files among its names and after the other <c>.xmp</c> files of their photos.</returns>
+    internal PhotoFolder WithNewXmp(IReadOnlySet<string> now)
+    {
+        string[] files = now.Order(StringComparer.OrdinalIgnoreCase).ToArray();
         ILookup<string, string> written = TieXmp(files.Where(IsPhoto).ToArray(), files.Where(f => !Names.Contains(f)));
         string[] added = Photos.SelectMany(p => written[p.Name]).ToArray();
         if (added.Length == 0)
@@ -176,6 +175,24 @@ internal sealed record PhotoFolder(
         {
             Photos = Photos.Select(p => p with { Xmp = [.. p.Xmp, .. written[p.Name]] }).ToArray(),
             Names = Names.Concat(added).ToHashSet(StringComparer.OrdinalIgnoreCase),
+        };
+    }
+
+    /// <summary>The same folder without some <c>.xmp</c> files, deleted since it was read (ADR 0010).</summary>
+    /// <param name="gone">Their names; none gives the same folder.</param>
+    /// <returns>The folder, those files neither among its names nor with their photos.</returns>
+    internal PhotoFolder WithoutXmp(IReadOnlyCollection<string> gone)
+    {
+        if (gone.Count == 0)
+        {
+            return this;
+        }
+
+        Log.Info("deleted since the folder was read: " + string.Join(", ", gone.Select(LogText.Text)));
+        return this with
+        {
+            Photos = Photos.Select(p => p with { Xmp = p.Xmp.Except(gone).ToArray() }).ToArray(),
+            Names = Names.Except(gone).ToHashSet(StringComparer.OrdinalIgnoreCase),
         };
     }
 

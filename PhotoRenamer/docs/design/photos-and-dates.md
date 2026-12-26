@@ -18,11 +18,13 @@ Each photo's date is then read one after the other. Two at once were not tried: 
 photo (ADR 0005) is a hard disk's, whose head would only move more. The caller is told after each
 photo and can stop between two. The method throws what Windows says when the folder itself cannot be
 read, and never for a photo. A modified time past the year 9999, which a damaged file can have, makes
-.NET throw where it is asked for: `ModifiedOf` gives none instead.
+.NET throw where it is asked for, and so does one that only the time zone takes there: `ModifiedOf`
+gives none instead.
 
 `WithNames` gives the same folder after a rename, from the names that changed, without the disk: that
-is how the list comes back after the old names do. `WithNewXmp` lists the names once more, just before
-names are changed, and adds only the `.xmp` files that were not there (ADR 0010).
+is how the list comes back after the old names do. `FilesNow` lists the names once more, just before
+names are changed; from it `WithNewXmp` adds the `.xmp` files that were not there, and only them, and
+`WithoutXmp` takes out those that are gone (ADR 0010).
 
 ## The .xmp files
 

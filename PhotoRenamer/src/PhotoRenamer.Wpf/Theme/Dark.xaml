@@ -19,8 +19,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 <!-- Dark.xaml: the palette and the styles of FlatCheck's Theme/Dark.xaml, only those this window
      uses, and the radio button of the CopyWcs project's (ADR 0008). This project's own: the ring
-     around what the keyboard is on, the main button, the scroll bar that lies over the list
-     instead of narrowing it, the problem card and the photo row. -->
+     around what the keyboard is on, the menu of a right click, the main button, the scroll bar that
+     has no menu and lies over the list instead of narrowing it, the problem card and the photo row. -->
 
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

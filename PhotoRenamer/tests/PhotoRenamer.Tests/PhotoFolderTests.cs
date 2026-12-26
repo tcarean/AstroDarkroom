@@ -138,6 +138,18 @@ public class PhotoFolderTests
         Assert.Equal("no EXIF; the file's modified date is no date", folder.Photos[1].Date.Why);
     }
 
+    /// <summary>The last moment a .NET date holds, which a program can write for "never": east of
+    /// Greenwich it is past the year 9999 in local time. The folder is read wherever the test runs.</summary>
+    [Fact]
+    public void R003_TheLastMomentOfTheYear9999DoesNotStopTheReading()
+    {
+        using var ws = new TempWorkspace();
+        ws.WriteFile("a.jpg", PhotoFiles.Jpeg("2026:08:12 23:50:00"));
+        File.SetLastWriteTimeUtc(ws.FilePath("a.jpg"), DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc));
+
+        Assert.Equal(DateSource.DateTimeOriginal, Assert.Single(Read(ws.Dir).Photos).Date.Source);
+    }
+
     // ---------------------------------------------------------------- R-009: the .xmp files
 
     [Fact]

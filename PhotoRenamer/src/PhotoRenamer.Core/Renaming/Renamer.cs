@@ -31,6 +31,9 @@ internal static class Renamer
     /// <summary>The HRESULT of ERROR_INVALID_NAME, 123.</summary>
     private const int InvalidName = unchecked((int)0x8007007B);
 
+    /// <summary>How the full path of a device starts.</summary>
+    private const string DevicePath = @"\\.\";
+
     /// <summary>
     /// Renames the photos of a list in their folder, each with its <c>.xmp</c> files or not at all,
     /// those written since the list was made included (ADR 0010). A photo that cannot be renamed
@@ -50,18 +53,20 @@ internal static class Renamer
             Log.Debug(LogText.Text(row.Photo.Name) + " keeps its name: " + row.Status);
         }
 
-        PhotoFolder folder = plan.Folder.WithNewXmp();
+        IReadOnlySet<string>? files = FilesOf(plan.Folder, out Exception? unlisted);
+        PhotoFolder folder = files is null ? plan.Folder : plan.Folder.WithNewXmp(files);
         Dictionary<string, Photo> photos = folder.Photos.ToDictionary(p => p.Name, StringComparer.Ordinal);
         Work[] work = plan.Rows.Select(row => row with { Photo = photos[row.Photo.Name] }).Select(row => new Work(
             new PhotoResult(row, Outcome.Untouched, []),
             row.WillBeRenamed ? row.Photo.Xmp.Prepend(row.Photo.Name).Select(n => new NameChange(n, row.Prefix + n)).ToArray() : [])).ToArray();
-        return Run(folder, work, putBack: false, progress, stop);
+        return Run(folder, work, putBack: false, unlisted, progress, stop);
     }
 
     /// <summary>
     /// Gives every file a rename changed its old name back, under the same rules: a photo and its
     /// <c>.xmp</c> files together or not at all, nothing overwritten, a failure said and passed. An
-    /// <c>.xmp</c> file written since for the photo's new name gets the old one too (ADR 0010).
+    /// <c>.xmp</c> file written since for the photo's new name gets the old one too, and one deleted
+    /// since does not hold its photo (ADR 0010).
     /// </summary>
     /// <param name="result">What a rename left, or an earlier try at putting the names back.</param>
     /// <param name="progress">Told after each photo; null for nobody.</param>
@@ -71,11 +76,57 @@ internal static class Renamer
     {
         Log.Info("putting back the old names of " + LogText.Int(result.Rows.Count(r => r.Changed.Count > 0)) + " photos in "
                  + LogText.Text(result.Folder.FullPath));
-        PhotoFolder folder = result.Folder.WithNewXmp();
-        Dictionary<string, Photo> photos = folder.Photos.ToDictionary(p => p.Name, StringComparer.Ordinal);
-        Work[] work = result.Rows.Select(row => WithNewXmp(row, photos, result.Folder.Names))
-            .Select(row => new Work(row, row.Changed.Select(c => new NameChange(c.To, c.From)).ToArray())).ToArray();
-        return Run(folder, work, putBack: true, progress, stop);
+        PhotoFolder folder = result.Folder;
+        IEnumerable<PhotoResult> rows = result.Rows;
+        if (FilesOf(folder, out Exception? unlisted) is { } files)
+        {
+            string[] gone = result.Rows.SelectMany(r => r.Changed).Select(c => c.To).Where(n => !PhotoFolder.IsPhoto(n) && !files.Contains(n)).ToArray();
+            folder = folder.WithNewXmp(files).WithoutXmp(gone);
+            Dictionary<string, Photo> photos = folder.Photos.ToDictionary(p => p.Name, StringComparer.Ordinal);
+            rows = result.Rows.Select(row => WithNewXmp(WithoutXmp(row, gone), photos, result.Folder.Names));
+        }
+
+        Work[] work = rows.Select(row => new Work(row, row.Changed.Select(c => new NameChange(c.To, c.From)).ToArray())).ToArray();
+        return Run(folder, work, putBack: true, unlisted, progress, stop);
+    }
+
+    /// <summary>
+    /// The names of the files in a folder now, before any of them is changed. Throws nothing: what
+    /// Windows says instead is in the log and in <paramref name="unlisted"/>.
+    /// </summary>
+    /// <param name="folder">The folder.</param>
+    /// <param name="unlisted">Why the folder cannot be listed; null when it can.</param>
+    /// <returns>The names, or null.</returns>
+    private static IReadOnlySet<string>? FilesOf(PhotoFolder folder, out Exception? unlisted)
+    {
+        unlisted = null;
+        try
+        {
+            return folder.FilesNow();
+        }
+        catch (Exception e)
+        {
+            Log.Warn(e, "folder " + LogText.Text(folder.FullPath) + " cannot be listed again, so no name is changed");
+            unlisted = e;
+            return null;
+        }
+    }
+
+    /// <summary>A photo without its <c>.xmp</c> files deleted since the rename: there is nothing left to give a name back to.</summary>
+    /// <param name="row">What the rename left of the photo.</param>
+    /// <param name="gone">The names of the files deleted since, those the rename gave them.</param>
+    /// <returns>The row; one that has its old name back when nothing else was left to do.</returns>
+    private static PhotoResult WithoutXmp(PhotoResult row, string[] gone)
+    {
+        NameChange[] left = row.Changed.Where(c => !gone.Contains(c.To)).ToArray();
+        if (left.Length == row.Changed.Count)
+        {
+            return row;
+        }
+
+        string[] old = row.Changed.Except(left).Select(c => c.From).ToArray();
+        PlannedPhoto planned = row.Planned with { Photo = row.Planned.Photo with { Xmp = row.Planned.Photo.Xmp.Except(old).ToArray() } };
+        return left.Length == 0 ? new PhotoResult(planned, Outcome.PutBack, []) : row with { Planned = planned, Changed = left };
     }
 
     /// <summary>
@@ -116,10 +167,11 @@ internal static class Renamer
     /// <param name="folder">The folder with the names its files have before the run.</param>
     /// <param name="work">Every photo of the list.</param>
     /// <param name="putBack">True to put old names back.</param>
+    /// <param name="unlisted">Why the folder could not be listed just before: no name is changed, and each photo has this reason. Null when it was.</param>
     /// <param name="progress">Told after each photo; null for nobody.</param>
     /// <param name="stop">Stops the run between two photos.</param>
     /// <returns>What happened.</returns>
-    private static RenameResult Run(PhotoFolder folder, Work[] work, bool putBack, IProgress<PhotoProgress>? progress, CancellationToken stop)
+    private static RenameResult Run(PhotoFolder folder, Work[] work, bool putBack, Exception? unlisted, IProgress<PhotoProgress>? progress, CancellationToken stop)
     {
         var clock = Stopwatch.StartNew();
         var rows = new List<PhotoResult>();
@@ -142,7 +194,7 @@ internal static class Renamer
                 continue;
             }
 
-            Attempt attempt = ChangeTogether(folder.FullPath, photo.Changes, putBack);
+            Attempt attempt = unlisted is null ? ChangeTogether(folder.FullPath, photo.Changes, putBack) : new Attempt([], photo.Changes[0], unlisted);
             changed.AddRange(attempt.InEffect);
             succeeded += attempt.Error is null ? 1 : 0;
             rows.Add(ResultOf(photo, attempt, putBack));
@@ -238,7 +290,8 @@ internal static class Renamer
     /// <summary>
     /// The full path of a file of the folder. Throws for a name that Windows reads as a device, such
     /// as <c>nul.jpg</c>: to such a name <c>File.Move</c> copies the photo and then deletes it. The
-    /// prefix refuses it before (R-005); this holds whatever name comes.
+    /// prefix refuses it before (R-005); this holds whatever name comes. In a folder that is itself
+    /// given as a device path, <c>\\.\E:\Poze</c>, every name is a file's.
     /// </summary>
     /// <param name="folder">The folder's full path.</param>
     /// <param name="name">The file's name.</param>
@@ -246,7 +299,7 @@ internal static class Renamer
     private static string FileOf(string folder, string name)
     {
         string path = Path.Combine(folder, name);
-        return Path.GetFullPath(path).StartsWith(@"\\.\", StringComparison.Ordinal)
+        return Path.GetFullPath(path).StartsWith(DevicePath, StringComparison.Ordinal) && !folder.StartsWith(DevicePath, StringComparison.Ordinal)
             ? throw new IOException("Windows reads " + LogText.Text(name) + " as a device, not as a file of the folder", InvalidName)
             : path;
     }
