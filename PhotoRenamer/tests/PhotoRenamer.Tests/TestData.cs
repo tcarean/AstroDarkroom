@@ -25,14 +25,21 @@ internal static class TestData
     public static string Fixture(string name) => Path.Combine(Root, "fixtures", name);
 
     /// <summary>
-    /// A large file that is not in the repo. Null when absent, so a test can return early with a
-    /// clear message instead of failing on a machine without the data.
+    /// The folder the large files live in when PHOTORENAMER_TESTDATA_LARGE is unset: copies of real
+    /// photos kept for the tests alone, the same folder from the main checkout and from every
+    /// worktree. Absent on any other machine, where the cases report themselves not measured.
     /// </summary>
+    public const string DefaultLargeDir = @"E:\Photografie\Astro\code-testdata\PhotoRenamer";
+
+    /// <summary>The folder the large files live in; it may not exist on this machine.</summary>
+    public static string LargeDir()
+        => Environment.GetEnvironmentVariable("PHOTORENAMER_TESTDATA_LARGE") is { Length: > 0 } dir ? dir : DefaultLargeDir;
+
+    /// <summary>A large file by its name in the manifest. Null when absent, so a test can return
+    /// early with a clear message instead of failing on a machine without the data.</summary>
     public static string? Large(string name)
     {
-        string dir = Environment.GetEnvironmentVariable("PHOTORENAMER_TESTDATA_LARGE")
-                     ?? Path.Combine(FindRepoRoot(), "tests", "testdata", "large");
-        string path = Path.Combine(dir, name);
+        string path = Path.Combine(LargeDir(), name);
         return File.Exists(path) ? path : null;
     }
 

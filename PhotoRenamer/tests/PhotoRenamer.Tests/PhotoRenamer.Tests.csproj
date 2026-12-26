@@ -15,7 +15,7 @@
     <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
   <ItemGroup>
-    <!-- The core alone; the window does not exist yet. -->
+    <!-- The core alone; the window's tests are PhotoRenamer.Wpf.Tests. -->
     <ProjectReference Include="..\..\src\PhotoRenamer.Core\PhotoRenamer.Core.csproj" />
   </ItemGroup>
   <ItemGroup>

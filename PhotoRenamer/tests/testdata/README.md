@@ -7,11 +7,12 @@ Two kinds, one manifest.
   `RepoInvariantTests` fails if a fixture is not in the manifest. `.gitattributes` marks them
   `-text`: git never converts their line endings, so the hash holds in every clone and worktree,
   and a fixture that needs CRLF keeps it (the kit's ADR 0014).
-- `large/` is git-ignored: masters, raw captures, anything over a few hundred kilobytes. The
-  manifest lists them too, with `"location": "large"`. `scripts/check-testdata.ps1` reports an
-  absent large file as a warning locally and as an error in CI only when `requiredInCi` is true.
-  `PHOTORENAMER_TESTDATA_LARGE` overrides the directory. Tests reach them through `TestData.Large(name)`
-  and skip with a clear message when the file is absent.
+- `large` files are outside the repository, in the owner's `E:/Photografie/Astro/code-testdata/PhotoRenamer`
+  (`TestData.DefaultLargeDir`), or in the folder `PHOTORENAMER_TESTDATA_LARGE` names: copies of the
+  real photos V-001 reads. The manifest lists them with `"location": "large"`. Tests reach them
+  through `TestData.Large(name)`, only read them, and return early with a message when they are
+  absent. `scripts/check-testdata.ps1` looks in `large/` here unless the variable is set, so it
+  reports them absent in the gate; to check their hashes, set the variable to that folder first.
 
 After changing a fixture on purpose:
 

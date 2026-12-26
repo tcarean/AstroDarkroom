@@ -1,0 +1,324 @@
+<!--
+SPDX-License-Identifier: GPL-3.0-or-later
+
+Copyright (C) 2026 Tudor Carean
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<!-- MainWindow: FlatCheck's top bar (the name, the folder, the two buttons), then one of the views
+     of docs/mockups/window.html, picked by the view-model's Screen: the invitation, the progress,
+     the folder without a list, and the list of photos, whose card above and counts below differ
+     before and after the rename. Every fixed label is a pair, {l:T En='...', Ro='...'}. -->
+
+<Window x:Class="PhotoRenamer.Wpf.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:PhotoRenamer.Wpf"
+        Title="PhotoRenamer" Width="1100" Height="700"
+        Icon="/PhotoRenamer;component/Icon/photorenamer.ico"
+        MinWidth="900" MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource WindowBg}"
+        TextOptions.TextFormattingMode="Display">
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    <!-- A view is there only on its own screen. -->
+    <Style x:Key="OnStart" TargetType="FrameworkElement">
+      <Setter Property="Visibility" Value="Collapsed" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Screen}" Value="Start"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="OnBusy" TargetType="FrameworkElement">
+      <Setter Property="Visibility" Value="Collapsed" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Screen}" Value="Busy"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="OnProblem" TargetType="FrameworkElement">
+      <Setter Property="Visibility" Value="Collapsed" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Screen}" Value="Problem"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="OnList" TargetType="FrameworkElement">
+      <Setter Property="Visibility" Value="Collapsed" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Screen}" Value="List"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="OnDone" TargetType="FrameworkElement">
+      <Setter Property="Visibility" Value="Collapsed" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Screen}" Value="Done"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+      </Style.Triggers>
+    </Style>
+  </Window.Resources>
+
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <!-- ============================================================ the top bar -->
+    <Border Grid.Row="0" Background="{StaticResource PanelBg}"
+            BorderBrush="{StaticResource BorderBr}" BorderThickness="0,0,0,1" Padding="20,12">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,20,0">
+          <TextBlock Text="{Binding Banner}" FontWeight="SemiBold" />
+          <TextBlock Style="{StaticResource Faint}" Text="{Binding Copyright}" Margin="0,2,0,0" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,20,0">
+          <TextBlock Style="{StaticResource Faint}" Text="{l:T En='PHOTO FOLDER', Ro='FOLDERUL CU POZE'}" />
+          <TextBlock x:Name="FolderLine" Text="{Binding FolderText}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                <Setter Property="ToolTip" Value="{Binding FolderText}" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding HasFolder}" Value="False">
+                    <Setter Property="Foreground" Value="{StaticResource MutedBr}" />
+                    <Setter Property="ToolTip" Value="{x:Null}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+        </StackPanel>
+
+        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="ChooseButton" Click="ChooseClick" IsEnabled="{Binding IsIdle}"
+                  Content="{l:T En='Choose folder...', Ro='Alege folder...'}" />
+          <Button x:Name="AboutButton" Margin="10,0,0,0" Click="AboutClick"
+                  Content="{l:T En='About', Ro='Despre'}" ToolTip="{l:T En='Version, licence, components', Ro='Versiune, licenta, componente'}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- ============================================================ no folder yet -->
+    <Grid Grid.Row="1" Style="{StaticResource OnStart}">
+      <StackPanel MaxWidth="520" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
+        <TextBlock Style="{StaticResource Big}" Text="{l:T En='Choose the folder with your photos', Ro='Alege folderul cu poze'}" />
+        <TextBlock Style="{StaticResource Muted}" TextAlignment="Center" Margin="0,12,0,0"
+                   Text="{l:T En='The folder you copied from the camera. Nothing is renamed until you have seen the new names and pressed the button.', Ro='Folderul copiat de pe aparatul foto. Nimic nu se redenumeste pana nu vezi numele noi si apesi butonul.'}" />
+        <Button HorizontalAlignment="Center" Margin="0,22,0,0" Click="ChooseClick" IsEnabled="{Binding IsIdle}"
+                Content="{l:T En='Choose folder...', Ro='Alege folder...'}" />
+      </StackPanel>
+    </Grid>
+
+    <!-- ============================================================ reading or renaming -->
+    <Grid Grid.Row="1" Style="{StaticResource OnBusy}">
+      <StackPanel Width="420" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
+        <TextBlock Style="{StaticResource Big}" Text="{Binding BusyTitle}" />
+        <ProgressBar Margin="0,16,0,10" Maximum="{Binding ProgressTotal, Mode=OneWay}" Value="{Binding ProgressDone, Mode=OneWay}"
+                     AutomationProperties.Name="{Binding BusyTitle}" />
+        <TextBlock Style="{StaticResource Muted}" TextAlignment="Center" Text="{Binding ProgressText}" />
+      </StackPanel>
+    </Grid>
+
+    <!-- ============================================================ a folder without a list -->
+    <Grid Grid.Row="1" Style="{StaticResource OnProblem}">
+      <Border Style="{StaticResource ProblemCard}" MaxWidth="620" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
+        <StackPanel>
+          <TextBlock Text="{Binding ProblemTitle}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource ProblemBr}" TextWrapping="Wrap" />
+          <TextBlock Style="{StaticResource Muted}" Margin="0,12,0,0" Text="{Binding ProblemText}" />
+          <Button HorizontalAlignment="Left" Margin="0,20,0,0" Click="ChooseClick" IsEnabled="{Binding IsIdle}"
+                  Content="{l:T En='Choose another folder...', Ro='Alege alt folder...'}" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- ============================================================ the photos -->
+    <Grid Grid.Row="1" Margin="20,16,20,16" Visibility="{Binding ShowsPhotos, Converter={StaticResource BoolToVis}}">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <!-- before: the choice of the prefix -->
+      <Border Grid.Row="0" Style="{StaticResource Card}">
+        <Grid>
+          <Grid Style="{StaticResource OnList}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" MinHeight="30" />
+              <RowDefinition Height="Auto" MinHeight="34" />
+            </Grid.RowDefinitions>
+            <TextBlock Grid.ColumnSpan="2" Style="{StaticResource Heading}" Margin="0,0,0,4"
+                       Text="{l:T En='WHAT GOES IN FRONT OF THE NAME', Ro='CE SE PUNE IN FATA NUMELUI'}" />
+
+            <!-- No GroupName: the view-model keeps the two choices opposite. -->
+            <DockPanel Grid.Row="1" LastChildFill="True">
+              <RadioButton x:Name="DayChoice" DockPanel.Dock="Left" IsChecked="{Binding ByDay}" VerticalAlignment="Center"
+                           Content="{l:T En='The day each photo was taken', Ro='Ziua in care a fost facuta fiecare poza'}" />
+              <TextBlock Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="9,0,0,0"
+                         Text="{l:T En='as Android phones do: 20260812_', Ro='ca la telefoanele Android: 20260812_'}" />
+            </DockPanel>
+
+            <DockPanel Grid.Row="2" LastChildFill="True">
+              <RadioButton x:Name="TextChoice" DockPanel.Dock="Left" IsChecked="{Binding ByText}" VerticalAlignment="Center"
+                           Click="TextChoiceClick" Content="{l:T En='A text of mine:', Ro='Un text ales de mine:'}" />
+              <TextBox x:Name="OwnField" DockPanel.Dock="Left" Style="{StaticResource Field}" Width="220" Margin="9,0,0,0" VerticalAlignment="Center"
+                       Text="{Binding OwnText, UpdateSourceTrigger=PropertyChanged}"
+                       AutomationProperties.Name="{l:T En='The text in front of the name', Ro='Textul din fata numelui'}">
+                <TextBox.ContextMenu>
+                  <!-- WPF's own menu for a field is in English, whatever the window speaks. -->
+                  <ContextMenu>
+                    <MenuItem Command="ApplicationCommands.Cut" Header="{l:T En='Cut', Ro='Decupeaza'}"
+                              CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                    <MenuItem Command="ApplicationCommands.Copy" Header="{l:T En='Copy', Ro='Copiaza'}"
+                              CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                    <MenuItem Command="ApplicationCommands.Paste" Header="{l:T En='Paste', Ro='Lipeste'}"
+                              CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                  </ContextMenu>
+                </TextBox.ContextMenu>
+              </TextBox>
+              <Grid Margin="9,0,0,0" VerticalAlignment="Center">
+                <TextBlock x:Name="TextHint" Text="{l:T En='the _ after it is added by itself', Ro='semnul _ de dupa el se pune singur'}">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasTextProblem}" Value="True">
+                          <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+                <TextBlock x:Name="TextProblemLine" Style="{StaticResource Muted}" Foreground="{StaticResource ProblemBr}"
+                           Text="{Binding TextProblem}" Visibility="{Binding HasTextProblem, Converter={StaticResource BoolToVis}}"
+                           AutomationProperties.LiveSetting="Polite" />
+              </Grid>
+            </DockPanel>
+
+            <StackPanel Grid.Row="1" Grid.RowSpan="2" Grid.Column="1" VerticalAlignment="Center" Margin="24,0,0,0" MaxWidth="330">
+              <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding HasTextProblem}" Value="True">
+                      <Setter Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </StackPanel.Style>
+              <TextBlock Style="{StaticResource Faint}" TextAlignment="Right" Text="{l:T En='EXAMPLE', Ro='EXEMPLU'}" />
+              <TextBlock Style="{StaticResource Mono}" Margin="0,3,0,0" TextAlignment="Right"><Run
+                  Text="DSC_0141.NEF" /><Run Text=" &#8594; " Foreground="{StaticResource FaintBr}" /><Run
+                  Text="{Binding ExamplePrefix, Mode=OneWay}" Foreground="{StaticResource AccentBr}" /><Run Text="DSC_0141.NEF" /></TextBlock>
+            </StackPanel>
+          </Grid>
+
+          <!-- after: what happened, and the way back -->
+          <Grid Style="{StaticResource OnDone}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="{Binding Headline}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" Text="{Binding DoneNote}" />
+            </StackPanel>
+            <Button x:Name="PutBackButton" Grid.Column="1" Margin="24,0,0,0" VerticalAlignment="Center" Click="PutBackClick" IsEnabled="{Binding IsIdle}"
+                    Visibility="{Binding CanPutBack, Converter={StaticResource BoolToVis}}"
+                    Content="{l:T En='Put the old names back', Ro='Pune la loc numele vechi'}" />
+          </Grid>
+        </Grid>
+      </Border>
+
+      <!-- the list, or the reason there is none -->
+      <Border Grid.Row="1" Margin="0,12,0,0" Background="{StaticResource PanelBg}" BorderBrush="{StaticResource BorderBr}" BorderThickness="1" CornerRadius="6">
+        <Border.Style>
+          <Style TargetType="Border">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding Rows.Count}" Value="0">
+                <Setter Property="Visibility" Value="Collapsed" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Border.Style>
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+          <!-- The same columns, and the same edges, as PhotoRowTemplate in the theme. -->
+          <Border BorderBrush="{StaticResource BorderBr}" BorderThickness="0,0,0,1" Padding="12,9,12,7">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="22*" />
+                <ColumnDefinition Width="30*" />
+                <ColumnDefinition Width="136" />
+                <ColumnDefinition Width="284" />
+              </Grid.ColumnDefinitions>
+              <Grid>
+                <Grid Style="{StaticResource OnList}"><TextBlock Style="{StaticResource Faint}" Text="{l:T En='NAME NOW', Ro='NUMELE DE ACUM'}" /></Grid>
+                <Grid Style="{StaticResource OnDone}"><TextBlock Style="{StaticResource Faint}" Text="{l:T En='OLD NAME', Ro='NUMELE VECHI'}" /></Grid>
+              </Grid>
+              <TextBlock Grid.Column="1" Style="{StaticResource Faint}" Text="{l:T En='NEW NAME', Ro='NUMELE NOU'}" />
+              <TextBlock Grid.Column="2" Style="{StaticResource Faint}" Text="{l:T En='TAKEN', Ro='FACUTA LA'}" />
+              <Grid Grid.Column="3">
+                <Grid Style="{StaticResource OnList}"><TextBlock Style="{StaticResource Faint}" Text="{l:T En='WHAT HAPPENS', Ro='CE SE INTAMPLA'}" /></Grid>
+                <Grid Style="{StaticResource OnDone}"><TextBlock Style="{StaticResource Faint}" Text="{l:T En='WHAT HAPPENED', Ro='CE S-A INTAMPLAT'}" /></Grid>
+              </Grid>
+            </Grid>
+          </Border>
+          <ListBox x:Name="PhotoList" Grid.Row="1" Margin="0,0,0,4" ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource PhotoRowTemplate}"
+                   AutomationProperties.Name="{l:T En='The photos', Ro='Pozele'}" />
+        </Grid>
+      </Border>
+      <TextBlock Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                 Text="{l:T En='The new names show here once the text is good.', Ro='Numele noi apar aici cand textul e bun.'}">
+        <TextBlock.Style>
+          <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding Rows.Count}" Value="0">
+                <Setter Property="Visibility" Value="Visible" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </TextBlock.Style>
+      </TextBlock>
+
+      <!-- the counts, and the button that renames -->
+      <Grid Grid.Row="2" Margin="0,12,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel VerticalAlignment="Center">
+          <Grid Style="{StaticResource OnList}"><TextBlock Text="{Binding Summary}" TextWrapping="Wrap" /></Grid>
+          <TextBlock Style="{StaticResource Faint}" Margin="0,2,0,0" Text="{Binding OtherFiles}" />
+        </StackPanel>
+        <Grid Grid.Column="1" Style="{StaticResource OnList}">
+          <Button x:Name="RenameButton" Style="{StaticResource MainButton}" Margin="20,0,0,0" VerticalAlignment="Center" Click="RenameClick"
+                  Content="{Binding RenameText}" IsEnabled="{Binding CanRename}" />
+        </Grid>
+      </Grid>
+    </Grid>
+  </Grid>
+</Window>

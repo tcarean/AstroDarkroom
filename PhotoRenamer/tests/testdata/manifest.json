@@ -1,4 +1,109 @@
 {
-  "$comment": "Every test data file, in repo or outside it. 'location' is 'repo' (under fixtures/) or 'large' (under tests/testdata/large/, git-ignored, fetched or copied by hand). scripts/check-testdata.ps1 verifies presence and SHA-256 of every entry; a 'large' entry that is missing is a warning locally and an error in CI only when 'requiredInCi' is true. -Update rewrites this file with PowerShell's JSON layout; reformat by hand if you care. PhotoRenamer has no fixture: its tests make the photos they need in a temp folder.",
-  "files": []
+  "$comment": "Every test data file, in repo or outside it. 'location' is 'repo' (under fixtures/) or 'large' (under tests/testdata/large/, git-ignored, fetched or copied by hand). scripts/check-testdata.ps1 verifies presence and SHA-256 of every entry; a 'large' entry that is missing is a warning locally and an error in CI only when 'requiredInCi' is true. -Update rewrites this file with PowerShell's JSON layout; reformat by hand if you care. PhotoRenamer has no fixture: its tests make the photos they need in a temp folder. The 'large' files are the real photos of V-001, copies kept in E:/Photografie/Astro/code-testdata/PhotoRenamer (TestData.DefaultLargeDir), read by the tests and never changed.",
+  "files": [
+    {
+      "name": "DSC_0133.NEF",
+      "location": "large",
+      "requiredInCi": false,
+      "sha256": "2e437c55991ef916440bca6b8e565508bbfe86c67947674bb3c67c17fdbb370c",
+      "source": "Nikon D3300, a bias frame of 2026-11-09 (17 600 049 bytes)",
+      "demonstrates": "V-001: .nef"
+    },
+    {
+      "name": "IMG_7278.CR2",
+      "location": "large",
+      "requiredInCi": false,
+      "sha256": "a636907423dec1cd9a1e6634174e9dfd234a2af302e76350f2dff6f284bc7308",
+      "source": "a Canon bias frame of 2022-03-03 (10 182 152 bytes); its modified date is 2022-05-15",
+      "demonstrates": "V-001: .cr2, a modified date on another day"
+    },
+    {
+      "name": "IMG_7278.CR2.xmp",
+      "location": "large",
+      "requiredInCi": false,
+      "sha256": "bf42072402193d9d649ad78a19eff7cbbffc02b18d704d3f145e38af4270e75e",
+      "source": "the darktable edits of IMG_7278.CR2 (4 263 bytes)",
+      "demonstrates": "V-001: R-009: an .xmp file of a real raw photo"
+    },
+    {
+      "name": "Canon - EOS R5 Mark II - CRAW (3-2).CR3",
+      "location": "large",
+      "requiredInCi": false,
+      "sha256": "6a597497776a6abbfab8fcf12d0086ac7a3f8afea2879d61accf6bbf48d357d7",
+      "source": "raw.pixls.us sample (7 564 960 bytes)",
+      "demonstrates": "V-001: .cr3"
+    },
+    {
+      "name": "Canon - EOS R6 - 3-2.CR3",
+      "location": "large",
+      "requiredInCi": false,
+      "sha256": "74abb0a113d075ad9887a058082f40dd2a938c4813a08474d82356f11a027778",
+      "source": "raw.pixls.us sample (5 273 174 bytes)",
+      "demonstrates": "V-001: .cr3"
+    },
+    {
+      "name": "Fujifilm - X-T2 - 20170114_174341_TFW04727.RAF",
+      "location": "large",
+      "requiredInCi": false,
+      "sha256": "f756ad5be551a8b3e1b503a8a6f7e8e637fba519c0b0f8c79dd58e94b0287602",
+      "source": "raw.pixls.us sample (23 346 352 bytes)",
+      "demonstrates": "V-001: .raf"
+    },
+    {
+      "name": "Pentax - K-70 - 14bit (3-2).PEF",
+      "location": "large",
+      "requiredInCi": false,
+      "sha256": "1d64c6aa71680642ba8f00b6f6105df3e66a4534e631f422fbf3316273c4408c",
+      "source": "raw.pixls.us sample (28 663 115 bytes)",
+      "demonstrates": "V-001: .pef"
+    },
+    {
+      "name": "Sony - ILCE-7M3 - 14bit compressed (3-2).ARW",
+      "location": "large",
+      "requiredInCi": false,
+      "sha256": "250784580ea527442c09004417bb0eead484f2bf3ee8f9121a776ac65bb50d0f",
+      "source": "raw.pixls.us sample (25 639 680 bytes)",
+      "demonstrates": "V-001: .arw"
+    },
+    {
+      "name": "IMG_1267.JPG",
+      "location": "large",
+      "requiredInCi": false,
+      "sha256": "c2c21d46f7c1d6b91f188f867a9156ce88566dffbac5be07d6fcb495c615b514",
+      "source": "a Canon JPG of 2022-03-08 (548 772 bytes)",
+      "demonstrates": "V-001: .jpg from a camera"
+    },
+    {
+      "name": "20260404_191314.jpg",
+      "location": "large",
+      "requiredInCi": false,
+      "sha256": "dda2a312fa98ce0604d48a4f5fd39558ddc7c29006dc499226b49a1154f6cbb8",
+      "source": "an Android phone's photo (3 766 220 bytes), named by the phone",
+      "demonstrates": "V-001: .jpg from a phone; the name the day prefix imitates"
+    },
+    {
+      "name": "OrionNebulaM42.jpeg",
+      "location": "large",
+      "requiredInCi": false,
+      "sha256": "3f4f101f9735705d093f5bf96df7c9ba9ce889fc1006011e4009c45334aae5d6",
+      "source": "an export of an editing program (1 489 844 bytes) with DateTime and no capture date",
+      "demonstrates": "V-001: .jpeg; an uncertain date from DateTime"
+    },
+    {
+      "name": "Andromeda.jpg",
+      "location": "large",
+      "requiredInCi": false,
+      "sha256": "c327f80e5cef4085398e85752ee3042111b72e6d8df30fd70c629bb072846b79",
+      "source": "an export of an editing program (2 530 194 bytes) with DateTime and no capture date",
+      "demonstrates": "V-001: an uncertain date from DateTime"
+    },
+    {
+      "name": "MilkyWayCore-Annotated_small.jpg",
+      "location": "large",
+      "requiredInCi": false,
+      "sha256": "1b1aeb0776645456afd84a61ebc73eaf6170670d3d8bc6b70068119771000927",
+      "source": "an export with no EXIF at all (390 127 bytes)",
+      "demonstrates": "V-001: an uncertain date from the file"
+    }
+  ]
 }
