@@ -1,0 +1,24 @@
+{
+  "$comment": "What the shared scripts, skills and agent need to know about PhotoRenamer. With docs/skills.md, the only file edited here to use them; scripts/, .claude/skills/, .claude/agents/ and .claude/rules/kit/ are byte-identical with ../ClaudeCodeStarterKit's (scripts/sync.ps1 keeps them so; the kit's ADRs 0017, 0018 and 0028). release.publish names the window's project, which does not exist yet: a release is possible only after it does. See scripts/kit-config.ps1 for every key.",
+  "solution": "PhotoRenamer.sln",
+  "testFilter": "",
+  "codeFolders": ["src/"],
+  "codeFiles": [],
+  "testFolders": ["tests/"],
+  "testData": {
+    "folder": "tests/testdata/",
+    "largeEnv": "PHOTORENAMER_TESTDATA_LARGE"
+  },
+  "mutate": {
+    "testProject": "tests/PhotoRenamer.Tests/"
+  },
+  "release": {
+    "publish": [
+      { "project": "src/PhotoRenamer.Wpf/PhotoRenamer.Wpf.csproj", "output": "", "args": ["-r", "win-x64", "--self-contained"] }
+    ]
+  },
+  "audit": {
+    "alsoRead": []
+  },
+  "kit": "../ClaudeCodeStarterKit"
+}
