@@ -22,6 +22,9 @@ The way back looks for the opposite too: an `.xmp` file deleted since the rename
 together with, so its photo gets the old name back alone. Before a rename such a file still stops its
 photo, which says so, since the list showed it.
 
+When every old name is back, all the `.xmp` files are tied to their photos anew, by the names of that
+moment, as R-009 says: while a raw had its new name, a file named after it belonged to the JPG beside it.
+
 When the folder cannot be listed, no name is changed: nobody knows what would be left behind.
 
 ## Alternatives rejected

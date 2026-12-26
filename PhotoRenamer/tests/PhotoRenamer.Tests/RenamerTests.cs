@@ -767,6 +767,63 @@ public class RenamerTests
         Assert.Equal(1, Rename(new RenamePlan(back.Folder, Prefix.Day)).Succeeded);
     }
 
+    /// <summary>Another program changes only the letter case of an extension, which is the same name to Windows: of
+    /// a photo that was renamed and of one that was left alone. Each still has its <c>.xmp</c> file in the list.</summary>
+    [Fact]
+    public void R010_AnExtensionInAnotherLetterCaseLeavesTheXmpFileWithItsPhoto()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.NEF", "20260812_b.JPG");
+        ws.WriteFile("a.xmp", [1]);
+        ws.WriteFile("20260812_b.JPG.xmp", [2]);
+        RenameResult renamed = Rename(Plan(ws));
+        File.Move(ws.FilePath("20260812_a.NEF"), ws.FilePath("20260812_a.nef"));
+        File.Move(ws.FilePath("20260812_b.JPG"), ws.FilePath("20260812_b.jpg"));
+
+        RenameResult back = PutBack(renamed);
+
+        Assert.Equal(["20260812_b.JPG: 20260812_b.JPG.xmp", "a.NEF: a.xmp"], back.Folder.Photos.Select(p => p.Name + ": " + string.Join(", ", p.Xmp)));
+        Rename(new RenamePlan(back.Folder, Assert.IsType<Prefix>(Prefix.FromText("s", out _))));
+        Assert.Equal(["s_20260812_b.JPG", "s_20260812_b.JPG.xmp", "s_a.NEF", "s_a.xmp"], Snapshot(ws).Keys.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>The same before the rename: an <c>.xmp</c> file written since goes with a photo whose extension
+    /// is in another letter case by then.</summary>
+    [Fact]
+    public void R009_AnXmpFileWrittenAfterTheListFindsItsPhotoInAnyLetterCase()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.NEF");
+        RenamePlan plan = Plan(ws);
+        File.Move(ws.FilePath("a.NEF"), ws.FilePath("a.nef"));
+        ws.WriteFile("a.xmp", [1]);
+
+        Rename(plan);
+
+        Assert.Equal(["20260812_a.NEF", "20260812_a.xmp"], Snapshot(ws).Keys.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>Two files for one photo when the folder is listed, and the one with the old name is deleted before the
+    /// photo's turn: the one that is left is in the list once, and the photo can be renamed again.</summary>
+    [Fact]
+    public void R010_AnXmpFileDeletedDuringTheWayBackIsNotInTheListTwice()
+    {
+        using var ws = new TempWorkspace();
+        Photos(ws, "a.jpg", "b.jpg");
+        RenameResult renamed = Rename(Plan(ws));
+        ws.WriteFile("20260812_b.jpg.xmp", [1]);
+        ws.WriteFile("b.jpg.xmp", [2]);
+        RenameResult back;
+        using (var log = LogCapture.Start())
+        {
+            log.At("put back 20260812_a.jpg ", () => File.Delete(ws.FilePath("b.jpg.xmp")));
+            back = PutBack(renamed);
+        }
+
+        AssertTheFolderIsAsReadNow(ws, back);
+        Assert.Equal(2, Rename(new RenamePlan(back.Folder, Prefix.Day)).Succeeded);
+    }
+
     // ---------------------------------------------------------------- the words
 
     /// <summary>Each reason a photo keeps its name has words of its own, in both languages.</summary>

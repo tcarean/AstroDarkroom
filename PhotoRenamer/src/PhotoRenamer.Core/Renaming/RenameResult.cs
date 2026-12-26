@@ -73,7 +73,7 @@ internal enum RenameFailure
 }
 
 /// <summary>One photo of the list, after a rename or after the old names were put back.</summary>
-/// <param name="Planned">Its row before the rename, with the <c>.xmp</c> files written since the list was made and without those deleted since the rename (ADR 0010).</param>
+/// <param name="Planned">Its row before the rename, with the <c>.xmp</c> files written since the list was made; a way back takes out those it found deleted before it could give them their names back (ADR 0010).</param>
 /// <param name="Outcome">What happened to it.</param>
 /// <param name="Changed">Its files that have a new name now, the photo first; what putting back the old names would undo.</param>
 /// <param name="Failure">Why it kept the name it had; <see cref="RenameFailure.None"/> when nothing failed.</param>

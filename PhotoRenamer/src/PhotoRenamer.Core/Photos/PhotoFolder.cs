@@ -203,13 +203,13 @@ internal sealed record PhotoFolder(
 
     /// <summary>
     /// The same folder with its <c>.xmp</c> files tied to its photos anew, as a reading would tie them:
-    /// which photo owns one depends on the names of all (ADR 0010).
+    /// which photo owns one depends on the names of all (R-009).
     /// </summary>
-    /// <param name="files">The names of the files in the folder.</param>
-    /// <returns>The folder; of its other names, none is changed.</returns>
+    /// <param name="files">The names of the files in the folder; one given twice counts once.</param>
+    /// <returns>The folder, with these <c>.xmp</c> names in place of those it had.</returns>
     internal PhotoFolder TiedAgain(IEnumerable<string> files)
     {
-        string[] all = files.Order(StringComparer.OrdinalIgnoreCase).ToArray();
+        string[] all = files.Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray();
         ILookup<string, string> xmp = TieXmp(all.Where(IsPhoto).ToArray(), all);
         return this with
         {
@@ -240,7 +240,7 @@ internal sealed record PhotoFolder(
     /// </summary>
     /// <param name="photos">The photos' names, by name.</param>
     /// <param name="files">Every file's name.</param>
-    /// <returns>The <c>.xmp</c> files of each photo, by the photo's name; an <c>.xmp</c> file of no photo is in none.</returns>
+    /// <returns>The <c>.xmp</c> files of each photo, by the photo's name, letter case ignored; an <c>.xmp</c> file of no photo is in none.</returns>
     private static ILookup<string, string> TieXmp(string[] photos, IEnumerable<string> files)
     {
         ILookup<string, string> byName = photos.ToLookup(p => p, StringComparer.OrdinalIgnoreCase);
@@ -250,6 +250,6 @@ internal sealed record PhotoFolder(
             .Select(f => (Xmp: f, Of: Path.GetFileNameWithoutExtension(f)))
             .Select(f => (f.Xmp, Photo: byName[f.Of].Concat(byStem[f.Of]).FirstOrDefault()))
             .Where(f => f.Photo is not null)
-            .ToLookup(f => f.Photo!, f => f.Xmp, StringComparer.Ordinal);
+            .ToLookup(f => f.Photo!, f => f.Xmp, StringComparer.OrdinalIgnoreCase);
     }
 }

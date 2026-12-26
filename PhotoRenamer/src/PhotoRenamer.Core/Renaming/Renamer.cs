@@ -95,8 +95,9 @@ internal static class Renamer
         }
 
         // Every change was made, so these are the names on the disk, and the list that comes back is made of them.
-        Dictionary<string, string> old = work.SelectMany(w => w.Changes).ToDictionary(c => c.From, c => c.To, StringComparer.Ordinal);
-        return new RenameResult(back.Folder.TiedAgain(files.Select(n => old.GetValueOrDefault(n, n))), back.Rows, putBack: true);
+        // Letter case is ignored, as Windows does: another program may have changed only that.
+        ILookup<string, string> old = work.SelectMany(w => w.Changes).ToLookup(c => c.From, c => c.To, StringComparer.OrdinalIgnoreCase);
+        return new RenameResult(back.Folder.TiedAgain(files.Select(n => old[n].FirstOrDefault(n))), back.Rows, putBack: true);
     }
 
     /// <summary>
