@@ -6,8 +6,9 @@ folder copied from a camera: the day each photo was taken, as Android phones wri
 already has the prefix keeps its name. It shows every new name before it changes anything. It
 does not edit, move, copy or sort photos, and it has no console.
 
-State on 2026-12-26: the kit is in place and the owner accepted the requirements and the mockup.
-There is no window yet; no application code before the owner approved the implementation plan.
+State on 2026-12-26: the kit is in place, the owner accepted the requirements and the mockup and
+approved `docs/plans/2026-12-26-build-the-core-and-the-window.md`. No step of it is built yet:
+there is no window. Its last step removes this paragraph.
 
 ## Commands
 
